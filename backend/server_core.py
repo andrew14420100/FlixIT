@@ -2408,6 +2408,21 @@ async def get_available_contents():
     
     return {"items": items}
 
+async def _pick_titled_poster(media_type: str, tmdb_id: int) -> Optional[str]:
+    """Poster TMDB con il titolo stampato: prima italiano, poi inglese."""
+    try:
+        data = await fetch_tmdb_data(f"/{media_type}/{tmdb_id}/images", {"include_image_language": "it,en"})
+    except Exception:
+        return None
+    posters = (data or {}).get("posters") or []
+    for lang in ("it", "en"):
+        cands = [p for p in posters if p.get("iso_639_1") == lang and p.get("file_path")]
+        if cands:
+            cands.sort(key=lambda p: (p.get("vote_average") or 0, p.get("width") or 0), reverse=True)
+            return cands[0]["file_path"]
+    return None
+
+
 @app.get("/api/public/hero")
 async def get_public_hero():
     """Get hero settings - fetch content details from TMDB"""
@@ -2442,10 +2457,15 @@ async def get_public_hero():
                 hero["contentId"] = str(tmdb_id)
                 hero["fallback"] = True
         
-        tmdb_data, assets = await asyncio.gather(fetch_tmdb_data(f"/{media_type}/{tmdb_id}"), get_media_assets(media_type, tmdb_id))
+        tmdb_data, assets, titled_poster = await asyncio.gather(
+            fetch_tmdb_data(f"/{media_type}/{tmdb_id}"),
+            get_media_assets(media_type, tmdb_id),
+            _pick_titled_poster(media_type, tmdb_id),
+        )
         
         hero_response = dict(hero)
         hero_response["mediaType"] = media_type
+        hero_response["hero_poster_path"] = titled_poster or (tmdb_data or {}).get("poster_path")
         if tmdb_data:
             hero_response["release_date_it"] = format_italian_date(
                 tmdb_data.get("release_date") or tmdb_data.get("first_air_date")

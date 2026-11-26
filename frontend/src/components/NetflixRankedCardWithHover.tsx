@@ -322,7 +322,7 @@ export default function NetflixRankedCardWithHover({
           onClick={goDetail}
           testId={`hover-overlay-top10-${normalizedId}`}
         >
-          <ExpandedCard
+          <ExpandedCard showTitle={!logoUrl}
             item={{
               ...item,
               ...assets,

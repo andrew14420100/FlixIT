@@ -265,19 +265,13 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
   const hydrated = heroMatchesMediaType(candidate, mediaFilter) ? candidate : null;
 
   return useQuery<HeroSettings | null>({
-    queryKey: ['hero-settings-v10-locked-first-paint', profile, viewport, mediaFilter || 'all'],
+    queryKey: ['hero-settings-v11-admin-follow', profile, viewport, mediaFilter || 'all'],
     queryFn: async ({ signal }: any) => {
       try {
         // The Home bootstrap is the source of truth for this page visit. Enrich
         // that exact title, but never replace it with a second /api/public/hero
         // result after the user has already seen the first backdrop.
-        if (hydrated?.contentId && !mediaFilter) {
-          const locked = await enrichHero(hydrated, signal);
-          if (typeof window !== 'undefined') {
-            (window as any).__flixitHomeHero = locked;
-          }
-          return locked;
-        }
+        
 
         const response = await fetch('/api/public/hero', {
           signal,
@@ -286,8 +280,12 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
         });
 
         const data = response.ok ? await response.json() : null;
-        if (data?.contentId && heroMatchesMediaType(data, mediaFilter)) {
-          return enrichHero(data, signal);
+                if (data?.contentId && heroMatchesMediaType(data, mediaFilter)) {
+          const current = await enrichHero(data, signal);
+          if (typeof window !== 'undefined' && !mediaFilter) {
+            (window as any).__flixitHomeHero = current;
+          }
+          return current;
         }
 
         if (mediaFilter) {
@@ -310,12 +308,12 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
       }
     },
     initialData: hydrated?.contentId ? normalizeHero(hydrated) : undefined,
-    initialDataUpdatedAt: hydrated?.contentId ? Date.now() : undefined,
+        initialDataUpdatedAt: hydrated?.contentId ? 0 : undefined,
     staleTime: HERO_LOCK_MS,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchOnMount: false,
+        refetchOnMount: true,
     retry: 1,
   });
 }

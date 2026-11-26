@@ -233,7 +233,7 @@ function ScHoverButton({ primary = false, label, onClick, selected = false, chil
   );
 }
 
-export default function ExpandedCard({ item, mediaType, onPlay, onDetail, watch }: any) {
+export default function ExpandedCard({ item, mediaType, onPlay, onDetail, watch, showTitle = false }: any) {
   const [inList, setInList] = useState(
     !!firstValue(item?.isInPlaylist, item?.in_playlist, item?.inList, item?.in_list, false)
   );
@@ -374,7 +374,12 @@ export default function ExpandedCard({ item, mediaType, onPlay, onDetail, watch 
 
       <div className="previewModal--info sc-hover-info">
         <div className="sc-hover-panel" data-uia="previewModal--info-container">
-          <div className="sc-hover-controls">
+          {showTitle && title ? (
+          <div className="sc-hover-title" title={title} style={{ color: "#fff", fontWeight: 700, fontSize: 15, lineHeight: 1.25, margin: "0 0 10px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {title}
+          </div>
+        ) : null}
+        <div className="sc-hover-controls">
             <ScHoverButton primary label="Riproduci" onClick={onPlay}>
               <IconPlay />
             </ScHoverButton>

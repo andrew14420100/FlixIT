@@ -306,7 +306,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
           onClick={goDetail}
           testId={`hover-overlay-${id}`}
         >
-          <ExpandedCard
+          <ExpandedCard showTitle={!hoverLogoUrl}
             item={{
               ...video,
               ...assets,
