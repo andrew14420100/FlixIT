@@ -40,10 +40,8 @@ function heroLogoUrl(value: any) {
     return text;
   }
   if (text.startsWith("data:") || text.startsWith("blob:")) return text;
-  if (/^https?:\/\//i.test(text)) {
-    if (/image\.tmdb\.org/i.test(text)) return null;
-    return text;
-  }
+  if (/^https?:\/\//i.test(text)) return text;
+  if (text.startsWith("/")) return "https://image.tmdb.org/t/p/w500" + text;
   return null;
 }
 

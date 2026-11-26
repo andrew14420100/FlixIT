@@ -91,7 +91,8 @@ function normalizeHero(value: any, extraArtwork: any = null, mediaAssets: any = 
   const embeddedScLogo = isScSource(assets?.logo_source)
     ? heroArtworkUrl(assets?.logo_path, assets?.logo_url)
     : null;
-  const scLogo = officialScLogo || embeddedScLogo || null;
+  // Logo ufficiale TMDB per primo (affidabile); poi eventuali loghi da altri provider.
+  const scLogo = heroArtworkUrl(media?.logo_path, assets?.logo_path) || officialScLogo || embeddedScLogo || null;
 
   const normalizedAssets = {
     ...media,
@@ -250,6 +251,25 @@ async function enrichHero(value: any, signal?: AbortSignal) {
   }
 }
 
+const LAST_HERO_KEY = 'flixit-last-hero-v2';
+
+function readLastHero() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = JSON.parse(window.localStorage.getItem(LAST_HERO_KEY) || 'null');
+    return value?.contentId ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastHero(value: any) {
+  if (typeof window === 'undefined' || !value?.contentId) return;
+  try {
+    window.localStorage.setItem(LAST_HERO_KEY, JSON.stringify(value));
+  } catch {}
+}
+
 function bootstrappedHero() {
   if (typeof window === 'undefined') return null;
   const value = (window as any).__flixitHomeHero;
@@ -261,7 +281,12 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
   const profile = heroProfile();
   const viewport = heroViewport();
   const mediaFilter = forcedHeroMediaType();
-  const candidate = initialHero?.contentId ? normalizeHero(initialHero) : bootstrappedHero();
+  const lastHero = !mediaFilter ? readLastHero() : null;
+  const candidate = lastHero
+    ? normalizeHero(lastHero)
+    : initialHero?.contentId
+      ? normalizeHero(initialHero)
+      : bootstrappedHero();
   const hydrated = heroMatchesMediaType(candidate, mediaFilter) ? candidate : null;
 
   return useQuery<HeroSettings | null>({
@@ -284,6 +309,7 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
           const current = await enrichHero(data, signal);
           if (typeof window !== 'undefined' && !mediaFilter) {
             (window as any).__flixitHomeHero = current;
+            writeLastHero(current);
           }
           return current;
         }

@@ -26,3 +26,13 @@ html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netfl
   object-position: center top !important;
   border-radius: 6px !important;
 }
+
+/* Hover: le altre card della riga/griglia sfumano e resta in evidenza quella sotto il mouse. */
+html body .netflix-standard-card-root.is-portrait {
+  transition: opacity 0.35s ease, filter 0.35s ease !important;
+}
+html body :is(.slider-row, [data-testid="archive-grid"]):has(.netflix-standard-card-root:hover, .netflix-standard-card-root[data-hover-active="true"])
+  .netflix-standard-card-root.is-portrait:not(:hover):not([data-hover-active="true"]) {
+  opacity: 0.32 !important;
+  filter: saturate(0.55) brightness(0.75) !important;
+}

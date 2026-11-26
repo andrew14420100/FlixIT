@@ -273,6 +273,13 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     image.src = hoverLogoUrl;
   }, [intent, open, hoverLogoUrl]);
 
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (open || intent) node.setAttribute("data-hover-active", "true");
+    else node.removeAttribute("data-hover-active");
+  }, [open, intent]);
+
   const staticReady = posterCards ? posterCandidates.length > 0
     : landscapeCandidates.length > 0 && (!!embeddedScLandscape || !!automaticAssets?.card_ready);
   if (!staticReady) return null;

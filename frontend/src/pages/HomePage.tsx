@@ -260,7 +260,7 @@ export function Component() {
   });
 
   useEffect(() => {
-    if (bootstrap?.rows?.length) writeHomeCache(bootstrap);
+    if (bootstrap?.rows?.length && bootstrap !== MODULE_HOME_CACHE?.data) writeHomeCache(bootstrap);
   }, [bootstrap]);
 
   const heroLogoUrl = isScSource(bootstrap?.hero?.assets?.logo_source)
