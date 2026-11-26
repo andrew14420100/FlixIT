@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger("italian_catalog")
 
-VERSION = 2
+VERSION = 3
 TTL_OK = timedelta(days=30)
 TTL_NO = timedelta(days=7)
 MEM_MAX = 30000
@@ -46,12 +46,28 @@ def _best_image(images, lang):
     return cands[0]["file_path"]
 
 
-def _best_logo(logos):
-    cands = [l for l in (logos or []) if l.get("iso_639_1") == "it" and l.get("file_path")]
+def _best_logo(logos, lang="it"):
+    cands = [l for l in (logos or []) if l.get("iso_639_1") == lang and l.get("file_path")]
     if not cands:
         return None
     cands.sort(key=lambda l: (0 if l["file_path"].endswith(".png") else 1, -(l.get("vote_average") or 0), -(l.get("width") or 0)))
     return cands[0]["file_path"]
+
+
+def _norm(text) -> str:
+    import unicodedata
+    value = unicodedata.normalize("NFKD", str(text or ""))
+    value = "".join(ch for ch in value if not unicodedata.combining(ch)).casefold()
+    return "".join(ch for ch in value if ch.isalnum())
+
+
+def _has_latin(text) -> bool:
+    """Vero se il titolo usa lettere latine o non ha lettere (es. \"1917\", \"24\")."""
+    import unicodedata
+    letters = [ch for ch in str(text or "") if ch.isalpha()]
+    if not letters:
+        return True
+    return any("LATIN" in unicodedata.name(ch, "") for ch in letters)
 
 
 def _italian_ok(media_type: str, data: dict) -> bool:
@@ -60,6 +76,9 @@ def _italian_ok(media_type: str, data: dict) -> bool:
     # Senza la trama tradotta in italiano il titolo non e' stato distribuito
     # (e quindi doppiato) per il pubblico italiano.
     if not (data.get("overview") or "").strip():
+        return False
+    # Titolo senza lettere latine (hindi, cinese, thai...): nessun titolo italiano.
+    if not _has_latin(data.get("title") or data.get("name")):
         return False
     countries = set(data.get("origin_country") or [])
     countries |= {c.get("iso_3166_1") for c in data.get("production_countries") or []}
@@ -88,7 +107,12 @@ def _fresh(doc: dict) -> bool:
 def poster_of(doc):
     if not doc:
         return None
-    return doc.get("poster_it") or doc.get("poster_clean")
+    return doc.get("poster_it") or doc.get("poster_same") or doc.get("poster_clean")
+
+
+def is_textless(doc) -> bool:
+    """Poster senza scritte: il sito ci sovrappone logo o titolo italiano."""
+    return bool(doc) and not doc.get("poster_it") and not doc.get("poster_same") and bool(doc.get("poster_clean"))
 
 
 class ItalianIndex:
@@ -153,7 +177,7 @@ class ItalianIndex:
             try:
                 data = await self.core.fetch_tmdb_data(f"/{media_type}/{tmdb_id}", {
                     "append_to_response": extra,
-                    "include_image_language": "it,null",
+                    "include_image_language": "it,en,null",
                 })
             except Exception:
                 data = None
@@ -161,15 +185,27 @@ class ItalianIndex:
             # TMDB non raggiungibile: non si blocca il titolo e non si salva nulla.
             return {"type": media_type, "tmdbId": tmdb_id, "ok": True, "transient": True}
         images = data.get("images") or {}
+        posters, logos = images.get("posters"), images.get("logos")
+        title_it = data.get("title") or data.get("name") or ""
+        original = data.get("original_title") or data.get("original_name") or ""
+        # Titolo italiano identico all'originale (es. "The Wire", "Spider-Man: Brand New
+        # Day"): poster e logo originali riportano gia' il titolo usato in Italia.
+        same_title = bool(_norm(title_it)) and _norm(title_it) == _norm(original)
+        original_lang = "en" if same_title else None
+        poster_it = _best_image(posters, "it")
+        poster_same = _best_image(posters, original_lang) if (same_title and not poster_it) else None
+        logo = _best_logo(logos, "it") or (_best_logo(logos, original_lang) if same_title else None)
         doc = {
             "v": VERSION,
             "type": media_type,
             "tmdbId": tmdb_id,
             "ok": _italian_ok(media_type, data),
-            "title_it": data.get("title") or data.get("name"),
-            "poster_it": _best_image(images.get("posters"), "it"),
-            "poster_clean": _best_image(images.get("posters"), None),
-            "logo_it": _best_logo(images.get("logos")),
+            "title_it": title_it,
+            "same_title": same_title,
+            "poster_it": poster_it,
+            "poster_same": poster_same,
+            "poster_clean": _best_image(posters, None),
+            "logo_it": logo,
             "checked_at": datetime.now(timezone.utc),
         }
         try:
@@ -199,6 +235,7 @@ def apply_item(item: dict, doc) -> dict:
     if poster:
         item["poster_path"] = poster
     item["logo_path"] = doc.get("logo_it")
+    item["poster_textless"] = is_textless(doc)
     return item
 
 
@@ -213,6 +250,7 @@ def apply_artwork(result, doc):
     logo = doc.get("logo_it")
     result["logo_url"] = IMG + "w500" + logo if logo else None
     result["logo_source"] = "tmdb" if logo else None
+    result["poster_textless"] = is_textless(doc)
     return result
 
 

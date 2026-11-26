@@ -18,6 +18,7 @@ interface Props {
   watch?: any;
   testId?: string;
   portrait?: boolean;
+  titleOverlay?: { logo?: string | null; title?: string } | null;
 }
 
 function uniqueCandidates(values: Array<string | null | undefined>) {
@@ -56,6 +57,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     watch,
     testId,
     portrait = false,
+    titleOverlay = null,
   },
   ref
 ) {
@@ -174,6 +176,16 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
               }}
               className={"standard-card tracked-card netflix-standard-card-image" + (loaded ? " is-loaded" : "")}
             />
+
+            {titleOverlay && loaded ? (
+              <div className="netflix-standard-card-title-overlay" aria-hidden="true">
+                {titleOverlay.logo ? (
+                  <img src={titleOverlay.logo} alt="" decoding="async" draggable={false} />
+                ) : (
+                  <span>{titleOverlay.title}</span>
+                )}
+              </div>
+            ) : null}
 
             {watch && percent > 0 && (
               <div className="netflix-standard-card-progress-track" aria-hidden="true">

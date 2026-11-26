@@ -14,8 +14,8 @@ import { MEDIA_TYPE } from "src/types/Common";
 
 const HOME_BOOTSTRAP_FAST_URL = "/api/public/home-bootstrap-fast";
 const HOME_BOOTSTRAP_FULL_URL = "/api/public/home-bootstrap";
-const HOME_QUERY_KEY = ["home-bootstrap-v10-italian-home"];
-const HOME_CACHE_KEY = "flix-home-bootstrap-v10-italian-home";
+const HOME_QUERY_KEY = ["home-bootstrap-v11-italian-home"];
+const HOME_CACHE_KEY = "flix-home-bootstrap-v11-italian-home";
 const HOME_STALE_MS = 10 * 60 * 1000;
 const HOME_GC_MS = 24 * 60 * 60 * 1000;
 

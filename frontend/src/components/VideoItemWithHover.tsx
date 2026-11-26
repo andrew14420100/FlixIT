@@ -202,6 +202,12 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   );
 
   const imageCandidates = posterCards ? posterCandidates : landscapeCandidates;
+  // Poster senza scritte (manca quello italiano): sopra si mostra il logo italiano o il titolo.
+  const textlessPoster = !!(video?.poster_textless || video?.__artwork?.poster_textless);
+  const overlayLogoRaw = video?.__artwork?.logo_url || video?.logo_path || null;
+  const overlayLogo = typeof overlayLogoRaw === "string" && overlayLogoRaw.startsWith("/")
+    ? "https://image.tmdb.org/t/p/w300" + overlayLogoRaw
+    : firstUsableArtwork(overlayLogoRaw);
   const title = automaticAssets?.title || video?.title || video?.name || "";
   const detailHref = `/${MAIN_PATH.browse}/${typeSlug}/${id}`;
 
@@ -334,6 +340,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
         fallbackImageUrl={null}
         embeddedTitleTreatment={true}
         portrait={posterCards}
+        titleOverlay={posterCards && textlessPoster ? { logo: overlayLogo, title } : null}
         title={title}
         href={detailHref}
         onClick={handleCardClick}
