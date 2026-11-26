@@ -276,8 +276,19 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
+    const row = node.closest('.slider-row, [data-testid="archive-grid"]');
+    const syncRow = () => {
+      if (!row) return;
+      if (row.querySelector('[data-hover-active="true"]')) row.setAttribute("data-row-hover", "true");
+      else row.removeAttribute("data-row-hover");
+    };
     if (open || intent) node.setAttribute("data-hover-active", "true");
     else node.removeAttribute("data-hover-active");
+    syncRow();
+    return () => {
+      node.removeAttribute("data-hover-active");
+      syncRow();
+    };
   }, [open, intent]);
 
   const staticReady = posterCards ? posterCandidates.length > 0

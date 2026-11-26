@@ -27,33 +27,44 @@ html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netfl
   border-radius: 6px !important;
 }
 
-/* Hover: le altre card della riga/griglia sfumano e resta in evidenza quella sotto il mouse. */
+/* Hover fluido: solo opacity e transform (gestiti dalla GPU, nessun ridisegno).
+   La riga riceve data-row-hover via JS, cosi non serve :has() ad ogni movimento. */
 html body .netflix-standard-card-root.is-portrait {
-  transition: opacity 0.35s ease, filter 0.35s ease !important;
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  contain: layout paint style;
 }
-html body :is(.slider-row, [data-testid="archive-grid"]):has(.netflix-standard-card-root:hover, .netflix-standard-card-root[data-hover-active="true"])
-  .netflix-standard-card-root.is-portrait:not(:hover):not([data-hover-active="true"]) {
-  opacity: 0.32 !important;
-  filter: saturate(0.55) brightness(0.75) !important;
+html body [data-row-hover="true"] .netflix-standard-card-root.is-portrait:not([data-hover-active="true"]) {
+  opacity: 0.35 !important;
 }
 
-/* Dissolvenza del poster sotto la scheda ingrandita: sfocatura, zoom indietro,
-   ritaglio verso il centro e bagliore, con curva "expo-out". */
+/* Dissolvenza del poster sotto la scheda ingrandita: zoom indietro con dissolvenza
+   e un lampo di luce sovrapposto, curva expo-out. */
 html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
-  clip-path: inset(0 0 0 0 round 6px);
-  transform-origin: 50% 50%;
+  position: relative;
+  transform: translateZ(0);
+  backface-visibility: hidden;
   transition:
-    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 0.7s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  will-change: opacity, transform, filter, clip-path;
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.55), rgba(255,255,255,0) 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+html body [data-row-hover="true"] .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+  will-change: opacity, transform;
 }
 html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
   opacity: 0 !important;
-  transform: scale(0.84) translateY(3%) !important;
-  filter: blur(18px) brightness(1.5) saturate(1.4) !important;
-  clip-path: inset(12% 8% 12% 8% round 22px) !important;
+  transform: translateZ(0) scale(0.86) !important;
+}
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap::after {
+  opacity: 1;
 }
 html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] {
   box-shadow: none !important;
@@ -64,7 +75,5 @@ html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] {
   }
   html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
     transform: none !important;
-    filter: none !important;
-    clip-path: inset(0 round 6px) !important;
   }
 }

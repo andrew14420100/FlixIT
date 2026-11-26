@@ -74,14 +74,14 @@ function firstNonTmdbArtwork(...values: any[]) {
 
 function firstTmdbArtwork(...values: any[]) {
   for (const value of values) {
-    const resolved = tmdbImageUrl(value, "original");
+    const resolved = tmdbImageUrl(value, "w1280");
     if (resolved) return resolved;
   }
   return null;
 }
 
 function anyFallbackArtwork(value: any) {
-  return nonTmdbImageUrl(value) || tmdbImageUrl(value, "original");
+  return nonTmdbImageUrl(value) || tmdbImageUrl(value, "w1280");
 }
 
 function normalizedIdentityTitle(value: any) {
