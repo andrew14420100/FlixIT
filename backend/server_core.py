@@ -1,5 +1,4 @@
 # --- IMPORT LOCALI / SERVIZI ---
-from services.vixsrc import resolve_vixsrc_stream
 # from services.altri_servizi import ...
 from fastapi import FastAPI, HTTPException, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,10 +20,6 @@ import json
 import ssl
 import certifi
 import player as _player  # native player: stream resolution (admin sources + public-domain fallback)
-from services import mediaflow as _mediaflow
-from services import stremio as _stremio
-from services import proxy as _proxy
-from services import stream_blocklist as _stream_blocklist
 import premium as _premium  # roles, premium, plans, payments, premium pages
 
 
@@ -109,7 +104,6 @@ except Exception as e:
     client = MongoClient("mongodb://localhost:27017", serverSelectionTimeoutMS=5000)
     logger.info("Fallback to local MongoDB")
 db = client[DB_NAME]
-_stream_blocklist.init(db)
 
 # Collections
 user_lists = db["user_lists"]
@@ -565,69 +559,14 @@ async def get_public_media_assets(media_type: str, tmdb_id: int):
 
 
 # =====================
-# VIXSRC STREAMING ROUTE
 # =====================
 
-@app.get("/api/stream/vixsrc")
-async def get_proxied_vixsrc_stream(
-    tmdb_id: str = Query(..., description="ID TMDB del film o della serie TV"),
-    season: int = Query(None, description="Numero della stagione (opzionale, per serie TV)"),
-    episode: int = Query(None, description="Numero dell'episodio (opzionale, per serie TV)")
-):
-    """
-    Risolve il flusso da VixSrc tramite il resolver e lo incapsula usando il MediaFlow Proxy configurato.
-    """
-    try:
-        # 1. Risolvi il flusso grezzo e gli header tramite il modulo VixSrc
-        vix_data = await resolve_vixsrc_stream(tmdb_id=tmdb_id, season=season, episode=episode)
-        source_url = vix_data["stream_url"]
-        stream_headers = vix_data["headers"]
-
-        # 2. Recupera la configurazione di MediaFlow centralizzata (da MongoDB / app_settings)
-        mf_config = _mediaflow.get_config(get_setting)
-        mediaflow_url = mf_config.get("url", "https://mediaflow-proxy-deploy.onrender.com")
-        api_password = mf_config.get("api_password", "")
-        mediaflow_enabled = bool(get_setting(_mediaflow.ENABLED_KEY, True)) and mf_config.get("enabled", True)
-
-        if not mediaflow_enabled:
-            # Fallback: restituisce l'URL diretto se MediaFlow è disabilitato
-            return {
-                "success": True,
-                "stream_url": source_url,
-                "proxied": False
-            }
-
-        # 3. Costruisci l'URL finale proxato usando la funzione nativa build_proxy_url
-        proxied_url = _mediaflow.build_proxy_url(
-            base_url=mediaflow_url,
-            api_password=api_password,
-            source_url=source_url,
-            headers=stream_headers,
-            is_mp4=False
-        )
-
-        return {
-            "success": True,
-            "stream_url": proxied_url,
-            "original_source": source_url
-        }
-
-    except Exception as e:
-        logger.error(f"Errore generazione stream VixSrc/MediaFlow per TMDB {tmdb_id}: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 # =====================
-# VIXSRC CATALOG - only titles actually available on vixsrc.to are shown
 # =====================
-vixsrc_catalog = db["vixsrc_catalog"]
 app_settings = db["app_settings"]
-VIX_REFRESH_HOURS = 6
-VIX_LIST_URL = "https://vixsrc.to/api/list/{type}/?lang=it"  # lang=it -> only titles with an Italian audio track
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-_vix_ids = {"movie": set(), "tv": set()}
-_vix_loaded_at: Optional[datetime] = None
-_vix_lock = asyncio.Lock()
 
 
 _settings_memo: dict = {}
@@ -650,76 +589,23 @@ def set_setting(key: str, value):
     app_settings.update_one({"key": key}, {"$set": {"key": key, "value": value, "updatedAt": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
 
-async def refresh_vixsrc_catalog(force: bool = False) -> dict:
-    global _vix_loaded_at
-    now = datetime.now(timezone.utc)
-    if not force and _vix_loaded_at and _vix_ids["movie"] and now - _vix_loaded_at < timedelta(hours=VIX_REFRESH_HOURS):
-        return {t: len(v) for t, v in _vix_ids.items()}
-    async with _vix_lock:
-        for t in ("movie", "tv"):
-            doc = vixsrc_catalog.find_one({"type": t}, {"_id": 0})
-            fresh = doc and datetime.fromisoformat(doc["updated_at"]) > now - timedelta(hours=VIX_REFRESH_HOURS)
-            if fresh and not force:
-                _vix_ids[t] = set(doc["ids"])
-                try:
-                    _record_added(t, _vix_ids[t])
-                except Exception as e:
-                    logger.warning(f"vixsrc added-tracking failed for {t}: {e}")
-                continue
-            try:
-                async with httpx.AsyncClient(timeout=90.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA}) as client:
-                    r = await client.get(VIX_LIST_URL.format(type=t))
-                    ids = {int(x["tmdb_id"]) for x in r.json() if x.get("tmdb_id")} if r.status_code == 200 else set()
-                if ids:
-                    _vix_ids[t] = ids
-                    vixsrc_catalog.update_one({"type": t}, {"$set": {"type": t, "ids": sorted(ids), "count": len(ids), "updated_at": now.isoformat()}}, upsert=True)
-                    logger.info(f"vixsrc catalog refreshed: {t}={len(ids)}")
-                elif doc:
-                    _vix_ids[t] = set(doc["ids"])
-            except Exception as e:
-                logger.warning(f"vixsrc catalog refresh failed for {t}: {e}")
-                if doc:
-                    _vix_ids[t] = set(doc["ids"])
-            try:
-                _record_added(t, _vix_ids[t])
-            except Exception as e:
-                logger.warning(f"vixsrc added-tracking failed for {t}: {e}")
-        _vix_loaded_at = now
-    return {t: len(v) for t, v in _vix_ids.items()}
+async def refresh_catalog(force: bool = False) -> dict:
+    """Il catalogo arriva solo da TMDB: non c'e' un elenco esterno da sincronizzare."""
+    return {"movie": 0, "tv": 0}
 
 
 # First-seen timestamp per catalog id -> powers the "Data di aggiunta" ordering of the Archive
-vixsrc_added = db["vixsrc_added"]
-vixsrc_added.create_index([("type", 1), ("tmdbId", 1)], unique=True)
-vixsrc_added.create_index([("type", 1), ("added_at", -1), ("tmdbId", -1)])
 
 
-def _record_added(t: str, ids: set):
-    if not ids:
-        return
-    known = set(vixsrc_added.distinct("tmdbId", {"type": t}))
-    new = ids - known
-    if new:
-        now = datetime.now(timezone.utc).isoformat()
-        vixsrc_added.insert_many([{"type": t, "tmdbId": i, "added_at": now} for i in new], ordered=False)
-        logger.info(f"vixsrc added-tracking: {len(new)} new {t} ids")
 
 
-def is_on_vixsrc(media_type: str, tmdb_id: int) -> bool:
-    """Strict Italian-audio filter: only titles in the vixsrc lang=it catalog pass."""
-    if _stream_blocklist.is_blocked(media_type, tmdb_id):
-        return False
-    ids = _vix_ids["tv" if media_type == "tv" else "movie"]
-    if not ids:
-        logger.warning("vixsrc catalog not loaded yet: language filter temporarily disabled")
-        return True
-    return tmdb_id in ids
+def is_listed(media_type: str, tmdb_id: int) -> bool:
+    """Ogni titolo TMDB (non anime) fa parte del catalogo."""
+    return True
 
 
 async def filter_available(items: list, limit: int = 24) -> list:
-    """Keep only titles dubbed in Italian (present in the vixsrc lang=it catalog)."""
-    await refresh_vixsrc_catalog()
-    return [i for i in items if is_on_vixsrc(i.get("type", "movie"), i.get("tmdbId"))][:limit]
+    return [i for i in items if i][:limit]
 
 
 async def fetch_tmdb_pages(endpoint: str, params: dict, pages: int = 2) -> Optional[dict]:
@@ -742,288 +628,76 @@ class AvailabilityRequest(BaseModel):
 
 @app.post("/api/public/availability")
 async def check_availability(req: AvailabilityRequest):
-    """Return which of the given {type,id} items are available on vixsrc."""
-    await refresh_vixsrc_catalog()
     out = []
     for it in req.items[:200]:
         try:
             tid = int(it.get("id") or it.get("tmdbId"))
         except (TypeError, ValueError):
             continue
-        mt = "tv" if it.get("type") == "tv" else "movie"
-        if is_on_vixsrc(mt, tid):
-            out.append({"type": mt, "id": tid})
-    return {"available": out, "catalog_loaded": bool(_vix_ids["movie"])}
+        out.append({"type": "tv" if it.get("type") == "tv" else "movie", "id": tid})
+    return {"available": out, "catalog_loaded": True}
 
 
 @app.get("/api/public/availability/{media_type}/{tmdb_id}")
 async def check_single_availability(media_type: str, tmdb_id: int):
-    await refresh_vixsrc_catalog()
-    return {"available": is_on_vixsrc(media_type, tmdb_id), "catalog_loaded": bool(_vix_ids["movie"])}
+    return {"available": True, "catalog_loaded": True}
 
 
 # =====================
-# STREAMINGCOMMUNITY TRAILER SCRAPER (trailers are YouTube ids on SC as well)
 # =====================
-_sc_semaphore = asyncio.Semaphore(2)
 
 
-def _sc_base_url() -> Optional[str]:
-    return (get_setting("sc_base_url") or os.environ.get("SC_BASE_URL") or "").strip().rstrip("/") or None
 
 
-def _extract_sc_trailer(html: str) -> Optional[str]:
-    import html as html_lib
-    import re
-    m = re.search(r'data-page="([^"]+)"', html)
-    if m:
-        try:
-            page = json.loads(html_lib.unescape(m.group(1)))
-            trailers = ((page.get("props") or {}).get("title") or {}).get("trailers") or []
-            for t in trailers:
-                if t.get("youtube_id"):
-                    return t["youtube_id"]
-        except Exception:
-            pass
-    m = re.search(r'<slider-trailer[^>]*videos="([^"]+)"', html)
-    if m:
-        try:
-            for t in json.loads(html_lib.unescape(m.group(1))):
-                key = t.get("url") or t.get("youtube_id")
-                if key:
-                    return key
-        except Exception:
-            pass
-    return None
 
 
-async def scrape_sc_trailer(media_type: str, tmdb_id: int, title: str, year: Optional[str]) -> Optional[str]:
-    base = _sc_base_url()
-    if not base or not title:
-        return None
-    headers = {"User-Agent": BROWSER_UA, "Accept": "text/html,application/json", "Referer": base + "/"}
-    async with _sc_semaphore:
-        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=headers) as client:
-            r = await client.get(f"{base}/api/search", params={"q": title})
-            if r.status_code != 200 or "text/html" in r.headers.get("content-type", "") and "Just a moment" in r.text:
-                logger.warning(f"SC search blocked/unavailable ({r.status_code}) for {title}")
-                return None
-            data = r.json()
-            results = data.get("data") if isinstance(data, dict) else data
-            wanted_type = "tv" if media_type == "tv" else "movie"
-            match = None
-            for res in results or []:
-                if str(res.get("tmdb_id") or "") == str(tmdb_id):
-                    match = res
-                    break
-            if not match:
-                for res in results or []:
-                    if res.get("type") == wanted_type and (res.get("name") or "").strip().lower() == title.strip().lower():
-                        if not year or str(res.get("last_air_date") or "").startswith(year) or not res.get("last_air_date"):
-                            match = res
-                            break
-            if not match:
-                return None
-            page = await client.get(f"{base}/it/titles/{match['id']}-{match.get('slug', '')}")
-            if page.status_code != 200:
-                page = await client.get(f"{base}/titles/{match['id']}-{match.get('slug', '')}")
-            return _extract_sc_trailer(page.text) if page.status_code == 200 else None
 
 
-async def ensure_sc_trailer(media_type: str, tmdb_id: int) -> Optional[str]:
-    """Look up the StreamingCommunity trailer once per title and cache it in media_assets."""
-    media_type = "tv" if media_type == "tv" else "movie"
-    assets = media_assets.find_one({"type": media_type, "tmdbId": tmdb_id}, {"_id": 0})
-    if not assets:
-        return None
-    if assets.get("sc_checked_at") and not _sc_base_url():
-        return assets.get("sc_trailer_key")
-    checked = assets.get("sc_checked_at")
-    if checked and datetime.fromisoformat(checked) > datetime.now(timezone.utc) - timedelta(days=7):
-        return assets.get("sc_trailer_key")
-    key = None
-    try:
-        year = (assets.get("release_date") or "")[:4] or None
-        key = await scrape_sc_trailer(media_type, tmdb_id, assets.get("title") or "", year)
-    except Exception as e:
-        logger.warning(f"SC trailer scrape failed for {tmdb_id}: {e}")
-    media_assets.update_one({"type": media_type, "tmdbId": tmdb_id},
-                            {"$set": {"sc_trailer_key": key, "sc_checked_at": datetime.now(timezone.utc).isoformat()}})
-    return key
 
 
 @app.get("/api/public/trailer/{media_type}/{tmdb_id}")
 async def get_public_trailer(media_type: str, tmdb_id: int):
-    """Best trailer for hover/hero: StreamingCommunity first (if configured), TMDB otherwise."""
+    """Trailer per hover/hero: video ufficiale indicato da TMDB."""
     assets = await get_media_assets(media_type, tmdb_id)
     if not assets:
         raise HTTPException(status_code=404, detail="Content not found")
-    sc_key = await ensure_sc_trailer(media_type, tmdb_id) if _sc_base_url() else None
-    return {"trailer_key": sc_key or assets.get("trailer_key"), "source": "streamingcommunity" if sc_key else "tmdb"}
+    return {"trailer_key": assets.get("trailer_key"), "source": "tmdb"}
 
 
 class AppSettingsUpdate(BaseModel):
-    sc_base_url: Optional[str] = None
-    public_domain_fallback: Optional[bool] = None  # native player: Internet Archive resolver toggle
-    cache_ttl_hours: Optional[float] = None         # native player: resolved-stream cache TTL (hours)
-    resolver_order: Optional[list] = None           # native player: provider ids in resolution order
-    mediaflow_url: Optional[str] = None             # MediaFlow Proxy base URL ("" = disabled, direct streams)
-    mediaflow_api_password: Optional[str] = None
-    mediaflow_enabled: Optional[bool] = None
-    stremio_addon_url: Optional[str] = None          # Stremio addon base URL ("" = disabled)
-    stremio_enabled: Optional[bool] = None
-    vixsrc_enabled: Optional[bool] = None            # VixSrc resolver on/off (primary source)
+    model_config = {"extra": "ignore"}
 
 
-class MediaflowTest(BaseModel):
-    mediaflow_url: Optional[str] = None
-    mediaflow_api_password: Optional[str] = None
 
 
-class StremioTest(BaseModel):
-    stremio_addon_url: Optional[str] = None
 
 
-def _stremio_settings() -> dict:
-    cfg = _stremio.get_config(get_setting)
-    return {
-        "stremio_addon_url": cfg["url"],
-        "stremio_enabled": bool(get_setting(_stremio.ENABLED_KEY, True)),
-        "stremio_active": cfg["enabled"],
-    }
 
 
-def _mediaflow_settings() -> dict:
-    cfg = _mediaflow.get_config(get_setting)
-    return {
-        "mediaflow_url": cfg["url"],
-        "mediaflow_api_password": cfg["api_password"],
-        "mediaflow_enabled": bool(get_setting(_mediaflow.ENABLED_KEY, True)),
-        "mediaflow_active": cfg["enabled"],
-    }
 
 
 @app.get("/api/admin/settings")
 async def get_admin_settings(admin = Depends(get_current_admin)):
-    counts = await refresh_vixsrc_catalog()
-    docs = {d["type"]: d for d in vixsrc_catalog.find({}, {"_id": 0, "ids": 0})}
-    return {
-        "sc_base_url": get_setting("sc_base_url", ""),
-        "public_domain_fallback": bool(get_setting(_player.PUBLIC_DOMAIN_SETTING_KEY, False)),
-        "stream_sources_count": _player.count_stream_sources(),
-        "player_resolvers": _player.registry.providers_config(),
-        "cache_ttl_hours": _player.registry.cache_ttl_hours(),
-        "vixsrc_enabled": bool(get_setting("vixsrc_enabled", True)),
-        **_mediaflow_settings(),
-        **_stremio_settings(),
-        "vixsrc": {t: {"count": counts.get(t, 0), "updated_at": (docs.get(t) or {}).get("updated_at")} for t in ("movie", "tv")},
-    }
+    return {"stream_sources": [], "catalog_source": "tmdb"}
 
 
 @app.put("/api/admin/settings")
 def update_admin_settings(data: AppSettingsUpdate, admin = Depends(get_current_admin)):
-    if data.sc_base_url is not None:
-        set_setting("sc_base_url", data.sc_base_url.strip().rstrip("/"))
-    if data.public_domain_fallback is not None:
-        set_setting(_player.PUBLIC_DOMAIN_SETTING_KEY, bool(data.public_domain_fallback))
-        _player.registry.clear_cache()  # resolution rules changed: drop cached hits/misses
-    if data.cache_ttl_hours is not None:
-        _player.registry.set_cache_ttl_hours(max(0.05, float(data.cache_ttl_hours)))
-    if data.resolver_order is not None:
-        _player.registry.set_order(list(data.resolver_order))
-    if data.mediaflow_url is not None:
-        try:
-            set_setting(_mediaflow.URL_KEY, _mediaflow.normalize_url(data.mediaflow_url))
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e))
-    if data.mediaflow_api_password is not None:
-        set_setting(_mediaflow.PASSWORD_KEY, data.mediaflow_api_password.strip())
-    if data.mediaflow_enabled is not None:
-        set_setting(_mediaflow.ENABLED_KEY, bool(data.mediaflow_enabled))
-    if data.stremio_addon_url is not None:
-        try:
-            set_setting(_stremio.URL_KEY, _stremio.normalize_addon_url(data.stremio_addon_url))
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e))
-        _player.registry.clear_cache()
-    if data.stremio_enabled is not None:
-        set_setting(_stremio.ENABLED_KEY, bool(data.stremio_enabled))
-        _player.registry.clear_cache()
-    if data.vixsrc_enabled is not None:
-        set_setting("vixsrc_enabled", bool(data.vixsrc_enabled))
-        _player.registry.clear_cache()
-    log_admin_action("UPDATE_SETTINGS", metadata=data.model_dump(exclude_none=True, exclude={"mediaflow_api_password"}))
-    return {"success": True, **_mediaflow_settings(), **_stremio_settings()}
+    return {"success": True}
 
 
-@app.post("/api/admin/settings/stremio/test")
-async def admin_test_stremio(data: StremioTest, admin = Depends(get_current_admin)):
-    url = data.stremio_addon_url if data.stremio_addon_url is not None else _stremio.get_config(get_setting)["url"]
-    try:
-        m = await _stremio.fetch_manifest(url)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except _stremio.StremioError as e:
-        return {"ok": False, "detail": str(e)}
-    supports_stream = "stream" in [r if isinstance(r, str) else (r or {}).get("name") for r in m.get("resources") or []]
-    return {
-        "ok": True,
-        "detail": f"Addon raggiungibile: {m.get('name')} v{m.get('version', '?')}",
-        "name": m.get("name"), "version": m.get("version"), "types": m.get("types") or [],
-        "id_prefixes": m.get("idPrefixes") or [], "supports_stream": supports_stream,
-    }
 
 
-@app.get("/api/streams/{media_type}/{tmdb_id}")
-async def list_streams(media_type: str, tmdb_id: int, season: Optional[int] = None, episode: Optional[int] = None, proxy: bool = True):
-    """All playable streams for a title from the configured Stremio addon, optionally routed through MediaFlow."""
-    if media_type not in ("movie", "tv"):
-        raise HTTPException(status_code=400, detail="media_type deve essere 'movie' o 'tv'")
-    if media_type == "tv" and (season is None or episode is None):
-        raise HTTPException(status_code=400, detail="Per le serie TV indica season ed episode")
-    cfg = _stremio.get_config(get_setting)
-    if not cfg["enabled"]:
-        raise HTTPException(status_code=404, detail="Nessun addon Stremio configurato")
-    imdb_id = await _stremio.fetch_imdb_id(media_type, tmdb_id, db)
-    if not imdb_id:
-        raise HTTPException(status_code=404, detail="IMDb id non trovato per questo titolo")
-    try:
-        streams = await _stremio.fetch_streams(cfg["url"], media_type, imdb_id, season, episode)
-    except _stremio.StremioError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-    if not streams:
-        raise HTTPException(status_code=404, detail="Nessuno stream disponibile per questo titolo")
-    items = []
-    for s in streams:
-        payload = {"success": True, "stream": s["url"], "type": s["type"]}
-        if s["headers"]:
-            payload["headers"] = s["headers"]
-        routed = _mediaflow.wrap_stream(payload, get_setting) if proxy else {**payload, "original_stream": s["url"], "proxied": False}
-        items.append({
-            "name": s["name"], "title": s["title"], "type": s["type"],
-            "url": routed["stream"], "original_url": routed["original_stream"], "proxied": routed["proxied"],
-            "not_web_ready": s["not_web_ready"],
-        })
-    return {"success": True, "media_type": media_type, "tmdb_id": tmdb_id, "imdb_id": imdb_id,
-            "season": season, "episode": episode, "addon": cfg["url"], "count": len(items), "streams": items}
 
 
-@app.post("/api/admin/settings/mediaflow/test")
-async def admin_test_mediaflow(data: MediaflowTest, admin = Depends(get_current_admin)):
-    cfg = _mediaflow.get_config(get_setting)
-    url = data.mediaflow_url if data.mediaflow_url is not None else cfg["url"]
-    password = data.mediaflow_api_password if data.mediaflow_api_password is not None else cfg["api_password"]
-    try:
-        return await _mediaflow.check_health(url, password)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/api/admin/settings/refresh-catalog")
 async def admin_refresh_catalog(admin = Depends(get_current_admin)):
-    counts = await refresh_vixsrc_catalog(force=True)
-    log_admin_action("REFRESH_VIXSRC_CATALOG", metadata=counts)
-    return {"success": True, "vixsrc": counts}
+    clear_response_cache()
+    await warm_home_rows()
+    log_admin_action("REFRESH_CATALOG")
+    return {"success": True}
 
 
 @app.on_event("startup")
@@ -1031,14 +705,10 @@ async def _startup_catalog():
     async def loop():
         while True:
             try:
-                await refresh_vixsrc_catalog()
-            except Exception as e:
-                logger.warning(f"catalog loop error: {e}")
-            try:
                 await warm_home_rows()
             except Exception as e:
                 logger.warning(f"home warmup error: {e}")
-            await asyncio.sleep(VIX_REFRESH_HOURS * 3600)
+            await asyncio.sleep(6 * 3600)
     asyncio.create_task(loop())
 
 
@@ -1054,106 +724,9 @@ async def warm_home_rows():
 
 
 
-async def check_vixsrc_availability(tmdb_id: int, content_type: str) -> dict:
-    """
-    Check if content is available on vixsrc.to
-    Returns dict with available status and source_url
-    """
-    now = datetime.now(timezone.utc)
-    now_iso = now.isoformat()
-    
-    # Build URL based on content type
-    if content_type == "tv":
-        url = f"https://vixsrc.to/tv/{tmdb_id}/1/1"
-    else:
-        url = f"https://vixsrc.to/movie/{tmdb_id}"
-    
-    is_available = False
-    
-    try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            response = await client.head(url)
-            if response.status_code == 200:
-                is_available = True
-            else:
-                response = await client.get(url)
-                if response.status_code == 200 and "not found" not in response.text.lower():
-                    is_available = True
-    except Exception as e:
-        logger.warning(f"Vixsrc check failed for {tmdb_id}: {e}")
-    
-    return {
-        "available": is_available,
-        "source_url": url if is_available else None,
-        "checked_at": now_iso
-    }
+async def check_listing(tmdb_id: int, content_type: str) -> dict:
+    return {"available": True, "source_url": None, "checked_at": datetime.now(timezone.utc).isoformat()}
 
-async def check_vixsrc_episode_availability(
-    tmdb_id: int,
-    season: int,
-    episode: int
-) -> bool:
-    """
-    Check availability of specific TV episode with DB cache
-    """
-    now = datetime.now(timezone.utc)
-    now_iso = now.isoformat()
-
-    cache_query = {
-        "tmdbId": tmdb_id,
-        "type": "tv",
-        "season": season,
-        "episode": episode
-    }
-
-    # Check cache first
-    cached = vixsrc_cache.find_one(cache_query)
-    if cached:
-        try:
-            cached_at = cached.get("checked_at", "")
-            if cached_at:
-                if "+" in cached_at or "Z" in cached_at:
-                    cache_time = datetime.fromisoformat(cached_at.replace("Z", "+00:00"))
-                else:
-                    cache_time = datetime.fromisoformat(cached_at).replace(tzinfo=timezone.utc)
-                if now - cache_time < timedelta(hours=6):
-                    return cached.get("available", False)
-        except Exception as e:
-            logger.warning(f"Cache time parse error: {e}")
-
-    url = f"https://vixsrc.to/tv/{tmdb_id}/{season}/{episode}"
-    is_available = False
-
-    try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-            response = await client.head(url)
-            if response.status_code == 200:
-                is_available = True
-            else:
-                response = await client.get(url)
-                if response.status_code == 200 and "not found" not in response.text.lower():
-                    is_available = True
-    except Exception as e:
-        logger.warning(f"Vixsrc episode check failed for {tmdb_id} S{season}E{episode}: {e}")
-
-    # Save cache
-    vixsrc_cache.update_one(
-        cache_query,
-        {
-            "$set": {
-                "tmdbId": tmdb_id,
-                "type": "tv",
-                "season": season,
-                "episode": episode,
-                "available": is_available,
-                "source_url": url if is_available else None,
-                "checked_at": now_iso
-            }
-        },
-        upsert=True
-    )
-
-    return is_available
 
 async def import_content_from_tmdb(tmdb_id: int, content_type: str, check_vixsrc: bool = True) -> dict:
     """Import content data from TMDB and optionally verify vixsrc availability"""
@@ -1169,7 +742,7 @@ async def import_content_from_tmdb(tmdb_id: int, content_type: str, check_vixsrc
     vixsrc_available = False
     vixsrc_url = None
     if check_vixsrc:
-        vixsrc_status = await check_vixsrc_availability(tmdb_id, content_type)
+        vixsrc_status = await check_listing(tmdb_id, content_type)
         vixsrc_available = vixsrc_status["available"]
         vixsrc_url = vixsrc_status.get("source_url")
     
@@ -1475,26 +1048,8 @@ def delete_content(tmdb_id: int, admin = Depends(get_current_admin)):
     return {"success": True}
 
 # ---- Native player: admin-managed stream sources (.m3u8 / .mp4) ----
-@app.get("/api/admin/contents/{tmdb_id}/streams")
-def get_content_streams(tmdb_id: int, admin = Depends(get_current_admin)):
-    """List the stream sources configured by the admin for a title (movie: 1 row; tv: one row per episode)."""
-    return {"tmdbId": tmdb_id, "streams": _player.list_stream_sources(tmdb_id)}
 
-@app.put("/api/admin/contents/{tmdb_id}/stream")
-def set_content_stream(tmdb_id: int, data: _player.StreamSourceUpdate, media_type: Optional[Literal["movie", "tv"]] = None, admin = Depends(get_current_admin)):
-    """Set/replace the stream URL for a movie or a TV episode (season+episode required for tv)."""
-    content = contents.find_one({"tmdbId": tmdb_id}, {"type": 1})
-    resolved_type = media_type or (content or {}).get("type") or ("tv" if data.season is not None else "movie")
-    doc = _player.upsert_stream_source(tmdb_id, resolved_type, data)
-    log_admin_action("SET_STREAM_SOURCE", str(tmdb_id), {"media_type": resolved_type, "season": doc["season"], "episode": doc["episode"], "type": doc["type"]})
-    return {"success": True, "stream": doc}
 
-@app.delete("/api/admin/contents/{tmdb_id}/stream")
-def delete_content_stream(tmdb_id: int, season: Optional[int] = None, episode: Optional[int] = None, admin = Depends(get_current_admin)):
-    """Remove the admin stream source(s) for a title (optionally a single episode)."""
-    deleted = _player.delete_stream_source(tmdb_id, season, episode)
-    log_admin_action("DELETE_STREAM_SOURCE", str(tmdb_id), {"season": season, "episode": episode, "deleted": deleted})
-    return {"success": True, "deleted": deleted}
 
 @app.post("/api/admin/contents/{tmdb_id}/refresh")
 async def refresh_content(tmdb_id: int, admin = Depends(get_current_admin)):
@@ -1521,28 +1076,6 @@ async def refresh_content(tmdb_id: int, admin = Depends(get_current_admin)):
     
     return {"success": True, "vixsrc_available": content.get("vixsrc_available", False)}
 
-@app.post("/api/admin/contents/{tmdb_id}/check-vixsrc")
-async def check_content_vixsrc(tmdb_id: int, admin = Depends(get_current_admin)):
-    """Check vixsrc availability for a specific content"""
-    existing = contents.find_one({"tmdbId": tmdb_id})
-    if not existing:
-        raise HTTPException(status_code=404, detail="Content not found")
-    
-    vixsrc_status = await check_vixsrc_availability(tmdb_id, existing["type"])
-    
-    # Update content with vixsrc status
-    contents.update_one(
-        {"tmdbId": tmdb_id},
-        {"$set": {
-            "available": vixsrc_status["available"],
-            "vixsrc_available": vixsrc_status["available"],
-            "vixsrc_url": vixsrc_status.get("source_url"),
-            "vixsrc_checked_at": vixsrc_status.get("checked_at"),
-            "updatedAt": datetime.now(timezone.utc).isoformat()
-        }}
-    )
-    
-    return {"success": True, "vixsrc_available": vixsrc_status["available"], "vixsrc_url": vixsrc_status.get("source_url")}
 
 @app.post("/api/admin/import-from-tmdb")
 async def import_trending_from_tmdb(
@@ -1626,47 +1159,6 @@ async def import_trending_from_tmdb(
         "results": results
     }
 
-@app.post("/api/admin/verify-all-vixsrc")
-async def verify_all_vixsrc_availability(admin = Depends(get_current_admin)):
-    """Re-verify vixsrc availability for all contents in database"""
-    all_contents = list(contents.find({}, {"tmdbId": 1, "type": 1, "_id": 0}))
-    
-    verified = 0
-    available = 0
-    unavailable = 0
-    
-    for item in all_contents:
-        vixsrc_status = await check_vixsrc_availability(item["tmdbId"], item["type"])
-        
-        contents.update_one(
-            {"tmdbId": item["tmdbId"]},
-            {"$set": {
-                "available": vixsrc_status["available"],
-                "vixsrc_available": vixsrc_status["available"],
-                "vixsrc_url": vixsrc_status.get("source_url"),
-                "vixsrc_checked_at": vixsrc_status.get("checked_at"),
-                "updatedAt": datetime.now(timezone.utc).isoformat()
-            }}
-        )
-        
-        verified += 1
-        if vixsrc_status["available"]:
-            available += 1
-        else:
-            unavailable += 1
-    
-    log_admin_action("VERIFY_ALL_VIXSRC", metadata={
-        "verified": verified,
-        "available": available,
-        "unavailable": unavailable
-    })
-    
-    return {
-        "success": True,
-        "verified": verified,
-        "available": available,
-        "unavailable": unavailable
-    }
 
 @app.post("/api/admin/cleanup")
 async def cleanup_database(admin = Depends(get_current_admin)):
@@ -2392,41 +1884,10 @@ def get_admin_logs(
 # PUBLIC API ENDPOINTS (for frontend)
 # =====================
 
-# Cache for vixsrc availability checks (to avoid too many requests)
-vixsrc_cache = db["vixsrc_cache"]
 # Drop old index and create compound index for episodes
-try:
-    vixsrc_cache.drop_index("tmdbId_1")
-except Exception:
-    pass
-vixsrc_cache.create_index([("tmdbId", 1), ("type", 1), ("season", 1), ("episode", 1)], unique=True)
-vixsrc_cache.create_index("checked_at")
 
-async def check_vixsrc_with_cache(tmdb_id: int, content_type: str, cache_hours: int = 24) -> bool:
-    """Check vixsrc availability with caching"""
-    # Check cache first
-    cached = vixsrc_cache.find_one({"tmdbId": tmdb_id, "type": content_type})
-    if cached:
-        cache_time = datetime.fromisoformat(cached["checked_at"].replace("Z", "+00:00"))
-        if datetime.now(timezone.utc) - cache_time < timedelta(hours=cache_hours):
-            return cached.get("available", False)
-    
-    # Check vixsrc
-    result = await check_vixsrc_availability(tmdb_id, content_type)
-    
-    # Update cache
-    vixsrc_cache.update_one(
-        {"tmdbId": tmdb_id},
-        {"$set": {
-            "tmdbId": tmdb_id,
-            "type": content_type,
-            "available": result["available"],
-            "checked_at": datetime.now(timezone.utc).isoformat()
-        }},
-        upsert=True
-    )
-    
-    return result["available"]
+async def is_title_listed(tmdb_id: int, content_type: str, cache_hours: int = 24) -> bool:
+    return True
 
 @app.get("/api/public/tmdb/trending/{media_type}")
 @cached_response()
@@ -2449,7 +1910,7 @@ async def get_tmdb_trending(media_type: str = "all", page: int = 1, verify_vixsr
         
         # Check vixsrc availability
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, item_type)
+            is_available = await is_title_listed(tmdb_id, item_type)
             if not is_available:
                 continue
         
@@ -2492,7 +1953,7 @@ async def get_tmdb_popular(media_type: str = "movie", page: int = 1, verify_vixs
         tmdb_id = item.get("id")
         
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, media_type)
+            is_available = await is_title_listed(tmdb_id, media_type)
             if not is_available:
                 continue
         
@@ -2535,7 +1996,7 @@ async def get_tmdb_top_rated(media_type: str = "movie", page: int = 1, verify_vi
         tmdb_id = item.get("id")
         
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, media_type)
+            is_available = await is_title_listed(tmdb_id, media_type)
             if not is_available:
                 continue
         
@@ -2577,7 +2038,7 @@ async def get_tmdb_now_playing(page: int = 1, verify_vixsrc: bool = False):
         tmdb_id = item.get("id")
         
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, "movie")
+            is_available = await is_title_listed(tmdb_id, "movie")
             if not is_available:
                 continue
         
@@ -2682,7 +2143,7 @@ async def get_tmdb_on_the_air(page: int = 1, verify_vixsrc: bool = False):
         tmdb_id = item.get("id")
         
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, "tv")
+            is_available = await is_title_listed(tmdb_id, "tv")
             if not is_available:
                 continue
         
@@ -2723,7 +2184,7 @@ async def get_home_contents(limit: int = 50, verify_vixsrc: bool = False):
             item_type = item.get("media_type", "movie")
             
             if verify_vixsrc:
-                is_available = await check_vixsrc_with_cache(tmdb_id, item_type)
+                is_available = await is_title_listed(tmdb_id, item_type)
                 if not is_available:
                     continue
             
@@ -2753,7 +2214,7 @@ async def get_home_contents(limit: int = 50, verify_vixsrc: bool = False):
             tmdb_id = item.get("id")
             
             if verify_vixsrc:
-                is_available = await check_vixsrc_with_cache(tmdb_id, "movie")
+                is_available = await is_title_listed(tmdb_id, "movie")
                 if not is_available:
                     continue
             
@@ -2783,7 +2244,7 @@ async def get_home_contents(limit: int = 50, verify_vixsrc: bool = False):
             tmdb_id = item.get("id")
             
             if verify_vixsrc:
-                is_available = await check_vixsrc_with_cache(tmdb_id, "tv")
+                is_available = await is_title_listed(tmdb_id, "tv")
                 if not is_available:
                     continue
             
@@ -2813,7 +2274,7 @@ async def get_home_contents(limit: int = 50, verify_vixsrc: bool = False):
             tmdb_id = item.get("id")
             
             if verify_vixsrc:
-                is_available = await check_vixsrc_with_cache(tmdb_id, "movie")
+                is_available = await is_title_listed(tmdb_id, "movie")
                 if not is_available:
                     continue
             
@@ -2887,7 +2348,7 @@ async def get_all_contents(
                 continue
             
             if verify_vixsrc:
-                is_available = await check_vixsrc_with_cache(tmdb_id, item_type)
+                is_available = await is_title_listed(tmdb_id, item_type)
                 if not is_available:
                     continue
             
@@ -2937,7 +2398,7 @@ async def get_available_contents():
         tmdb_id = item.get("id")
         item_type = item.get("media_type", "movie")
         
-        is_available = await check_vixsrc_with_cache(tmdb_id, item_type)
+        is_available = await is_title_listed(tmdb_id, item_type)
         if is_available:
             items.append({
                 "tmdbId": tmdb_id,
@@ -2953,13 +2414,13 @@ async def get_public_hero():
     from fastapi.responses import JSONResponse
     
     hero = hero_settings.find_one({}, {"_id": 0})
-    await refresh_vixsrc_catalog()
+    await refresh_catalog()
 
     async def trending_fallback():
         trending = await fetch_tmdb_data("/trending/all/day")
         for it in (trending or {}).get("results") or []:
             mt = it.get("media_type")
-            if mt in ("movie", "tv") and is_on_vixsrc(mt, it.get("id")) and not is_anime_content(it):
+            if mt in ("movie", "tv") and is_listed(mt, it.get("id")) and not is_anime_content(it):
                 return it["id"], mt
         return None
 
@@ -2973,7 +2434,7 @@ async def get_public_hero():
         media_type = hero.get("mediaType", "tv")
 
         # Strict Italian-audio filter also applies to the hero: fall back to the first trending title available
-        if not is_on_vixsrc(media_type, tmdb_id):
+        if not is_listed(media_type, tmdb_id):
             fb = await trending_fallback()
             if fb:
                 tmdb_id, media_type = fb
@@ -3028,7 +2489,7 @@ async def check_content_availability(media_type: str, tmdb_id: int):
         }
     
     # Check vixsrc availability
-    vixsrc_result = await check_vixsrc_with_cache(tmdb_id, media_type)
+    vixsrc_result = await is_title_listed(tmdb_id, media_type)
     
     return {
         "tmdb_exists": True,
@@ -3094,7 +2555,7 @@ async def get_sections_with_content():
             item_type = item.get("media_type", media_type if media_type not in ["mixed", "all"] else "movie")
             
             # Check vixsrc availability
-            is_available = await check_vixsrc_with_cache(item_id, item_type)
+            is_available = await is_title_listed(item_id, item_type)
             if not is_available:
                 continue
             
@@ -3175,10 +2636,10 @@ async def get_top10():
         .limit(20)  # fetch extra to account for TMDB fetch failures
     )
 
-    await refresh_vixsrc_catalog()
+    await refresh_catalog()
     items = []
     if top_views:
-        top_views = [r for r in top_views if is_on_vixsrc(r["type"], r["tmdbId"])][:12]
+        top_views = [r for r in top_views if is_listed(r["type"], r["tmdbId"])][:12]
         details = await asyncio.gather(*(fetch_tmdb_data(f"/{r['type']}/{r['tmdbId']}") for r in top_views))
         for record, tmdb_data in zip(top_views, details):
             tmdb_id = record["tmdbId"]
@@ -3213,7 +2674,7 @@ async def get_top10():
                 if is_anime_content(item):
                     continue
                 media_type = item.get("media_type", "movie")
-                if not is_on_vixsrc(media_type, tmdb_id):
+                if not is_listed(media_type, tmdb_id):
                     continue
                 items.append({
                     "tmdbId": tmdb_id,
@@ -3450,7 +2911,7 @@ async def get_content_by_tmdb_id(tmdb_id: int, media_type: str = "movie"):
         raise HTTPException(status_code=404, detail="Content not found on TMDB")
     
     # Check vixsrc availability
-    is_available = await check_vixsrc_with_cache(tmdb_id, media_type)
+    is_available = await is_title_listed(tmdb_id, media_type)
     
     result = {
         "tmdbId": tmdb_id,
@@ -3513,7 +2974,7 @@ async def get_contents_by_section(
         item_type = item.get("media_type", media_type)
         
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, item_type)
+            is_available = await is_title_listed(tmdb_id, item_type)
             if not is_available:
                 continue
         
@@ -3559,7 +3020,7 @@ async def search_contents(q: str, page: int = 1, limit: int = 20, verify_vixsrc:
         tmdb_id = item.get("id")
         
         if verify_vixsrc:
-            is_available = await check_vixsrc_with_cache(tmdb_id, media_type)
+            is_available = await is_title_listed(tmdb_id, media_type)
             if not is_available:
                 continue
         
@@ -3979,12 +3440,11 @@ async def _archive_from_ids(docs: list, total: int, page: int, batch: int, genre
 
 
 async def _archive_added(types: list, page: int, genre, country, year, rating, provider) -> tuple:
-    """Newest catalog entries first (first-seen timestamp, then TMDB id)."""
-    await refresh_vixsrc_catalog()
+    """Titoli aggiunti piu' di recente al catalogo gestito dall'admin."""
     q = {"type": {"$in": types}}
-    total = vixsrc_added.count_documents(q)
+    total = contents.count_documents(q)
     batch = ARCHIVE_PAGE_SIZE * (2 if any([genre, country, year, rating, provider]) else 1)
-    docs = list(vixsrc_added.find(q, {"_id": 0}).sort([("added_at", -1), ("tmdbId", -1)]).skip((page - 1) * batch).limit(batch))
+    docs = list(contents.find(q, {"_id": 0, "type": 1, "tmdbId": 1}).sort([("createdAt", -1), ("tmdbId", -1)]).skip((page - 1) * batch).limit(batch))
     return await _archive_from_ids(docs, total, page, batch, genre, country, year, rating, provider)
 
 
@@ -4003,7 +3463,7 @@ async def get_archive(
     year: Optional[str] = None, rating: Optional[int] = None, views: Optional[int] = None, provider: Optional[int] = None,
     age: Optional[str] = None, quality: Optional[str] = None, sort: str = "popularity", page: int = 1,
 ):
-    """Filtered, sorted, paginated catalog. Only Italian-dubbed titles are returned."""
+    """Filtered, sorted, paginated catalog."""
     types = ["movie", "tv"] if type not in ("movie", "tv") else [type]
     page = max(1, page)
     total_estimate, has_more = 0, False
@@ -4042,7 +3502,6 @@ async def get_archive(
     items = await enrich_items(items)
     if age in ARCHIVE_AGE_GROUPS:
         items = [i for i in items if i.get("certification") in ARCHIVE_AGE_GROUPS[age]]
-    total_estimate = min(total_estimate, sum(len(_vix_ids[t]) for t in types) or total_estimate)
     return {"items": items[:ARCHIVE_PAGE_SIZE], "page": page, "hasMore": has_more, "total_estimate": total_estimate, "sort": sort}
 
 if __name__ == "__main__":
@@ -4060,7 +3519,6 @@ _premium.register(app, db, get_current_user, get_current_admin, log_admin_action
 _coming_soon.register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
 _player.init_player(db, get_setting, set_setting)
 app.include_router(_player.router)
-app.include_router(_proxy.router)
 
 
 if __name__ == "__main__":

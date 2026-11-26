@@ -1,8 +1,6 @@
 """Small, cache-friendly APIs used by the performance-sensitive frontend paths.
 
-The browser must never download the complete SC artwork catalogue. The backend
-keeps the committed catalogue indexed in memory and returns only the artwork for
-the titles currently needed by the UI.
+Card artwork comes from the TMDB image paths already attached to catalogue items.
 """
 from __future__ import annotations
 
@@ -13,11 +11,10 @@ from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException
 
-import services.artwork_card_policy as card_policy
-from services.sc_artwork_catalog import CATALOG, _url_for
+TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/"
 
 MAX_BATCH_ITEMS = 120
-API_VERSION = "sc-artwork-batch-v3-fast-enrichment"
+API_VERSION = "tmdb-artwork-batch-v1"
 BUNDLE_CACHE_MAX = 30000
 STARTUP_BACKGROUND_GRACE_SECONDS = 12.0
 _bundle_cache: dict[tuple, dict] = {}
@@ -38,14 +35,13 @@ def _tmdb_id(raw: dict) -> int:
         return 0
 
 
-def _first_url(images: dict, keys: tuple[str, ...]):
-    for key in keys:
-        value = images.get(key)
-        if value:
-            url = _url_for(value)
-            if url:
-                return url
-    return None
+def _tmdb_image(path, size: str):
+    text = str(path or "").strip()
+    if not text:
+        return None
+    if text.startswith(("http://", "https://")):
+        return text
+    return f"{TMDB_IMAGE_BASE}{size}/{text.lstrip('/')}"
 
 
 def _bundle_uncached(raw: dict) -> dict | None:
@@ -54,111 +50,36 @@ def _bundle_uncached(raw: dict) -> dict | None:
         return None
     media_type = _media_type(raw)
     title = str(raw.get("title") or raw.get("name") or "").strip()
-    original_title = str(raw.get("original_title") or raw.get("original_name") or "").strip()
-    year = raw.get("year") or raw.get("release_date") or raw.get("first_air_date")
-    identity = {
+    landscape = _tmdb_image(raw.get("backdrop_path"), "w780")
+    poster = _tmdb_image(raw.get("poster_path"), "w500")
+    background = _tmdb_image(raw.get("hero_backdrop_path") or raw.get("backdrop_path"), "original") or poster
+    logo = _tmdb_image(raw.get("logo_path"), "w500")
+    return {
+        "active": bool(landscape or poster),
         "type": media_type,
         "tmdbId": tmdb_id,
         "title": title,
-        "original_title": original_title,
-        "year": year,
-    }
-
-    candidates = CATALOG.candidates(identity)
-    if not candidates:
-        return {
-            "active": False,
-            "type": media_type,
-            "tmdbId": tmdb_id,
-            "title": title,
-            "card_ready": False,
-            "top10_ready": False,
-            "version": API_VERSION,
-        }
-
-    ranked = sorted(
-        ((float(card_policy._match_score(row, identity)), row) for row in candidates),
-        key=lambda pair: pair[0],
-        reverse=True,
-    )
-    confidence, record = ranked[0]
-    if confidence < 0.62:
-        return {
-            "active": False,
-            "type": media_type,
-            "tmdbId": tmdb_id,
-            "title": title,
-            "card_ready": False,
-            "top10_ready": False,
-            "version": API_VERSION,
-        }
-
-    images = record.get("images") or {}
-    landscape = _first_url(images, ("cover", "cover_desktop", "landscape", "card"))
-    poster = _first_url(images, ("poster", "poster_mobile"))
-    background = _first_url(images, ("background", "backdrop", "hero", "wallpaper")) or landscape or poster
-    logo = _first_url(images, ("logo", "title_logo", "title-treatment", "title_treatment"))
-
-    return {
-        "active": bool(landscape or poster or background or logo),
-        "type": media_type,
-        "tmdbId": tmdb_id,
-        "title": title or record.get("name") or "",
+        "provider_name": title,
         "backdrop_url": landscape,
         "poster_url": poster,
         "hero_backdrop_url": background,
         "detail_backdrop_url": background,
         "logo_url": logo,
-        "backdrop_source": "streamingcommunity" if landscape else None,
-        "poster_source": "streamingcommunity" if poster else None,
-        "hero_backdrop_source": "streamingcommunity" if background else None,
-        "logo_source": "streamingcommunity" if logo else None,
-        "backdrop_locale": "it" if landscape else None,
-        "poster_locale": "it" if poster else None,
-        "hero_backdrop_locale": "it" if background else None,
-        "logo_locale": "it" if logo else None,
-        "backdrop_embedded_title_treatment": bool(landscape),
-        "poster_embedded_title_treatment": bool(poster),
-        "hero_embedded_title_treatment": bool(background in {landscape, poster}),
-        "embedded_title_treatment": bool(landscape),
+        "backdrop_source": "tmdb" if landscape else None,
+        "poster_source": "tmdb" if poster else None,
+        "hero_backdrop_source": "tmdb" if background else None,
+        "logo_source": "tmdb" if logo else None,
         "landscape_card_ready": bool(landscape),
         "poster_card_ready": bool(poster),
         "card_ready": bool(landscape),
         "top10_ready": bool(poster),
         "complete": bool(landscape and poster),
-        "sc_cover_imported": True,
-        "sc_catalog_hit": True,
-        "sc_catalog_size": len(CATALOG.records),
-        "sc_provider_id": record.get("id") or record.get("slug"),
-        "sc_provider_name": record.get("name"),
-        "sc_confidence": round(min(confidence, 1.0), 4),
         "version": API_VERSION,
     }
 
 
 def _bundle(raw: dict) -> dict | None:
-    """Memoize expensive title matching for the static committed catalogue."""
-    tmdb_id = _tmdb_id(raw)
-    if not tmdb_id:
-        return None
-    key = (
-        _media_type(raw),
-        tmdb_id,
-        str(raw.get("title") or raw.get("name") or "").strip(),
-        str(raw.get("original_title") or raw.get("original_name") or "").strip(),
-        str(raw.get("year") or raw.get("release_date") or raw.get("first_air_date") or ""),
-    )
-    cached = _bundle_cache.get(key)
-    if cached is not None:
-        return dict(cached)
-
-    result = _bundle_uncached(raw)
-    if result is not None:
-        if len(_bundle_cache) >= BUNDLE_CACHE_MAX:
-            _bundle_cache.clear()
-        _bundle_cache[key] = dict(result)
-        return dict(result)
-    return None
+    return _bundle_uncached(raw)
 
 
 def _install_nonblocking_enrichment(app) -> None:
@@ -280,25 +201,6 @@ def _install_startup_load_shed(app) -> None:
         return
 
     async def shed_startup_work() -> None:
-        enabled = str(os.environ.get("SC_STARTUP_WARM_ENABLED", "false")).strip().lower() in {
-            "1", "true", "yes", "on", "enabled"
-        }
-
-        # server.py launches a broad artwork import 2.5 seconds after startup.
-        # Home now has its own persistent snapshot and on-demand artwork bundle,
-        # so the bulk import should be opt-in instead of stealing CPU/network
-        # from the first real requests after every deployment.
-        server_module = sys.modules.get("server")
-        if not enabled and server_module is not None and hasattr(server_module, "_startup_sc_cover_import"):
-            async def no_startup_cover_import(_stop) -> None:
-                return None
-            server_module._startup_sc_cover_import = no_startup_cover_import
-            try:
-                state = getattr(server_module, "_sc_import_state", None)
-                if isinstance(state, dict):
-                    state["startup_warm_disabled"] = True
-            except Exception:
-                pass
 
         core = sys.modules.get("server_core")
         if core is None:
@@ -315,24 +217,6 @@ def _install_startup_load_shed(app) -> None:
             snapshot_owned_home_warm._original = current_home_warm
             core.warm_home_rows = snapshot_owned_home_warm
 
-        # Availability refresh is still useful, but not in the first seconds of
-        # a fresh process. Delay only its first automatic execution; explicit
-        # Admin refreshes (force=True) and all later periodic runs stay immediate.
-        current_refresh = getattr(core, "refresh_vixsrc_catalog", None)
-        if callable(current_refresh) and not getattr(current_refresh, "_flixit_startup_deferred", False):
-            first_automatic = True
-
-            async def deferred_catalog_refresh(*args, **kwargs):
-                nonlocal first_automatic
-                force = bool(kwargs.get("force", False))
-                if first_automatic and not force:
-                    first_automatic = False
-                    await asyncio.sleep(STARTUP_BACKGROUND_GRACE_SECONDS)
-                return await current_refresh(*args, **kwargs)
-
-            deferred_catalog_refresh._flixit_startup_deferred = True
-            deferred_catalog_refresh._original = current_refresh
-            core.refresh_vixsrc_catalog = deferred_catalog_refresh
 
     app.add_event_handler("startup", shed_startup_work)
     app.state.flixit_startup_load_shed_registered = True
@@ -346,16 +230,13 @@ def install_performance_api(app) -> bool:
     _install_nonblocking_enrichment(app)
     router = APIRouter()
 
-    @router.post("/api/public/sc-artwork/batch", tags=["artwork"])
-    async def sc_artwork_batch(payload: dict = Body(...)):
+    @router.post("/api/public/artwork/batch", tags=["artwork"])
+    async def artwork_batch(payload: dict = Body(...)):
         items = payload.get("items") if isinstance(payload, dict) else None
         if not isinstance(items, list):
             raise HTTPException(status_code=400, detail="items deve essere una lista")
         if len(items) > MAX_BATCH_ITEMS:
             raise HTTPException(status_code=400, detail=f"Massimo {MAX_BATCH_ITEMS} titoli per batch")
-
-        if not CATALOG.loaded:
-            await asyncio.to_thread(CATALOG.load)
 
         out = []
         seen = set()
@@ -373,7 +254,6 @@ def install_performance_api(app) -> bool:
         return {
             "items": out,
             "count": len(out),
-            "catalog_count": len(CATALOG.records),
             "version": API_VERSION,
             "max_batch_size": MAX_BATCH_ITEMS,
         }
