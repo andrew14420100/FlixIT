@@ -11,6 +11,18 @@
 
 export const RELEASES = [
   {
+    version: "1.2.0",
+    date: "2026-11-26",
+    title: "Testi, icone e playlist dei trailer",
+    changes: [
+      "Nuovo carattere più nitido: i testi in grassetto si leggono molto meglio in tutto il sito.",
+      "Icone nuove, piene e più grandi nella scheda dei titoli, negli avvisi e nelle note di versione.",
+      "Playlist dei trailer ridisegnata: alta quanto il player, numerata, con anteprime grandi, tipo e lingua di ogni video.",
+      "Etichette, crediti e informazioni con più contrasto.",
+      "L'immagine di sfondo della scheda ora resta ferma.",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-11-26",
     title: "Scheda dei titoli più curata",

@@ -8,7 +8,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { MAIN_PATH } from "src/constant";
-import useLocalAvailability, { SoonIcon } from "src/hooks/useLocalAvailability";
+import useLocalAvailability from "src/hooks/useLocalAvailability";
+import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import useDetailData from "./detail/useDetailData";
 import useSimilarTitles from "./detail/useSimilarTitles";
 import useTitleExtras from "./detail/useTitleExtras";
@@ -303,7 +305,7 @@ export function Component() {
                   <span className="dc-toast__art" aria-hidden="true" style={{ backgroundImage: "url(" + JSON.stringify(data.backdropUrl) + ")" }} />
                 ) : null}
                 <span className="dc-toast__body">
-                  <span className="dc-toast__eyebrow"><SoonIcon size={14} />Presto su FlixIT</span>
+                  <span className="dc-toast__eyebrow"><ScheduleRoundedIcon sx={{ fontSize: 16 }} />Presto su FlixIT</span>
                   <span className="dc-toast__title"><strong>{notice.title}</strong> attualmente non disponibile</span>
                   <span className="dc-toast__text">
                     {userState.inList
@@ -327,7 +329,7 @@ export function Component() {
               <span className="dc-toast__title">{notice.text}</span>
             )}
             <button type="button" className="dc-toast__close" aria-label="Chiudi avviso" onClick={hideNotice}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              <CloseRoundedIcon sx={{ fontSize: 20 }} />
             </button>
           </div>
         ) : null}

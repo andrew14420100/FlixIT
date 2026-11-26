@@ -9,7 +9,8 @@
 }
 .rn {
   position: relative; padding: 32px 32px 28px;
-  font-family: 'Netflix Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: 'Netflix Sans', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 .rn__glow {
   position: absolute; inset: -40% -20% auto; height: 260px; pointer-events: none;

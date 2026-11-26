@@ -1,6 +1,15 @@
 // @ts-nocheck
 /** Hero della scheda: sfondo TMDB con Ken Burns, trailer muto in loop, logo, info, azioni e crediti. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import ThumbUpRoundedIcon from "@mui/icons-material/ThumbUpRounded";
+import ThumbUpOffAltRoundedIcon from "@mui/icons-material/ThumbUpOffAltRounded";
+import VolumeOffRoundedIcon from "@mui/icons-material/VolumeOffRounded";
+import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { directTrailerUrl } from "./detailUtils";
 import { hiResTmdb } from "./imageQuality";
@@ -37,27 +46,13 @@ function prefersReducedMotion() {
   }
 }
 
-const PlayIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
-);
-const PlusIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-);
-const CheckIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-);
-const LikeIcon = ({ filled }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v11H3V10zM7 10l4-7c1.7 0 2.6 1 2.3 2.7L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 7.6A2.5 2.5 0 0 1 17.3 21H7" /></svg>
-);
-const MutedIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 9l4 6M21 9l-4 6" /></svg>
-);
-const SoundIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>
-);
-const StarIcon = () => (
-  <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="#F5C518" /></svg>
-);
+const PlayIcon = () => <PlayArrowRoundedIcon sx={{ fontSize: 32 }} />;
+const PlusIcon = () => <AddRoundedIcon sx={{ fontSize: 26 }} />;
+const CheckIcon = () => <CheckRoundedIcon sx={{ fontSize: 26 }} />;
+const LikeIcon = ({ filled }) => (filled ? <ThumbUpRoundedIcon sx={{ fontSize: 23 }} /> : <ThumbUpOffAltRoundedIcon sx={{ fontSize: 23 }} />);
+const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
+const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
+const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
 
 export default function CinematicHero({ data, extras, inList, liked, onPlay, onToggleList, onToggleLike, paused }) {
   const {
@@ -160,7 +155,7 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
         {backdrop ? (
           <img
             key={backdrop}
-            className={"dc-hero__backdrop dc-kb" + (backdropReady ? " is-ready" : "")}
+            className={"dc-hero__backdrop" + (backdropReady ? " is-ready" : "")}
             src={backdrop}
             alt=""
             decoding="async"
@@ -253,7 +248,7 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
                   data-testid="detail-overview-toggle"
                 >
                   {expanded ? "Mostra meno" : "Mostra tutto"}
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={expanded ? "is-up" : ""}><path d="M6 9l6 6 6-6" /></svg>
+                  <ExpandMoreRoundedIcon className={expanded ? "is-up" : ""} sx={{ fontSize: 20 }} />
                 </button>
               ) : null}
             </div>

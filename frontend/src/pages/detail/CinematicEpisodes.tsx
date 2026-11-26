@@ -2,6 +2,7 @@
 /** Episodi della serie (TMDB, in italiano): selettore stagione + elenco episodi. */
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
@@ -12,9 +13,7 @@ function aired(dateText) {
   return Number.isFinite(time) && time <= Date.now();
 }
 
-const PlayIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
-);
+const PlayIcon = () => <PlayArrowRoundedIcon sx={{ fontSize: 30 }} />;
 
 export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, fallbackStill, onPlayEpisode }) {
   const seasons = useMemo(

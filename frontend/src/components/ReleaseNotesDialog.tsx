@@ -5,6 +5,9 @@
  */
 import { useEffect, useState } from "react";
 import Dialog from "@mui/material/Dialog";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import {
   APP_VERSION,
   RELEASES,
@@ -15,9 +18,7 @@ import {
 } from "src/config/release";
 import "./release-notes.css";
 
-const CheckIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-);
+const CheckIcon = () => <CheckRoundedIcon sx={{ fontSize: 16 }} />;
 
 export default function ReleaseNotesDialog() {
   const [open, setOpen] = useState(false);
@@ -54,7 +55,7 @@ export default function ReleaseNotesDialog() {
       <div className="rn">
         <div className="rn__glow" aria-hidden="true" />
         <button type="button" className="rn__close" aria-label="Chiudi" onClick={close} data-testid="release-notes-close">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          <CloseRoundedIcon sx={{ fontSize: 22 }} />
         </button>
 
         <span className="rn__eyebrow">Novità · Aggiornamento</span>
@@ -81,7 +82,7 @@ export default function ReleaseNotesDialog() {
               onClick={() => setShowOlder((value) => !value)}
             >
               {showOlder ? "Nascondi versioni precedenti" : "Versioni precedenti"}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={showOlder ? "is-up" : ""}><path d="M6 9l6 6 6-6" /></svg>
+              <ExpandMoreRoundedIcon className={showOlder ? "is-up" : ""} sx={{ fontSize: 20 }} />
             </button>
             {showOlder ? older.map((release) => (
               <section key={release.version} className="rn__release">
