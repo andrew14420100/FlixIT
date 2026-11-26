@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Popover from "@mui/material/Popover";
@@ -11,8 +11,10 @@ import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumb
 import CampaignOutlinedIcon from "@mui/icons-material/CampaignOutlined";
 import LockResetIcon from "@mui/icons-material/LockReset";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
+import NewReleasesOutlinedIcon from "@mui/icons-material/NewReleasesOutlined";
+import { RELEASES, RELEASE_LINK, RELEASE_SEEN_EVENT, hasSeenRelease, markReleaseSeen, openReleaseNotes } from "src/config/release";
 
-const ICONS = { ticket_reply: ConfirmationNumberOutlinedIcon, ticket_status: ConfirmationNumberOutlinedIcon, ticket_new: ConfirmationNumberOutlinedIcon, ticket_message: ConfirmationNumberOutlinedIcon, notice: CampaignOutlinedIcon, password_reset: LockResetIcon };
+const ICONS = { ticket_reply: ConfirmationNumberOutlinedIcon, ticket_status: ConfirmationNumberOutlinedIcon, ticket_new: ConfirmationNumberOutlinedIcon, ticket_message: ConfirmationNumberOutlinedIcon, notice: CampaignOutlinedIcon, password_reset: LockResetIcon, version: NewReleasesOutlinedIcon };
 
 export const timeAgo = (iso) => {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -82,7 +84,53 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
   );
 }
 
+// Voce fissa con l'ultima versione del sito: non letta finche' non si vedono le note.
+function useReleaseItem() {
+  const [seen, setSeen] = useState(() => hasSeenRelease());
+  useEffect(() => {
+    const sync = () => setSeen(hasSeenRelease());
+    window.addEventListener(RELEASE_SEEN_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(RELEASE_SEEN_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  const current = RELEASES[0];
+  return {
+    id: "release-" + current.version,
+    type: "version",
+    link: RELEASE_LINK,
+    title: "Novità: FlixIT " + current.version,
+    body: current.title + " · Tocca per vedere tutti i dettagli.",
+    created_at: current.date + "T12:00:00",
+    read: seen,
+  };
+}
+
 export default function NotificationsBell({ notifications }) {
   const navigate = useNavigate();
-  return <BellPopover items={notifications.items} unread={notifications.unread} markRead={notifications.markRead} onOpenLink={(link) => navigate(link || "/account")} testId="notifications" />;
+  const release = useReleaseItem();
+  const base = notifications || { items: [], unread: 0, markRead: () => {} };
+  const items = [release, ...(base.items || [])];
+  const unread = Number(base.unread || 0) + (release.read ? 0 : 1);
+  const markRead = (ids) => {
+    if (ids === null) {
+      markReleaseSeen();
+      base.markRead?.(null);
+      return;
+    }
+    const list = ids || [];
+    const own = list.filter((id) => id !== release.id);
+    if (own.length !== list.length) markReleaseSeen();
+    if (own.length) base.markRead?.(own);
+  };
+  const onOpenLink = (link) => {
+    if (link === RELEASE_LINK) {
+      openReleaseNotes();
+      return;
+    }
+    navigate(link || "/account");
+  };
+  return <BellPopover items={items} unread={unread} markRead={markRead} onOpenLink={onOpenLink} testId="notifications" />;
 }

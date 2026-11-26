@@ -1,8 +1,9 @@
 // @ts-nocheck
 /** Hero della scheda: sfondo TMDB con Ken Burns, trailer muto in loop, logo, info, azioni e crediti. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { directTrailerUrl } from "./detailUtils";
+import { hiResTmdb } from "./imageQuality";
 
 function runtimeLabel(minutes) {
   const value = Number(minutes || 0);
@@ -68,13 +69,42 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
   // Sfondo: si scorre la lista di candidati finche' una immagine carica davvero.
   const [backdropIndex, setBackdropIndex] = useState(0);
   const [backdropReady, setBackdropReady] = useState(false);
-  const backdropKey = (backdropUrls || []).join("|");
+  // Sempre la versione originale delle immagini TMDB (niente w780/w1280 sgranati).
+  const backdrops = useMemo(() => {
+    const seen = new Set();
+    return (backdropUrls || []).map(hiResTmdb).filter((url) => {
+      if (!url || seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    });
+  }, [backdropUrls]);
+  const backdropKey = backdrops.join("|");
   useEffect(() => { setBackdropIndex(0); setBackdropReady(false); }, [backdropKey]);
-  const backdrop = (backdropUrls || [])[backdropIndex] || null;
+  const backdrop = backdrops[backdropIndex] || null;
   const nextBackdrop = () => setBackdropIndex((index) => index + 1);
 
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => setLogoFailed(false), [logoUrl]);
+  const logo = hiResTmdb(logoUrl);
+
+  // Descrizione: massimo 4 righe, con "Mostra tutto" solo se il testo e' piu' lungo.
+  const overviewRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => setExpanded(false), [overview]);
+  useLayoutEffect(() => {
+    const node = overviewRef.current;
+    if (!node) return undefined;
+    const measure = () => {
+      if (expanded) return;
+      setOverflowing(node.scrollHeight - node.clientHeight > 2);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [overview, expanded]);
 
   // Trailer di sfondo: parte muto dopo 2 s, il pulsante in alto attiva l'audio.
   const trailer = directTrailerUrl(trailerUrl);
@@ -122,7 +152,7 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
   const resumeDetail = resume
     ? (isTV ? "S" + season + ":E" + episode + " · " : "") + clock(progressItem?.progress)
     : "";
-  const showLogo = !!logoUrl && !logoFailed;
+  const showLogo = !!logo && !logoFailed;
 
   return (
     <section className="dc-hero" aria-label={title} data-testid="detail-hero">
@@ -184,7 +214,7 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
 
           <h1 className="dc-up dc-hero__title" style={{ animationDelay: ".1s" }}>
             {showLogo ? (
-              <img className="dc-hero__logo" src={logoUrl} alt={title} decoding="async" onError={() => setLogoFailed(true)} />
+              <img className="dc-hero__logo" src={logo} alt={title} decoding="async" onError={() => setLogoFailed(true)} />
             ) : (
               title
             )}
@@ -204,7 +234,29 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
           </div>
 
           {overview ? (
-            <p className="dc-up dc-hero__overview" style={{ animationDelay: ".22s" }} data-testid="detail-overview">{overview}</p>
+            <div className="dc-up dc-hero__about" style={{ animationDelay: ".22s" }}>
+              <p
+                ref={overviewRef}
+                id="dc-overview"
+                className={"dc-hero__overview" + (expanded ? " is-expanded" : "")}
+                data-testid="detail-overview"
+              >
+                {overview}
+              </p>
+              {overflowing || expanded ? (
+                <button
+                  type="button"
+                  className="dc-more"
+                  aria-expanded={expanded}
+                  aria-controls="dc-overview"
+                  onClick={() => setExpanded((value) => !value)}
+                  data-testid="detail-overview-toggle"
+                >
+                  {expanded ? "Mostra meno" : "Mostra tutto"}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={expanded ? "is-up" : ""}><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="dc-up dc-hero__actions" style={{ animationDelay: ".28s" }}>

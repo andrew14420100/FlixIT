@@ -63,7 +63,7 @@ function useNotice() {
   const show = useCallback((next) => {
     window.clearTimeout(timer.current);
     setNotice({ ...next, key: Date.now() });
-    timer.current = window.setTimeout(() => setNotice(null), 4000);
+    timer.current = window.setTimeout(() => setNotice(null), next.title ? 6500 : 4000);
   }, []);
   const hide = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -183,7 +183,7 @@ export function Component() {
   }, [canPlay, data.detail, data.isTV, playbackTarget.ready, warm]);
 
   const showUnavailable = useCallback(() => {
-    showNotice({ title: data.title || "Questo titolo", text: "attualmente non disponibile" });
+    showNotice({ title: data.title || "Questo titolo" });
   }, [showNotice, data.title]);
 
   const goPlay = useCallback(() => {
@@ -296,14 +296,39 @@ export function Component() {
 
       <div className="dc-toast-host" role="status" aria-live="polite">
         {notice ? (
-          <div key={notice.key} className="dc-toast" data-testid="detail-notice">
-            {notice.title ? <SoonIcon size={22} /> : null}
-            <span>
-              {notice.title ? <strong>{notice.title}</strong> : null}
-              {notice.title ? " " : ""}
-              {notice.text}
-            </span>
-            <button type="button" className="dc-toast__close" aria-label="Chiudi" onClick={hideNotice}>×</button>
+          <div key={notice.key} className={"dc-toast" + (notice.title ? " dc-toast--rich" : "")} data-testid="detail-notice">
+            {notice.title ? (
+              <>
+                {data.backdropUrl ? (
+                  <span className="dc-toast__art" aria-hidden="true" style={{ backgroundImage: "url(" + JSON.stringify(data.backdropUrl) + ")" }} />
+                ) : null}
+                <span className="dc-toast__body">
+                  <span className="dc-toast__eyebrow"><SoonIcon size={14} />Presto su FlixIT</span>
+                  <span className="dc-toast__title"><strong>{notice.title}</strong> attualmente non disponibile</span>
+                  <span className="dc-toast__text">
+                    {userState.inList
+                      ? "È nella tua lista: lo ritroverai lì appena arriva."
+                      : "Aggiungilo alla tua lista per ritrovarlo appena arriva."}
+                  </span>
+                </span>
+                {!userState.inList ? (
+                  <button
+                    type="button"
+                    className="dc-toast__action"
+                    onClick={() => { void userState.toggleList(); hideNotice(); }}
+                    data-testid="detail-notice-add"
+                  >
+                    + La mia lista
+                  </button>
+                ) : null}
+                <span className="dc-toast__timer" aria-hidden="true" />
+              </>
+            ) : (
+              <span className="dc-toast__title">{notice.text}</span>
+            )}
+            <button type="button" className="dc-toast__close" aria-label="Chiudi avviso" onClick={hideNotice}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
           </div>
         ) : null}
       </div>

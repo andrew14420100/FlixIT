@@ -1,0 +1,36 @@
+// @ts-nocheck
+/** Immagini sempre alla risoluzione migliore disponibile. */
+
+/** Porta un'immagine TMDB (w300, w780, w1280...) alla versione originale. */
+export function hiResTmdb(url) {
+  const text = String(url || "").trim();
+  if (!text) return "";
+  return text.replace(new RegExp("(image[.]tmdb[.]org/t/p/)(?:w[0-9]+|h[0-9]+)/", "i"), "$1original/");
+}
+
+/** Copertina YouTube in alta risoluzione (1280x720), con riserva a 480x360. */
+export function youTubeThumb(key) {
+  return {
+    src: "https://i.ytimg.com/vi/" + key + "/maxresdefault.jpg",
+    fallback: "https://i.ytimg.com/vi/" + key + "/hqdefault.jpg",
+  };
+}
+
+/**
+ * Gestori per <img> con riserva: YouTube risponde 120x90 (segnaposto grigio)
+ * quando la versione maxres non esiste, quindi si passa alla riserva.
+ */
+export function fallbackHandlers(fallback) {
+  const swap = (img) => {
+    if (!fallback || img.dataset.fallback === "1") return;
+    img.dataset.fallback = "1";
+    img.src = fallback;
+  };
+  return {
+    onLoad: (event) => {
+      const img = event.currentTarget;
+      if (img.naturalWidth && img.naturalWidth <= 120) swap(img);
+    },
+    onError: (event) => swap(event.currentTarget),
+  };
+}

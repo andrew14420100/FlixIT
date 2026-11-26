@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { youTubeThumb } from "./imageQuality";
 
 const TYPE_RANK = { Trailer: 0, Teaser: 1, Clip: 2, Featurette: 3, "Behind the Scenes": 4, Bloopers: 5 };
 const TYPE_LABEL = {
@@ -100,7 +101,8 @@ export default function useTitleExtras(typeSlug, mediaId) {
         title: String(video.name || TYPE_LABEL[video.type] || "Video").trim(),
         kindLabel: TYPE_LABEL[video.type] || "Video",
         lang: video.iso_639_1 === "it" ? "Italiano" : languageName(video.iso_639_1) || "Originale",
-        thumb: "https://i.ytimg.com/vi/" + video.key + "/hqdefault.jpg",
+        thumb: youTubeThumb(video.key).src,
+        thumbFallback: youTubeThumb(video.key).fallback,
       }));
 
     const vote = Number(raw?.vote_average || 0);

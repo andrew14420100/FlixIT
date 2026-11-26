@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
 
-const STILL_BASE = "https://image.tmdb.org/t/p/w400";
+const STILL_BASE = "https://image.tmdb.org/t/p/";
 
 function aired(dateText) {
   if (!dateText) return false;
@@ -87,7 +87,10 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
         <ol className="dc-episodes">
           {episodes.map((episode) => {
             const number = Number(episode.episode_number);
-            const still = episode.still_path ? STILL_BASE + episode.still_path : fallbackStill;
+            const still = episode.still_path ? STILL_BASE + "w780" + episode.still_path : fallbackStill;
+            const stillSet = episode.still_path
+              ? STILL_BASE + "w300" + episode.still_path + " 300w, " + STILL_BASE + "w780" + episode.still_path + " 780w, " + STILL_BASE + "original" + episode.still_path + " 1920w"
+              : undefined;
             const current = progressSeason === Number(selected) && progressEpisode === number && progressRatio > 0;
             const runtime = Number(episode.runtime || 0);
             return (
@@ -100,7 +103,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                 >
                   <span className="dc-episode__num" aria-hidden="true">{number}</span>
                   <span className="dc-episode__thumb">
-                    {still ? <img src={still} alt="" loading="lazy" decoding="async" /> : null}
+                    {still ? <img src={still} srcSet={stillSet} sizes="(max-width: 700px) 132px, 208px" alt="" loading="lazy" decoding="async" /> : null}
                     <span className="dc-episode__play" aria-hidden="true"><PlayIcon /></span>
                     {current ? <span className="dc-episode__bar" style={{ width: Math.max(4, progressRatio * 100) + "%" }} /> : null}
                   </span>

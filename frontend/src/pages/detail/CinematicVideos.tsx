@@ -2,6 +2,7 @@
 /** Sezione "Trailer e video": player grande + playlist. Trailer diretti nativi, video TMDB via YouTube. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
+import { fallbackHandlers, hiResTmdb } from "./imageQuality";
 
 function isHls(url) {
   return /\.m3u8(?:$|[?#])/i.test(url || "") || /\/hls\//i.test(url || "");
@@ -15,10 +16,20 @@ function DirectVideo({ url, onEnded }) {
     if (!video || !url) return undefined;
     let hls = null;
     if (isHls(url) && Hls.isSupported()) {
-      hls = new Hls({ enableWorker: true, startLevel: -1 });
+      hls = new Hls({ enableWorker: true, capLevelToPlayerSize: false });
       hls.loadSource(url);
       hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => undefined); });
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        // Qualita' massima disponibile fin dal primo fotogramma.
+        const levels = hls.levels || [];
+        let best = 0;
+        levels.forEach((level, index) => {
+          const top = levels[best];
+          if ((level.height || 0) > (top.height || 0) || ((level.height || 0) === (top.height || 0) && (level.bitrate || 0) > (top.bitrate || 0))) best = index;
+        });
+        if (levels.length) { hls.startLevel = best; hls.currentLevel = best; }
+        video.play().catch(() => undefined);
+      });
     } else {
       video.src = url;
       video.play().catch(() => undefined);
@@ -46,7 +57,7 @@ export default function CinematicVideos({ directItems, videos, backdropUrl, onAc
       title: index === 0 ? "Trailer ufficiale" : item.label || "Trailer",
       kindLabel: "Trailer",
       lang: "Italiano",
-      thumb: backdropUrl || null,
+      thumb: hiResTmdb(backdropUrl) || null,
     }));
     return [...direct, ...(videos || [])];
   }, [directItems, videos, backdropUrl]);
@@ -95,7 +106,7 @@ export default function CinematicVideos({ directItems, videos, backdropUrl, onAc
             )
           ) : (
             <button type="button" className="dc-player__cover" aria-label={"Riproduci " + current.title} onClick={() => setPlaying(true)}>
-              {current.thumb ? <img src={current.thumb} alt="" loading="lazy" decoding="async" /> : null}
+              {current.thumb ? <img key={current.thumb} src={current.thumb} alt="" loading="lazy" decoding="async" {...fallbackHandlers(current.thumbFallback)} /> : null}
               <span className="dc-player__shade" aria-hidden="true" />
               <span className="dc-player__play" aria-hidden="true"><PlayIcon /></span>
               <span className="dc-player__caption">
@@ -119,7 +130,7 @@ export default function CinematicVideos({ directItems, videos, backdropUrl, onAc
                     onClick={() => pick(item)}
                   >
                     <span className="dc-playlist__thumb">
-                      {item.thumb ? <img src={item.thumb} alt="" loading="lazy" decoding="async" /> : null}
+                      {item.thumb ? <img src={item.thumb} alt="" loading="lazy" decoding="async" {...fallbackHandlers(item.thumbFallback)} /> : null}
                       <span className="dc-playlist__kind">{item.kindLabel}</span>
                     </span>
                     <span className="dc-playlist__text">
