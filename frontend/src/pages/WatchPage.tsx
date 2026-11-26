@@ -315,7 +315,8 @@ function WatchPlayer() {
     })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(data?.detail || `Errore ${response.status}`);
+        if (response.status === 401 || response.status === 403) throw new Error("Accedi per guardare i video della tua libreria.");
+        if (!response.ok) return { success: false, reason: "no_source", message: "Nessuna fonte video disponibile per questo titolo." };
         return data;
       })
       .then((data) => {

@@ -24,6 +24,35 @@ const OLD_EPISODE_PREFIXES = [
 ];
 const PLAYER_RE = /^\/api\/player\/(?:movie\/\d+|tv\/\d+\/\d+\/\d+)\/?$/;
 
+// One-time purge of browser caches that still reference the removed external
+// artwork/catalogue sources (home snapshots, SC episode caches, SW image cache).
+const SOURCE_PURGE_KEY = "flixit-source-purge";
+const SOURCE_PURGE_VERSION = "1";
+const SOURCE_PURGE_PREFIXES = ["flix-home-bootstrap-", "flixit:sc-episodes-", "flixit:sc-seasons-", "flixit:detail:"];
+
+function purgeRemovedSourceCaches() {
+  if (typeof window === "undefined") return;
+  try {
+    if (window.localStorage.getItem(SOURCE_PURGE_KEY) === SOURCE_PURGE_VERSION) return;
+    for (const storage of [window.localStorage, window.sessionStorage]) {
+      const remove: string[] = [];
+      for (let index = 0; index < storage.length; index += 1) {
+        const key = storage.key(index) || "";
+        if (SOURCE_PURGE_PREFIXES.some((prefix) => key.startsWith(prefix))) remove.push(key);
+      }
+      remove.forEach((key) => storage.removeItem(key));
+    }
+    if ("caches" in window) {
+      window.caches.keys().then((names) => names.forEach((name) => {
+        if (name.startsWith("flixit-visual-cache")) window.caches.delete(name);
+      })).catch(() => {});
+    }
+    window.localStorage.setItem(SOURCE_PURGE_KEY, SOURCE_PURGE_VERSION);
+  } catch {}
+}
+
+purgeRemovedSourceCaches();
+
 function purgeLegacyAndGuestState() {
   if (typeof window === "undefined") return;
 
