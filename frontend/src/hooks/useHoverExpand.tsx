@@ -211,12 +211,38 @@ export function useHoverExpand(ref: React.RefObject<HTMLElement>) {
       const virtualHeight = portraitCard ? width * STANDARD_CARD_ASPECT_HEIGHT : height;
       const virtualTop = portraitCard ? (height - virtualHeight) / 2 : 0;
 
+      // Prima/ultima card visibile della riga: l'anteprima si apre verso l'interno,
+      // allineata al bordo del poster (e quindi al titolo della sezione).
+      let edge = null;
+      if (!isRanked) {
+        const selfRoot = (eventElement.closest(".netflix-standard-card-root") || eventElement) as HTMLElement;
+        const selfRect = selfRoot.getBoundingClientRect();
+        const row = eventElement.closest('.slider-row, [data-testid="archive-grid"]');
+        const vw = window.innerWidth;
+        if (row) {
+          const peers = Array.from(row.querySelectorAll(".netflix-standard-card-root"))
+            .map((el: any) => el.getBoundingClientRect())
+            .filter((b: any) => b.width > 0 && Math.abs(b.top - selfRect.top) < 6 && b.left >= -1 && b.right <= vw + 1);
+          if (peers.length > 1) {
+            const lefts = peers.map((b: any) => b.left);
+            if (Math.abs(selfRect.left - Math.min(...lefts)) < 2) edge = "left";
+            else if (Math.abs(selfRect.left - Math.max(...lefts)) < 2) edge = "right";
+          }
+        }
+      }
+
       setPosition({
+        edge,
+        portrait: portraitCard,
+        posterTop: rect.top + window.scrollY,
+        posterHeight: height,
         offsetX: rect.left,
         offsetY: (isRanked ? eventElement.getBoundingClientRect().top : rect.top + virtualTop) + window.scrollY,
         width,
         height: virtualHeight,
-        modalWidth: isRanked ? width * 1.5 : Math.max(width * 1.5, 380),
+        // Poster verticale: l'anteprima e' larga quanto serve per coprire tutto il poster
+        // (altezza anteprima ~ larghezza * 0.92 + info), con un piccolo margine.
+        modalWidth: isRanked ? width * 1.5 : Math.max(width * 1.5, 380, portraitCard ? height * 1.1 : 0),
         anchor: eventElement,
       });
 
@@ -315,9 +341,9 @@ export function ExpandOverlay({
 
     const modalRect = node.getBoundingClientRect();
     const player = node.querySelector(".previewModal--player_container") as HTMLElement | null;
-    const playerHeight = player?.getBoundingClientRect().height || position.height * 1.5;
-    const modalHeight = modalRect.height || node.offsetHeight || playerHeight;
-    const modalWidth = position.modalWidth;
+    let playerHeight = player?.getBoundingClientRect().height || position.height * 1.5;
+    let modalHeight = modalRect.height || node.offsetHeight || playerHeight;
+    let modalWidth = position.modalWidth;
 
     const sourceLeft = position.offsetX + window.scrollX;
     const sourceRight = sourceLeft + position.width;
@@ -326,7 +352,13 @@ export function ExpandOverlay({
     let left = sourceCenterX - modalWidth / 2;
     let transformOrigin = "50% 50%";
 
-    if (left < window.scrollX) {
+    if (position.edge === "left") {
+      left = sourceLeft;
+      transformOrigin = "0% 50%";
+    } else if (position.edge === "right") {
+      left = sourceRight - modalWidth;
+      transformOrigin = "100% 50%";
+    } else if (left < window.scrollX) {
       left = sourceLeft;
       transformOrigin = "0% 50%";
     } else if (left + modalWidth > window.scrollX + window.innerWidth) {
@@ -337,7 +369,9 @@ export function ExpandOverlay({
     const startTranslateY = INITIAL_SCALE * Math.max(0, modalHeight - playerHeight) / 2;
 
     const scaledTopInset = ((1 - INITIAL_SCALE) * modalHeight) / 2;
-    const top = position.offsetY - scaledTopInset - startTranslateY;
+    const top = position.portrait
+      ? position.posterTop + (position.posterHeight - modalHeight) / 2
+      : position.offsetY - scaledTopInset - startTranslateY;
 
     setGeometry({
       top,
