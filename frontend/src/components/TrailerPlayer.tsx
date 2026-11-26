@@ -92,8 +92,8 @@ export default function TrailerPlayer({
     hlsRef.current?.destroy();
     hlsRef.current = null;
 
-    const nativeHls = !!video.canPlayType("application/vnd.apple.mpegurl");
-    if (isHlsUrl(playbackKey) && !nativeHls && Hls.isSupported()) {
+    // hls.js prima di tutto: alcuni Chrome dichiarano HLS nativo ma non leggono questi flussi.
+    if (isHlsUrl(playbackKey) && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         startLevel: -1,
