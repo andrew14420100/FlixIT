@@ -62,7 +62,7 @@ function firstNonTmdbArtwork(...values: any[]) {
 
 function isScSource(value: any) {
   const source = String(value || "").trim().toLowerCase();
-  return source === "streamingcommunity" || source.startsWith("streamingcommunity_");
+  return !!source;
 }
 
 function unique(values: Array<string | null | undefined>) {
@@ -253,12 +253,12 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
 
   // Title logos are SC-only everywhere on the Home. Never let legacy Netflix,
   // TMDB/media-assets or generic logo fields silently replace a missing SC logo.
-  const embeddedScLogo = firstNonTmdbArtwork(video?.__artwork?.logo_url);
+  const embeddedScLogo = firstUsableArtwork(video?.__artwork?.logo_url);
   const automaticScLogo = isScSource(automaticAssets?.logo_source)
-    ? firstNonTmdbArtwork(automaticAssets?.logo_path)
+    ? firstUsableArtwork(automaticAssets?.logo_path)
     : null;
   const deferredScLogo = isScSource(deferredAssets?.logo_source)
-    ? firstNonTmdbArtwork(deferredAssets?.logo_path)
+    ? firstUsableArtwork(deferredAssets?.logo_path)
     : null;
   const hoverLogoUrl = embeddedScLogo || automaticScLogo || deferredScLogo || null;
 

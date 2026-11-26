@@ -62,7 +62,7 @@ function itemType(value: any) {
 
 function isStreamingCommunityLogo(source: any) {
   const value = String(source || "").trim().toLowerCase();
-  return value === "streamingcommunity" || value.startsWith("streamingcommunity_");
+  return !!value;
 }
 
 function visualSeedFromItem(item: any, typeSlug: string, mediaId: number) {

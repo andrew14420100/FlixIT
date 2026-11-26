@@ -38,17 +38,7 @@ type ContinuePosterIndex = {
 };
 
 function loadCatalogPayload() {
-  const globalCache = globalThis as any;
-  if (!globalCache.__flixitScCatalogPayloadPromise) {
-    globalCache.__flixitScCatalogPayloadPromise = fetch(CATALOG_URL, {
-      cache: "force-cache",
-      headers: { Accept: "application/json" },
-    }).then(async (response) => {
-      if (!response.ok) throw new Error(`SC catalog ${response.status}`);
-      return response.json();
-    });
-  }
-  return globalCache.__flixitScCatalogPayloadPromise;
+  return Promise.resolve({ titles: [], cdn_base_url: "" });
 }
 
 let continuePosterIndexPromise: Promise<ContinuePosterIndex> | null = null;
@@ -59,7 +49,7 @@ function loadContinuePosterIndex(): Promise<ContinuePosterIndex> {
   continuePosterIndexPromise = loadCatalogPayload()
     .then((payload) => {
       const rows = Array.isArray(payload?.titles) ? payload.titles : [];
-      const cdnBase = String(payload?.cdn_base_url || "https://cdn.streamingunity.win/images/");
+      const cdnBase = String(payload?.cdn_base_url || "");
       const byTmdb = new Map<string, string>();
       const byTitle = new Map<string, PosterBucket>();
 
@@ -148,7 +138,7 @@ export default function ContinueWatchingSection() {
           backdrop_path: item.backdrop_path,
           poster_path: item.poster_path,
           mobile_sc_poster_url: scPoster,
-          poster_source: "streamingcommunity",
+          poster_source: scPoster ? "catalog" : null,
           genre_ids: item.genre_ids || [],
           watch: {
             progress: item.progress,

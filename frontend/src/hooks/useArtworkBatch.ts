@@ -9,7 +9,7 @@ import {
 } from "./useAutomaticMediaAssets";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
-const BATCH_VERSION = "sc-artwork-server-batch-v5-priority";
+const BATCH_VERSION = "tmdb-artwork-batch-v1";
 const MAX_VISIBLE_CANDIDATES = 120;
 const PRIMARY_BATCH_SIZE = 24;
 const ARTWORK_STALE_MS = 24 * 60 * 60 * 1000;
@@ -98,12 +98,15 @@ function requestItem(entry: NormalizedEntry) {
     release_date: item?.release_date || "",
     first_air_date: item?.first_air_date || "",
     year: item?.year || "",
+    poster_path: item?.poster_path || "",
+    backdrop_path: item?.backdrop_path || "",
+    logo_path: item?.logo_path || "",
   };
 }
 
 async function fetchBatch(entries: NormalizedEntry[], signal?: AbortSignal) {
   if (!entries.length) return { items: [], catalog_count: 0 };
-  const response = await fetch(`${API_URL}/api/public/sc-artwork/batch`, {
+  const response = await fetch(`${API_URL}/api/public/artwork/batch`, {
     method: "POST",
     signal,
     headers: {

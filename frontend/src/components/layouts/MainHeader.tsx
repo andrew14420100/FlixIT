@@ -274,11 +274,13 @@ const MainHeader = () => {
           {visibleMenuItems.map((item) => {
             const active = isActive(item.path || "/browse");
             return (
-              <Box key={item.id} component="button"
+              <Box key={item.id} component="a"
+                href={item.path || item.link || "/browse"}
+                {...(String(item.path || item.link || "").startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 data-testid={`nav-${(item.name || '').toLowerCase().replace(/\s+/g, '-')}`}
-                onClick={() => { const p = item.path || item.link || "/browse"; p.startsWith("http") ? window.open(p, "_blank") : navigate(p); }}
+                onClick={(e) => { const p = item.path || item.link || "/browse"; if (p.startsWith("http") || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); navigate(p); }}
                 sx={{
-                  background: 'none', border: 'none', cursor: 'pointer',
+                  background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'none', display: 'inline-block',
                   px: 1.8, py: 0.8, borderRadius: '8px',
                   fontFamily: "'Inter', sans-serif", fontSize: '15.5px',
                   fontWeight: active ? 600 : 400,

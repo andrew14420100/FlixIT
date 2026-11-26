@@ -1,5 +1,4 @@
 // @ts-nocheck
-import "src/scLogoRecoveryBootstrap";
 import { lazy, Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -13,7 +12,6 @@ import { Footer, MainHeader } from "src/components/layouts";
 import LazyAuthModalMount from "src/components/auth/LazyAuthModalMount";
 import SessionGuards from "src/components/auth/SessionGuards";
 import MobileGlobalBottomNav from "src/components/mobile/MobileGlobalBottomNav";
-import ScCdnRecovery from "src/components/mobile/ScCdnRecovery";
 import HomeHeroRuntimeFixes from "src/components/HomeHeroRuntimeFixes";
 import NetflixHomeAmbientExact from "src/components/NetflixHomeAmbientExact";
 import { GlobalPlayGlyphNormalizer } from "src/components/PlayGlyph";
@@ -90,7 +88,6 @@ export default function MainLayout() {
 
   return (
     <Box sx={{ width: "100%", minHeight: "100vh", bgcolor: "background.default", margin: 0, padding: 0, overflowX: "hidden" }}>
-      <ScCdnRecovery />
       <GlobalPlayGlyphNormalizer />
       {!isWatch ? <MainHeader /> : null}
       {isHome ? <HomeHeroRuntimeFixes /> : null}

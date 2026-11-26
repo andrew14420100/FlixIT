@@ -96,3 +96,4 @@ frontend/node_modules/.cache/default-development/5.pack
 # dati locali
 logs/
 mongo-backup/
+frontend/node_modules/.cache/default-development/3.pack

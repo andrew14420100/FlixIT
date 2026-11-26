@@ -105,7 +105,7 @@ if (typeof window !== "undefined" && !(window as any)[FLAG]) {
     if (PLAYER_RE.test(url.pathname) && response.ok) {
       try {
         const payload = await response.clone().json();
-        if (payload?.success !== true || !String(payload?.stream || "").trim()) {
+        if (payload?.reason !== "no_source" && (payload?.success !== true || !String(payload?.stream || "").trim())) {
           return jsonResponse({
             ...payload,
             detail: payload?.detail || payload?.message || "Stream temporaneamente non disponibile",

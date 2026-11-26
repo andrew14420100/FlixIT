@@ -74,7 +74,7 @@ function heroArtworkUrl(...values: any[]) {
 
 function isScSource(value: any) {
   const source = String(value || '').trim().toLowerCase();
-  return source === 'streamingcommunity' || source.startsWith('streamingcommunity_');
+  return !!source;
 }
 
 function normalizeHero(value: any, extraArtwork: any = null, mediaAssets: any = null) {

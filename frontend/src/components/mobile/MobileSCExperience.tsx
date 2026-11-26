@@ -80,7 +80,7 @@ export default function MobileSCExperience() {
 
   useEffect(() => {
     if (!isMobile) return;
-    ["https://cdn.streamingunity-premium.to", "https://cdn.streamingunity.win"].forEach((href) => {
+    ([] as string[]).forEach((href) => {
       if (document.head.querySelector(`link[data-flixit-preconnect="${href}"]`)) return;
       const link = document.createElement("link");
       link.rel = "preconnect";

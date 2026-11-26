@@ -53,7 +53,7 @@ function warmImage(url: any, priority: "high" | "auto" = "auto") {
 
 function isScSource(value: any) {
   const source = String(value || "").trim().toLowerCase();
-  return source === "streamingcommunity" || source.startsWith("streamingcommunity_");
+  return !!source;
 }
 
 function warmCriticalHero(hero: any) {

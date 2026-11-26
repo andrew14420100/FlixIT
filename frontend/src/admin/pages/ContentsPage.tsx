@@ -241,6 +241,10 @@ const ContentsPage: React.FC = () => {
   };
 
   const openStreamDialog = async (content: ContentWithTMDB): Promise<void> => {
+    if (content) {
+      showSnackbar('Le sorgenti video manuali sono state rimosse dal sito', 'error');
+      return;
+    }
     setSelectedContent(content);
     setStreamUrl('');
     setStreamSeason('1');

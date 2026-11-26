@@ -46,7 +46,7 @@ function tmdbBackdrop(value: any) {
 }
 
 /** Legacy detail modal kept for compatibility, but trailer playback is now
- * strictly routed through the shared StreamingCommunity resolver. */
+ * routed through the shared trailer resolver. */
 export default function DetailModal() {
   const { detail, setDetailType } = useDetailModal();
   const mediaType = detail.mediaType ?? MEDIA_TYPE.Movie;
