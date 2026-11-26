@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { forwardRef, useEffect, useMemo, useState } from "react";
 import "./NetflixMiniModalExact.css";
+import "./FlixitPosterCards.css";
 
 interface Props {
   imageUrl?: string | null;

@@ -17,7 +17,6 @@ import useAutomaticMediaAssets, { tmdbImageUrl } from "src/hooks/useAutomaticMed
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import TrailerPlayer from "./TrailerPlayer";
 import "./NetflixHeroExact.css";
-import "./FlixitHeroPoster.css";
 
 const DEFAULT_FEATURED_ID = 202208;
 const DEFAULT_FEATURED_TYPE = MEDIA_TYPE.Tv;
@@ -400,23 +399,6 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     detailData?.backdrop_path,
   ]);
 
-    // Hero verticale: poster TMDB con il titolo gia' stampato sopra.
-  const posterUrl = useMemo(
-    () =>
-      tmdbImageUrl(
-        heroSettings?.hero_poster_path ||
-          heroSettings?.detail?.poster_path ||
-          detailData?.poster_path ||
-          inlineAssets?.poster_path ||
-          heroSettings?.assets?.poster_path,
-        "w780"
-      ),
-    [heroSettings?.hero_poster_path, heroSettings?.detail?.poster_path, detailData?.poster_path, inlineAssets?.poster_path, heroSettings?.assets?.poster_path]
-  );
-  const posterMode = !!posterUrl;
-  const [posterLoaded, setPosterLoaded] = useState(false);
-  useEffect(() => setPosterLoaded(false), [posterUrl]);
-
   const fallbackBackdropUrl = useMemo(
     () => tmdbImageUrl(assets?.fallback_backdrop_path, "original"),
     [assets?.fallback_backdrop_path]
@@ -543,7 +525,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     return () => window.clearTimeout(timer);
   }, [featuredId, typeSlug]);
 
-    const videoMounted = !!trailerKey && !videoEnded && !posterMode;
+  const videoMounted = !!trailerKey && !videoEnded;
   const videoShouldPlay =
     trailerGateOpen && !!trailerKey && !videoEnded && !isOffset;
   const videoActive = videoShouldPlay && videoPlaying;
@@ -628,27 +610,9 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
       aria-label={`Contenuti consigliati: ${displayTitle}`}
       data-testid="hero-section"
       data-compact={infoTarget ? "true" : "false"}
-            className={posterMode ? "netflix-home-billboard flixit-hero-poster-mode" : "netflix-home-billboard"}
-      data-poster-mode={posterMode ? "true" : "false"}
+      className="netflix-home-billboard"
     >
-      {posterMode ? (
-        <>
-          <Box component="img" src={posterUrl} alt="" aria-hidden="true" className="flixit-hero-poster-bg" decoding="async" />
-          <Box
-            component="img"
-            src={posterUrl}
-            alt={displayTitle}
-            data-testid="hero-poster"
-            className="flixit-hero-poster"
-            fetchPriority="high"
-            loading="eager"
-            decoding="async"
-            onClick={handleMoreInfo}
-            onLoad={() => setPosterLoaded(true)}
-            sx={{ opacity: posterLoaded ? 1 : 0, transition: "opacity 420ms ease-in-out" }}
-          />
-        </>
-      ) : heroImageSrc ? (
+      {heroImageSrc ? (
         <Box
           component="img"
           src={heroImageSrc}
@@ -715,7 +679,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
         <NetflixNMark />
       </Box>
 
-            {trailerKey && !posterMode ? (
+      {trailerKey ? (
         <Box
           className="netflix-home-volume-wrap"
           data-uia="billboard-controls"
@@ -752,7 +716,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
           className="netflix-home-title-block"
           data-uia="billboard-title"
         >
-                    {posterMode ? null : heroLogoSrc ? (
+          {heroLogoSrc ? (
             <Box
               component="img"
               src={heroLogoSrc}

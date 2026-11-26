@@ -77,6 +77,8 @@ function unique(values: Array<string | null | undefined>) {
 export default function VideoItemWithHover({ video, mediaType, watch, suppressHover = false }: Props) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:899px)");
+  // Le card sono sempre poster verticali (TMDB, titolo stampato), anche su desktop.
+  const posterCards = true;
   const ref = useRef<HTMLDivElement>(null);
   const hoverStartedAtRef = useRef(0);
   const [nearViewport, setNearViewport] = useState(false);
@@ -89,10 +91,9 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const embeddedStaticReady = useMemo(() => {
     const embedded = video?.__artwork;
     if (!embedded || embedded?.active === false) return false;
-    return isMobile
-      ? !!usableArtwork(embedded?.poster_url)
+    return posterCards ? !!usableArtwork(embedded?.poster_url) || !!video?.poster_path
       : !!firstUsableArtwork(embedded?.backdrop_url, embedded?.titled_backdrop_url);
-  }, [video?.__artwork, isMobile]);
+  }, [video?.__artwork, video?.poster_path, posterCards]);
 
   useEffect(() => {
     if (embeddedStaticReady) return;
@@ -145,6 +146,9 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     video?.__artwork?.titled_backdrop_url
   );
   const embeddedScPoster = firstUsableArtwork(video?.__artwork?.poster_url);
+  const tmdbPoster = typeof video?.poster_path === "string" && video.poster_path.startsWith("/")
+    ? "https://image.tmdb.org/t/p/w500" + video.poster_path
+    : firstUsableArtwork(video?.poster_path);
 
   const legacyLandscape = firstUsableArtwork(
     video?.netflix_artwork_url,
@@ -193,16 +197,11 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
 
   const posterCandidates = useMemo(
     () => unique([
-      embeddedScPoster,
-      explicitScPoster,
-      automaticScPoster,
-      automaticPoster,
-      mappedPoster,
-    ]),
-    [embeddedScPoster, explicitScPoster, automaticScPoster, automaticPoster, mappedPoster]
+      embeddedScPoster, tmdbPoster, explicitScPoster, automaticScPoster, automaticPoster, mappedPoster, ]),
+    [embeddedScPoster, tmdbPoster, explicitScPoster, automaticScPoster, automaticPoster, mappedPoster]
   );
 
-  const imageCandidates = isMobile ? posterCandidates : landscapeCandidates;
+  const imageCandidates = posterCards ? posterCandidates : landscapeCandidates;
   const title = automaticAssets?.title || video?.title || video?.name || "";
   const detailHref = `/${MAIN_PATH.browse}/${typeSlug}/${id}`;
 
@@ -274,8 +273,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     image.src = hoverLogoUrl;
   }, [intent, open, hoverLogoUrl]);
 
-  const staticReady = isMobile
-    ? posterCandidates.length > 0
+  const staticReady = posterCards ? posterCandidates.length > 0
     : landscapeCandidates.length > 0 && (!!embeddedScLandscape || !!automaticAssets?.card_ready);
   if (!staticReady) return null;
 
@@ -287,7 +285,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
         imageCandidates={imageCandidates.slice(1)}
         fallbackImageUrl={null}
         embeddedTitleTreatment={true}
-        portrait={isMobile}
+        portrait={posterCards}
         title={title}
         href={detailHref}
         onClick={goDetail}

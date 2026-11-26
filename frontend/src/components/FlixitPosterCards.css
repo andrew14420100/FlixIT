@@ -1,0 +1,28 @@
+/* Card poster verticali (2:3) su tutte le larghezze: poster TMDB con il titolo stampato. */
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait {
+  aspect-ratio: 2 / 3 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-link,
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-frame,
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image-wrap {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  border-radius: 6px !important;
+}

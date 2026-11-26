@@ -206,13 +206,17 @@ export function useHoverExpand(ref: React.RefObject<HTMLElement>) {
       const height = isRanked
         ? width * STANDARD_CARD_ASPECT_HEIGHT
         : (rect.height || geometryElement.clientHeight);
+      // Card poster: l'anteprima resta 16:9 ed e' centrata in verticale sul poster.
+      const portraitCard = !isRanked && height > width * 1.1;
+      const virtualHeight = portraitCard ? width * STANDARD_CARD_ASPECT_HEIGHT : height;
+      const virtualTop = portraitCard ? (height - virtualHeight) / 2 : 0;
 
       setPosition({
         offsetX: rect.left,
-        offsetY: (isRanked ? eventElement.getBoundingClientRect().top : rect.top) + window.scrollY,
+        offsetY: (isRanked ? eventElement.getBoundingClientRect().top : rect.top + virtualTop) + window.scrollY,
         width,
-        height,
-        modalWidth: width * 1.5,
+        height: virtualHeight,
+        modalWidth: isRanked ? width * 1.5 : Math.max(width * 1.5, 380),
         anchor: eventElement,
       });
 
@@ -454,8 +458,8 @@ export function ExpandOverlay({
 
   if (!position || typeof document === "undefined" || typeof window === "undefined") return null;
 
-  const modalWidth = position.width * 1.5;
-  const playerHeight = position.height * 1.5;
+  const modalWidth = position.modalWidth || position.width * 1.5;
+  const playerHeight = modalWidth * 0.563925; // anteprima sempre 16:9, anche partendo da una card poster
   const infoHeight = playerHeight * REFERENCE_INFO_TO_PLAYER_RATIO;
   const modalHeight = playerHeight + infoHeight;
   const modalScale = modalWidth / REFERENCE_MODAL_WIDTH;

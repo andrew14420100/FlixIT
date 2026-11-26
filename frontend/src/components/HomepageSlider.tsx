@@ -91,10 +91,10 @@ export default function HomepageSlider({
   const up900 = useMediaQuery("(min-width:900px)");
   const up600 = useMediaQuery("(min-width:600px)");
 
-  const tiles = up1400 ? 6 : up1100 ? 5 : up900 ? 4 : up600 ? 3 : 2;
+  const tiles = up1400 ? 7 : up1100 ? 6 : up900 ? 5 : up600 ? 3 : 2;
   const visibleTiles = isMobile
     ? 2.6
-    : up1400 ? 6.31 : up1100 ? 5.35 : up900 ? 4.25 : 3;
+    : up1400 ? 7.3 : up1100 ? 6.3 : up900 ? 5.25 : 3;
   const scrollTiles = isMobile ? 1 : tiles;
 
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -104,7 +104,7 @@ export default function HomepageSlider({
   const visibleItems = useMemo(() => uniqueItems(items).slice(0, TARGET_ROW_ITEMS), [items]);
   const artworkBatch = useArtworkBatch(visibleItems, visibleItems.length > 0);
   const readyItems = useMemo(
-    () => visibleItems.filter((item) => artworkBatch.isReady(item, isMobile ? "poster" : "landscape")),
+    () => visibleItems.filter((item) => artworkBatch.isReady(item, "poster")),
     [visibleItems, artworkBatch.data, isMobile]
   );
 
@@ -353,7 +353,7 @@ export default function HomepageSlider({
                   sx={{
                     flex: `0 0 ${100 / visibleTiles}%`,
                     maxWidth: `calc(${100 / visibleTiles}% - 4px)`,
-                    aspectRatio: isMobile ? "2 / 3" : "342 / 192",
+                    aspectRatio: "2 / 3",
                     borderRadius: { xs: "5px", md: "4px" },
                     bgcolor: "#222",
                     opacity: .72,
