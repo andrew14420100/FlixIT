@@ -9,6 +9,7 @@ import useOffSetTop from "src/hooks/useOffSetTop";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { remainingText, runtimeText, seasonsText } from "./detailUtils";
 import "../../components/NetflixHeroExact.css";
+import useLocalAvailability, { SoonIcon } from "src/hooks/useLocalAvailability";
 
 const HERO_TRAILER_DELAY_MS = 2000;
 const TMDB_ORIGINAL = "https://image.tmdb.org/t/p/original";
@@ -167,7 +168,9 @@ export default function DetailHero({ data, mediaId, onPlay, onWarm, onMoreInfo }
   const activeBackdropUrl = backdropCandidates[backdropIndex] || null;
   const showBackdrop = !!activeBackdropUrl && !backdropFailed;
   const showLogo = !!logoUrl && !logoFailed;
-  const playLabel = hasRealProgress ? "Continua a guardare" : "Riproduci";
+  const isAvailable = useLocalAvailability();
+  const detailPlayable = isAvailable(typeof window !== "undefined" && window.location.pathname.includes("/tv/") ? "tv" : "movie", mediaId);
+  const playLabel = !detailPlayable ? "Presto disponibile" : hasRealProgress ? "Continua a guardare" : "Riproduci";
 
   const callouts = hasRealProgress
     ? [
@@ -325,12 +328,13 @@ export default function DetailHero({ data, mediaId, onPlay, onWarm, onMoreInfo }
               aria-label={playLabel}
               data-uia="play-video-button"
               data-testid="detail-play"
-              className="netflix-home-action netflix-home-action-play"
-              onClick={onPlay}
-              onMouseEnter={onWarm}
-              onFocus={onWarm}
-            >
-              <PlayIcon />
+              className={"netflix-home-action netflix-home-action-play" + (detailPlayable ? "" : " is-soon")}
+aria-disabled={detailPlayable ? undefined : true}
+onClick={detailPlayable ? onPlay : undefined}
+onMouseEnter={detailPlayable ? onWarm : undefined}
+onFocus={detailPlayable ? onWarm : undefined}
+>
+{detailPlayable ? <PlayIcon /> : <SoonIcon />}
               <span>{playLabel}</span>
             </Box>
 

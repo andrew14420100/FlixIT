@@ -227,6 +227,30 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     }
   }, [suppressHover, isMobile, onEnter]);
 
+  // Tastiera: il focus con Tab apre l'anteprima come il passaggio del mouse.
+  const handleFocus = useCallback((event?: any) => {
+    const target = event?.target;
+    if (target && typeof target.matches === "function" && target.matches(":focus-visible")) handleEnter(event);
+  }, [handleEnter]);
+
+  const handleBlur = useCallback((event?: any) => {
+    if (!isMobile) onLeave(event);
+  }, [isMobile, onLeave]);
+
+  // Schermi touch (tablet): il primo tocco apre l'anteprima, il secondo la scheda.
+  const handleCardClick = useCallback((event?: any) => {
+    const touchOnly = typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(hover: none)").matches;
+    if (touchOnly && !isMobile && !suppressHover && !open) {
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      if (!intent) onEnter({ currentTarget: ref.current });
+      return;
+    }
+    goDetail(event);
+  }, [isMobile, suppressHover, open, intent, onEnter, goDetail]);
+
   const trailerUrl = assets?.resolved_trailer?.enabled && assets?.resolved_trailer?.available
     ? (assets?.resolved_trailer?.trailer_url ||
        assets?.resolved_trailer?.trailer_key ||
@@ -265,13 +289,19 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const hoverCoverUrl = embeddedScLandscape || automaticLandscape || mappedBackdrop || legacyLandscape || hoverArtwork;
   const hoverPoster = embeddedScPoster || automaticPoster || mappedPoster || hoverArtwork;
 
+  // Appena il mouse entra (prima dei 300 ms di attesa) si scaricano e si decodificano
+  // le immagini dell'anteprima: all'apertura sono gia' pronte e non bloccano la pagina.
   useEffect(() => {
-    if ((!intent && !open) || !hoverLogoUrl || typeof Image === "undefined") return;
-    const image = new Image();
-    image.decoding = "async";
-    image.fetchPriority = "auto";
-    image.src = hoverLogoUrl;
-  }, [intent, open, hoverLogoUrl]);
+    if ((!intent && !open) || typeof Image === "undefined") return;
+    [hoverArtwork, hoverLogoUrl].forEach((url) => {
+      if (!url || !/^https?:\/\//i.test(String(url))) return;
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "high";
+      image.src = url;
+      if (typeof image.decode === "function") image.decode().catch(() => {});
+    });
+  }, [intent, open, hoverLogoUrl, hoverArtwork]);
 
   useEffect(() => {
     const node = ref.current;
@@ -306,8 +336,10 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
         portrait={posterCards}
         title={title}
         href={detailHref}
-        onClick={goDetail}
-        onMouseEnter={handleEnter}
+        onClick={handleCardClick}
+onMouseEnter={handleEnter}
+onFocus={handleFocus}
+onBlur={handleBlur}
         onMouseLeave={isMobile ? undefined : onLeave}
         watch={watch}
         testId={`video-card-${id}`}

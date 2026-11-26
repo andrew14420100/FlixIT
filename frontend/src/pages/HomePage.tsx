@@ -314,7 +314,7 @@ export function Component() {
         />
       )}
 
-      {!filteredPage && <LocalLibraryPreview />}
+      
 
       {hasReadyRows && (
         <Stack
@@ -334,7 +334,9 @@ export function Component() {
         >
           {!filteredPage && continueItems.length > 0 ? (
             <HomepageSlider rowId="continua" title={continueTitle} items={continueItems} compactSpacing />
-          ) : null}
+) : null}
+
+{!filteredPage && <LocalLibraryPreview />}
 
           {rows.map((row) =>
             row.section_type === "top10" ? (

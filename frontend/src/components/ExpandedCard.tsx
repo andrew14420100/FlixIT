@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { MEDIA_TYPE } from "src/types/Common";
 import useAutomaticMediaAssets, { TMDB_IMAGE_BASE } from "src/hooks/useAutomaticMediaAssets";
 import "./NetflixMiniModalExact.css";
+import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
 
 export const TMDB_IMG = TMDB_IMAGE_BASE;
 
@@ -215,13 +216,13 @@ function IconChevron() {
   );
 }
 
-function ScHoverButton({ primary = false, label, onClick, selected = false, children, end = false }: any) {
+function ScHoverButton({ primary = false, soon = false, label, onClick, selected = false, children, end = false }: any) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      className={`sc-hover-action${primary ? " is-primary" : ""}${selected ? " is-selected" : ""}${end ? " is-end" : ""}`}
+      className={`sc-hover-action${soon ? " is-soon" : ""}${primary ? " is-primary" : ""}${selected ? " is-selected" : ""}${end ? " is-end" : ""}`}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -240,6 +241,8 @@ export default function ExpandedCard({ item, mediaType, onPlay, onDetail, watch,
   const [liked, setLiked] = useState(!!firstValue(item?.liked, item?.thumb_up, item?.favorite, false));
 
   const type = item?.type || item?.media_type || (mediaType === MEDIA_TYPE.Tv ? "tv" : "movie");
+const isAvailable = useLocalAvailability();
+const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
   const title = item?.title || item?.name || "";
 
   const cover = mediaUrl(
@@ -380,9 +383,15 @@ export default function ExpandedCard({ item, mediaType, onPlay, onDetail, watch,
           </div>
         ) : null}
         <div className="sc-hover-controls">
-            <ScHoverButton primary label="Riproduci" onClick={onPlay}>
-              <IconPlay />
-            </ScHoverButton>
+            {playable ? (
+<ScHoverButton primary label="Riproduci" onClick={onPlay}>
+<IconPlay />
+</ScHoverButton>
+) : (
+<ScHoverButton primary soon label="Presto disponibile" onClick={onDetail}>
+<SoonIcon />
+</ScHoverButton>
+)}
 
             <ScHoverButton
               label={inList ? "Rimuovi dalla mia lista" : "Aggiungi alla mia lista"}

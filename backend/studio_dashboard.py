@@ -249,6 +249,24 @@ def install_studio_dashboard(app, core):
             (JOBS / (job_id + ".json")).unlink(missing_ok=True)
             return {"success": True}
 
+    _avail = {"at": 0.0, "data": None}
+
+    @app.get("/api/public/local-video/available")
+    async def available():
+        """Solo gli ID TMDB dei titoli con almeno un video pronto (per il pulsante Riproduci)."""
+        import time
+        now = time.time()
+        if _avail["data"] is None or now - _avail["at"] > 30:
+            movie, tv = set(), set()
+            for file in MEDIA.rglob("*.mp4"):
+                key = file.relative_to(MEDIA).with_suffix("").as_posix()
+                if KEY.fullmatch(key) and metadata(key):
+                    kind, raw_id = key.split("/")[:2]
+                    (tv if kind == "tv" else movie).add(int(raw_id))
+            _avail["data"] = {"movie": sorted(movie), "tv": sorted(tv)}
+            _avail["at"] = now
+        return _avail["data"]
+
     @app.get("/api/local-video/library")
     async def library(page: int = 1, user=Depends(core.get_current_user)):
         page = max(1, page)

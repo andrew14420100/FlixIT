@@ -15,6 +15,7 @@ import { useHeroData } from "src/hooks/useHeroData";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useAutomaticMediaAssets, { tmdbImageUrl } from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
+import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
 import TrailerPlayer from "./TrailerPlayer";
 import "./NetflixHeroExact.css";
 
@@ -244,6 +245,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   const navigate = useNavigate();
   const { data: heroSettings, isLoading: heroLoading } = useHeroData(initialHero);
   const { getProgress } = useContinueWatching();
+const isAvailable = useLocalAvailability();
 
   const featuredId = useMemo(
     () =>
@@ -584,7 +586,9 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
       });
   }, [typeSlug, featuredId]);
 
-  const handlePlay = () => {
+  const heroPlayable = isAvailable(typeSlug, featuredId);
+
+const handlePlay = () => {
     const progress = getProgress(featuredId);
     const startTime = progress?.progress
       ? Math.floor(progress.progress)
@@ -798,16 +802,17 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
             <Box
               component="button"
               type="button"
-              aria-label="Riproduci"
-              data-uia="play-video-button"
-              data-testid="hero-play-button"
-              className="netflix-home-action netflix-home-action-play"
-              onClick={handlePlay}
-              onMouseEnter={prefetchStream}
-              onFocus={prefetchStream}
-            >
-              <PlayIcon />
-              <span>Riproduci</span>
+              aria-label={heroPlayable ? "Riproduci" : "Presto disponibile"}
+data-uia="play-video-button"
+data-testid="hero-play-button"
+className={"netflix-home-action netflix-home-action-play" + (heroPlayable ? "" : " is-soon")}
+aria-disabled={heroPlayable ? undefined : true}
+onClick={heroPlayable ? handlePlay : undefined}
+onMouseEnter={heroPlayable ? prefetchStream : undefined}
+onFocus={heroPlayable ? prefetchStream : undefined}
+>
+{heroPlayable ? <PlayIcon /> : <SoonIcon />}
+<span>{heroPlayable ? "Riproduci" : "Presto disponibile"}</span>
             </Box>
 
             <Box

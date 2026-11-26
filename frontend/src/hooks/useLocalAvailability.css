@@ -1,0 +1,12 @@
+/* Pulsante Riproduci per i titoli senza video in FlixIT Studio. */
+html body .netflix-home-action-play.is-soon,
+html body .flixit-soon-btn {
+  background-color: rgba(109, 109, 110, 0.7) !important;
+  color: #fff !important;
+  cursor: default !important;
+}
+html body .sc-hover-action.is-primary.is-soon {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}

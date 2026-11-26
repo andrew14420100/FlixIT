@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { forwardRef, useEffect, useMemo, useState } from "react";
+import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import "./NetflixMiniModalExact.css";
 import "./FlixitPosterCards.css";
 
@@ -13,6 +13,8 @@ interface Props {
   onClick?: any;
   onMouseEnter?: any;
   onMouseLeave?: any;
+  onFocus?: any;
+  onBlur?: any;
   watch?: any;
   testId?: string;
   portrait?: boolean;
@@ -27,6 +29,17 @@ function uniqueCandidates(values: Array<string | null | undefined>) {
   });
 }
 
+// Poster TMDB: stessa immagine in piu' dimensioni (il browser sceglie quella giusta
+// per lo schermo) e una versione minuscola (w92) usata come anteprima sfocata.
+const TMDB_SIZED = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(w\d+|original)(\/.+)$/i;
+const POSTER_WIDTHS = ["w185", "w342", "w500", "w780"];
+const POSTER_SIZES = "(min-width: 1400px) 14vw, (min-width: 1100px) 17vw, (min-width: 900px) 20vw, (min-width: 600px) 25vw, 34vw";
+
+function tmdbSized(url: any, size: string) {
+  const match = TMDB_SIZED.exec(String(url || ""));
+  return match ? match[1] + size + match[3] : null;
+}
+
 const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixStandardCard(
   {
     imageUrl,
@@ -38,6 +51,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     onClick,
     onMouseEnter,
     onMouseLeave,
+    onFocus,
+    onBlur,
     watch,
     testId,
     portrait = false,
@@ -49,20 +64,49 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     [imageUrl, imageCandidates, fallbackImageUrl]
   );
   const [candidateIndex, setCandidateIndex] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
+  const candidatesKey = candidates.join("|");
   useEffect(() => {
     setCandidateIndex(0);
-  }, [candidates.join("|")]);
+  }, [candidatesKey]);
 
   const src = candidates[candidateIndex] || null;
+
+  useEffect(() => {
+    const img = imgRef.current;
+    setLoaded(!!(img && img.complete && img.naturalWidth > 0));
+  }, [src]);
+
+  // Finita la dissolvenza, l'anteprima sfocata si toglie del tutto: cosi' non pesa
+  // sul ridisegno durante l'hover.
+  const [blurDone, setBlurDone] = useState(false);
+  useEffect(() => {
+    if (!loaded) {
+      setBlurDone(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setBlurDone(true), 500);
+    return () => window.clearTimeout(timer);
+  }, [loaded]);
+
   if (!src || !embeddedTitleTreatment) return null;
+
+  const placeholder = portrait ? tmdbSized(src, "w92") : null;
+  const srcSet = portrait && tmdbSized(src, "w185")
+    ? POSTER_WIDTHS.map((width) => tmdbSized(src, width) + " " + width.slice(1) + "w").join(", ")
+    : undefined;
+  const percent = Math.max(0, Math.min(100, Number(watch?.percent || 0)));
 
   return (
     <div
       ref={ref}
-      className={`netflix-standard-card-root flixit-mobile-poster${portrait ? " is-portrait" : ""}`}
+      className={"netflix-standard-card-root flixit-mobile-poster" + (portrait ? " is-portrait" : "")}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      onFocus={onFocus}
+      onBlur={onBlur}
       data-testid={testId}
     >
       <a
@@ -77,8 +121,18 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
             className="netflix-standard-card-image-wrap"
             style={{ position: "relative", overflow: "hidden" }}
           >
+            {placeholder && !blurDone ? (
+              <div
+                className="netflix-standard-card-blur"
+                aria-hidden="true"
+                style={{ backgroundImage: "url(" + placeholder + ")" }}
+              />
+            ) : null}
             <img
+              ref={imgRef}
               src={src}
+              srcSet={srcSet}
+              sizes={srcSet ? POSTER_SIZES : undefined}
               alt=""
               width={portrait ? 500 : 342}
               height={portrait ? 750 : 192}
@@ -86,18 +140,17 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
               fetchPriority="auto"
               decoding="async"
               draggable={false}
-              onError={() => setCandidateIndex((index) => index + 1)}
-              className="standard-card tracked-card netflix-standard-card-image"
+              onLoad={() => setLoaded(true)}
+              onError={() => {
+                setLoaded(false);
+                setCandidateIndex((index) => index + 1);
+              }}
+              className={"standard-card tracked-card netflix-standard-card-image" + (loaded ? " is-loaded" : "")}
             />
 
-            {watch && Number(watch.percent || 0) > 0 && (
+            {watch && percent > 0 && (
               <div className="netflix-standard-card-progress-track" aria-hidden="true">
-                <div
-                  className="netflix-standard-card-progress-value"
-                  style={{
-                    width: `${Math.max(0, Math.min(100, Number(watch.percent || 0)))}%`,
-                  }}
-                />
+                <div className="netflix-standard-card-progress-value" style={{ width: percent + "%" }} />
               </div>
             )}
           </div>
