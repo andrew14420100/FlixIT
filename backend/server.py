@@ -392,9 +392,24 @@ async def _daily_visual_maintenance(stop: asyncio.Event) -> None:
 
 
 
+def _install_italian():
+    """Catalogo solo italiano: installato per ultimo (all'avvio), dopo gli altri moduli."""
+    from services.italian_catalog import install_italian_catalog
+    install_italian_catalog(_core, _official_artwork)
+    globals().update(
+        is_listed=_core.is_listed,
+        is_title_listed=_core.is_title_listed,
+        filter_available=_core.filter_available,
+        get_media_assets=_core.get_media_assets,
+        enrich_items=_core.enrich_items,
+    )
+
+
 @asynccontextmanager
 async def flixit_lifespan(app):
+    _install_italian()
     async with _core_lifespan(app):
+        _install_italian()
         stop = asyncio.Event()
         maintenance_task = asyncio.create_task(_daily_visual_maintenance(stop))
         try:

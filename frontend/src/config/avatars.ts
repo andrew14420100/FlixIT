@@ -90,7 +90,8 @@ function warmHomePayload(data: any) {
 
 if (typeof window !== "undefined") {
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/flixit-sw.js", { scope: "/" }).catch(() => {});
+    // Il vecchio service worker delle immagini bloccava i poster: si rimuove.
+    navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((reg) => reg.unregister())).catch(() => {});
   }
   try {
     const cached = JSON.parse(localStorage.getItem(HOME_CACHE_KEY) || "null");

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./NetflixMiniModalExact.css";
 import "./FlixitPosterCards.css";
 
@@ -67,6 +67,33 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
   const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
+  // Caricamento affidabile: invece del lazy-loading del browser (che dentro le righe
+  // scorrevoli a volte non parte e lascia la copertina sfocata) l'immagine si attiva
+  // quando la card arriva a 800 px dallo schermo, poi si scarica subito.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [near, setNear] = useState(false);
+  const setRootRef = useCallback((node: HTMLDivElement | null) => {
+    rootRef.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) (ref as any).current = node;
+  }, [ref]);
+  useEffect(() => {
+    if (near) return;
+    const node = rootRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "800px 800px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  });
+
   const candidatesKey = candidates.join("|");
   useEffect(() => {
     setCandidateIndex(0);
@@ -77,7 +104,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
   useEffect(() => {
     const img = imgRef.current;
     setLoaded(!!(img && img.complete && img.naturalWidth > 0));
-  }, [src]);
+  }, [src, near]);
 
   // Finita la dissolvenza, l'anteprima sfocata si toglie del tutto: cosi' non pesa
   // sul ridisegno durante l'hover.
@@ -101,7 +128,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
 
   return (
     <div
-      ref={ref}
+      ref={setRootRef}
       className={"netflix-standard-card-root flixit-mobile-poster" + (portrait ? " is-portrait" : "")}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -121,7 +148,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
             className="netflix-standard-card-image-wrap"
             style={{ position: "relative", overflow: "hidden" }}
           >
-            {placeholder && !blurDone ? (
+            {near && placeholder && !blurDone ? (
               <div
                 className="netflix-standard-card-blur"
                 aria-hidden="true"
@@ -130,13 +157,13 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
             ) : null}
             <img
               ref={imgRef}
-              src={src}
-              srcSet={srcSet}
-              sizes={srcSet ? POSTER_SIZES : undefined}
+              src={near ? src : undefined}
+              srcSet={near ? srcSet : undefined}
+              sizes={near && srcSet ? POSTER_SIZES : undefined}
               alt=""
               width={portrait ? 500 : 342}
               height={portrait ? 750 : 192}
-              loading="lazy"
+              loading="eager"
               fetchPriority="auto"
               decoding="async"
               draggable={false}

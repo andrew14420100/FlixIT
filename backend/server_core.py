@@ -2069,6 +2069,7 @@ async def get_tmdb_upcoming(page: int = 1):
     import coming_soon as _cs
     curated = sorted((_cs.public_item(d) for d in db["coming_soon"].find({"status": "upcoming"})), key=lambda i: (_cs.sort_key(i), i.get("order", 0)))
     if curated:
+        curated = await filter_available(curated, limit=max(len(curated), 1))
         return {"items": await enrich_items(curated), "total": len(curated), "page": 1, "curated": True}
     today = datetime.now(timezone.utc).date()
     tomorrow = (today + timedelta(days=1)).isoformat()
@@ -2096,7 +2097,7 @@ async def get_tmdb_upcoming(page: int = 1):
             "upcoming": True,
         })
     items = sorted((i for i in items if i.get("backdrop_path") or i.get("poster_path")), key=lambda i: i.get("release_date") or "")[:24]
-    return {"items": await enrich_items(items), "total": len(items), "page": page}
+    return {"items": await enrich_items(await filter_available(items, limit=len(items) or 1)), "total": len(items), "page": page}
 
 @app.get("/api/public/tmdb/airing_today")
 @cached_response()
