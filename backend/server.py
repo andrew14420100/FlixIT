@@ -605,7 +605,12 @@ def __getattr__(name):
     return getattr(_core, name)
 
 
+from studio_dashboard import install_studio_dashboard
+install_studio_dashboard(app, _core)
+
 if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run("server:app", host="0.0.0.0", port=8001, reload=False)
+from local_video_bridge import install_local_video_bridge
+install_local_video_bridge(app, _core.get_current_user)

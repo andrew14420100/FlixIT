@@ -286,7 +286,7 @@ function WatchPlayer() {
   useEffect(() => {
     if (!isValidTmdbId) return;
 
-    const cached = readCachedStream(mediaType, tmdbId, season, episode);
+    const cached = null;
     if (cached?.stream) {
       cacheStream(mediaType, tmdbId, season, episode, cached);
       setStreamState({
@@ -302,13 +302,16 @@ function WatchPlayer() {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
     const url = isTv
-      ? `/api/player/tv/${tmdbId}/${season}/${episode}`
-      : `/api/player/movie/${tmdbId}`;
+      ? `/api/local-video/resolve/tv/${tmdbId}/${season}/${episode}`
+      : `/api/local-video/resolve/movie/${tmdbId}`;
 
     fetch(url, {
       signal: controller.signal,
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${localStorage.getItem("user_token") || ""}`
+      },
     })
       .then(async (response) => {
         const data = await response.json().catch(() => null);

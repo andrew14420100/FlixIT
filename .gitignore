@@ -92,3 +92,7 @@ credentials.json
 *.key
 .credentials
 frontend/node_modules/.cache/default-development/5.pack
+
+# dati locali
+logs/
+mongo-backup/
