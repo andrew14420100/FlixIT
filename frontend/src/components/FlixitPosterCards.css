@@ -36,3 +36,35 @@ html body :is(.slider-row, [data-testid="archive-grid"]):has(.netflix-standard-c
   opacity: 0.32 !important;
   filter: saturate(0.55) brightness(0.75) !important;
 }
+
+/* Dissolvenza del poster sotto la scheda ingrandita: sfocatura, zoom indietro,
+   ritaglio verso il centro e bagliore, con curva "expo-out". */
+html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+  clip-path: inset(0 0 0 0 round 6px);
+  transform-origin: 50% 50%;
+  transition:
+    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 0.7s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  will-change: opacity, transform, filter, clip-path;
+}
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
+  opacity: 0 !important;
+  transform: scale(0.84) translateY(3%) !important;
+  filter: blur(18px) brightness(1.5) saturate(1.4) !important;
+  clip-path: inset(12% 8% 12% 8% round 22px) !important;
+}
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] {
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+    transition: opacity 0.2s linear !important;
+  }
+  html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
+    transform: none !important;
+    filter: none !important;
+    clip-path: inset(0 round 6px) !important;
+  }
+}
