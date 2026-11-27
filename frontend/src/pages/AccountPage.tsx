@@ -37,11 +37,11 @@ const NAV = [
 
 export const cardSx = { p: { xs: 2.5, md: 3.5 }, borderRadius: "20px", bgcolor: "rgba(15,15,18,0.9)", border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(24px)" };
 export const inputSx = { width: "100%", height: 48, px: 2, borderRadius: "12px", color: "#fff", fontSize: 15, fontFamily: "'Inter', sans-serif", outline: "none", bgcolor: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", transition: "border-color 200ms ease, box-shadow 200ms ease", "&::placeholder": { color: "#666" }, "&:focus": { borderColor: "#E50914", boxShadow: "0 0 0 3px rgba(229,9,20,0.25)" } };
-export const btnSx = { height: 46, px: 3, borderRadius: "12px", border: "none", cursor: "pointer", color: "#fff", bgcolor: "#E50914", fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: 13, transition: "background-color 200ms ease, transform 150ms ease", "&:hover": { bgcolor: "#F6121D" }, "&:active": { transform: "scale(0.98)" }, "&:disabled": { opacity: 0.5, cursor: "not-allowed" } };
+export const btnSx = { height: 46, px: 3, borderRadius: "12px", border: "none", cursor: "pointer", color: "#fff", bgcolor: "#E50914", fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 13, transition: "background-color 200ms ease, transform 150ms ease", "&:hover": { bgcolor: "#F6121D" }, "&:active": { transform: "scale(0.98)" }, "&:disabled": { opacity: 0.5, cursor: "not-allowed" } };
 const rowSx = { display: "flex", alignItems: "center", gap: 1.5, width: "100%", px: 1.5, py: 1.2, border: "none", borderRadius: "12px", cursor: "pointer", textAlign: "left", bgcolor: "transparent", color: "#fff", fontFamily: "'Inter', sans-serif", transition: "background-color 160ms ease, transform 160ms ease", "&:hover": { bgcolor: "rgba(255,255,255,0.07)", transform: "translateX(2px)" } };
 
 function SectionTitle({ children, sub }) {
-  return (<Box sx={{ mb: 3 }}><Typography sx={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: { xs: 20, md: 24 }, color: "#fff" }}>{children}</Typography>{sub && <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 0.5 }}>{sub}</Typography>}</Box>);
+  return (<Box sx={{ mb: 3 }}><Typography sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 20, md: 24 }, color: "#fff" }}>{children}</Typography>{sub && <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 0.5 }}>{sub}</Typography>}</Box>);
 }
 
 function Notice({ kind, text }) {
@@ -56,7 +56,7 @@ function PosterGrid({ items, empty, onOpen, progress }) {
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", md: "repeat(4, 1fr)", lg: "repeat(5, 1fr)" } }}>
       {items.map((it) => (
         <Box key={`${it.media_type}-${it.media_id}`} onClick={() => onOpen(it)} data-testid={`account-item-${it.media_id}`}
-          sx={{ position: "relative", aspectRatio: progress ? "16/9" : "2/3", borderRadius: "10px", overflow: "hidden", bgcolor: "#141414", cursor: "pointer", transition: "transform 200ms ease, box-shadow 200ms ease", "&:hover": { transform: "scale(1.04)", boxShadow: "0 16px 40px rgba(0,0,0,0.6)" } }}>
+          sx={{ position: "relative", aspectRatio: progress ? "16/9" : "2/3", borderRadius: "10px", overflow: "hidden", bgcolor: "#09090c", cursor: "pointer", transition: "transform 200ms ease, box-shadow 200ms ease", "&:hover": { transform: "scale(1.04)", boxShadow: "0 16px 40px rgba(0,0,0,0.6)" } }}>
           {(progress ? it.backdrop_path : it.poster_path) && <img src={`${TMDB_IMG}${progress ? it.backdrop_path : it.poster_path}`} alt={it.title} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
           <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgba(0,0,0,0.85) 0%, transparent 55%)" }} />
           <Typography noWrap sx={{ position: "absolute", left: 10, right: 10, bottom: progress ? 12 : 8, color: "#fff", fontSize: 13, fontWeight: 600 }}>{it.title}</Typography>
@@ -169,7 +169,7 @@ function SubscriptionSection({ user }) {
       <Box sx={{ p: 2.5, borderRadius: "16px", background: active ? "linear-gradient(135deg, rgba(229,9,20,0.3), rgba(229,9,20,0.05))" : "rgba(255,255,255,0.03)", border: `1px solid ${active ? "rgba(229,9,20,0.4)" : "rgba(255,255,255,0.08)"}`, display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
         <Box sx={{ width: 52, height: 52, borderRadius: "14px", display: "grid", placeItems: "center", bgcolor: active ? "#E50914" : "rgba(255,255,255,0.08)" }}><WorkspacePremiumIcon sx={{ color: "#fff", fontSize: 28 }} /></Box>
         <Box sx={{ flex: 1, minWidth: 200 }}>
-          <Typography data-testid="subscription-status" sx={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: 16, color: "#fff" }}>{premiumLabel(user)}</Typography>
+          <Typography data-testid="subscription-status" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 16, color: "#fff" }}>{premiumLabel(user)}</Typography>
           <Typography sx={{ color: "#A3A3A3", fontSize: 13, mt: 0.3 }}>{active ? (user.premium?.plan_name ? `Piano ${user.premium.plan_name}` : "Accesso completo alle sezioni Premium") : "Sblocca Prime Visioni e Cinema d'Autore."}</Typography>
         </Box>
         {user.role !== "superadmin" && <Box component="button" type="button" onClick={() => navigate("/premium")} data-testid="subscription-upgrade" sx={btnSx}>{active ? "Estendi / cambia piano" : "Passa a Premium"}</Box>}
@@ -203,9 +203,9 @@ export function Component() {
 
   if (user === undefined) return <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><CircularProgress sx={{ color: "#E50914" }} /></Box>;
   if (!user) return (
-    <Box data-testid="account-login-prompt" sx={{ minHeight: "100vh", display: "grid", placeItems: "center", px: 2, bgcolor: "#050505" }}>
+    <Box data-testid="account-login-prompt" sx={{ minHeight: "100vh", display: "grid", placeItems: "center", px: 2, bgcolor: "#09090c" }}>
       <Box sx={{ ...cardSx, maxWidth: 440, textAlign: "left" }}>
-        <Typography sx={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: 24, color: "#fff" }}>Accedi al tuo account</Typography>
+        <Typography sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 24, color: "#fff" }}>Accedi al tuo account</Typography>
         <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3 }}>Per gestire profilo, lista e abbonamento devi essere loggato.</Typography>
         <Box component="button" type="button" onClick={() => openAuthModal("login")} data-testid="account-login-button" sx={btnSx}>Accedi</Box>
       </Box>
@@ -218,7 +218,7 @@ export function Component() {
   const resume = (it) => navigate(`/${MAIN_PATH.watch}/${it.media_type}/${it.tmdb_id}${it.season ? `?season=${it.season}&episode=${it.episode}` : ""}`);
 
   return (
-    <Box data-testid="account-page" sx={{ minHeight: "100vh", bgcolor: "#050505", pt: { xs: 11, md: 14 }, pb: 10, px: { xs: 2, sm: 4, md: 8 }, position: "relative", overflow: "hidden" }}>
+    <Box data-testid="account-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: 11, md: 14 }, pb: 10, px: { xs: 2, sm: 4, md: 8 }, position: "relative", overflow: "hidden" }}>
       <Box sx={{ position: "absolute", top: -120, right: "-5%", width: 500, height: 500, borderRadius: "50%", bgcolor: "rgba(229,9,20,0.12)", filter: "blur(120px)", pointerEvents: "none" }} />
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: "320px 1fr" }, alignItems: "start", position: "relative" }}>
         <Box sx={{ ...cardSx, p: 1.5, position: { md: "sticky" }, top: { md: 96 } }} data-testid="account-sidebar">
@@ -227,7 +227,7 @@ export function Component() {
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.8, position: "relative" }}>
               <Avatar variant="rounded" src={avatarSrc(user.profileImage)} data-testid="account-avatar" sx={{ width: 60, height: 60, borderRadius: "14px", bgcolor: "#222", boxShadow: "0 8px 22px rgba(0,0,0,0.5)" }} />
               <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap data-testid="account-name" sx={{ color: "#fff", fontWeight: 700, fontSize: 17, fontFamily: "'Unbounded', sans-serif", lineHeight: 1.2 }}>{user.name || "Profilo"}</Typography>
+                <Typography noWrap data-testid="account-name" sx={{ color: "#fff", fontWeight: 700, fontSize: 17, fontFamily: "var(--flixit-font)", lineHeight: 1.2 }}>{user.name || "Profilo"}</Typography>
                 <Typography noWrap data-testid="account-email" sx={{ color: "rgba(255,255,255,0.6)", fontSize: 12.5, mt: 0.3 }}>{user.email}</Typography>
                 <Typography data-testid="account-premium-badge" sx={{ display: "inline-block", mt: 0.8, px: 1, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: user.is_premium ? "#fff" : "#A3A3A3", bgcolor: user.is_premium ? "#E50914" : "rgba(255,255,255,0.08)" }}>{user.role === "superadmin" ? "Superadmin" : user.role === "admin" ? "Admin" : user.is_premium ? "Premium" : "Free"}</Typography>
               </Box>

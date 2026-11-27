@@ -63,7 +63,7 @@
   transition: background-color .2s, color .2s;
 }
 .nb__tab:hover { color: #fff; }
-.nb__tab.is-active { background: #fff; color: #141414; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.nb__tab.is-active { background: #fff; color: #09090c; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
 .nb__tabcount { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e50914; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 
 .nb__scroll {

@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.0.0",
+    releasedAt: "2026-11-27T09:57:59Z",
+    title: "Un solo stile per tutto il sito",
+    changes: [
+      "Tutte le pagine ora hanno lo stesso stile in vetro dell'header: stesso sfondo, stessi pannelli e stessi pulsanti.",
+      "Un unico sfondo scuro con una luce soffusa in tutto il sito, al posto dei colori diversi pagina per pagina (niente più blu nella pagina Premium).",
+      "Pulsanti tutti a pillola con l'effetto a molla quando li premi; campi di testo, filtri e menu arrotondati allo stesso modo.",
+      "Titoli con lo stesso carattere in ogni pagina e copertine con angoli più morbidi.",
+      "Nuova pagina «Pagina non trovata», coerente con il resto del sito, con i pulsanti per tornare alla Home o indietro.",
+    ],
+  },
+  {
     version: "1.4.0",
     releasedAt: "2026-11-27T09:39:32Z",
     title: "Nuovo header in vetro, con animazioni stile iOS",

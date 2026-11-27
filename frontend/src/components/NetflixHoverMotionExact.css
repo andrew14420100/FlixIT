@@ -22,7 +22,7 @@
   margin-left: 0 !important;
   overflow: hidden !important;
   border-radius: calc(5px * var(--sc-hover-scale)) !important;
-  background: #141414 !important;
+  background: #09090c !important;
 }
 
 .previewModal--container[data-motion="netflix"] .previewModal--player_container {
@@ -42,7 +42,7 @@
   margin: 0 !important;
   padding: 0 !important;
   overflow: hidden !important;
-  background: #141414 !important;
+  background: #09090c !important;
   color: #fff !important;
   opacity: 1 !important;
   transform: none !important;
@@ -62,7 +62,7 @@
   align-items: stretch;
   justify-content: flex-start;
   overflow: hidden;
-  background: #141414;
+  background: #09090c;
   font-family: "Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
   box-sizing: border-box;
 }

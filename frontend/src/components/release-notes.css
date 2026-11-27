@@ -50,7 +50,7 @@
 .rn__release ul { margin: 0; padding-left: 18px; color: #c9c9c9; font-size: 14px; line-height: 1.55; }
 .rn__cta {
   margin-top: 24px; width: 100%; height: 48px; border: 0; border-radius: 999px;
-  background: #fff; color: #141414; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+  background: #fff; color: #09090c; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
   transition: background-color .2s, transform .3s;
 }
 .rn__cta:hover { background: #e8e8e8; transform: translateY(-1px); }

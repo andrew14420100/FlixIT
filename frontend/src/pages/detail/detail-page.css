@@ -6,12 +6,12 @@
    ========================================================================== */
 
 .dp-page {
-  --dp-bg: #030c16;
-  --dp-bg-deep: #010912;
+  --dp-bg: #09090c;
+  --dp-bg-deep: #09090c;
   --dp-card: #0a1624;
   --dp-card-inner: rgba(255, 255, 255, 0.032);
-  --dp-border: rgba(128, 158, 188, 0.26);
-  --dp-border-strong: rgba(150, 182, 212, 0.36);
+  --dp-border: rgba(255,255,255,0.143);
+  --dp-border-strong: rgba(255,255,255,0.198);
   --dp-red: #e50914;
   --dp-text: #ffffff;
   --dp-text-soft: rgba(255, 255, 255, 0.78);
@@ -75,7 +75,7 @@
 
 .dp-hero__backdrop--empty {
   background:
-    radial-gradient(60% 80% at 70% 30%, rgba(30, 70, 110, 0.45) 0%, rgba(30, 70, 110, 0) 70%),
+    radial-gradient(60% 80% at 70% 30%, rgba(9,9,12,0.45) 0%, rgba(9,9,12,0) 70%),
     linear-gradient(180deg, #08192b 0%, var(--dp-bg-deep) 100%);
 }
 
@@ -97,11 +97,11 @@
 .dp-hero__shade--left {
   inset: 0;
   background: linear-gradient(90deg,
-    rgba(1, 8, 16, 0.94) 0%,
-    rgba(1, 8, 16, 0.80) 16%,
-    rgba(1, 8, 16, 0.50) 32%,
-    rgba(1, 8, 16, 0.18) 48%,
-    rgba(1, 8, 16, 0) 62%);
+    rgba(9,9,12,0.94) 0%,
+    rgba(9,9,12,0.80) 16%,
+    rgba(9,9,12,0.50) 32%,
+    rgba(9,9,12,0.18) 48%,
+    rgba(9,9,12,0) 62%);
 }
 
 .dp-hero__shade--top {
@@ -114,9 +114,9 @@
   inset: auto 0 0 0;
   height: 42%;
   background: linear-gradient(180deg,
-    rgba(3, 12, 22, 0) 0%,
-    rgba(3, 12, 22, 0.35) 45%,
-    rgba(3, 12, 22, 0.86) 80%,
+    rgba(9,9,12,0) 0%,
+    rgba(9,9,12,0.35) 45%,
+    rgba(9,9,12,0.86) 80%,
     var(--dp-bg) 100%);
 }
 
@@ -281,7 +281,7 @@
   padding: 0 clamp(4px, 0.36vw, 8px);
   border-radius: 999px;
   border: 1px solid var(--dp-border-strong);
-  background: rgba(8, 20, 34, 0.74);
+  background: rgba(9,9,12,0.74);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
@@ -375,7 +375,7 @@
 
 .dp-divider {
   height: 1px;
-  background: rgba(170, 195, 215, 0.16);
+  background: rgba(255,255,255,0.088);
 }
 
 /* --------------------------------------------------------------------------
@@ -432,7 +432,7 @@
   bottom: 0;
   padding: 0 0 0 44px;
   border: 0;
-  background: linear-gradient(90deg, rgba(10, 22, 36, 0) 0%, var(--dp-card) 36%);
+  background: linear-gradient(90deg, rgba(9,9,12,0) 0%, var(--dp-card) 36%);
   color: var(--dp-text-soft);
   font-size: clamp(16px, 1.14vw, 23px);
   line-height: 1.72;
@@ -519,7 +519,7 @@
   overflow: hidden;
   border: 1px solid var(--dp-border-strong);
   border-radius: var(--dp-radius-inner);
-  background: #061421;
+  background: #09090c;
   cursor: pointer;
 }
 
@@ -543,7 +543,7 @@
   height: clamp(38px, 2.63vw, 48px);
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.92);
-  background: rgba(12, 36, 66, 0.78);
+  background: rgba(9,9,12,0.78);
   color: #fff;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
@@ -631,7 +631,7 @@
   position: relative;
   aspect-ratio: 2.26 / 1;
   overflow: hidden;
-  background: #061421;
+  background: #09090c;
 }
 
 .dp-trailer-card__thumb img {
@@ -792,9 +792,9 @@
   place-items: center;
   width: clamp(92px, 6.94vw, 124px);
   height: clamp(92px, 6.94vw, 124px);
-  border: 1px solid rgba(120, 180, 240, 0.55);
+  border: 1px solid rgba(255,255,255,0.303);
   border-radius: 50%;
-  background: rgba(20, 60, 100, 0.28);
+  background: rgba(9,9,12,0.28);
   color: #b9dcf7;
 }
 
@@ -843,7 +843,7 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #061421;
+  background: #09090c;
 }
 
 .dp-similar-card__art img {
@@ -856,7 +856,7 @@
 .dp-similar-card__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(2, 10, 18, 0) 45%, rgba(2, 10, 18, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(9,9,12,0) 45%, rgba(9,9,12,0.88) 100%);
 }
 
 .dp-similar-card__title {
@@ -935,7 +935,7 @@
   place-items: center;
   min-height: 100vh;
   padding: 24px;
-  background: #030c16;
+  background: #09090c;
   color: rgba(255, 255, 255, 0.78);
   font-family: "Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 18px;
@@ -969,7 +969,7 @@
   }
   .dp-hero__backdrop { object-position: 62% center; }
   .dp-hero__shade--left {
-    background: linear-gradient(90deg, rgba(1, 8, 16, 0.9) 0%, rgba(1, 8, 16, 0.55) 40%, rgba(1, 8, 16, 0.1) 100%);
+    background: linear-gradient(90deg, rgba(9,9,12,0.9) 0%, rgba(9,9,12,0.55) 40%, rgba(9,9,12,0.1) 100%);
   }
   .dp-hero__content { left: 5vw; bottom: 64px; width: 90vw; }
   .dp-hero__logo { max-width: 72vw; max-height: 150px; }

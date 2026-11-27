@@ -297,7 +297,7 @@ export function Component() {
         mx: 0,
         minHeight: "100vh",
         overflowX: "clip",
-        bgcolor: "#141414",
+        bgcolor: "#09090c",
         fontFamily: '\"Netflix Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif',
       }}
     >

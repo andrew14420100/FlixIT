@@ -60,7 +60,7 @@
   height: clamp(560px, 42vw, 760px) !important;
   min-height: 0 !important;
   overflow: hidden !important;
-  background: #141414 !important;
+  background: #09090c !important;
 }
 
 .billboard > img,

@@ -31,6 +31,7 @@ import "src/components/ScHoverFreeze.css";
 import "src/components/NetflixHeroFinal.css";
 import "src/components/NetflixHeroSelections.css";
 import "src/components/LogoVisibilityRecovery.css";
+import "src/components/flixit-ui.css";
 
 const MobileSCExperience = lazy(() => import("src/components/mobile/MobileSCExperience"));
 const MobileSCExactAssets = lazy(() => import("src/components/mobile/MobileSCExactAssets"));
@@ -88,7 +89,7 @@ export default function MainLayout() {
   }, []);
 
   return (
-    <Box sx={{ width: "100%", minHeight: "100vh", bgcolor: "background.default", margin: 0, padding: 0, overflowX: "hidden" }}>
+    <Box className="fx-layout" sx={{ width: "100%", minHeight: "100vh", bgcolor: "transparent", margin: 0, padding: 0, overflowX: "hidden" }}>
       <GlobalPlayGlyphNormalizer />
       {!isWatch ? <MainHeader /> : null}
       {isHome ? <HomeHeroRuntimeFixes /> : null}

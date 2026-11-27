@@ -105,7 +105,7 @@ export function AuthForm({ mode, onSuccess }) {
       {!isRegister && <Typography sx={{ fontSize: 12, color: "#777", mt: -1 }}>Account creato dall'amministratore? Al primo accesso inserisci l'email e lascia vuota la password.</Typography>}
       <Box component="button" type="submit" disabled={saving} data-testid="auth-modal-submit-button"
         sx={{ mt: 1, height: 50, borderRadius: "12px", border: "none", cursor: saving ? "default" : "pointer", color: "#fff",
-          bgcolor: "#E50914", fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: 14, letterSpacing: "0.04em",
+          bgcolor: "#E50914", fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 14, letterSpacing: "0.04em",
           boxShadow: "0 12px 30px rgba(229,9,20,0.28)", display: "flex", alignItems: "center", justifyContent: "center",
           transition: "background-color 200ms ease, transform 150ms ease, box-shadow 200ms ease",
           "&:hover": { bgcolor: "#F6121D", boxShadow: "0 14px 36px rgba(229,9,20,0.42)" }, "&:active": { transform: "scale(0.99)" } }}>

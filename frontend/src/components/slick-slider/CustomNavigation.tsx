@@ -27,10 +27,10 @@ const ArrowZone = styled(Box)(({ theme }) => ({
   ".slider-row:hover &, &:focus-visible": { opacity: 1 },
 
   "&[data-navigation-handle='previous']": {
-    background: "linear-gradient(90deg, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.55) 55%, rgba(20,20,20,0) 100%)",
+    background: "linear-gradient(90deg, rgba(9,9,12,0.92) 0%, rgba(9,9,12,0.55) 55%, rgba(9,9,12,0) 100%)",
   },
   "&[data-navigation-handle='next']": {
-    background: "linear-gradient(270deg, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.55) 55%, rgba(20,20,20,0) 100%)",
+    background: "linear-gradient(270deg, rgba(9,9,12,0.92) 0%, rgba(9,9,12,0.55) 55%, rgba(9,9,12,0) 100%)",
   },
 
   "& .flixit-arrow-btn": {
@@ -55,7 +55,7 @@ const ArrowZone = styled(Box)(({ theme }) => ({
   "&:hover .flixit-arrow-btn, &:focus-visible .flixit-arrow-btn": {
     transform: "scale(1.12)",
     background: "rgba(255,255,255,0.96)",
-    color: "#141414",
+    color: "#09090c",
     borderColor: "transparent",
   },
   "&:active .flixit-arrow-btn": { transform: "scale(0.95)" },

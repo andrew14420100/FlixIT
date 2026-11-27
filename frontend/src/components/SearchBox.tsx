@@ -142,7 +142,7 @@ export default function SearchBox() {
 
   if (isMobile) {
     const overlay = open && typeof document !== "undefined" ? createPortal(
-      <Box data-testid="mobile-search-page" sx={{ position:"fixed", inset:0, zIndex:30000, bgcolor:"#050505", color:"#fff", pt:"max(14px, env(safe-area-inset-top, 0px))", pb:"calc(82px + env(safe-area-inset-bottom, 0px))", overflowY:"auto", overscrollBehavior:"contain" }}>
+      <Box data-testid="mobile-search-page" sx={{ position:"fixed", inset:0, zIndex:30000, bgcolor:"#09090c", color:"#fff", pt:"max(14px, env(safe-area-inset-top, 0px))", pb:"calc(82px + env(safe-area-inset-bottom, 0px))", overflowY:"auto", overscrollBehavior:"contain" }}>
         <Box sx={{ display:"flex", alignItems:"center", gap:1, px:"14px", mb:1.5 }}>
           <Box sx={{ flex:1, minHeight:48, display:"flex", alignItems:"center", gap:1, bgcolor:"#232323", borderRadius:"6px", px:1.4 }}>
             <SearchIcon sx={{ fontSize:22, color:"rgba(255,255,255,.8)" }} />

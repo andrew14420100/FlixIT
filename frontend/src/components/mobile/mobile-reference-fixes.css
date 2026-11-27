@@ -1,7 +1,7 @@
 @media (max-width: 899px) {
   /* This file is intentionally loaded last. It is the final phone reference. */
   html.flixit-mobile-sc body {
-    background: #050505 !important;
+    background: #09090c !important;
     padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
@@ -45,7 +45,7 @@
     max-height: 535px !important;
     margin: 0 !important;
     overflow: hidden !important;
-    background: #050505 !important;
+    background: #09090c !important;
   }
   [data-testid="hero-section"] [data-testid="hero-backdrop"],
   [data-testid="hero-section"] .hero-video-container {
@@ -57,7 +57,7 @@
     position: absolute;
     left: 0; right: 0; bottom: 0; height: 42%;
     pointer-events: none;
-    background: linear-gradient(180deg, rgba(5,5,5,0) 0%, rgba(5,5,5,.40) 48%, #050505 100%);
+    background: linear-gradient(180deg, rgba(9,9,12,0) 0%, rgba(9,9,12,.40) 48%, #09090c 100%);
     z-index: 2;
   }
   [data-testid="hero-section"] .info-wrap {
