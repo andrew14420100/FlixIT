@@ -34,3 +34,12 @@ export function fallbackHandlers(fallback) {
     onError: (event) => swap(event.currentTarget),
   };
 }
+
+/** srcset per gli sfondi TMDB: il browser scarica la misura giusta per lo schermo. */
+export function tmdbSrcSet(url) {
+  const match = new RegExp("^(https://image[.]tmdb[.]org/t/p/)(?:w[0-9]+|original)(/.+)$", "i").exec(String(url || ""));
+  if (!match) return undefined;
+  return [["w780", 780], ["w1280", 1280], ["original", 3840]]
+    .map(([size, width]) => match[1] + size + match[2] + " " + width + "w")
+    .join(", ");
+}

@@ -12,7 +12,7 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { directTrailerUrl } from "./detailUtils";
-import { hiResTmdb } from "./imageQuality";
+import { hiResTmdb, tmdbSrcSet } from "./imageQuality";
 
 function runtimeLabel(minutes) {
   const value = Number(minutes || 0);
@@ -81,6 +81,21 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => setLogoFailed(false), [logoUrl]);
   const logo = hiResTmdb(logoUrl);
+  const [logoLoaded, setLogoLoaded] = useState(false);
+  useEffect(() => setLogoLoaded(false), [logo]);
+  // Finche' non si sa se esiste il logo (massimo 1,5 s) il titolo scritto non si mostra:
+  // niente nome che poi si trasforma in logo.
+  const [logoWaitOver, setLogoWaitOver] = useState(false);
+  useEffect(() => {
+    setLogoWaitOver(false);
+    const timer = window.setTimeout(() => setLogoWaitOver(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [title]);
+  const logoPending = !!data.logoPending && !logoWaitOver;
+  // Il voto arriva gia' con i dati del titolo: compare subito, senza spostare il resto.
+  const voteAverage = Number(data.detail?.vote_average || 0);
+  const voteCount = Number(data.detail?.vote_count || 0);
+  const rating = extras.rating || (voteAverage > 0 && voteCount >= 5 ? voteAverage.toFixed(1).replace(".", ",") : "");
 
   // Descrizione: massimo 4 righe, con "Mostra tutto" solo se il testo e' piu' lungo.
   const overviewRef = useRef(null);
@@ -157,6 +172,8 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
             key={backdrop}
             className={"dc-hero__backdrop" + (backdropReady ? " is-ready" : "")}
             src={backdrop}
+            srcSet={tmdbSrcSet(backdrop)}
+            sizes="100vw"
             alt=""
             decoding="async"
             fetchPriority="high"
@@ -209,19 +226,29 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
 
           <h1 className="dc-up dc-hero__title" style={{ animationDelay: ".1s" }}>
             {showLogo ? (
-              <img className="dc-hero__logo" src={logo} alt={title} decoding="async" onError={() => setLogoFailed(true)} />
+              <img
+                className={"dc-hero__logo" + (logoLoaded ? " is-ready" : "")}
+                src={logo}
+                alt={title}
+                decoding="async"
+                fetchPriority="high"
+                onLoad={() => setLogoLoaded(true)}
+                onError={() => setLogoFailed(true)}
+              />
+            ) : logoPending ? (
+              <span className="dc-hero__title-wait">{title}</span>
             ) : (
               title
             )}
           </h1>
 
           <div className="dc-up dc-hero__meta" style={{ animationDelay: ".16s" }} data-testid="detail-meta">
-            {extras.rating ? (
-              <span className="dc-rating" aria-label={"Voto " + extras.rating + " su 10"}><StarIcon />{extras.rating}</span>
+            {rating ? (
+              <span className="dc-rating" aria-label={"Voto " + rating + " su 10"}><StarIcon />{rating}</span>
             ) : null}
             {meta.map((part, index) => (
               <span key={part} className="dc-meta-part">
-                {index > 0 || extras.rating ? <span className="dc-dot" aria-hidden="true">•</span> : null}
+                {index > 0 || rating ? <span className="dc-dot" aria-hidden="true">•</span> : null}
                 {part}
               </span>
             ))}

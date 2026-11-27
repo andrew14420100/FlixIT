@@ -156,3 +156,7 @@ html body .netflix-standard-card-root .netflix-standard-card-title-overlay span 
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Logo sopra le copertine senza titolo: entra insieme alla copertina, in dissolvenza. */
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay.netflix-standard-card-title-overlay { opacity: 0; transition: opacity .35s ease; }
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay.netflix-standard-card-title-overlay.is-ready { opacity: 1; }

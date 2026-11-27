@@ -12,6 +12,20 @@
 
 export const RELEASES = [
   {
+    version: "1.3.1",
+    releasedAt: "2026-11-27T07:49:24Z",
+    title: "Immagini più nitide e caricamento più stabile",
+    changes: [
+      "Il logo dei titoli compare subito al suo posto, senza mostrare prima il nome scritto.",
+      "Le copertine senza titolo stampato compaiono insieme al loro logo, senza cambiare dopo.",
+      "Copertine e loghi più nitidi.",
+      "Il voto nella scheda compare subito, senza spostare le altre informazioni.",
+      "Lo sfondo della scheda si scarica nella misura giusta per il tuo schermo: la pagina si apre più in fretta.",
+      "Meno lavoro per il browser mentre scorri le righe.",
+      "Nelle note di versione resta solo l'aggiornamento scelto: tutti gli altri li trovi nella campanella.",
+    ],
+  },
+  {
     version: "1.3.0",
     releasedAt: "2026-11-27T07:37:19Z",
     title: "Notifiche rinnovate",

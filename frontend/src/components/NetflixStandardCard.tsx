@@ -34,7 +34,7 @@ function uniqueCandidates(values: Array<string | null | undefined>) {
 // per lo schermo) e una versione minuscola (w92) usata come anteprima sfocata.
 const TMDB_SIZED = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(w\d+|original)(\/.+)$/i;
 const POSTER_WIDTHS = ["w185", "w342", "w500", "w780"];
-const POSTER_SIZES = "(min-width: 1400px) 14vw, (min-width: 1100px) 17vw, (min-width: 900px) 20vw, (min-width: 600px) 25vw, 34vw";
+const POSTER_SIZES = "(min-width: 1400px) 18vw, (min-width: 1100px) 22vw, (min-width: 900px) 26vw, (min-width: 600px) 32vw, 44vw";
 
 function tmdbSized(url: any, size: string) {
   const match = TMDB_SIZED.exec(String(url || ""));
@@ -67,6 +67,17 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
   );
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  // Copertine senza titolo stampato: la copertina si mostra solo insieme al suo logo
+  // (al massimo 1,5 s di attesa), cosi' non compare prima "vuota" e poi cambia.
+  const overlayLogo = titleOverlay?.logo || null;
+  const [logoState, setLogoState] = useState("idle");
+  useEffect(() => { setLogoState("idle"); }, [overlayLogo]);
+  useEffect(() => {
+    if (!loaded || !overlayLogo || logoState !== "idle") return undefined;
+    const timer = window.setTimeout(() => setLogoState("timeout"), 1500);
+    return () => window.clearTimeout(timer);
+  }, [loaded, overlayLogo, logoState]);
+  const shown = loaded && (!overlayLogo || logoState !== "idle");
   const imgRef = useRef<HTMLImageElement>(null);
 
   // Caricamento affidabile: invece del lazy-loading del browser (che dentro le righe
@@ -94,7 +105,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     }, { rootMargin: "800px 800px" });
     observer.observe(node);
     return () => observer.disconnect();
-  });
+  }, [near]);
 
   const candidatesKey = candidates.join("|");
   useEffect(() => {
@@ -112,13 +123,13 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
   // sul ridisegno durante l'hover.
   const [blurDone, setBlurDone] = useState(false);
   useEffect(() => {
-    if (!loaded) {
+    if (!shown) {
       setBlurDone(false);
       return;
     }
     const timer = window.setTimeout(() => setBlurDone(true), 500);
     return () => window.clearTimeout(timer);
-  }, [loaded]);
+  }, [shown]);
 
   if (!src || !embeddedTitleTreatment) return null;
 
@@ -174,13 +185,13 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
                 setLoaded(false);
                 setCandidateIndex((index) => index + 1);
               }}
-              className={"standard-card tracked-card netflix-standard-card-image" + (loaded ? " is-loaded" : "")}
+              className={"standard-card tracked-card netflix-standard-card-image" + (shown ? " is-loaded" : "")}
             />
 
-            {titleOverlay && loaded ? (
-              <div className="netflix-standard-card-title-overlay" aria-hidden="true">
-                {titleOverlay.logo ? (
-                  <img src={titleOverlay.logo} alt="" decoding="async" draggable={false} />
+            {titleOverlay && near ? (
+              <div className={"netflix-standard-card-title-overlay" + (shown ? " is-ready" : "")} aria-hidden="true">
+                {titleOverlay.logo && logoState !== "error" ? (
+                  <img src={titleOverlay.logo} alt="" decoding="async" loading="eager" draggable={false} onLoad={() => setLogoState("ok")} onError={() => setLogoState("error")} />
                 ) : (
                   <span>{titleOverlay.title}</span>
                 )}

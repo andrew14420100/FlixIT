@@ -379,6 +379,7 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     seasonsCount,
     runtimeMinutes,
     logoUrl: existingLogoUrl,
+    logoPending: !existingLogoUrl && !!officialArtwork.isLoading,
     backdropUrl: backdropUrls[0] || null,
     backdropUrls,
     trailerUrl: trailer.url || null,

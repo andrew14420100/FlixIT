@@ -435,3 +435,9 @@
   .dc-qitem__index { display: none; }
   .dc-qitem.is-active::before { left: 8px; right: 8px; top: auto; bottom: 0; width: auto; height: 3px; }
 }
+
+/* Logo del titolo: compare in dissolvenza solo quando e' scaricato; spazio riservato. */
+.dc-page .dc-hero__title { min-height: clamp(64px, 7vw, 132px); display: flex; align-items: flex-end; }
+.dc-page .dc-hero__logo { opacity: 0; transition: opacity .45s ease; }
+.dc-page .dc-hero__logo.is-ready { opacity: 1; }
+.dc-hero__title-wait { visibility: hidden; }

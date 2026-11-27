@@ -206,7 +206,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const textlessPoster = !!(video?.poster_textless || video?.__artwork?.poster_textless);
   const overlayLogoRaw = video?.__artwork?.logo_url || video?.logo_path || null;
   const overlayLogo = typeof overlayLogoRaw === "string" && overlayLogoRaw.startsWith("/")
-    ? "https://image.tmdb.org/t/p/w300" + overlayLogoRaw
+    ? "https://image.tmdb.org/t/p/w500" + overlayLogoRaw
     : firstUsableArtwork(overlayLogoRaw);
   const title = automaticAssets?.title || video?.title || video?.name || "";
   const detailHref = `/${MAIN_PATH.browse}/${typeSlug}/${id}`;
