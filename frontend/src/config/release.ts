@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "1.4.0",
+    releasedAt: "2026-11-27T09:39:32Z",
+    title: "Nuovo header in vetro, con animazioni stile iOS",
+    changes: [
+      "Header completamente nuovo: isole di vetro sfocato con animazioni a molla, come su iPhone.",
+      "Scorrendo la pagina l'header diventa più compatto, con un passaggio fluido.",
+      "Nel menu delle sezioni una pillola bianca scivola sulla pagina in cui ti trovi.",
+      "La ricerca si apre dalla lente con un'animazione morbida; puoi aprirla anche con Ctrl+K (⌘K su Mac) e chiuderla con Esc.",
+      "Nuovo menu dell'account: profilo, Premium in evidenza, scorciatoie con icone colorate e numero di versione cliccabile.",
+    ],
+  },
+  {
     version: "1.3.1",
     releasedAt: "2026-11-27T07:49:24Z",
     title: "Immagini più nitide e caricamento più stabile",

@@ -9,6 +9,8 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import MovieIcon from "@mui/icons-material/Movie";
 import TvIcon from "@mui/icons-material/Tv";
 
@@ -117,6 +119,20 @@ export default function SearchBox() {
     };
   }, [isMobile, open]);
 
+  useEffect(() => {
+    if (isMobile) return undefined;
+    const onKey = (event) => {
+      if ((event.metaKey || event.ctrlKey) && String(event.key).toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen(true);
+      } else if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isMobile]);
+
   const visible = results.filter((result) => tab === "all" || result.media_type === tab);
   const openResult = (result) => {
     navigate(`/browse/${result.media_type}/${result.id}`);
@@ -167,15 +183,67 @@ export default function SearchBox() {
     );
   }
 
+  const closeOrClear = (event) => {
+    event.stopPropagation();
+    if (query) {
+      setQuery("");
+      setResults([]);
+      inputRef.current?.focus();
+    } else {
+      setOpen(false);
+    }
+  };
+  const trimmed = query.trim();
+
   return (
-    <Box ref={containerRef} sx={{ position: "relative" }} data-testid="search-box">
-      <Box sx={{ display:'flex',alignItems:'center',gap:'6px',bgcolor:open?'rgba(255,255,255,0.08)':'transparent',border:open?'1px solid rgba(255,255,255,0.15)':'1px solid transparent',borderRadius:'10px',px:open?1.5:.7,py:.5,transition:'all .22s cubic-bezier(.4,0,.2,1)',width:open?'380px':'42px',height:'42px',overflow:'hidden',cursor:open?'text':'pointer' }} onClick={()=>{if(!open)setOpen(true);}}>
-        <SearchIcon sx={{ fontSize:24,color:open?'#fff':'rgba(255,255,255,.75)',flexShrink:0 }} />
-        {open && <input ref={inputRef} value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Cerca film, serie TV..." data-testid="search-input" style={{background:'none',border:'none',outline:'none',color:'#fff',fontSize:'15px',fontFamily:'"Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',width:'100%',padding:0}} />}
-        {open && query && <CloseIcon onClick={(event)=>{event.stopPropagation();setQuery('');setResults([]);}} sx={{fontSize:19,color:'rgba(255,255,255,.4)',cursor:'pointer',flexShrink:0}} />}
-        {loading && <CircularProgress size={14} sx={{color:'#E50914',flexShrink:0}} />}
-      </Box>
-      {open && visible.length>0 && <Box sx={{position:'absolute',top:'calc(100% + 8px)',right:0,width:'400px',bgcolor:'rgba(12,12,12,.97)',border:'1px solid rgba(255,255,255,.08)',borderRadius:'12px',boxShadow:'0 20px 60px rgba(0,0,0,.6)',overflow:'hidden',zIndex:1100}}>{visible.slice(0,8).map(result=><Box key={`${result.media_type}-${result.id}`} onClick={()=>openResult(result)} data-testid={`search-result-${result.id}`} sx={{display:'flex',alignItems:'center',gap:1.5,px:1.5,py:1,cursor:'pointer','&:hover':{bgcolor:'rgba(255,255,255,.05)'}}}><Box sx={{width:36,height:52,borderRadius:'6px',overflow:'hidden',bgcolor:'#1a1a1a',flexShrink:0}}>{result.poster_path?<img src={`https://image.tmdb.org/t/p/w92${result.poster_path}`} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:null}</Box><Box sx={{flex:1,minWidth:0}}><Typography sx={{fontSize:13,fontWeight:600,color:'#fff'}} noWrap>{result.title||result.name}</Typography><Typography sx={{fontSize:10.5,color:'rgba(255,255,255,.4)'}}>{result.media_type==='movie'?'Film':'Serie TV'} {(result.release_date||result.first_air_date||'').slice(0,4)}</Typography></Box></Box>)}</Box>}
-    </Box>
+    <div ref={containerRef} className={"lh-search" + (open ? " is-open" : "")} data-testid="search-box">
+      <div className="lh-search__field" onClick={() => { if (!open) setOpen(true); }}>
+        <button
+          type="button"
+          className="lh-search__icon"
+          aria-label="Cerca"
+          aria-expanded={open}
+          data-testid="search-open"
+          onClick={(event) => { event.stopPropagation(); if (open) inputRef.current?.focus(); else setOpen(true); }}
+        >
+          <SearchRoundedIcon />
+        </button>
+        <input
+          ref={inputRef}
+          className="lh-search__input"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => { if (event.key === "Enter" && visible[0]) openResult(visible[0]); }}
+          placeholder="Film, serie TV…"
+          aria-label="Cerca film e serie TV"
+          tabIndex={open ? 0 : -1}
+          data-testid="search-input"
+        />
+        {loading ? <CircularProgress size={15} className="lh-search__spin" sx={{ color: "#fff" }} /> : null}
+        {open ? (
+          <button type="button" className="lh-search__clear" aria-label={query ? "Cancella la ricerca" : "Chiudi la ricerca"} onClick={closeOrClear} data-testid="search-close">
+            <CloseRoundedIcon />
+          </button>
+        ) : null}
+      </div>
+      {open && trimmed.length >= 2 && (visible.length > 0 || !loading) ? (
+        <div className="lh-search__results" data-testid="search-results">
+          {visible.length ? visible.slice(0, 8).map((result) => {
+            const date = result.release_date || result.first_air_date || "";
+            return (
+              <button type="button" key={result.media_type + "-" + result.id} className="lh-search__item" onClick={() => openResult(result)} data-testid={"search-result-" + result.id}>
+                <span className="lh-search__poster">
+                  {result.poster_path ? <img src={"https://image.tmdb.org/t/p/w154" + result.poster_path} alt="" loading="lazy" decoding="async" /> : null}
+                </span>
+                <span className="lh-search__info">
+                  <span className="lh-search__title">{result.title || result.name}</span>
+                  <span className="lh-search__meta">{(result.media_type === "movie" ? "Film" : "Serie TV") + (date ? " · " + date.slice(0, 4) : "")}</span>
+                </span>
+              </button>
+            );
+          }) : <div className="lh-search__empty">{"Nessun risultato per “" + trimmed + "”"}</div>}
+        </div>
+      ) : null}
+    </div>
   );
 }
