@@ -3,16 +3,29 @@
  * Versione del sito e note di rilascio.
  *
  * Regola (versionamento semantico) a ogni modifica:
- *  - PATCH  (1.1.0 -> 1.1.1): correzioni e ritocchi che non aggiungono funzioni;
- *  - MINOR  (1.1.0 -> 1.2.0): nuove funzioni o miglioramenti visibili;
+ *  - PATCH  (1.3.0 -> 1.3.1): correzioni e ritocchi che non aggiungono funzioni;
+ *  - MINOR  (1.3.0 -> 1.4.0): nuove funzioni o miglioramenti visibili;
  *  - MAJOR  (1.x.x -> 2.0.0): rifacimenti completi del sito o di una sua parte principale.
- * Aggiungere sempre la nuova voce IN CIMA a RELEASES: la prima è la versione corrente.
+ * Aggiungere sempre la nuova voce IN CIMA a RELEASES (la prima è la versione corrente),
+ * con releasedAt = data e ora esatte del rilascio: da lì la campanella calcola "x min fa".
  */
 
 export const RELEASES = [
   {
+    version: "1.3.0",
+    releasedAt: "2026-11-27T07:37:19Z",
+    title: "Notifiche rinnovate",
+    changes: [
+      "Ogni aggiornamento del sito ti arriva come notifica nella campanella.",
+      "Il numero sulla campanella indica quante notifiche non hai ancora letto.",
+      "Sotto ogni notifica trovi il tempo esatto trascorso dal rilascio, sempre aggiornato.",
+      "Le notifiche non lette sono evidenziate.",
+      "Pannello delle notifiche ridisegnato, con il filtro “Non lette” e le notifiche divise per giorno.",
+    ],
+  },
+  {
     version: "1.2.0",
-    date: "2026-11-26",
+    releasedAt: "2026-11-26T15:17:02Z",
     title: "Testi, icone e playlist dei trailer",
     changes: [
       "Nuovo carattere più nitido: i testi in grassetto si leggono molto meglio in tutto il sito.",
@@ -24,7 +37,7 @@ export const RELEASES = [
   },
   {
     version: "1.1.0",
-    date: "2026-11-26",
+    releasedAt: "2026-11-26T15:06:39Z",
     title: "Scheda dei titoli più curata",
     changes: [
       "L'immagine della scheda ora sfuma nello sfondo della pagina, senza bordi netti.",
@@ -36,7 +49,7 @@ export const RELEASES = [
   },
   {
     version: "1.0.0",
-    date: "2026-11-26",
+    releasedAt: "2026-11-26T14:56:44Z",
     title: "Nuova scheda dei titoli",
     changes: [
       "Scheda completamente ridisegnata con logo, voto, durata, generi e descrizione in evidenza.",
@@ -53,7 +66,18 @@ export const RELEASE_LINK = "#flixit-release-notes";
 export const RELEASE_OPEN_EVENT = "flixit:open-release-notes";
 export const RELEASE_SEEN_EVENT = "flixit:release-seen";
 const SEEN_KEY = "flixit:release-seen";
+const READ_KEY = "flixit:release-read";
 
+export function findRelease(version) {
+  return RELEASES.find((release) => release.version === version) || RELEASES[0];
+}
+
+export function releaseTime(release) {
+  const time = Date.parse(release?.releasedAt || "");
+  return Number.isFinite(time) ? time : 0;
+}
+
+/* ---------- Popup: una sola volta per la versione corrente ---------- */
 export function hasSeenRelease(version = APP_VERSION) {
   try {
     return localStorage.getItem(SEEN_KEY) === version;
@@ -62,24 +86,46 @@ export function hasSeenRelease(version = APP_VERSION) {
   }
 }
 
-export function markReleaseSeen(version = APP_VERSION) {
+/* ---------- Notifiche lette, una per versione ---------- */
+export function readReleaseVersions() {
+  const read = new Set();
   try {
-    localStorage.setItem(SEEN_KEY, version);
+    const list = JSON.parse(localStorage.getItem(READ_KEY) || "[]");
+    if (Array.isArray(list)) list.forEach((version) => read.add(String(version)));
+    // Chi aveva gia' chiuso il popup di una versione l'ha gia' letta.
+    const seen = localStorage.getItem(SEEN_KEY);
+    if (seen) read.add(seen);
+  } catch {}
+  return read;
+}
+
+export function markReleasesRead(versions) {
+  try {
+    const read = readReleaseVersions();
+    (versions || []).forEach((version) => read.add(String(version)));
+    localStorage.setItem(READ_KEY, JSON.stringify(Array.from(read)));
   } catch {}
   try {
-    window.dispatchEvent(new CustomEvent(RELEASE_SEEN_EVENT, { detail: version }));
+    window.dispatchEvent(new CustomEvent(RELEASE_SEEN_EVENT));
   } catch {}
 }
 
-export function openReleaseNotes() {
+export function markReleaseSeen(version = APP_VERSION) {
   try {
-    window.dispatchEvent(new CustomEvent(RELEASE_OPEN_EVENT));
+    localStorage.setItem(SEEN_KEY, APP_VERSION);
+  } catch {}
+  markReleasesRead([version]);
+}
+
+export function openReleaseNotes(version = APP_VERSION) {
+  try {
+    window.dispatchEvent(new CustomEvent(RELEASE_OPEN_EVENT, { detail: { version } }));
   } catch {}
 }
 
 export function formatReleaseDate(iso) {
   try {
-    return new Date(iso + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+    return new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   } catch {
     return iso;
   }

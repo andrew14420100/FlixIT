@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
- * Note di versione: compaiono una sola volta per ogni nuova versione (al primo
- * caricamento) e si riaprono dalla campanella delle notifiche.
+ * Note di versione: compaiono una sola volta dopo ogni aggiornamento e si
+ * riaprono dalla campanella delle notifiche (anche per le versioni precedenti).
  */
 import { useEffect, useState } from "react";
 import Dialog from "@mui/material/Dialog";
@@ -12,24 +12,31 @@ import {
   APP_VERSION,
   RELEASES,
   RELEASE_OPEN_EVENT,
+  findRelease,
   formatReleaseDate,
   hasSeenRelease,
   markReleaseSeen,
 } from "src/config/release";
 import "./release-notes.css";
 
-const CheckIcon = () => <CheckRoundedIcon sx={{ fontSize: 16 }} />;
-
 export default function ReleaseNotesDialog() {
   const [open, setOpen] = useState(false);
+  const [version, setVersion] = useState(APP_VERSION);
   const [showOlder, setShowOlder] = useState(false);
 
   useEffect(() => {
     // Primo caricamento dopo un aggiornamento: si mostra una volta sola.
     const timer = window.setTimeout(() => {
-      if (!hasSeenRelease()) setOpen(true);
+      if (!hasSeenRelease()) {
+        setVersion(APP_VERSION);
+        setOpen(true);
+      }
     }, 900);
-    const onOpen = () => { setShowOlder(false); setOpen(true); };
+    const onOpen = (event) => {
+      setVersion(event?.detail?.version || APP_VERSION);
+      setShowOlder(false);
+      setOpen(true);
+    };
     window.addEventListener(RELEASE_OPEN_EVENT, onOpen);
     return () => {
       window.clearTimeout(timer);
@@ -37,12 +44,14 @@ export default function ReleaseNotesDialog() {
     };
   }, []);
 
+  const release = findRelease(version);
+  const isCurrent = release.version === APP_VERSION;
+  const others = RELEASES.filter((item) => item.version !== release.version);
+
   const close = () => {
     setOpen(false);
-    markReleaseSeen();
+    markReleaseSeen(release.version);
   };
-
-  const [current, ...older] = RELEASES;
 
   return (
     <Dialog
@@ -58,22 +67,22 @@ export default function ReleaseNotesDialog() {
           <CloseRoundedIcon sx={{ fontSize: 22 }} />
         </button>
 
-        <span className="rn__eyebrow">Novità · Aggiornamento</span>
+        <span className="rn__eyebrow">{isCurrent ? "Novità · Ultimo aggiornamento" : "Novità · Versione precedente"}</span>
         <h2 id="rn-title" className="rn__title">
-          FlixIT <span className="rn__version">{APP_VERSION}</span>
+          FlixIT <span className="rn__version">{release.version}</span>
         </h2>
         <p className="rn__subtitle">
-          {current.title}
-          <span className="rn__date"> · {formatReleaseDate(current.date)}</span>
+          {release.title}
+          <span className="rn__date"> · {formatReleaseDate(release.releasedAt)}</span>
         </p>
 
         <ul className="rn__list">
-          {current.changes.map((change) => (
-            <li key={change}><span className="rn__check"><CheckIcon /></span>{change}</li>
+          {release.changes.map((change) => (
+            <li key={change}><span className="rn__check"><CheckRoundedIcon sx={{ fontSize: 16 }} /></span>{change}</li>
           ))}
         </ul>
 
-        {older.length ? (
+        {others.length ? (
           <div className="rn__older">
             <button
               type="button"
@@ -81,17 +90,17 @@ export default function ReleaseNotesDialog() {
               aria-expanded={showOlder}
               onClick={() => setShowOlder((value) => !value)}
             >
-              {showOlder ? "Nascondi versioni precedenti" : "Versioni precedenti"}
+              {showOlder ? "Nascondi le altre versioni" : "Altre versioni"}
               <ExpandMoreRoundedIcon className={showOlder ? "is-up" : ""} sx={{ fontSize: 20 }} />
             </button>
-            {showOlder ? older.map((release) => (
-              <section key={release.version} className="rn__release">
+            {showOlder ? others.map((item) => (
+              <section key={item.version} className="rn__release">
                 <h3>
-                  {release.version}
-                  <span> · {release.title} · {formatReleaseDate(release.date)}</span>
+                  {item.version}
+                  <span> · {item.title} · {formatReleaseDate(item.releasedAt)}</span>
                 </h3>
                 <ul>
-                  {release.changes.map((change) => <li key={change}>{change}</li>)}
+                  {item.changes.map((change) => <li key={change}>{change}</li>)}
                 </ul>
               </section>
             )) : null}

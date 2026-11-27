@@ -320,7 +320,7 @@ const MainHeader = () => {
             </Box>
           )}
 
-          <NotificationsBell notifications={isLoggedIn ? notifications : null} />
+          {isLoggedIn && <NotificationsBell notifications={notifications} />}
 
           {isLoggedIn && (
           <Box
