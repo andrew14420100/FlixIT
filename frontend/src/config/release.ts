@@ -16,6 +16,7 @@ export const RELEASES = [
     releasedAt: "2026-11-27T07:49:24Z",
     title: "Immagini più nitide e caricamento più stabile",
     changes: [
+      "Il sito si apre molto più in fretta: ora viene servita la versione ottimizzata, circa 10 volte più leggera.",
       "Il logo dei titoli compare subito al suo posto, senza mostrare prima il nome scritto.",
       "Le copertine senza titolo stampato compaiono insieme al loro logo, senza cambiare dopo.",
       "Copertine e loghi più nitidi.",
