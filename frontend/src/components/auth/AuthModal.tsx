@@ -32,7 +32,7 @@ export default function AuthModal() {
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
           onMouseDown={(e) => e.target === e.currentTarget && close()}
           style={{ position: "fixed", inset: 0, zIndex: 1400, display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
-            backgroundImage: `radial-gradient(circle at center, rgba(5,5,5,0.78) 0%, rgba(5,5,5,0.96) 100%), url(${BG})`,
+            backgroundImage: `radial-gradient(circle at center, rgba(9,9,12,0.78) 0%, rgba(9,9,12,0.96) 100%), url(${BG})`,
             backgroundSize: "cover", backgroundPosition: "center", backdropFilter: "blur(20px)" }}
         >
           <motion.div
@@ -49,7 +49,7 @@ export default function AuthModal() {
             </IconButton>
 
             <Box sx={{ mb: 3.5 }}><Wordmark height={40} testId="modal-logo-svg" /></Box>
-            <Typography data-testid="auth-modal-title" sx={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: { xs: 22, sm: 26 }, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+            <Typography data-testid="auth-modal-title" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 22, sm: 26 }, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
               {isRegister ? "Crea il tuo account" : "Bentornato"}
             </Typography>
             <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3.5 }}>

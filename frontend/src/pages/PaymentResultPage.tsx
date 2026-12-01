@@ -11,7 +11,7 @@ import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
 const MAX_POLLS = 8;
 
-const ctaSx = { height: 48, px: 3, borderRadius: "12px", border: "none", cursor: "pointer", color: "#fff", bgcolor: "#E50914", fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: 13.5, transition: "background-color 200ms ease", "&:hover": { bgcolor: "#F6121D" } };
+const ctaSx = { height: 48, px: 3, borderRadius: "12px", border: "none", cursor: "pointer", color: "#fff", bgcolor: "#E50914", fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 13.5, transition: "background-color 200ms ease", "&:hover": { bgcolor: "#F6121D" } };
 const ghostSx = { ...ctaSx, bgcolor: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.15)", "&:hover": { bgcolor: "rgba(255,255,255,0.1)" } };
 
 // Handles /premium/success (Stripe, polls status), /premium/paypal-return (captures order) and /premium/cancel.
@@ -63,12 +63,12 @@ export function Component() {
   }[state];
 
   return (
-    <Box data-testid={`payment-result-${state}`} sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", px: 2, bgcolor: "#050505" }}>
+    <Box data-testid={`payment-result-${state}`} sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", px: 2, bgcolor: "#09090c" }}>
       <Box sx={{ width: "100%", maxWidth: 520, p: { xs: 3.5, sm: 5 }, borderRadius: "24px", bgcolor: "#0F0F12", border: `1px solid ${state === "paid" ? "rgba(34,197,94,0.35)" : "rgba(255,255,255,0.08)"}`, boxShadow: "0 40px 100px rgba(0,0,0,0.7)", textAlign: "left" }}>
         <Box sx={{ width: 64, height: 64, borderRadius: "18px", display: "grid", placeItems: "center", bgcolor: "rgba(255,255,255,0.05)", mb: 3 }}>
           {view.Icon ? <view.Icon sx={{ fontSize: 34, color: view.color }} /> : <CircularProgress size={30} sx={{ color: "#E50914" }} />}
         </Box>
-        <Typography data-testid="payment-result-title" sx={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, fontSize: { xs: 24, sm: 30 }, color: "#fff", lineHeight: 1.1 }}>{view.title}</Typography>
+        <Typography data-testid="payment-result-title" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 800, fontSize: { xs: 24, sm: 30 }, color: "#fff", lineHeight: 1.1 }}>{view.title}</Typography>
         <Typography data-testid="payment-result-text" sx={{ color: "#A3A3A3", fontSize: 15, mt: 1.5, mb: 4 }}>{view.text}</Typography>
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
           {state === "paid" ? (

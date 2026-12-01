@@ -61,7 +61,7 @@ export default function TicketThread({ ticketId, token, mine, endpoint, onBack, 
           <Box component="button" type="button" onClick={onBack} data-testid="ticket-back" aria-label="Indietro" sx={{ ...ghostBtnSx, px: 0, width: 40, height: 40, borderRadius: "10px", justifyContent: "center", flexShrink: 0 }}><ArrowBackIcon sx={{ fontSize: 20 }} /></Box>
         )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography data-testid="ticket-subject" sx={{ color: "#fff", fontWeight: 700, fontSize: 18, lineHeight: 1.2, fontFamily: "'Unbounded', sans-serif" }}>{ticket.subject}</Typography>
+          <Typography data-testid="ticket-subject" sx={{ color: "#fff", fontWeight: 700, fontSize: 18, lineHeight: 1.2, fontFamily: "var(--flixit-font)" }}>{ticket.subject}</Typography>
           <Typography sx={{ color: "rgba(255,255,255,0.5)", fontSize: 12.5, mt: 0.5 }}>{cat} · aperto il {fmtDate(ticket.created_at)}{ticket.user_email && mine === "admin" ? ` · ${ticket.user_email}` : ""}</Typography>
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>

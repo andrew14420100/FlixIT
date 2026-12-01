@@ -10,7 +10,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-PORT = 8010
+PORT = 8095
 BASE = f"http://127.0.0.1:{PORT}"
 ROOT = Path(os.environ.get("FLIXIT_MEDIA_DIR", str(Path(__file__).parent / "media"))).expanduser().resolve()
 SECRET = secrets.token_bytes(32)

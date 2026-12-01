@@ -28,7 +28,7 @@ export default class GlobalErrorBoundary extends React.Component<any, any> {
           display: "grid",
           placeItems: "center",
           padding: 24,
-          background: "#141414",
+          background: "#09090c",
           color: "#fff",
           fontFamily: 'Inter, "Helvetica Neue", Arial, sans-serif',
         }}

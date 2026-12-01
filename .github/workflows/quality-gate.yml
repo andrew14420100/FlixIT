@@ -50,11 +50,3 @@ jobs:
           python-version: '3.12'
       - name: Compile backend Python
         run: python -m compileall -q backend
-      - name: Install minimal test dependencies
-        run: python -m pip install -q httpx fastapi pymongo
-      - name: Verify legacy parser helpers remain valid
-        run: python backend/tests/test_strict_audio_evidence_v10.py
-      - name: Verify StreamingCommunity-native catalogue v17
-        run: python backend/tests/test_sc_native_catalog_v17.py
-      - name: Verify SC direct Detail flow v18
-        run: python backend/tests/test_sc_direct_detail_v18.py

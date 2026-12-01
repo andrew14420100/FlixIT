@@ -4,7 +4,6 @@ from .apple_tv import AppleTVTrailerProvider as _AppleTVTrailerProvider
 from .imdb import IMDbTrailerProvider
 from .prime_video import PrimeVideoTrailerProvider as _PrimeVideoTrailerProvider
 from .netflix import NetflixTrailerProvider as _NetflixTrailerProvider
-from .streamingcommunity import StreamingCommunityTrailerProvider
 from .theryston import TherystonTrailerProvider
 from .italian_web import ItalianWebTrailerProvider
 
@@ -69,7 +68,6 @@ class NetflixTrailerProvider(_TherystonAugmentedProvider):
 
 
 __all__ = [
-    "StreamingCommunityTrailerProvider",
     "AppleTVTrailerProvider",
     "IMDbTrailerProvider",
     "PrimeVideoTrailerProvider",

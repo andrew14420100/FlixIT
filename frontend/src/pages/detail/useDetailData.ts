@@ -62,7 +62,7 @@ function itemType(value: any) {
 
 function isStreamingCommunityLogo(source: any) {
   const value = String(source || "").trim().toLowerCase();
-  return value === "streamingcommunity" || value.startsWith("streamingcommunity_");
+  return !!value;
 }
 
 function visualSeedFromItem(item: any, typeSlug: string, mediaId: number) {
@@ -379,6 +379,7 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     seasonsCount,
     runtimeMinutes,
     logoUrl: existingLogoUrl,
+    logoPending: !existingLogoUrl && !!officialArtwork.isLoading,
     backdropUrl: backdropUrls[0] || null,
     backdropUrls,
     trailerUrl: trailer.url || null,

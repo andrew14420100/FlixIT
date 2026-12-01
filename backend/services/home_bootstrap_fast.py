@@ -78,6 +78,13 @@ def _read_hot(core, home, *, force: bool = False):
     return payload, generated
 
 
+def _store_hot(payload: dict, generated) -> None:
+    global _hot_payload, _hot_generated, _hot_loaded_at
+    _hot_payload = payload
+    _hot_generated = generated
+    _hot_loaded_at = time.monotonic()
+
+
 def _schedule_hot_reload(core, home) -> None:
     if any(not task.done() for task in _hot_reload_tasks):
         return
@@ -108,6 +115,15 @@ def install_home_bootstrap_fast(app) -> bool:
         payload, generated = await asyncio.to_thread(_read_hot, core, home)
 
         if payload:
+            # The hero chosen in Admin must show up immediately, even while the
+            # rest of the hot snapshot is still considered fresh.
+            try:
+                refreshed = await home._refresh_cached_hero_if_needed(app, core, payload, generated)
+                if refreshed is not payload:
+                    _store_hot(refreshed, generated)
+                    payload = refreshed
+            except Exception:
+                pass
             try:
                 age = home._now() - generated if generated else None
                 stale = (

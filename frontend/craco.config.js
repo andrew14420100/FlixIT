@@ -79,6 +79,11 @@ webpackConfig.devServer = (devServerConfig) => {
     };
   }
 
+  // Do not watch public/ (avoids ENOSPC: inotify watcher limit reached).
+  if (devServerConfig.static && typeof devServerConfig.static === 'object' && !Array.isArray(devServerConfig.static)) {
+    devServerConfig.static = { ...devServerConfig.static, watch: false };
+  }
+
   return devServerConfig;
 };
 

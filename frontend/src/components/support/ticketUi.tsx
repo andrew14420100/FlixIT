@@ -63,7 +63,7 @@ export const fieldSx = {
   width: "100%", px: 1.8, py: 1.4, borderRadius: "12px", color: "#fff", fontSize: 14.5, fontFamily: "'Inter', sans-serif", outline: "none", resize: "vertical",
   bgcolor: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", transition: "border-color 200ms ease, box-shadow 200ms ease",
   "&::placeholder": { color: "#6b6b6b" }, "&:focus": { borderColor: "#E50914", boxShadow: "0 0 0 3px rgba(229,9,20,0.22)" },
-  "& option": { bgcolor: "#141414" },
+  "& option": { bgcolor: "#09090c" },
 };
 export const primaryBtnSx = {
   px: 2.6, height: 44, borderRadius: "12px", border: "none", cursor: "pointer", color: "#fff", bgcolor: "#E50914", fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 14,

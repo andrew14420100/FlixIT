@@ -3,7 +3,7 @@ import type { PaletteMode } from "@mui/material";
 
 const PRIMARY = {
   light: "#B8B8B8",
-  main: "#141414",
+  main: "#09090c",
   dark: "#0E0A0A",
 };
 const GREY = {

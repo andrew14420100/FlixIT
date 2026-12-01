@@ -92,3 +92,17 @@ credentials.json
 *.key
 .credentials
 frontend/node_modules/.cache/default-development/5.pack
+
+# dati locali
+logs/
+mongo-backup/
+frontend/node_modules/.cache/default-development/3.pack
+frontend/node_modules/.cache/default-development/8.pack
+frontend/node_modules/.cache/default-development/6.pack
+frontend/node_modules/.cache/default-development/4.pack
+frontend/node_modules/.cache/default-development/13.pack
+frontend/node_modules/.cache/default-development/9.pack
+frontend/node_modules/.cache/default-development/11.pack
+frontend/node_modules/.cache/default-development/17.pack
+frontend/node_modules/.cache/default-development/7.pack
+frontend/node_modules/.cache/default-development/18.pack

@@ -1,0 +1,162 @@
+/* Card poster verticali (2:3) su tutte le larghezze: poster TMDB con il titolo stampato. */
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait {
+  aspect-ratio: 2 / 3 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-link,
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-frame,
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image-wrap {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  border-radius: 6px !important;
+}
+
+/* Hover fluido: solo opacity e transform (gestiti dalla GPU, nessun ridisegno).
+   La riga riceve data-row-hover via JS, cosi non serve :has() ad ogni movimento. */
+html body .netflix-standard-card-root.is-portrait {
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  contain: layout paint style;
+}
+html body [data-row-hover="true"] .netflix-standard-card-root.is-portrait:not([data-hover-active="true"]) {
+  opacity: 0.35 !important;
+}
+
+/* Dissolvenza del poster sotto la scheda ingrandita: zoom indietro con dissolvenza
+   e un lampo di luce sovrapposto, curva expo-out. */
+html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+  position: relative;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition:
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.55), rgba(255,255,255,0) 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+html body [data-row-hover="true"] .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+  will-change: opacity, transform;
+}
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
+  opacity: 0 !important;
+  transform: translateZ(0) scale(0.86) !important;
+}
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap::after {
+  opacity: 1;
+}
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] {
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+    transition: opacity 0.2s linear !important;
+  }
+  html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
+    transform: none !important;
+  }
+}
+
+/* Caricamento poster: anteprima sfocata leggerissima (TMDB w92) che lascia il
+   posto al poster nitido con una dissolvenza, al posto del riquadro grigio. */
+html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
+  background-color: #1c1c1c;
+}
+html body .netflix-standard-card-root.is-portrait .netflix-standard-card-blur {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center top;
+  filter: blur(10px) saturate(1.1);
+  transform: scale(1.12);
+}
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image {
+  position: relative !important;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image.is-loaded {
+  opacity: 1;
+}
+
+/* Navigazione da tastiera: bordo bianco ben visibile sulla card selezionata. */
+html body .netflix-standard-card-root .netflix-standard-card-link {
+  position: relative;
+}
+html body .netflix-standard-card-root .netflix-standard-card-link:focus {
+  outline: none;
+}
+html body .netflix-standard-card-root .netflix-standard-card-link:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid #fff;
+  border-radius: 6px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netflix-standard-card-image {
+    transition: none;
+  }
+}
+
+/* Poster senza scritte: logo italiano (o titolo) sovrapposto in basso. */
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 46%;
+  padding: 0 9% 9%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.78) 100%);
+  pointer-events: none;
+}
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay img {
+  display: block;
+  max-width: 100%;
+  max-height: 62%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay span {
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(13px, 1.15vw, 20px);
+  line-height: 1.12;
+  text-align: center;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Logo sopra le copertine senza titolo: entra insieme alla copertina, in dissolvenza. */
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay.netflix-standard-card-title-overlay { opacity: 0; transition: opacity .35s ease; }
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay.netflix-standard-card-title-overlay.is-ready { opacity: 1; }

@@ -1,0 +1,325 @@
+// @ts-nocheck
+/** Hero della scheda: sfondo TMDB con Ken Burns, trailer muto in loop, logo, info, azioni e crediti. */
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import ThumbUpRoundedIcon from "@mui/icons-material/ThumbUpRounded";
+import ThumbUpOffAltRoundedIcon from "@mui/icons-material/ThumbUpOffAltRounded";
+import VolumeOffRoundedIcon from "@mui/icons-material/VolumeOffRounded";
+import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
+import TrailerPlayer from "src/components/TrailerPlayer";
+import { directTrailerUrl } from "./detailUtils";
+import { hiResTmdb, tmdbSrcSet } from "./imageQuality";
+
+function runtimeLabel(minutes) {
+  const value = Number(minutes || 0);
+  if (!value) return "";
+  const h = Math.floor(value / 60);
+  const m = value % 60;
+  if (!h) return m + " min";
+  return m ? h + " h " + m + " min" : h + " h";
+}
+
+function seasonsLabel(count) {
+  const value = Number(count || 0);
+  if (!value) return "";
+  return value === 1 ? "1 stagione" : value + " stagioni";
+}
+
+function clock(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds || 0)));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+}
+
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+const PlayIcon = () => <PlayArrowRoundedIcon sx={{ fontSize: 32 }} />;
+const PlusIcon = () => <AddRoundedIcon sx={{ fontSize: 26 }} />;
+const CheckIcon = () => <CheckRoundedIcon sx={{ fontSize: 26 }} />;
+const LikeIcon = ({ filled }) => (filled ? <ThumbUpRoundedIcon sx={{ fontSize: 23 }} /> : <ThumbUpOffAltRoundedIcon sx={{ fontSize: 23 }} />);
+const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
+const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
+const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
+
+export default function CinematicHero({ data, extras, inList, liked, onPlay, onToggleList, onToggleLike, paused }) {
+  const {
+    isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
+    logoUrl, backdropUrls, trailerUrl, hasRealProgress, progressPercent, progressItem,
+    season, episode,
+  } = data;
+
+  // Sfondo: si scorre la lista di candidati finche' una immagine carica davvero.
+  const [backdropIndex, setBackdropIndex] = useState(0);
+  const [backdropReady, setBackdropReady] = useState(false);
+  // Sempre la versione originale delle immagini TMDB (niente w780/w1280 sgranati).
+  const backdrops = useMemo(() => {
+    const seen = new Set();
+    return (backdropUrls || []).map(hiResTmdb).filter((url) => {
+      if (!url || seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    });
+  }, [backdropUrls]);
+  const backdropKey = backdrops.join("|");
+  useEffect(() => { setBackdropIndex(0); setBackdropReady(false); }, [backdropKey]);
+  const backdrop = backdrops[backdropIndex] || null;
+  const nextBackdrop = () => setBackdropIndex((index) => index + 1);
+
+  const [logoFailed, setLogoFailed] = useState(false);
+  useEffect(() => setLogoFailed(false), [logoUrl]);
+  const logo = hiResTmdb(logoUrl);
+  const [logoLoaded, setLogoLoaded] = useState(false);
+  useEffect(() => setLogoLoaded(false), [logo]);
+  // Finche' non si sa se esiste il logo (massimo 1,5 s) il titolo scritto non si mostra:
+  // niente nome che poi si trasforma in logo.
+  const [logoWaitOver, setLogoWaitOver] = useState(false);
+  useEffect(() => {
+    setLogoWaitOver(false);
+    const timer = window.setTimeout(() => setLogoWaitOver(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [title]);
+  const logoPending = !!data.logoPending && !logoWaitOver;
+  // Il voto arriva gia' con i dati del titolo: compare subito, senza spostare il resto.
+  const voteAverage = Number(data.detail?.vote_average || 0);
+  const voteCount = Number(data.detail?.vote_count || 0);
+  const rating = extras.rating || (voteAverage > 0 && voteCount >= 5 ? voteAverage.toFixed(1).replace(".", ",") : "");
+
+  // Descrizione: massimo 4 righe, con "Mostra tutto" solo se il testo e' piu' lungo.
+  const overviewRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => setExpanded(false), [overview]);
+  useLayoutEffect(() => {
+    const node = overviewRef.current;
+    if (!node) return undefined;
+    const measure = () => {
+      if (expanded) return;
+      setOverflowing(node.scrollHeight - node.clientHeight > 2);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [overview, expanded]);
+
+  // Trailer di sfondo: parte muto dopo 2 s, il pulsante in alto attiva l'audio.
+  const trailer = directTrailerUrl(trailerUrl);
+  const [trailerOn, setTrailerOn] = useState(false);
+  const [trailerVisible, setTrailerVisible] = useState(false);
+  const [muted, setMuted] = useState(true);
+  // Callback stabili: TrailerPlayer ricrea il flusso HLS se cambiano.
+  const onTrailerPlaying = useCallback(() => setTrailerVisible(true), []);
+  const onTrailerError = useCallback(() => { setTrailerVisible(false); setTrailerOn(false); }, []);
+  useEffect(() => {
+    setTrailerOn(false);
+    setTrailerVisible(false);
+    setMuted(true);
+    if (!trailer || prefersReducedMotion()) return undefined;
+    const timer = window.setTimeout(() => setTrailerOn(true), 2000);
+    return () => window.clearTimeout(timer);
+  }, [trailer]);
+
+  // Quando parte un video nella sezione sotto, il trailer di sfondo si ferma e torna muto.
+  useEffect(() => {
+    if (!paused) return;
+    setTrailerVisible(false);
+    setMuted(true);
+  }, [paused]);
+
+  const meta = useMemo(() => {
+    const parts = [];
+    if (year) parts.push(String(year));
+    const length = isTV ? seasonsLabel(seasonsCount) : runtimeLabel(runtimeMinutes);
+    if (length) parts.push(length);
+    if (genres?.length) parts.push(genres.slice(0, 3).join(", "));
+    return parts;
+  }, [year, isTV, seasonsCount, runtimeMinutes, genres]);
+
+  const credits = [
+    extras.cast.length ? { label: "Cast", value: extras.cast.join(", ") } : null,
+    extras.directors.length ? { label: isTV ? "Ideata da" : "Regia", value: extras.directors.join(", ") } : null,
+    extras.novel.length ? { label: "Dal romanzo di", value: extras.novel.join(", ") } : null,
+    extras.loaded ? { label: "Audio", value: extras.audio.join(", ") } : null,
+    extras.loaded ? { label: "Sottotitoli", value: extras.subtitles.join(", ") } : null,
+  ].filter(Boolean);
+
+  const resume = hasRealProgress;
+  const playLabel = resume ? "Riprendi" : "Riproduci";
+  const resumeDetail = resume
+    ? (isTV ? "S" + season + ":E" + episode + " · " : "") + clock(progressItem?.progress)
+    : "";
+  const showLogo = !!logo && !logoFailed;
+
+  return (
+    <section className="dc-hero" aria-label={title} data-testid="detail-hero">
+      <div className="dc-hero__media" aria-hidden="true">
+        {backdrop ? (
+          <img
+            key={backdrop}
+            className={"dc-hero__backdrop" + (backdropReady ? " is-ready" : "")}
+            src={backdrop}
+            srcSet={tmdbSrcSet(backdrop)}
+            sizes="100vw"
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+            onLoad={(event) => {
+              const img = event.currentTarget;
+              if (img.naturalWidth && img.naturalWidth < 640) nextBackdrop();
+              else setBackdropReady(true);
+            }}
+            onError={nextBackdrop}
+          />
+        ) : null}
+        {trailerOn && !paused ? (
+          <div className={"dc-hero__trailer" + (trailerVisible ? " is-visible" : "")}>
+            <TrailerPlayer
+              videoKey={trailer}
+              muted={muted}
+              playing
+              loop
+              zoom={1.2}
+              onPlaying={onTrailerPlaying}
+              onError={onTrailerError}
+            />
+          </div>
+        ) : null}
+        <div className="dc-hero__glow" />
+        <div className="dc-hero__shade" />
+      </div>
+
+      {trailerVisible ? (
+        <button
+          type="button"
+          className="dc-glass dc-hero__mute"
+          aria-label={muted ? "Attiva audio del trailer" : "Disattiva audio del trailer"}
+          aria-pressed={!muted}
+          onClick={() => setMuted((value) => !value)}
+          data-testid="detail-trailer-mute"
+        >
+          {muted ? <MutedIcon /> : <SoundIcon />}
+        </button>
+      ) : null}
+
+      <div className="dc-hero__grid">
+        <div className="dc-hero__main">
+          <div className="dc-up dc-hero__tags" style={{ animationDelay: ".05s" }}>
+            {inList ? (
+              <span className="dc-badge" data-testid="detail-in-list-badge"><span className="dc-badge__dot" />NELLA TUA LISTA</span>
+            ) : null}
+            <span className="dc-kind">{isTV ? "SERIE TV" : "FILM"}</span>
+          </div>
+
+          <h1 className="dc-up dc-hero__title" style={{ animationDelay: ".1s" }}>
+            {showLogo ? (
+              <img
+                className={"dc-hero__logo" + (logoLoaded ? " is-ready" : "")}
+                src={logo}
+                alt={title}
+                decoding="async"
+                fetchPriority="high"
+                onLoad={() => setLogoLoaded(true)}
+                onError={() => setLogoFailed(true)}
+              />
+            ) : logoPending ? (
+              <span className="dc-hero__title-wait">{title}</span>
+            ) : (
+              title
+            )}
+          </h1>
+
+          <div className="dc-up dc-hero__meta" style={{ animationDelay: ".16s" }} data-testid="detail-meta">
+            {rating ? (
+              <span className="dc-rating" aria-label={"Voto " + rating + " su 10"}><StarIcon />{rating}</span>
+            ) : null}
+            {meta.map((part, index) => (
+              <span key={part} className="dc-meta-part">
+                {index > 0 || rating ? <span className="dc-dot" aria-hidden="true">•</span> : null}
+                {part}
+              </span>
+            ))}
+            {certification ? <span className="dc-glass dc-chip">{certification}</span> : null}
+          </div>
+
+          {overview ? (
+            <div className="dc-up dc-hero__about" style={{ animationDelay: ".22s" }}>
+              <p
+                ref={overviewRef}
+                id="dc-overview"
+                className={"dc-hero__overview" + (expanded ? " is-expanded" : "")}
+                data-testid="detail-overview"
+              >
+                {overview}
+              </p>
+              {overflowing || expanded ? (
+                <button
+                  type="button"
+                  className="dc-more"
+                  aria-expanded={expanded}
+                  aria-controls="dc-overview"
+                  onClick={() => setExpanded((value) => !value)}
+                  data-testid="detail-overview-toggle"
+                >
+                  {expanded ? "Mostra meno" : "Mostra tutto"}
+                  <ExpandMoreRoundedIcon className={expanded ? "is-up" : ""} sx={{ fontSize: 20 }} />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="dc-up dc-hero__actions" style={{ animationDelay: ".28s" }}>
+            <button type="button" className="dc-play" onClick={onPlay} data-testid="detail-play">
+              <PlayIcon />
+              {playLabel}
+              {resumeDetail ? <span className="dc-play__time">{resumeDetail}</span> : null}
+              {resume ? <span className="dc-play__bar" aria-hidden="true" style={{ width: Math.max(4, progressPercent) + "%" }} /> : null}
+            </button>
+            <button
+              type="button"
+              className={"dc-glass dc-pill" + (inList ? " is-on" : "")}
+              aria-pressed={inList}
+              onClick={onToggleList}
+              data-testid="detail-list"
+            >
+              {inList ? <CheckIcon /> : <PlusIcon />}La mia lista
+            </button>
+            <button
+              type="button"
+              className={"dc-glass dc-round" + (liked ? " is-on" : "")}
+              aria-label={liked ? "Ti piace" : "Mi piace"}
+              aria-pressed={liked}
+              onClick={onToggleLike}
+              data-testid="detail-like"
+            >
+              <LikeIcon filled={liked} />
+            </button>
+          </div>
+        </div>
+
+        {credits.length ? (
+          <dl className="dc-up dc-hero__credits" style={{ animationDelay: ".34s" }} data-testid="detail-credits">
+            {credits.map((row) => (
+              <div key={row.label}>
+                <dt>{row.label}:</dt> <dd>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -149,7 +149,6 @@ def _required_permission(path: str, method: str):
     if path.startswith((
         "/api/admin/contents",
         "/api/admin/import-from-tmdb",
-        "/api/admin/verify-all-vixsrc",
         "/api/admin/artwork",
         "/api/admin/trailers",
         "/api/admin/coming-soon",
@@ -160,7 +159,7 @@ def _required_permission(path: str, method: str):
     if path.startswith(("/api/admin/hero", "/api/admin/sections", "/api/admin/available-sections")):
         return "home_view" if method == "GET" else "home_edit"
 
-    if path.startswith("/api/admin/settings") or path.startswith("/api/admin/mediaflow"):
+    if path.startswith("/api/admin/settings"):
         return "settings_view" if method == "GET" else "settings_edit"
 
     if path.startswith("/api/admin/logs"):

@@ -27,6 +27,14 @@ function nonTmdbRemote(value: string | null | undefined) {
   return raw;
 }
 
+function tmdbImage(value: string | null | undefined, type: 'poster' | 'backdrop' | 'detail_backdrop') {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  if (/^https?:\/\/image\.tmdb\.org\//i.test(raw)) return raw;
+  if (!raw.startsWith('/')) return null;
+  return 'https://image.tmdb.org/t/p/' + (type === 'poster' ? 'w500' : 'w1280') + raw;
+}
+
 function imageUrl(
   tmdbId: number,
   type: 'poster' | 'backdrop' | 'detail_backdrop',
@@ -38,7 +46,7 @@ function imageUrl(
 
   // Only already-resolved non-TMDB remote assets are accepted. Relative TMDB
   // paths and image.tmdb.org URLs are deliberately ignored site-wide.
-  return nonTmdbRemote(existingPath) || '/placeholder.jpg';
+  return nonTmdbRemote(existingPath) || tmdbImage(existingPath, type) || '/placeholder.jpg';
 }
 
 export function useCDNImage({

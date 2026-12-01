@@ -1,6 +1,6 @@
 /* Definitive mobile layout. Only <=899px. Desktop/tablet >=900px is untouched. */
 @media (max-width: 899px) {
-  :root { --m-pad: 14px; --m-nav: 62px; --m-bg: #050505; }
+  :root { --m-pad: 14px; --m-nav: 62px; --m-bg: #09090c; }
   html.flixit-mobile-sc, html.flixit-mobile-sc body, html.flixit-mobile-sc #root {
     width: 100%; min-width: 0; overflow-x: hidden; background: var(--m-bg); color: #fff;
   }
@@ -160,7 +160,7 @@
   /* Search dropdown becomes a full mobile result sheet */
   [data-testid="search-box"] > .MuiBox-root + .MuiBox-root {
     position:fixed !important; z-index:14000 !important; left:0 !important; right:0 !important; top:56px !important; bottom:var(--m-nav) !important;
-    width:auto !important; max-height:none !important; overflow-y:auto !important; border-radius:0 !important; background:#050505 !important; border:0 !important; box-shadow:none !important;
+    width:auto !important; max-height:none !important; overflow-y:auto !important; border-radius:0 !important; background:#09090c !important; border:0 !important; box-shadow:none !important;
   }
   [data-testid^="search-result-"] { min-height:72px !important; padding:8px 14px !important; }
   [data-testid^="search-result-"] img { width:46px !important; height:68px !important; object-fit:cover !important; border-radius:3px !important; }

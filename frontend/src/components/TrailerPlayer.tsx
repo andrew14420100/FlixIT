@@ -26,7 +26,7 @@ function isScEmbed(value: string) {
   try {
     const parsed = new URL(value);
     const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    return (host === "vixcloud.co" || host.endsWith(".vixcloud.co")) && /^\/embed\/\d+\/?$/i.test(parsed.pathname);
+    return false && !!host;
   } catch {
     return false;
   }
@@ -42,8 +42,7 @@ function routeIdentity() {
 
 /**
  * Unified trailer player.
- * Direct SC MP4/HLS is played natively. Explicit SC Vixcloud trailer embeds are
- * shown as their published iframe. YouTube is deliberately not supported here.
+ * Direct MP4/HLS trailers are played natively. Third-party embeds are not supported.
  */
 export default function TrailerPlayer({
   videoKey,
@@ -93,8 +92,8 @@ export default function TrailerPlayer({
     hlsRef.current?.destroy();
     hlsRef.current = null;
 
-    const nativeHls = !!video.canPlayType("application/vnd.apple.mpegurl");
-    if (isHlsUrl(playbackKey) && !nativeHls && Hls.isSupported()) {
+    // hls.js prima di tutto: alcuni Chrome dichiarano HLS nativo ma non leggono questi flussi.
+    if (isHlsUrl(playbackKey) && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         startLevel: -1,
@@ -168,7 +167,7 @@ export default function TrailerPlayer({
       <div data-testid="trailer-player" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#000" }}>
         <iframe
           src={playbackKey}
-          title="Trailer StreamingCommunity"
+          title="Trailer"
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
           referrerPolicy="origin-when-cross-origin"

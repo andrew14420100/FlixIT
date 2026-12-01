@@ -12,7 +12,7 @@ const AMBIENT_CSS = String.raw`
   html,
   body,
   #root {
-    background: #141414 !important;
+    background: #09090c !important;
   }
 
   body:has([data-testid="home-page"] .netflix-home-billboard) .flixit-route-stage {
@@ -20,7 +20,7 @@ const AMBIENT_CSS = String.raw`
     isolation: isolate !important;
     padding-top: 80px !important;
     min-height: 100vh !important;
-    background: #141414 !important;
+    background: #09090c !important;
   }
 
   body:has([data-testid="home-page"] .netflix-home-billboard) .flixit-route-stage::before {
@@ -84,7 +84,7 @@ const AMBIENT_CSS = String.raw`
   }
 
   body:has([data-testid="home-page"] .netflix-home-billboard) [data-testid="main-header"][data-flixit-netflix-scrolled="true"] {
-    background-color: rgba(20,20,20,.96) !important;
+    background-color: rgba(9,9,12,.96) !important;
     background-image: none !important;
   }
 }

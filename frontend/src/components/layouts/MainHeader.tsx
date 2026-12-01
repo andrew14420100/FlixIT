@@ -21,6 +21,10 @@ import ProfileMenu from "./ProfileMenu";
 import NotificationsBell from "./NotificationsBell";
 import { useNotifications } from "src/hooks/useNotifications";
 import { avatarSrc } from "src/config/avatars";
+import Popover from "@mui/material/Popover";
+import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
+import LockRoundedIcon from "@mui/icons-material/LockRounded";
+import "./liquid-header.css";
 
 const API_URL = "";
 const MENU_CACHE_KEY = "flixit_public_menu_v4_premium";
@@ -172,14 +176,19 @@ if (typeof window !== "undefined" && typeof Image !== "undefined") {
   } catch {}
 }
 
+const SPRING_READY_DELAY = 60;
+
 const MainHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const isOffset = useOffSetTop(APP_BAR_HEIGHT);
+  const isOffset = useOffSetTop(24);
   const [menuItems] = React.useState(() => readMenuCache()?.items || NAV_ITEMS);
   const [anchorElNav, setAnchorElNav] = React.useState(null);
   const [anchorElUser, setAnchorElUser] = React.useState(null);
   const [userInfo, setUserInfo] = React.useState(() => BOOT_USER || readCachedUser());
+  const navRef = React.useRef(null);
+  const linkRefs = React.useRef({});
+  const [ind, setInd] = React.useState({ x: 0, w: 0, on: false, ready: false });
 
   React.useEffect(() => {
     let cancelled = false;
@@ -227,156 +236,170 @@ const MainHeader = () => {
   };
   const avatarImage = avatarSrc(isLoggedIn ? userInfo?.profileImage : null);
   const locked = (item) => isPremiumPath(item.path) && !(userInfo?.is_premium);
+  const activeItem = visibleMenuItems.find((item) => isActive(item.path || item.link || "/browse"));
+  const activeId = activeItem ? activeItem.id : null;
+
+  // Pillola bianca che scivola sotto la voce attiva (stile segmented control iOS).
+  const measure = React.useCallback(() => {
+    const el = activeId ? linkRefs.current[activeId] : null;
+    if (!el || !el.offsetWidth) {
+      setInd((prev) => (prev.on ? { ...prev, on: false } : prev));
+      return;
+    }
+    const x = el.offsetLeft;
+    const w = el.offsetWidth;
+    setInd((prev) => (prev.on && prev.x === x && prev.w === w ? prev : { ...prev, x, w, on: true }));
+  }, [activeId]);
+
+  React.useLayoutEffect(() => { measure(); }, [measure, isOffset, visibleMenuItems.length]);
+
+  React.useEffect(() => {
+    const nav = navRef.current;
+    let ro = null;
+    if (nav && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => measure());
+      ro.observe(nav);
+    }
+    if (document.fonts?.ready) document.fonts.ready.then(() => measure()).catch(() => {});
+    window.addEventListener("resize", measure);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [measure]);
+
+  React.useEffect(() => {
+    if (!ind.on || ind.ready) return undefined;
+    const t = window.setTimeout(() => setInd((prev) => ({ ...prev, ready: true })), SPRING_READY_DELAY);
+    return () => window.clearTimeout(t);
+  }, [ind.on, ind.ready]);
+
+  const go = (item) => (event) => {
+    const p = item.path || item.link || "/browse";
+    if (p.startsWith("http") || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    setAnchorElNav(null);
+    navigate(p);
+  };
 
   return (
-    <AppBar
-      data-testid="main-header"
-      sx={{
-        px: { xs: '12px', sm: '24px', md: '40px' },
-        height: APP_BAR_HEIGHT,
-        backgroundImage: "none",
-        transition: "all 0.4s cubic-bezier(0.4,0,0.2,1)",
-        borderBottom: isOffset ? '1px solid rgba(255,255,255,0.03)' : 'none',
-        ...(isOffset
-          ? { bgcolor: "rgba(5,5,5,0.88)", backdropFilter: "blur(24px) saturate(180%)" }
-          : { boxShadow: 0, bgcolor: "transparent" }),
-      }}
-    >
-      <Toolbar disableGutters sx={{ height: '100%', minHeight: 'unset !important' }}>
-        <Logo sx={{ mr: { xs: 3, sm: 5 } }} variant="header" />
+    <header data-testid="main-header" className={"lh" + (isOffset ? " is-compact" : "")} style={{ height: APP_BAR_HEIGHT }}>
+      <div className="lh-fade" aria-hidden="true" />
 
-        <Box sx={{ flexGrow: 1, display: { xs: "flex", md: "none" } }}>
-          <IconButton size="medium" onClick={(e) => setAnchorElNav(e.currentTarget)} sx={{ color: 'rgba(255,255,255,0.7)' }}>
-            <MenuIcon sx={{ fontSize: 22 }} />
-          </IconButton>
-          <Menu
-            anchorEl={anchorElNav}
-            open={Boolean(anchorElNav)}
-            onClose={() => setAnchorElNav(null)}
-            sx={{
-              "& .MuiPaper-root": {
-                bgcolor: "rgba(12,12,12,0.97)", backdropFilter: "blur(24px)",
-                border: "1px solid rgba(255,255,255,0.06)", borderRadius: '12px',
-                boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
-              },
-            }}
-          >
-            {visibleMenuItems.map((item) => (
-              <MenuItem key={item.id} onClick={() => { setAnchorElNav(null); navigate(item.path || "/browse"); }}
-                sx={{ color: isActive(item.path) ? '#fff' : '#888', fontWeight: isActive(item.path) ? 600 : 400, fontSize: 14, py: 1.2 }}>
-                {item.name || item.label}
-              </MenuItem>
-            ))}
-          </Menu>
-        </Box>
+      <div className="lh-left">
+        <button
+          type="button"
+          className="lh-island lh-burger"
+          onClick={(e) => setAnchorElNav(e.currentTarget)}
+          aria-label="Apri il menu delle sezioni"
+          aria-haspopup="menu"
+          aria-expanded={Boolean(anchorElNav)}
+          data-testid="header-burger"
+        >
+          <MenuRoundedIcon />
+        </button>
+        <div className="lh-island lh-logo">
+          <Logo variant="header" sx={{ m: 0 }} />
+        </div>
+      </div>
 
-        <Stack direction="row" spacing={0.3} sx={{ flexGrow: 1, display: { xs: "none", md: "flex" } }}>
-          {visibleMenuItems.map((item) => {
-            const active = isActive(item.path || "/browse");
-            return (
-              <Box key={item.id} component="button"
-                data-testid={`nav-${(item.name || '').toLowerCase().replace(/\s+/g, '-')}`}
-                onClick={() => { const p = item.path || item.link || "/browse"; p.startsWith("http") ? window.open(p, "_blank") : navigate(p); }}
-                sx={{
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  px: 1.8, py: 0.8, borderRadius: '8px',
-                  fontFamily: "'Inter', sans-serif", fontSize: '15.5px',
-                  fontWeight: active ? 600 : 400,
-                  color: active ? '#fff' : 'rgba(255,255,255,0.72)',
-                  transition: 'color 0.2s ease', position: 'relative', whiteSpace: 'nowrap',
-                  '&:hover': { color: '#fff' },
-                  '&::after': active ? {
-                    content: '""', position: 'absolute', bottom: '0px',
-                    left: '50%', transform: 'translateX(-50%)',
-                    width: '16px', height: '2.5px', borderRadius: '2px', bgcolor: '#E50914',
-                  } : {},
-                }}
-              >
-                {item.name || item.label}
-                {locked(item) && <LockOutlinedIcon data-testid={`nav-lock-${item.id}`} sx={{ fontSize: 13, ml: 0.6, mb: '2px', verticalAlign: 'middle', color: '#ff5a63' }} />}
-              </Box>
-            );
-          })}
-        </Stack>
-
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <SearchBox />
-
-          {!isLoggedIn && (
-            <Box
-              component="button"
-              onClick={() => openAuthModal("login")}
-              data-testid="header-login-button"
-              sx={{
-                height: 40, px: 2.4, borderRadius: '9px', border: 'none', cursor: 'pointer', color: '#fff', bgcolor: '#E50914',
-                fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 15, letterSpacing: '0.01em',
-                transition: 'background-color 200ms ease, transform 150ms ease, box-shadow 200ms ease',
-                '&:hover': { bgcolor: '#F6121D', boxShadow: '0 6px 18px rgba(229,9,20,0.35)' }, '&:active': { transform: 'scale(0.98)' },
-              }}
+      <Popover
+        open={Boolean(anchorElNav)}
+        anchorEl={anchorElNav}
+        onClose={() => setAnchorElNav(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        transitionDuration={{ enter: 0, exit: 160 }}
+        PaperProps={{ className: "lh-pop lh-navpop", "data-testid": "header-nav-menu" }}
+      >
+        {visibleMenuItems.map((item, index) => {
+          const active = isActive(item.path || item.link || "/browse");
+          return (
+            <a
+              key={item.id}
+              href={item.path || item.link || "/browse"}
+              className={"lh-navpop__item lh-mi" + (active ? " is-active" : "")}
+              style={{ animationDelay: index * 0.04 + "s" }}
+              aria-current={active ? "page" : undefined}
+              onClick={go(item)}
             >
-              Accedi
-            </Box>
-          )}
+              <span>{item.name || item.label}</span>
+              {locked(item) ? <LockRoundedIcon className="lh-nav__lock" /> : null}
+            </a>
+          );
+        })}
+      </Popover>
 
-          {isLoggedIn && <NotificationsBell notifications={notifications} />}
+      <nav className="lh-island lh-nav" ref={navRef} aria-label="Sezioni">
+        <span
+          className={"lh-nav__ind" + (ind.on ? " is-on" : "") + (ind.ready ? "" : " is-instant")}
+          style={{ transform: "translateX(" + ind.x + "px)", width: ind.w }}
+          aria-hidden="true"
+        />
+        {visibleMenuItems.map((item) => {
+          const active = isActive(item.path || item.link || "/browse");
+          const href = item.path || item.link || "/browse";
+          return (
+            <a
+              key={item.id}
+              ref={(el) => { linkRefs.current[item.id] = el; }}
+              href={href}
+              {...(String(href).startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className={"lh-nav__link" + (active ? " is-active" : "")}
+              aria-current={active ? "page" : undefined}
+              data-testid={"nav-" + (item.name || "").toLowerCase().replace(/\s+/g, "-")}
+              onClick={go(item)}
+            >
+              {item.name || item.label}
+              {locked(item) ? <LockRoundedIcon data-testid={"nav-lock-" + item.id} className="lh-nav__lock" /> : null}
+            </a>
+          );
+        })}
+      </nav>
 
-          {isLoggedIn && (
-          <Box
+      <div className="lh-right">
+        <div className="lh-searchwrap"><SearchBox /></div>
+
+        {!isLoggedIn && (
+          <button type="button" className="lh-login" onClick={() => openAuthModal("login")} data-testid="header-login-button">
+            Accedi
+          </button>
+        )}
+
+        {isLoggedIn && <div className="lh-bellwrap"><NotificationsBell notifications={notifications} /></div>}
+
+        {isLoggedIn && (
+          <button
+            type="button"
+            className={"lh-avatar" + (anchorElUser ? " is-open" : "")}
             onClick={(e) => setAnchorElUser(e.currentTarget)}
+            aria-label={"Account di " + (userInfo?.name || "utente")}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchorElUser)}
             data-testid="avatar-menu-button"
-            sx={{
-              display: 'flex', alignItems: 'center', gap: '5px',
-              cursor: 'pointer', borderRadius: '10px',
-              px: 0.5, py: 0.3,
-              border: '1px solid transparent',
-              transition: 'all 0.25s ease',
-              '&:hover': {
-                bgcolor: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.06)',
-              },
-            }}
           >
-            <Avatar
-              variant="rounded"
-              src={avatarImage}
-              imgProps={{ loading: "eager", fetchPriority: "high", decoding: "sync" }}
-              alt={isLoggedIn ? (userInfo?.name || 'Profilo') : 'Ospite'}
-              data-testid="header-avatar"
-              sx={{
-                width: 38, height: 38, borderRadius: '8px', bgcolor: '#222',
-                border: '2px solid rgba(255,255,255,0.12)',
-                transition: 'border-color 0.25s ease, transform 0.25s ease',
-                '&:hover': { borderColor: 'rgba(255,255,255,0.4)', transform: 'scale(1.05)' },
-              }}
-            />
-            <KeyboardArrowDownIcon sx={{
-              fontSize: 15, color: 'rgba(255,255,255,0.35)',
-              transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1), color 0.2s',
-              transform: anchorElUser ? 'rotate(180deg)' : 'rotate(0)',
-              display: { xs: 'none', md: 'block' },
-            }} />
-          </Box>
-          )}
+            <img src={avatarImage} alt="" data-testid="header-avatar" loading="eager" fetchpriority="high" decoding="sync" />
+          </button>
+        )}
 
-          {isLoggedIn && (
-            <ProfileMenu
-              anchorEl={anchorElUser}
-              onClose={() => setAnchorElUser(null)}
-              user={userInfo}
-              avatarImage={avatarImage}
-              onNavigate={(to) => { setAnchorElUser(null); navigate(to); }}
-              onLogout={() => {
-                setAnchorElUser(null);
-                localStorage.removeItem('user_token');
-                localStorage.removeItem('admin_token');
-                localStorage.removeItem(USER_CACHE_KEY);
-                window.location.reload();
-              }}
-            />
-          )}
-        </Stack>
-      </Toolbar>
-    </AppBar>
+        {isLoggedIn && (
+          <ProfileMenu
+            anchorEl={anchorElUser}
+            onClose={() => setAnchorElUser(null)}
+            user={userInfo}
+            avatarImage={avatarImage}
+            onNavigate={(to) => { setAnchorElUser(null); navigate(to); }}
+            onLogout={() => {
+              setAnchorElUser(null);
+              localStorage.removeItem('user_token');
+              localStorage.removeItem('admin_token');
+              localStorage.removeItem(USER_CACHE_KEY);
+              window.location.reload();
+            }}
+          />
+        )}
+      </div>
+    </header>
   );
 };
 

@@ -821,7 +821,7 @@ export default function CustomVideoPlayer({
                 </Tooltip>
                 <Menu anchorEl={audioMenuAnchor} open={!!audioMenuAnchor} onClose={() => setAudioMenuAnchor(null)}
                   anchorOrigin={{ vertical: "top", horizontal: "center" }} transformOrigin={{ vertical: "bottom", horizontal: "center" }}
-                  PaperProps={{ sx: { bgcolor: "rgba(20,20,20,0.95)", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", minWidth: 180 } }}>
+                  PaperProps={{ sx: { bgcolor: "rgba(9,9,12,0.95)", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", minWidth: 180 } }}>
                   {audioTracks.map((t) => (
                     <MenuItem key={t.id} selected={t.id === audioTrackId} onClick={() => selectAudioTrack(t.id)}
                       sx={{ "&.Mui-selected": { bgcolor: "rgba(229,9,20,0.25)" }, "&.Mui-selected:hover": { bgcolor: "rgba(229,9,20,0.35)" } }}>

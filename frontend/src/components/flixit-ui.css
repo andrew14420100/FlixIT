@@ -1,0 +1,59 @@
+/* FlixIT 2.0.0 – un solo stile "Liquid Glass" per tutte le pagine */
+:root{--fx-bg:#09090c;--fx-surface:rgba(255,255,255,.045);--fx-surface-hi:rgba(255,255,255,.08);--fx-line:rgba(255,255,255,.1);--fx-line-hi:rgba(255,255,255,.18);--fx-muted:rgba(235,235,245,.64);--fx-r:26px;--fx-spring:cubic-bezier(.34,1.56,.64,1);--fx-blur:blur(24px) saturate(170%);--fx-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.42)}
+html,body{background-color:var(--fx-bg)!important}
+body{background-image:radial-gradient(1100px 620px at 8% -12%,rgba(229,9,20,.11),transparent 62%),radial-gradient(900px 560px at 105% -8%,rgba(94,92,230,.07),transparent 60%)!important;background-attachment:fixed!important;background-repeat:no-repeat!important}
+/* Sfondo unico: le pagine lasciano vedere quello del sito */
+.fx-layout,.flixit-route-stage,[data-testid="home-page"],[data-testid="account-page"],[data-testid="account-login-prompt"],[data-testid="archive-page"],[data-testid="my-list-page"],[data-testid="premium-page"],[data-testid="premium-paywall"],[data-testid="coming-soon-page"],[data-testid="pricing-page"],.dp-page,.dc-page,footer{background-color:transparent!important}
+footer{border-top:1px solid var(--fx-line)!important}
+footer [data-testid="footer-text"]{color:rgba(235,235,245,.36)!important;font-family:var(--flixit-font,"Inter",sans-serif)!important}
+/* Pagina Premium: niente più blu, stesso nero del sito */
+[data-testid="pricing-page"] .dp-hero,[data-testid="pricing-page"] .dp-hero__media{background-color:var(--fx-bg)!important}
+[data-testid="pricing-page"] .premium-poster-card{background-color:#141418!important}
+/* Pannelli in vetro */
+[data-testid="account-sidebar"],[data-testid^="account-section-"],[data-testid="pricing-page"] .dp-card,.dp-info,[data-testid="coming-soon-page"] [data-testid="coming-soon-section-label"]+*,[data-testid^="payment-result-"]>div,[data-testid="tickets-panel"] [data-testid^="ticket-row-"],[data-testid="new-ticket-form"],[data-testid="ticket-thread"]{background-color:var(--fx-surface)!important;border-color:var(--fx-line);-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur)}
+[data-testid="account-sidebar"],[data-testid^="account-section-"],[data-testid="pricing-page"] .dp-card{border-radius:var(--fx-r)!important;box-shadow:var(--fx-shadow)!important}
+[data-testid="account-sidebar"],[data-testid^="account-section-"]{border:1px solid var(--fx-line)!important}
+.dp-info,[data-testid="new-ticket-form"],[data-testid="ticket-thread"],[data-testid^="ticket-row-"]{border-radius:18px!important}
+[data-testid="auth-modal-overlay"]>div,[data-testid="forced-password-modal"]>div{border-radius:30px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 40px 100px rgba(0,0,0,.8)!important}
+.NetflixPopover-paper:not(.lh-pop):not([class*="nb-"]):not([class*="rn-"]),.NetflixMenu-paper{background:rgba(20,20,24,.86)!important;background-image:none!important;border:1px solid var(--fx-line-hi)!important;border-radius:20px!important;-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 80px rgba(0,0,0,.6)!important}
+/* Pulsanti: pillola bianca (azione principale) e pillola di vetro (secondaria) */
+.fx-btn,[data-testid="avatar-save"],[data-testid="settings-name-save"],[data-testid="settings-password-save"],[data-testid="subscription-upgrade"],[data-testid="account-login-button"],[data-testid="coming-soon-home-button"],[data-testid="payment-go-home"],[data-testid="payment-go-account"],[data-testid="payment-retry"],[data-testid="paywall-upgrade-button"],[data-testid="premium-hero-cta"],[data-testid="auth-modal-submit-button"],[data-testid="forced-password-submit"],[data-testid="new-ticket-submit"],[data-testid="ticket-reply-send"],[data-testid="archive-load-more-button"],[data-testid="open-new-ticket"],.dp-play-btn,[data-testid="pricing-page"] .premium-plan-card button{border-radius:999px!important;transition:transform .45s var(--fx-spring),background-color .25s ease,box-shadow .25s ease,opacity .25s ease!important}
+[data-testid="avatar-save"],[data-testid="settings-name-save"],[data-testid="settings-password-save"],[data-testid="subscription-upgrade"],[data-testid="account-login-button"],[data-testid="coming-soon-home-button"],[data-testid="payment-go-home"],[data-testid="payment-retry"],[data-testid="paywall-upgrade-button"],[data-testid="auth-modal-submit-button"],[data-testid="forced-password-submit"],[data-testid="new-ticket-submit"],[data-testid="ticket-reply-send"],[data-testid="archive-load-more-button"],[data-testid="open-new-ticket"],.fx-btn--primary{background:#fff!important;color:#0a0a0a!important;border:0!important;box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+[data-testid="avatar-save"]:hover,[data-testid="settings-name-save"]:hover,[data-testid="settings-password-save"]:hover,[data-testid="subscription-upgrade"]:hover,[data-testid="auth-modal-submit-button"]:hover,[data-testid="new-ticket-submit"]:hover,[data-testid="ticket-reply-send"]:hover,.fx-btn--primary:hover{background:#e9e9ee!important}
+[data-testid="paywall-login-button"],[data-testid="payment-go-account"],[data-testid="new-ticket-cancel"],[data-testid="ticket-back"],[data-testid="archive-reset-filters"],[data-testid="hero-info-button"],.fx-btn--glass{background:rgba(255,255,255,.12)!important;color:#fff!important;border:1px solid var(--fx-line-hi)!important;-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur);border-radius:999px!important}
+[data-testid="paywall-login-button"]:hover,[data-testid="new-ticket-cancel"]:hover,[data-testid="archive-reset-filters"]:hover,[data-testid="hero-info-button"]:hover,.fx-btn--glass:hover{background:rgba(255,255,255,.2)!important}
+.fx-btn:active,[data-testid$="-save"]:active,[data-testid$="-submit"]:active,[data-testid$="-button"]:active,[data-testid^="payment-go"]:active,.dp-play-btn:active,.dp-tab:active,[data-testid="pricing-page"] .premium-plan-card button:active,[data-testid^="archive-filter-"]:active{transform:scale(.95)!important}
+[data-testid$="-save"]:disabled,[data-testid$="-submit"]:disabled,[data-testid="ticket-reply-send"]:disabled{opacity:.38!important;transform:none!important;cursor:not-allowed!important}
+.fx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;border:0;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+/* Campi di testo, filtri e menu a scelta */
+input[data-testid="settings-name-input"],input[data-testid="settings-password-input"],input[data-testid="settings-password-confirm"],input[data-testid^="auth-modal-"],input[data-testid^="forced-password-"],[data-testid="new-ticket-subject"],[data-testid="new-ticket-message"],[data-testid="new-ticket-category"],[data-testid="ticket-reply-input"]{background:rgba(255,255,255,.06)!important;border:1px solid var(--fx-line)!important;border-radius:16px!important;color:#fff!important;transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease!important}
+input[data-testid="settings-name-input"]:focus,input[data-testid^="settings-password"]:focus,input[data-testid^="auth-modal-"]:focus,input[data-testid^="forced-password-"]:focus,[data-testid^="new-ticket-"]:focus,[data-testid="ticket-reply-input"]:focus{outline:0!important;border-color:rgba(255,255,255,.5)!important;box-shadow:0 0 0 4px rgba(255,255,255,.08)!important;background:rgba(255,255,255,.09)!important}
+[data-testid="archive-search-input"],[data-testid^="archive-filter-"],[data-testid="archive-sort-select"]{border-radius:999px!important;background:rgba(255,255,255,.06)!important;border:1px solid var(--fx-line)!important;-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur);transition:background-color .2s ease,border-color .2s ease,transform .45s var(--fx-spring)!important}
+[data-testid="archive-search-input"]{padding-left:18px!important}
+[data-testid^="archive-filter-"]:hover,[data-testid="archive-sort-select"]:hover{background:rgba(255,255,255,.12)!important;border-color:var(--fx-line-hi)!important}
+[data-testid="archive-search-input"]:focus{outline:0!important;border-color:rgba(255,255,255,.5)!important;box-shadow:0 0 0 4px rgba(255,255,255,.08)!important}
+/* Schede di durata e livello nella pagina Premium */
+[data-testid="pricing-page"] .dp-tabs{background:rgba(255,255,255,.06)!important;border:1px solid var(--fx-line)!important;border-radius:999px!important;-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur)}
+[data-testid="pricing-page"] .dp-tab{transition:background-color .3s ease,color .3s ease,transform .45s var(--fx-spring)!important}
+[data-testid="pricing-page"] .dp-tab.is-active{background:#fff!important;color:#0a0a0a!important}
+[data-testid="pricing-page"] .dp-tab.is-active::after{display:none!important}
+.dp-badge{border-radius:999px!important}
+/* Titoli: stesso carattere e stesso peso ovunque */
+[data-testid="archive-title"],[data-testid="coming-soon-title"],[data-testid="payment-result-title"],[data-testid="paywall-title"],[data-testid="premium-hero-title"],[data-testid="auth-modal-title"],[data-testid="forced-password-title"],[data-testid="pricing-page"] h1,[data-testid="pricing-page"] h2,[data-testid^="account-section-"] h2,[data-testid^="account-section-"]>p:first-child{font-family:var(--flixit-font,"Inter",sans-serif)!important;font-weight:800!important;letter-spacing:-.025em!important}
+/* Copertine con angoli più morbidi */
+.netflix-standard-card-frame,.netflix-standard-card-image-wrap{border-radius:12px!important}
+/* Pagina di errore */
+.fx-error{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;color:#fff;font-family:var(--flixit-font,"Inter",sans-serif)}
+.fx-error__card{width:min(480px,100%);padding:44px 36px 36px;box-sizing:border-box;text-align:center;border-radius:32px;background:var(--fx-surface);border:1px solid var(--fx-line);-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur);box-shadow:var(--fx-shadow);animation:fx-rise .7s var(--fx-spring) both}
+.fx-error__code{font-size:88px!important;font-weight:900!important;line-height:1!important;letter-spacing:-.05em!important;background:linear-gradient(180deg,#fff 20%,rgba(255,255,255,.25));-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.fx-error__title{margin-top:14px!important;font-size:24px!important;font-weight:800!important;letter-spacing:-.02em!important}
+.fx-error__text{margin-top:8px!important;font-size:15px!important;color:var(--fx-muted)!important}
+.fx-error__actions{margin-top:28px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@keyframes fx-rise{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fx-error__card{animation:none}}
+/* Sfondo unico anche dove altri fogli di stile sono più specifici */
+html:root body:not(#fx-none){background-color:var(--fx-bg)!important;background-image:radial-gradient(1100px 620px at 8% -12%,rgba(229,9,20,.11),transparent 62%),radial-gradient(900px 560px at 105% -8%,rgba(94,92,230,.07),transparent 60%)!important;background-attachment:fixed!important;background-repeat:no-repeat!important}
+html:root body:not(#fx-none) #root,html:root body:not(#fx-none) .fx-layout,html:root body:not(#fx-none) .flixit-route-stage{background-color:transparent!important}
+.fx-error{min-height:100vh!important;min-height:100dvh!important}
+/* Stato vuoto in un pannello di vetro */
+.fx-empty{margin:24px auto 0;max-width:520px;padding:48px 32px;text-align:center;border-radius:var(--fx-r);background:var(--fx-surface);border:1px solid var(--fx-line);-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur);box-shadow:var(--fx-shadow)}

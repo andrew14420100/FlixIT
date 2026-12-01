@@ -1,4 +1,5 @@
 // @ts-nocheck
+import "src/components/flixit-ui.css";
 import { Navigate, Outlet, createBrowserRouter, useParams } from "react-router-dom";
 import { MAIN_PATH } from "src/constant";
 import MainLayout from "src/layouts/MainLayout";
@@ -47,10 +48,16 @@ const homePage = () => initialHomeChunk || import("src/pages/HomePage");
 
 function ErrorPage() {
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", bgcolor: "#050505", color: "#fff", textAlign: "center", p: 4 }}>
-      <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, color: "#E50914" }}>404</Typography>
-      <Typography variant="h5" sx={{ mb: 3, color: "rgba(255,255,255,0.7)" }}>Pagina non trovata</Typography>
-      <Typography component="a" href="/" sx={{ color: "#fff", bgcolor: "#E50914", px: 4, py: 1.5, borderRadius: "6px", textDecoration: "none", fontWeight: 600, "&:hover": { bgcolor: "#B20710" } }}>Torna alla Home</Typography>
+    <Box className="fx-error" data-testid="error-page">
+      <Box className="fx-error__card">
+        <Typography className="fx-error__code">404</Typography>
+        <Typography component="h1" className="fx-error__title">Pagina non trovata</Typography>
+        <Typography className="fx-error__text">Il link potrebbe essere sbagliato oppure la pagina non esiste più.</Typography>
+        <Box className="fx-error__actions">
+          <a href="/browse" className="fx-btn fx-btn--primary" data-testid="error-home">Torna alla Home</a>
+          <button type="button" className="fx-btn fx-btn--glass" onClick={() => window.history.back()} data-testid="error-back">Indietro</button>
+        </Box>
+      </Box>
     </Box>
   );
 }

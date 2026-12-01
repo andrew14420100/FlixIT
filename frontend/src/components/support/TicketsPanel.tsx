@@ -39,7 +39,7 @@ function NewTicketForm({ token, categories, onCreated, onCancel }) {
 
   return (
     <Box component="form" onSubmit={submit} data-testid="new-ticket-form" sx={{ display: "flex", flexDirection: "column", gap: 1.6 }}>
-      <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 18, fontFamily: "'Unbounded', sans-serif" }}>Nuovo ticket</Typography>
+      <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 18, fontFamily: "var(--flixit-font)" }}>Nuovo ticket</Typography>
       {error && <Typography data-testid="new-ticket-error" sx={{ fontSize: 13.5, color: "#ff6b72" }}>{error}</Typography>}
       <Box>
         <Typography sx={{ fontSize: 12.5, color: "rgba(255,255,255,0.55)", mb: 0.6 }}>Categoria</Typography>
@@ -102,7 +102,7 @@ export default function TicketsPanel({ token }) {
         <>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2.5, flexWrap: "wrap" }}>
             <Box>
-              <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 20, fontFamily: "'Unbounded', sans-serif" }}>Assistenza</Typography>
+              <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 20, fontFamily: "var(--flixit-font)" }}>Assistenza</Typography>
               <Typography sx={{ color: "rgba(255,255,255,0.55)", fontSize: 13.5, mt: 0.4 }}>Apri un ticket e dialoga con il team: ti avvisiamo con la campanella a ogni risposta.</Typography>
             </Box>
             <Box component="button" type="button" onClick={() => setCreating(true)} data-testid="open-new-ticket" sx={primaryBtnSx}><AddIcon sx={{ fontSize: 20 }} /> Nuovo ticket</Box>

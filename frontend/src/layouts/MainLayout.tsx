@@ -1,5 +1,4 @@
 // @ts-nocheck
-import "src/scLogoRecoveryBootstrap";
 import { lazy, Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -12,8 +11,8 @@ import { MAIN_PATH } from "src/constant";
 import { Footer, MainHeader } from "src/components/layouts";
 import LazyAuthModalMount from "src/components/auth/LazyAuthModalMount";
 import SessionGuards from "src/components/auth/SessionGuards";
+import ReleaseNotesDialog from "src/components/ReleaseNotesDialog";
 import MobileGlobalBottomNav from "src/components/mobile/MobileGlobalBottomNav";
-import ScCdnRecovery from "src/components/mobile/ScCdnRecovery";
 import HomeHeroRuntimeFixes from "src/components/HomeHeroRuntimeFixes";
 import NetflixHomeAmbientExact from "src/components/NetflixHomeAmbientExact";
 import { GlobalPlayGlyphNormalizer } from "src/components/PlayGlyph";
@@ -32,6 +31,7 @@ import "src/components/ScHoverFreeze.css";
 import "src/components/NetflixHeroFinal.css";
 import "src/components/NetflixHeroSelections.css";
 import "src/components/LogoVisibilityRecovery.css";
+import "src/components/flixit-ui.css";
 
 const MobileSCExperience = lazy(() => import("src/components/mobile/MobileSCExperience"));
 const MobileSCExactAssets = lazy(() => import("src/components/mobile/MobileSCExactAssets"));
@@ -89,8 +89,7 @@ export default function MainLayout() {
   }, []);
 
   return (
-    <Box sx={{ width: "100%", minHeight: "100vh", bgcolor: "background.default", margin: 0, padding: 0, overflowX: "hidden" }}>
-      <ScCdnRecovery />
+    <Box className="fx-layout" sx={{ width: "100%", minHeight: "100vh", bgcolor: "transparent", margin: 0, padding: 0, overflowX: "hidden" }}>
       <GlobalPlayGlyphNormalizer />
       {!isWatch ? <MainHeader /> : null}
       {isHome ? <HomeHeroRuntimeFixes /> : null}
@@ -107,6 +106,7 @@ export default function MainLayout() {
 
       <LazyAuthModalMount />
       <SessionGuards />
+      {!isWatch ? <ReleaseNotesDialog /> : null}
       <DetailModalProvider>
         <PortalProvider>
           <Box className="flixit-route-stage">

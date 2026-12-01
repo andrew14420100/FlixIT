@@ -1,25 +1,27 @@
 // @ts-nocheck
 /**
- * FlixIT Detail Page v2 - router entry point (`/browse/:mediaType/:id`).
- * Pure declarative React; the whole page is styled by pages/detail/detail-page.css (prefix dp-).
+ * FlixIT Detail Page v3 "Cinematica" - router entry point (/browse/:mediaType/:id).
+ * Hero con logo, info, azioni e crediti; sotto: episodi (serie), trailer e video, titoli simili.
+ * Stili: pages/detail/detail-cinematic.css (prefisso dc-).
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { MAIN_PATH } from "src/constant";
+import useLocalAvailability from "src/hooks/useLocalAvailability";
+import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import useDetailData from "./detail/useDetailData";
 import useSimilarTitles from "./detail/useSimilarTitles";
-import useEpisodes from "./detail/useEpisodes";
-import DetailAmbientExact from "./detail/DetailAmbientExact";
-import DetailHero from "./detail/DetailHero";
-import DetailTabs from "./detail/DetailTabs";
-import DetailOverview from "./detail/DetailOverview";
-import DetailEpisodes from "./detail/DetailEpisodes";
-import DetailTrailers from "./detail/DetailTrailers";
-import DetailDownload from "./detail/DetailDownload";
+import useTitleExtras from "./detail/useTitleExtras";
+import useUserTitleState from "./detail/useUserTitleState";
+import CinematicHero from "./detail/CinematicHero";
+import CinematicVideos from "./detail/CinematicVideos";
+import CinematicEpisodes from "./detail/CinematicEpisodes";
 import DetailSimilar from "./detail/DetailSimilar";
-import { API_URL, detailTabsFor, warmPlayback } from "./detail/detailUtils";
+import { API_URL, warmPlayback } from "./detail/detailUtils";
 import "./detail/detail-page.css";
+import "./detail/detail-cinematic.css";
 
 const AVAILABILITY_CACHE_PREFIX = "flixit:availability:v2-strict-it:";
 const AVAILABILITY_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -34,7 +36,7 @@ function parseMediaId(raw) {
 }
 
 function availabilityKey(typeSlug, mediaId) {
-  return `${AVAILABILITY_CACHE_PREFIX}${typeSlug}:${mediaId}`;
+  return AVAILABILITY_CACHE_PREFIX + typeSlug + ":" + mediaId;
 }
 
 function readAvailability(typeSlug, mediaId) {
@@ -52,11 +54,25 @@ function readAvailability(typeSlug, mediaId) {
 function writeAvailability(typeSlug, mediaId, state) {
   if (!mediaId || (state !== "available" && state !== "unavailable")) return;
   try {
-    localStorage.setItem(
-      availabilityKey(typeSlug, mediaId),
-      JSON.stringify({ state, savedAt: Date.now() })
-    );
+    localStorage.setItem(availabilityKey(typeSlug, mediaId), JSON.stringify({ state, savedAt: Date.now() }));
   } catch {}
+}
+
+/** Messaggio a comparsa in basso ("<Titolo> attualmente non disponibile"). */
+function useNotice() {
+  const [notice, setNotice] = useState(null);
+  const timer = useRef(0);
+  const show = useCallback((next) => {
+    window.clearTimeout(timer.current);
+    setNotice({ ...next, key: Date.now() });
+    timer.current = window.setTimeout(() => setNotice(null), next.title ? 6500 : 4000);
+  }, []);
+  const hide = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setNotice(null);
+  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return { notice, show, hide };
 }
 
 export function Component() {
@@ -67,23 +83,29 @@ export function Component() {
   const typeSlug = mediaType === "tv" ? "tv" : "movie";
 
   const data = useDetailData(typeSlug, validType ? mediaId : 0);
-  const [activeTab, setActiveTab] = useState("overview");
+  const extras = useTitleExtras(typeSlug, validType ? mediaId : 0);
+  const isLocallyAvailable = useLocalAvailability();
+  const { notice, show: showNotice, hide: hideNotice } = useNotice();
+  const showError = useCallback((text) => showNotice({ text }), [showNotice]);
+  const userState = useUserTitleState(typeSlug, validType ? mediaId : 0, data.detail, showError);
+  const [videoActive, setVideoActive] = useState(false);
+
   const [italianAvailability, setItalianAvailability] = useState(() => {
     if (!validType || !mediaId) return "unavailable";
     return readAvailability(typeSlug, mediaId)?.state || "available";
   });
 
   useEffect(() => {
-    setActiveTab("overview");
     window.scrollTo(0, 0);
-  }, [mediaId, typeSlug]);
+    setVideoActive(false);
+    hideNotice();
+  }, [mediaId, typeSlug, hideNotice]);
 
   useEffect(() => {
     if (!validType || !mediaId) {
       setItalianAvailability("unavailable");
       return undefined;
     }
-
     let alive = true;
     let running = false;
     const cached = readAvailability(typeSlug, mediaId);
@@ -93,7 +115,7 @@ export function Component() {
       if (running) return;
       running = true;
       try {
-        const response = await fetch(`${API_URL}/api/public/availability/${typeSlug}/${mediaId}`, {
+        const response = await fetch(API_URL + "/api/public/availability/" + typeSlug + "/" + mediaId, {
           cache: "no-store",
           headers: { Accept: "application/json" },
         });
@@ -103,8 +125,7 @@ export function Component() {
         writeAvailability(typeSlug, mediaId, next);
         setItalianAvailability(next);
       } catch {
-        // Availability is synchronization data, never a reason to replace an
-        // already-rendered Detail page with a loading state on transient errors.
+        // Dato di sincronizzazione: un errore temporaneo non sostituisce mai la pagina gia' visibile.
       } finally {
         running = false;
       }
@@ -129,51 +150,13 @@ export function Component() {
     enabled: !!data.detail && italianAvailability === "available",
   });
 
-  const episodesState = useEpisodes(
-    validType && data.isTV ? mediaId : 0,
-    validType && data.isTV && italianAvailability !== "unavailable",
-    data.season,
-    activeTab === "episodes",
-    data.episode
-  );
-  const tabs = detailTabsFor(data.isTV);
-
-  // Continue Watching can contain an old cursor that points at an episode which
-  // later turns out to be original/English only. Never let that stale cursor
-  // bypass the verified Italian episode list and open the player directly.
-  const playbackTarget = useMemo(() => {
-    if (!data.isTV) {
-      return {
-        ready: true,
-        season: Number(data.season || 1),
-        episode: Number(data.episode || 1),
-        resumeValid: !!data.hasRealProgress,
-      };
-    }
-
-    const selectedSeason = Math.max(1, Number(episodesState.selected || data.season || 1));
-    const verified = Array.isArray(episodesState.episodes) ? episodesState.episodes : [];
-    const requestedSeason = Math.max(1, Number(data.season || 1));
-    const requestedEpisode = Math.max(1, Number(data.episode || 1));
-    const requestedIsVerified = selectedSeason === requestedSeason && verified.some(
-      (item) => Number(item?.episode_number || 0) === requestedEpisode
-    );
-    const fallbackEpisode = Number(verified[0]?.episode_number || 0);
-
-    return {
-      ready: verified.length > 0 && fallbackEpisode > 0,
-      season: selectedSeason,
-      episode: requestedIsVerified ? requestedEpisode : fallbackEpisode,
-      resumeValid: !!data.hasRealProgress && requestedIsVerified,
-    };
-  }, [
-    data.isTV,
-    data.season,
-    data.episode,
-    data.hasRealProgress,
-    episodesState.selected,
-    episodesState.episodes,
-  ]);
+  // Film: riprende dal punto salvato. Serie: dall'episodio di "Continua a guardare", altrimenti S1:E1.
+  const playbackTarget = useMemo(() => ({
+    ready: true,
+    season: Math.max(1, Number(data.season || 1)),
+    episode: Math.max(1, Number(data.episode || 1)),
+    resumeValid: !!data.hasRealProgress,
+  }), [data.season, data.episode, data.hasRealProgress]);
 
   const safeData = useMemo(() => {
     if (!data.isTV) return data;
@@ -185,46 +168,48 @@ export function Component() {
     };
   }, [data, playbackTarget]);
 
+  const canPlay = validType && !!mediaId
+    && italianAvailability === "available"
+    && isLocallyAvailable(typeSlug, mediaId);
+
   const warm = useCallback(() => {
     if (data.isTV && !playbackTarget.ready) return Promise.resolve(null);
     return warmPlayback(typeSlug, mediaId, playbackTarget.season, playbackTarget.episode);
   }, [data.isTV, typeSlug, mediaId, playbackTarget]);
 
-  // Resolve the exact verified target while the user reads the Detail page, not
-  // after Play is clicked. The global player coalescer lets Watch reuse it.
   useEffect(() => {
-    if (!validType || !mediaId || !data.detail || italianAvailability !== "available") return;
-    if (data.isTV && !playbackTarget.ready) return;
+    if (!canPlay || !data.detail) return undefined;
+    if (data.isTV && !playbackTarget.ready) return undefined;
     const timer = window.setTimeout(() => { void warm(); }, 80);
     return () => window.clearTimeout(timer);
-  }, [validType, mediaId, data.detail, data.isTV, italianAvailability, playbackTarget.ready, warm]);
+  }, [canPlay, data.detail, data.isTV, playbackTarget.ready, warm]);
+
+  const showUnavailable = useCallback(() => {
+    showNotice({ title: data.title || "Questo titolo" });
+  }, [showNotice, data.title]);
 
   const goPlay = useCallback(() => {
-    if (italianAvailability !== "available") return;
-    if (data.isTV && !playbackTarget.ready) return;
+    if (!canPlay || (data.isTV && !playbackTarget.ready)) {
+      showUnavailable();
+      return;
+    }
     void warm();
     window.scrollTo(0, 0);
     navigate(
-      `/${MAIN_PATH.watch}/${typeSlug}/${mediaId}${
-        data.isTV ? `?s=${playbackTarget.season}&e=${playbackTarget.episode}` : ""
-      }`
+      "/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId +
+      (data.isTV ? "?s=" + playbackTarget.season + "&e=" + playbackTarget.episode : "")
     );
-  }, [
-    data.isTV,
-    italianAvailability,
-    mediaId,
-    navigate,
-    playbackTarget,
-    typeSlug,
-    warm,
-  ]);
+  }, [canPlay, data.isTV, playbackTarget, showUnavailable, warm, navigate, typeSlug, mediaId]);
 
-  const showMoreInfo = useCallback(() => {
-    setActiveTab("overview");
-    window.setTimeout(() => {
-      document.querySelector(".dp-tabs-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 0);
-  }, []);
+  const playEpisode = useCallback((season, episode) => {
+    if (!canPlay) {
+      showUnavailable();
+      return;
+    }
+    void warmPlayback(typeSlug, mediaId, season, episode);
+    window.scrollTo(0, 0);
+    navigate("/" + MAIN_PATH.watch + "/tv/" + mediaId + "?s=" + season + "&e=" + episode);
+  }, [canPlay, showUnavailable, typeSlug, mediaId, navigate]);
 
   if (!mediaId || !validType) {
     return (
@@ -260,44 +245,93 @@ export function Component() {
       );
     }
     return (
-      <Box className="dp-page" data-testid="detail-loading" aria-busy="true" sx={{ pt: { xs: 0, md: "80px" } }}>
-        <div className="dp-hero dp-hero--skeleton" />
+      <Box className="dc-page" data-testid="detail-loading" aria-busy="true" sx={{ pt: { xs: "64px", md: "80px" } }}>
+        <div className="dc-hero dc-hero--skeleton" />
       </Box>
     );
   }
 
   return (
-    <Box component="main" className="dp-page" data-testid="detail-page" data-media-type={typeSlug} sx={{ pt: { xs: 0, md: "80px" } }}>
-      <DetailAmbientExact />
-      <DetailHero data={safeData} mediaId={mediaId} onPlay={goPlay} onWarm={warm} onMoreInfo={showMoreInfo} />
-      <DetailTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
-      <div className="dp-content">
-        <section className="dp-panel" role="tabpanel" id="dp-panel-overview" aria-labelledby="dp-tab-overview" data-testid="detail-panel-overview" hidden={activeTab !== "overview"}>
-          <DetailOverview data={safeData} onPlay={goPlay} onWarm={warm} />
-        </section>
+    <Box
+      component="main"
+      className="dc-page"
+      data-testid="detail-page"
+      data-media-type={typeSlug}
+      sx={{ pt: { xs: "64px", md: "80px" } }}
+    >
+      <CinematicHero
+        data={safeData}
+        extras={extras}
+        inList={userState.inList}
+        liked={userState.liked}
+        onPlay={goPlay}
+        onToggleList={userState.toggleList}
+        onToggleLike={userState.toggleLike}
+        paused={videoActive}
+      />
 
+      <div className="dc-body">
         {data.isTV ? (
-          <section className="dp-panel" role="tabpanel" id="dp-panel-episodes" aria-labelledby="dp-tab-episodes" data-testid="detail-panel-episodes" hidden={activeTab !== "episodes"}>
-            <DetailEpisodes mediaId={mediaId} data={safeData} episodesState={episodesState} />
-          </section>
+          <CinematicEpisodes
+            mediaId={mediaId}
+            detail={data.detail}
+            progressItem={data.hasRealProgress ? data.progressItem : null}
+            initialSeason={playbackTarget.season}
+            fallbackStill={data.backdropUrl}
+            onPlayEpisode={playEpisode}
+          />
         ) : null}
 
-        {activeTab === "trailers" ? (
-          <section className="dp-panel" role="tabpanel" id="dp-panel-trailers" aria-labelledby="dp-tab-trailers" data-testid="detail-panel-trailers">
-            <DetailTrailers data={safeData} />
-          </section>
-        ) : null}
+        <CinematicVideos
+          directItems={data.trailerItems}
+          videos={extras.videos}
+          backdropUrl={data.backdropUrl}
+          onActiveChange={setVideoActive}
+        />
+      </div>
 
-        {activeTab === "download" ? (
-          <section className="dp-panel" role="tabpanel" id="dp-panel-download" aria-labelledby="dp-tab-download" data-testid="detail-panel-download">
-            <DetailDownload />
-          </section>
-        ) : null}
+      {similar.items?.length || similar.loading ? (
+        <section className="dc-similar dc-reveal" data-testid="detail-similar">
+          <DetailSimilar items={similar.items} loading={similar.loading} isTV={data.isTV} />
+        </section>
+      ) : null}
 
-        {activeTab === "similar" ? (
-          <section className="dp-panel" role="tabpanel" id="dp-panel-similar" aria-labelledby="dp-tab-similar" data-testid="detail-panel-similar">
-            <DetailSimilar items={similar.items} loading={similar.loading} isTV={data.isTV} />
-          </section>
+      <div className="dc-toast-host" role="status" aria-live="polite">
+        {notice ? (
+          <div key={notice.key} className={"dc-toast" + (notice.title ? " dc-toast--rich" : "")} data-testid="detail-notice">
+            {notice.title ? (
+              <>
+                {data.backdropUrl ? (
+                  <span className="dc-toast__art" aria-hidden="true" style={{ backgroundImage: "url(" + JSON.stringify(data.backdropUrl) + ")" }} />
+                ) : null}
+                <span className="dc-toast__body">
+                  <span className="dc-toast__eyebrow"><ScheduleRoundedIcon sx={{ fontSize: 16 }} />Presto su FlixIT</span>
+                  <span className="dc-toast__title"><strong>{notice.title}</strong> attualmente non disponibile</span>
+                  <span className="dc-toast__text">
+                    {userState.inList
+                      ? "È nella tua lista: lo ritroverai lì appena arriva."
+                      : "Aggiungilo alla tua lista per ritrovarlo appena arriva."}
+                  </span>
+                </span>
+                {!userState.inList ? (
+                  <button
+                    type="button"
+                    className="dc-toast__action"
+                    onClick={() => { void userState.toggleList(); hideNotice(); }}
+                    data-testid="detail-notice-add"
+                  >
+                    + La mia lista
+                  </button>
+                ) : null}
+                <span className="dc-toast__timer" aria-hidden="true" />
+              </>
+            ) : (
+              <span className="dc-toast__title">{notice.text}</span>
+            )}
+            <button type="button" className="dc-toast__close" aria-label="Chiudi avviso" onClick={hideNotice}>
+              <CloseRoundedIcon sx={{ fontSize: 20 }} />
+            </button>
+          </div>
         ) : null}
       </div>
     </Box>

@@ -62,7 +62,7 @@ function firstNonTmdbArtwork(...values: any[]) {
 
 function isScSource(value: any) {
   const source = String(value || "").trim().toLowerCase();
-  return source === "streamingcommunity" || source.startsWith("streamingcommunity_");
+  return !!source;
 }
 
 function unique(values: Array<string | null | undefined>) {
@@ -77,6 +77,8 @@ function unique(values: Array<string | null | undefined>) {
 export default function VideoItemWithHover({ video, mediaType, watch, suppressHover = false }: Props) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:899px)");
+  // Le card sono sempre poster verticali (TMDB, titolo stampato), anche su desktop.
+  const posterCards = true;
   const ref = useRef<HTMLDivElement>(null);
   const hoverStartedAtRef = useRef(0);
   const [nearViewport, setNearViewport] = useState(false);
@@ -89,10 +91,9 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const embeddedStaticReady = useMemo(() => {
     const embedded = video?.__artwork;
     if (!embedded || embedded?.active === false) return false;
-    return isMobile
-      ? !!usableArtwork(embedded?.poster_url)
+    return posterCards ? !!usableArtwork(embedded?.poster_url) || !!video?.poster_path
       : !!firstUsableArtwork(embedded?.backdrop_url, embedded?.titled_backdrop_url);
-  }, [video?.__artwork, isMobile]);
+  }, [video?.__artwork, video?.poster_path, posterCards]);
 
   useEffect(() => {
     if (embeddedStaticReady) return;
@@ -145,6 +146,9 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     video?.__artwork?.titled_backdrop_url
   );
   const embeddedScPoster = firstUsableArtwork(video?.__artwork?.poster_url);
+  const tmdbPoster = typeof video?.poster_path === "string" && video.poster_path.startsWith("/")
+    ? "https://image.tmdb.org/t/p/w500" + video.poster_path
+    : firstUsableArtwork(video?.poster_path);
 
   const legacyLandscape = firstUsableArtwork(
     video?.netflix_artwork_url,
@@ -193,16 +197,17 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
 
   const posterCandidates = useMemo(
     () => unique([
-      embeddedScPoster,
-      explicitScPoster,
-      automaticScPoster,
-      automaticPoster,
-      mappedPoster,
-    ]),
-    [embeddedScPoster, explicitScPoster, automaticScPoster, automaticPoster, mappedPoster]
+      embeddedScPoster, tmdbPoster, explicitScPoster, automaticScPoster, automaticPoster, mappedPoster, ]),
+    [embeddedScPoster, tmdbPoster, explicitScPoster, automaticScPoster, automaticPoster, mappedPoster]
   );
 
-  const imageCandidates = isMobile ? posterCandidates : landscapeCandidates;
+  const imageCandidates = posterCards ? posterCandidates : landscapeCandidates;
+  // Poster senza scritte (manca quello italiano): sopra si mostra il logo italiano o il titolo.
+  const textlessPoster = !!(video?.poster_textless || video?.__artwork?.poster_textless);
+  const overlayLogoRaw = video?.__artwork?.logo_url || video?.logo_path || null;
+  const overlayLogo = typeof overlayLogoRaw === "string" && overlayLogoRaw.startsWith("/")
+    ? "https://image.tmdb.org/t/p/w500" + overlayLogoRaw
+    : firstUsableArtwork(overlayLogoRaw);
   const title = automaticAssets?.title || video?.title || video?.name || "";
   const detailHref = `/${MAIN_PATH.browse}/${typeSlug}/${id}`;
 
@@ -227,6 +232,30 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
       onEnter(event);
     }
   }, [suppressHover, isMobile, onEnter]);
+
+  // Tastiera: il focus con Tab apre l'anteprima come il passaggio del mouse.
+  const handleFocus = useCallback((event?: any) => {
+    const target = event?.target;
+    if (target && typeof target.matches === "function" && target.matches(":focus-visible")) handleEnter(event);
+  }, [handleEnter]);
+
+  const handleBlur = useCallback((event?: any) => {
+    if (!isMobile) onLeave(event);
+  }, [isMobile, onLeave]);
+
+  // Schermi touch (tablet): il primo tocco apre l'anteprima, il secondo la scheda.
+  const handleCardClick = useCallback((event?: any) => {
+    const touchOnly = typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(hover: none)").matches;
+    if (touchOnly && !isMobile && !suppressHover && !open) {
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      if (!intent) onEnter({ currentTarget: ref.current });
+      return;
+    }
+    goDetail(event);
+  }, [isMobile, suppressHover, open, intent, onEnter, goDetail]);
 
   const trailerUrl = assets?.resolved_trailer?.enabled && assets?.resolved_trailer?.available
     ? (assets?.resolved_trailer?.trailer_url ||
@@ -253,12 +282,12 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
 
   // Title logos are SC-only everywhere on the Home. Never let legacy Netflix,
   // TMDB/media-assets or generic logo fields silently replace a missing SC logo.
-  const embeddedScLogo = firstNonTmdbArtwork(video?.__artwork?.logo_url);
+  const embeddedScLogo = firstUsableArtwork(video?.__artwork?.logo_url);
   const automaticScLogo = isScSource(automaticAssets?.logo_source)
-    ? firstNonTmdbArtwork(automaticAssets?.logo_path)
+    ? firstUsableArtwork(automaticAssets?.logo_path)
     : null;
   const deferredScLogo = isScSource(deferredAssets?.logo_source)
-    ? firstNonTmdbArtwork(deferredAssets?.logo_path)
+    ? firstUsableArtwork(deferredAssets?.logo_path)
     : null;
   const hoverLogoUrl = embeddedScLogo || automaticScLogo || deferredScLogo || null;
 
@@ -266,16 +295,39 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const hoverCoverUrl = embeddedScLandscape || automaticLandscape || mappedBackdrop || legacyLandscape || hoverArtwork;
   const hoverPoster = embeddedScPoster || automaticPoster || mappedPoster || hoverArtwork;
 
+  // Appena il mouse entra (prima dei 300 ms di attesa) si scaricano e si decodificano
+  // le immagini dell'anteprima: all'apertura sono gia' pronte e non bloccano la pagina.
   useEffect(() => {
-    if ((!intent && !open) || !hoverLogoUrl || typeof Image === "undefined") return;
-    const image = new Image();
-    image.decoding = "async";
-    image.fetchPriority = "auto";
-    image.src = hoverLogoUrl;
-  }, [intent, open, hoverLogoUrl]);
+    if ((!intent && !open) || typeof Image === "undefined") return;
+    [hoverArtwork, hoverLogoUrl].forEach((url) => {
+      if (!url || !/^https?:\/\//i.test(String(url))) return;
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "high";
+      image.src = url;
+      if (typeof image.decode === "function") image.decode().catch(() => {});
+    });
+  }, [intent, open, hoverLogoUrl, hoverArtwork]);
 
-  const staticReady = isMobile
-    ? posterCandidates.length > 0
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const row = node.closest('.slider-row, [data-testid="archive-grid"]');
+    const syncRow = () => {
+      if (!row) return;
+      if (row.querySelector('[data-hover-active="true"]')) row.setAttribute("data-row-hover", "true");
+      else row.removeAttribute("data-row-hover");
+    };
+    if (open || intent) node.setAttribute("data-hover-active", "true");
+    else node.removeAttribute("data-hover-active");
+    syncRow();
+    return () => {
+      node.removeAttribute("data-hover-active");
+      syncRow();
+    };
+  }, [open, intent]);
+
+  const staticReady = posterCards ? posterCandidates.length > 0
     : landscapeCandidates.length > 0 && (!!embeddedScLandscape || !!automaticAssets?.card_ready);
   if (!staticReady) return null;
 
@@ -287,11 +339,14 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
         imageCandidates={imageCandidates.slice(1)}
         fallbackImageUrl={null}
         embeddedTitleTreatment={true}
-        portrait={isMobile}
+        portrait={posterCards}
+        titleOverlay={posterCards && textlessPoster ? { logo: overlayLogo, title } : null}
         title={title}
         href={detailHref}
-        onClick={goDetail}
-        onMouseEnter={handleEnter}
+        onClick={handleCardClick}
+onMouseEnter={handleEnter}
+onFocus={handleFocus}
+onBlur={handleBlur}
         onMouseLeave={isMobile ? undefined : onLeave}
         watch={watch}
         testId={`video-card-${id}`}
@@ -306,7 +361,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
           onClick={goDetail}
           testId={`hover-overlay-${id}`}
         >
-          <ExpandedCard
+          <ExpandedCard showTitle={!hoverLogoUrl}
             item={{
               ...video,
               ...assets,

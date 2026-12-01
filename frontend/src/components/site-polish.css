@@ -1,6 +1,6 @@
 /* FLIXIT global visual polish — desktop + mobile. */
 :root {
-  --flixit-font: "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --flixit-font: "Netflix Sans", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --flixit-red: #e50914;
   --flixit-control-bg: rgba(255,255,255,.065);
   --flixit-control-border: rgba(255,255,255,.15);

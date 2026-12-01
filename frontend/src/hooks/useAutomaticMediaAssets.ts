@@ -5,14 +5,11 @@ import { MEDIA_TYPE } from "src/types/Common";
 import { getCDNImageUrl } from "src/config/cdnMapping";
 
 export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/original";
-export const MEDIA_ASSET_QUALITY_VERSION = "official-artwork-v14-sc-cors-proxy";
+export const MEDIA_ASSET_QUALITY_VERSION = "official-artwork-v15-tmdb";
 export const DAILY_ARTWORK_REFRESH_MS = 24 * 60 * 60 * 1000;
 
 const ARTWORK_PROXY_PATH = "/api/public/artwork-proxy";
-const SC_CDN_HOSTS = new Set([
-  "cdn.streamingunity.win",
-  "cdn.streamingcommunityz.ninja",
-]);
+const SC_CDN_HOSTS = new Set<string>();
 
 export function browserSafeArtworkUrl(value: any) {
   const text = String(value || "").trim();
@@ -77,14 +74,14 @@ function firstNonTmdbArtwork(...values: any[]) {
 
 function firstTmdbArtwork(...values: any[]) {
   for (const value of values) {
-    const resolved = tmdbImageUrl(value, "original");
+    const resolved = tmdbImageUrl(value, "w1280");
     if (resolved) return resolved;
   }
   return null;
 }
 
 function anyFallbackArtwork(value: any) {
-  return nonTmdbImageUrl(value) || tmdbImageUrl(value, "original");
+  return nonTmdbImageUrl(value) || tmdbImageUrl(value, "w1280");
 }
 
 function normalizedIdentityTitle(value: any) {

@@ -21,7 +21,7 @@ export default function ComingSoonPage() {
       data-testid="coming-soon-page"
       sx={{
         minHeight: "100vh", pt: `${APP_BAR_HEIGHT}px`, display: "flex", alignItems: "center", justifyContent: "center",
-        bgcolor: "#050505", color: "#fff", textAlign: "center", px: 3,
+        bgcolor: "#09090c", color: "#fff", textAlign: "center", px: 3,
         backgroundImage: "radial-gradient(ellipse at 50% 30%, rgba(229,9,20,0.12) 0%, transparent 55%)",
       }}
     >

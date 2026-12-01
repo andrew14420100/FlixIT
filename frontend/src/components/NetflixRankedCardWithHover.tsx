@@ -63,7 +63,7 @@ function firstNonTmdbArtwork(...values: any[]) {
 
 function isScSource(value: any) {
   const source = String(value || "").trim().toLowerCase();
-  return source === "streamingcommunity" || source.startsWith("streamingcommunity_");
+  return !!source;
 }
 
 export default function NetflixRankedCardWithHover({
@@ -176,12 +176,12 @@ export default function NetflixRankedCardWithHover({
   );
   const hoverCoverUrl = item?.__artwork?.backdrop_url || automaticBackdrop || mappedBackdrop || legacyBackdrop || hoverBackdrop;
 
-  const embeddedScLogo = firstNonTmdbArtwork(item?.__artwork?.logo_url);
+  const embeddedScLogo = firstUsableArtwork(item?.__artwork?.logo_url);
   const automaticScLogo = isScSource(automaticAssets?.logo_source)
-    ? firstNonTmdbArtwork(automaticAssets?.logo_path)
+    ? firstUsableArtwork(automaticAssets?.logo_path)
     : null;
   const deferredScLogo = isScSource(deferredAssets?.logo_source)
-    ? firstNonTmdbArtwork(deferredAssets?.logo_path)
+    ? firstUsableArtwork(deferredAssets?.logo_path)
     : null;
   const logoUrl = embeddedScLogo || automaticScLogo || deferredScLogo || null;
 
@@ -322,7 +322,7 @@ export default function NetflixRankedCardWithHover({
           onClick={goDetail}
           testId={`hover-overlay-top10-${normalizedId}`}
         >
-          <ExpandedCard
+          <ExpandedCard showTitle={!logoUrl}
             item={{
               ...item,
               ...assets,

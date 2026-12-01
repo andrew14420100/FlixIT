@@ -18,7 +18,7 @@ function ResultsHeader({ total, loaded, sort, sorts, onSort, isFetching }) {
       <Typography component="label" htmlFor="archive-sort" sx={{ color: "rgba(255,255,255,0.6)", fontSize: 15 }}>ordina per:</Typography>
       <Box component="select" id="archive-sort" value={sort} onChange={(e) => onSort(e.target.value)} data-testid="archive-sort-select"
         sx={{ bgcolor: "transparent", color: "#fff", border: "none", fontFamily: "'Inter', sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer", outline: "none", pr: 0.5,
-          "& option": { bgcolor: "#141414", color: "#fff", fontWeight: 500 } }}>
+          "& option": { bgcolor: "#09090c", color: "#fff", fontWeight: 500 } }}>
         {sorts.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </Box>
       {isFetching && <CircularProgress size={16} sx={{ color: "#E50914", ml: 1 }} />}
@@ -45,8 +45,8 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
       <ResultsHeader total={total} loaded={items.length} sort={sort} sorts={sorts} onSort={onSort} isFetching={isFetching && !isPending} />
 
       {isPending ? (
-        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(3,1fr)", md: "repeat(4,1fr)", lg: "repeat(5,1fr)", xl: "repeat(6,1fr)" }, gap: 1 }}>
-          {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "16/9", borderRadius: "6px", bgcolor: "#141414", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
+        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3,1fr)", sm: "repeat(4,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, gap: 1 }}>
+          {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "6px", bgcolor: "#09090c", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
         </Box>
       ) : items.length === 0 ? (
         <Box data-testid="archive-empty" sx={{ py: 12, textAlign: "center", border: "1px dashed rgba(255,255,255,0.12)", borderRadius: "14px" }}>
@@ -54,7 +54,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
           <Typography sx={{ color: "rgba(255,255,255,0.55)" }}>Prova ad allargare i filtri o a cambiare la ricerca.</Typography>
         </Box>
       ) : (
-        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(3,1fr)", md: "repeat(4,1fr)", lg: "repeat(5,1fr)", xl: "repeat(6,1fr)" }, columnGap: 1, rowGap: 5 }}>
+        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3,1fr)", sm: "repeat(4,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, columnGap: 1, rowGap: 2 }}>
           {items.filter((i) => i.backdrop_path || i.poster_path).map((item, idx) => (
             <Box
               key={`${item.type}-${item.tmdbId}-${idx}`}
@@ -62,7 +62,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
                 position: "relative",
                 zIndex: 1,
                 contentVisibility: "auto",
-                containIntrinsicSize: "342px 192px",
+                containIntrinsicSize: "220px 330px",
                 "&:hover": { zIndex: 30 },
               }}
               data-testid={`archive-card-${item.tmdbId}`}

@@ -13,7 +13,7 @@ function scLogo(value: any) {
 
 function isScSource(value: any) {
   const source = String(value || "").trim().toLowerCase();
-  return source === "streamingcommunity" || source.startsWith("streamingcommunity_");
+  return !!source;
 }
 
 /**

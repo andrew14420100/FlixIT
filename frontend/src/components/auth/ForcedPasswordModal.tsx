@@ -53,12 +53,12 @@ export default function ForcedPasswordModal({ onDone }) {
 
   return (
     <Box data-testid="forced-password-modal" role="dialog" aria-modal="true" onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
-      sx={{ position: "fixed", inset: 0, zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", p: 2, bgcolor: "rgba(5,5,5,0.92)", backdropFilter: "blur(18px)" }}>
+      sx={{ position: "fixed", inset: 0, zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", p: 2, bgcolor: "rgba(9,9,12,0.92)", backdropFilter: "blur(18px)" }}>
       <Box component="form" onSubmit={submit} sx={{ width: "100%", maxWidth: 440, p: { xs: 3, sm: 4.5 }, borderRadius: "20px", bgcolor: "rgba(18,18,22,0.95)", border: "1px solid rgba(229,9,20,0.35)", boxShadow: "0 32px 80px rgba(0,0,0,0.85)" }}>
         <Box sx={{ width: 56, height: 56, borderRadius: "16px", display: "grid", placeItems: "center", bgcolor: "rgba(229,9,20,0.15)", mb: 2.5 }}>
           <LockResetIcon sx={{ fontSize: 30, color: "#ff5a63" }} />
         </Box>
-        <Typography data-testid="forced-password-title" sx={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: { xs: 20, sm: 24 }, color: "#fff", lineHeight: 1.15 }}>{firstAccess ? "Crea la tua password" : "Reimposta la password"}</Typography>
+        <Typography data-testid="forced-password-title" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 20, sm: 24 }, color: "#fff", lineHeight: 1.15 }}>{firstAccess ? "Crea la tua password" : "Reimposta la password"}</Typography>
         <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3 }}>{firstAccess ? "Il tuo account FlixIT è stato creato dall'amministratore. Per continuare devi scegliere adesso la tua password personale." : "L'amministratore ha richiesto il cambio della tua password. Per continuare a usare FlixIT devi sceglierne una nuova adesso."}</Typography>
 
         {error && <Box data-testid="forced-password-error" role="alert" sx={{ mb: 2, px: 2, py: 1.3, borderRadius: "10px", fontSize: 14, color: "#ff6b72", bgcolor: "rgba(229,9,20,0.15)", border: "1px solid rgba(229,9,20,0.4)" }}>{error}</Box>}
@@ -81,7 +81,7 @@ export default function ForcedPasswordModal({ onDone }) {
 
         <Box component="button" type="submit" disabled={!valid || saving} data-testid="forced-password-submit"
           sx={{ width: "100%", height: 50, borderRadius: "12px", border: "none", cursor: valid && !saving ? "pointer" : "not-allowed", color: "#fff", bgcolor: valid ? "#E50914" : "rgba(229,9,20,0.4)",
-            fontFamily: "'Unbounded', sans-serif", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 200ms ease", "&:hover": { bgcolor: valid ? "#F6121D" : undefined } }}>
+            fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 200ms ease", "&:hover": { bgcolor: valid ? "#F6121D" : undefined } }}>
           {saving ? <CircularProgress size={22} sx={{ color: "#fff" }} /> : firstAccess ? "Crea password e continua" : "Salva la nuova password"}
         </Box>
       </Box>

@@ -74,7 +74,7 @@ function heroArtworkUrl(...values: any[]) {
 
 function isScSource(value: any) {
   const source = String(value || '').trim().toLowerCase();
-  return source === 'streamingcommunity' || source.startsWith('streamingcommunity_');
+  return !!source;
 }
 
 function normalizeHero(value: any, extraArtwork: any = null, mediaAssets: any = null) {
@@ -91,7 +91,8 @@ function normalizeHero(value: any, extraArtwork: any = null, mediaAssets: any = 
   const embeddedScLogo = isScSource(assets?.logo_source)
     ? heroArtworkUrl(assets?.logo_path, assets?.logo_url)
     : null;
-  const scLogo = officialScLogo || embeddedScLogo || null;
+  // Logo ufficiale TMDB per primo (affidabile); poi eventuali loghi da altri provider.
+  const scLogo = heroArtworkUrl(media?.logo_path, assets?.logo_path) || officialScLogo || embeddedScLogo || null;
 
   const normalizedAssets = {
     ...media,
@@ -250,6 +251,25 @@ async function enrichHero(value: any, signal?: AbortSignal) {
   }
 }
 
+const LAST_HERO_KEY = 'flixit-last-hero-v2';
+
+function readLastHero() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = JSON.parse(window.localStorage.getItem(LAST_HERO_KEY) || 'null');
+    return value?.contentId ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastHero(value: any) {
+  if (typeof window === 'undefined' || !value?.contentId) return;
+  try {
+    window.localStorage.setItem(LAST_HERO_KEY, JSON.stringify(value));
+  } catch {}
+}
+
 function bootstrappedHero() {
   if (typeof window === 'undefined') return null;
   const value = (window as any).__flixitHomeHero;
@@ -261,23 +281,22 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
   const profile = heroProfile();
   const viewport = heroViewport();
   const mediaFilter = forcedHeroMediaType();
-  const candidate = initialHero?.contentId ? normalizeHero(initialHero) : bootstrappedHero();
+  const lastHero = !mediaFilter ? readLastHero() : null;
+  const candidate = lastHero
+    ? normalizeHero(lastHero)
+    : initialHero?.contentId
+      ? normalizeHero(initialHero)
+      : bootstrappedHero();
   const hydrated = heroMatchesMediaType(candidate, mediaFilter) ? candidate : null;
 
   return useQuery<HeroSettings | null>({
-    queryKey: ['hero-settings-v10-locked-first-paint', profile, viewport, mediaFilter || 'all'],
+    queryKey: ['hero-settings-v11-admin-follow', profile, viewport, mediaFilter || 'all'],
     queryFn: async ({ signal }: any) => {
       try {
         // The Home bootstrap is the source of truth for this page visit. Enrich
         // that exact title, but never replace it with a second /api/public/hero
         // result after the user has already seen the first backdrop.
-        if (hydrated?.contentId && !mediaFilter) {
-          const locked = await enrichHero(hydrated, signal);
-          if (typeof window !== 'undefined') {
-            (window as any).__flixitHomeHero = locked;
-          }
-          return locked;
-        }
+        
 
         const response = await fetch('/api/public/hero', {
           signal,
@@ -286,8 +305,13 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
         });
 
         const data = response.ok ? await response.json() : null;
-        if (data?.contentId && heroMatchesMediaType(data, mediaFilter)) {
-          return enrichHero(data, signal);
+                if (data?.contentId && heroMatchesMediaType(data, mediaFilter)) {
+          const current = await enrichHero(data, signal);
+          if (typeof window !== 'undefined' && !mediaFilter) {
+            (window as any).__flixitHomeHero = current;
+            writeLastHero(current);
+          }
+          return current;
         }
 
         if (mediaFilter) {
@@ -310,12 +334,12 @@ export function useHeroData(initialHero: HeroSettings | null = null) {
       }
     },
     initialData: hydrated?.contentId ? normalizeHero(hydrated) : undefined,
-    initialDataUpdatedAt: hydrated?.contentId ? Date.now() : undefined,
+        initialDataUpdatedAt: hydrated?.contentId ? 0 : undefined,
     staleTime: HERO_LOCK_MS,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchOnMount: false,
+        refetchOnMount: true,
     retry: 1,
   });
 }

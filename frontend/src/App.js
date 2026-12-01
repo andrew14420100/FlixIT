@@ -31,7 +31,7 @@ const Home = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center p-8">
+    <div className="min-h-screen bg-[#09090c] text-white flex flex-col items-center justify-center p-8">
       <div className="text-center max-w-2xl">
         <h1 className="text-5xl font-bold mb-4" style={{ fontFamily: 'Unbounded, sans-serif' }}>
           <span className="text-[#E50914]">FLIX</span>CLONE

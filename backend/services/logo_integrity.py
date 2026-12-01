@@ -53,7 +53,7 @@ def install_logo_integrity(app=None) -> bool:
             return result
         out = dict(result)
         logo = out.get("logo_url")
-        verified = bool(logo and _exact_title(raw or {}, out.get("sc_provider_name")))
+        verified = bool(logo and _exact_title(raw or {}, out.get("provider_name")))
         out["logo_verified"] = verified
         if logo and not verified:
             out["logo_url"] = None

@@ -1,0 +1,171 @@
+// @ts-nocheck
+/**
+ * Versione del sito e note di rilascio.
+ *
+ * Regola (versionamento semantico) a ogni modifica:
+ *  - PATCH  (1.3.0 -> 1.3.1): correzioni e ritocchi che non aggiungono funzioni;
+ *  - MINOR  (1.3.0 -> 1.4.0): nuove funzioni o miglioramenti visibili;
+ *  - MAJOR  (1.x.x -> 2.0.0): rifacimenti completi del sito o di una sua parte principale.
+ * Aggiungere sempre la nuova voce IN CIMA a RELEASES (la prima è la versione corrente),
+ * con releasedAt = data e ora esatte del rilascio: da lì la campanella calcola "x min fa".
+ */
+
+export const RELEASES = [
+  {
+    version: "2.0.0",
+    releasedAt: "2026-11-27T09:57:59Z",
+    title: "Un solo stile per tutto il sito",
+    changes: [
+      "Tutte le pagine ora hanno lo stesso stile in vetro dell'header: stesso sfondo, stessi pannelli e stessi pulsanti.",
+      "Un unico sfondo scuro con una luce soffusa in tutto il sito, al posto dei colori diversi pagina per pagina (niente più blu nella pagina Premium).",
+      "Pulsanti tutti a pillola con l'effetto a molla quando li premi; campi di testo, filtri e menu arrotondati allo stesso modo.",
+      "Titoli con lo stesso carattere in ogni pagina e copertine con angoli più morbidi.",
+      "Nuova pagina «Pagina non trovata», coerente con il resto del sito, con i pulsanti per tornare alla Home o indietro.",
+    ],
+  },
+  {
+    version: "1.4.0",
+    releasedAt: "2026-11-27T09:39:32Z",
+    title: "Nuovo header in vetro, con animazioni stile iOS",
+    changes: [
+      "Header completamente nuovo: isole di vetro sfocato con animazioni a molla, come su iPhone.",
+      "Scorrendo la pagina l'header diventa più compatto, con un passaggio fluido.",
+      "Nel menu delle sezioni una pillola bianca scivola sulla pagina in cui ti trovi.",
+      "La ricerca si apre dalla lente con un'animazione morbida; puoi aprirla anche con Ctrl+K (⌘K su Mac) e chiuderla con Esc.",
+      "Nuovo menu dell'account: profilo, Premium in evidenza, scorciatoie con icone colorate e numero di versione cliccabile.",
+    ],
+  },
+  {
+    version: "1.3.1",
+    releasedAt: "2026-11-27T07:49:24Z",
+    title: "Immagini più nitide e caricamento più stabile",
+    changes: [
+      "Il sito si apre molto più in fretta: ora viene servita la versione ottimizzata, circa 10 volte più leggera.",
+      "Il logo dei titoli compare subito al suo posto, senza mostrare prima il nome scritto.",
+      "Le copertine senza titolo stampato compaiono insieme al loro logo, senza cambiare dopo.",
+      "Copertine e loghi più nitidi.",
+      "Il voto nella scheda compare subito, senza spostare le altre informazioni.",
+      "Lo sfondo della scheda si scarica nella misura giusta per il tuo schermo: la pagina si apre più in fretta.",
+      "Meno lavoro per il browser mentre scorri le righe.",
+      "Nelle note di versione resta solo l'aggiornamento scelto: tutti gli altri li trovi nella campanella.",
+    ],
+  },
+  {
+    version: "1.3.0",
+    releasedAt: "2026-11-27T07:37:19Z",
+    title: "Notifiche rinnovate",
+    changes: [
+      "Ogni aggiornamento del sito ti arriva come notifica nella campanella.",
+      "Il numero sulla campanella indica quante notifiche non hai ancora letto.",
+      "Sotto ogni notifica trovi il tempo esatto trascorso dal rilascio, sempre aggiornato.",
+      "Le notifiche non lette sono evidenziate.",
+      "Pannello delle notifiche ridisegnato, con il filtro “Non lette” e le notifiche divise per giorno.",
+    ],
+  },
+  {
+    version: "1.2.0",
+    releasedAt: "2026-11-26T15:17:02Z",
+    title: "Testi, icone e playlist dei trailer",
+    changes: [
+      "Nuovo carattere più nitido: i testi in grassetto si leggono molto meglio in tutto il sito.",
+      "Icone nuove, piene e più grandi nella scheda dei titoli, negli avvisi e nelle note di versione.",
+      "Playlist dei trailer ridisegnata: alta quanto il player, numerata, con anteprime grandi, tipo e lingua di ogni video.",
+      "Etichette, crediti e informazioni con più contrasto.",
+      "L'immagine di sfondo della scheda ora resta ferma.",
+    ],
+  },
+  {
+    version: "1.1.0",
+    releasedAt: "2026-11-26T15:06:39Z",
+    title: "Scheda dei titoli più curata",
+    changes: [
+      "L'immagine della scheda ora sfuma nello sfondo della pagina, senza bordi netti.",
+      "Nuovo avviso quando un titolo non è ancora disponibile, con la possibilità di aggiungerlo subito alla tua lista.",
+      "Immagini in qualità più alta: sfondi, loghi, episodi e copertine dei trailer.",
+      "La descrizione mostra 4 righe: con “Mostra tutto” puoi leggerla per intero.",
+      "Arrivano le note di versione: le trovi qui e nella campanella delle notifiche.",
+    ],
+  },
+  {
+    version: "1.0.0",
+    releasedAt: "2026-11-26T14:56:44Z",
+    title: "Nuova scheda dei titoli",
+    changes: [
+      "Scheda completamente ridisegnata con logo, voto, durata, generi e descrizione in evidenza.",
+      "Cast, regia, audio e sottotitoli accanto alla descrizione.",
+      "“La mia lista” e “Mi piace” funzionano e restano salvati.",
+      "Episodi delle serie in italiano con scelta della stagione.",
+      "Sezione “Trailer e video” con player e playlist.",
+    ],
+  },
+];
+
+export const APP_VERSION = RELEASES[0].version;
+export const RELEASE_LINK = "#flixit-release-notes";
+export const RELEASE_OPEN_EVENT = "flixit:open-release-notes";
+export const RELEASE_SEEN_EVENT = "flixit:release-seen";
+const SEEN_KEY = "flixit:release-seen";
+const READ_KEY = "flixit:release-read";
+
+export function findRelease(version) {
+  return RELEASES.find((release) => release.version === version) || RELEASES[0];
+}
+
+export function releaseTime(release) {
+  const time = Date.parse(release?.releasedAt || "");
+  return Number.isFinite(time) ? time : 0;
+}
+
+/* ---------- Popup: una sola volta per la versione corrente ---------- */
+export function hasSeenRelease(version = APP_VERSION) {
+  try {
+    return localStorage.getItem(SEEN_KEY) === version;
+  } catch {
+    return true;
+  }
+}
+
+/* ---------- Notifiche lette, una per versione ---------- */
+export function readReleaseVersions() {
+  const read = new Set();
+  try {
+    const list = JSON.parse(localStorage.getItem(READ_KEY) || "[]");
+    if (Array.isArray(list)) list.forEach((version) => read.add(String(version)));
+    // Chi aveva gia' chiuso il popup di una versione l'ha gia' letta.
+    const seen = localStorage.getItem(SEEN_KEY);
+    if (seen) read.add(seen);
+  } catch {}
+  return read;
+}
+
+export function markReleasesRead(versions) {
+  try {
+    const read = readReleaseVersions();
+    (versions || []).forEach((version) => read.add(String(version)));
+    localStorage.setItem(READ_KEY, JSON.stringify(Array.from(read)));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(RELEASE_SEEN_EVENT));
+  } catch {}
+}
+
+export function markReleaseSeen(version = APP_VERSION) {
+  try {
+    localStorage.setItem(SEEN_KEY, APP_VERSION);
+  } catch {}
+  markReleasesRead([version]);
+}
+
+export function openReleaseNotes(version = APP_VERSION) {
+  try {
+    window.dispatchEvent(new CustomEvent(RELEASE_OPEN_EVENT, { detail: { version } }));
+  } catch {}
+}
+
+export function formatReleaseDate(iso) {
+  try {
+    return new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return iso;
+  }
+}

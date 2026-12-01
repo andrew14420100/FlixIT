@@ -196,10 +196,7 @@ async def _load_section(app, section: dict) -> dict:
 async def _attach_artwork(rows: list[dict]) -> None:
     try:
         from services.performance_api import _bundle
-        from services.sc_artwork_catalog import CATALOG
 
-        if not CATALOG.loaded:
-            await asyncio.to_thread(CATALOG.load)
         for row in rows:
             for item in row.get("items") or []:
                 try:
@@ -310,10 +307,7 @@ async def _hydrate_hero_artwork(hero: dict | None) -> dict | None:
     result = dict(hero)
     try:
         from services.performance_api import _bundle
-        from services.sc_artwork_catalog import CATALOG
 
-        if not CATALOG.loaded:
-            await asyncio.to_thread(CATALOG.load)
         detail = result.get("detail") if isinstance(result.get("detail"), dict) else {}
         identity = {
             "tmdbId": int(result.get("contentId")),

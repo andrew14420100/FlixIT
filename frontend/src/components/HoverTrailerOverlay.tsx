@@ -88,7 +88,7 @@ export default function HoverTrailerOverlay({
   if ((!url && !coverUrl) || failed) return null;
 
   const staticNoTrailer = !url;
-  const showLogo = !!logoUrl && (staticNoTrailer || (playing && logoVisible));
+  const showLogo = !!logoUrl && (staticNoTrailer || !playing || logoVisible);
 
   return (
     <div
@@ -190,7 +190,7 @@ export default function HoverTrailerOverlay({
             left: "5.5%",
             bottom: "7%",
             zIndex: 11,
-            width: "42%",
+            width: "62%",
             height: "29%",
             display: "flex",
             alignItems: "flex-end",

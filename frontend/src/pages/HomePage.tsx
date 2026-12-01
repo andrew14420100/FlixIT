@@ -14,8 +14,8 @@ import { MEDIA_TYPE } from "src/types/Common";
 
 const HOME_BOOTSTRAP_FAST_URL = "/api/public/home-bootstrap-fast";
 const HOME_BOOTSTRAP_FULL_URL = "/api/public/home-bootstrap";
-const HOME_QUERY_KEY = ["home-bootstrap-v9-atomic-full-home"];
-const HOME_CACHE_KEY = "flix-home-bootstrap-v9-atomic-full-home";
+const HOME_QUERY_KEY = ["home-bootstrap-v11-italian-home"];
+const HOME_CACHE_KEY = "flix-home-bootstrap-v11-italian-home";
 const HOME_STALE_MS = 10 * 60 * 1000;
 const HOME_GC_MS = 24 * 60 * 60 * 1000;
 
@@ -53,7 +53,7 @@ function warmImage(url: any, priority: "high" | "auto" = "auto") {
 
 function isScSource(value: any) {
   const source = String(value || "").trim().toLowerCase();
-  return source === "streamingcommunity" || source.startsWith("streamingcommunity_");
+  return !!source;
 }
 
 function warmCriticalHero(hero: any) {
@@ -260,7 +260,7 @@ export function Component() {
   });
 
   useEffect(() => {
-    if (bootstrap?.rows?.length) writeHomeCache(bootstrap);
+    if (bootstrap?.rows?.length && bootstrap !== MODULE_HOME_CACHE?.data) writeHomeCache(bootstrap);
   }, [bootstrap]);
 
   const heroLogoUrl = isScSource(bootstrap?.hero?.assets?.logo_source)
@@ -297,7 +297,7 @@ export function Component() {
         mx: 0,
         minHeight: "100vh",
         overflowX: "clip",
-        bgcolor: "#141414",
+        bgcolor: "#09090c",
         fontFamily: '\"Netflix Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif',
       }}
     >
@@ -314,7 +314,7 @@ export function Component() {
         />
       )}
 
-      {!filteredPage && <LocalLibraryPreview />}
+      
 
       {hasReadyRows && (
         <Stack
@@ -334,7 +334,9 @@ export function Component() {
         >
           {!filteredPage && continueItems.length > 0 ? (
             <HomepageSlider rowId="continua" title={continueTitle} items={continueItems} compactSpacing />
-          ) : null}
+) : null}
+
+{!filteredPage && <LocalLibraryPreview />}
 
           {rows.map((row) =>
             row.section_type === "top10" ? (

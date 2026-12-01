@@ -10,7 +10,7 @@ function MainLoadingScreen() {
       style={{
         position: "fixed",
         inset: 0,
-        background: "#141414",
+        background: "#09090c",
         pointerEvents: "none",
         zIndex: 0,
       }}

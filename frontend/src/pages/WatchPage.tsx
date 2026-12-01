@@ -20,33 +20,12 @@ const SAVE_INTERVAL_MS = 15000;
 const RESUME_RESOLVE_TIMEOUT_MS = 500;
 const RESUME_REWIND_SECONDS = 10;
 const STREAM_TIMEOUT_MS = 30000;
-const STREAM_CACHE_TTL_MS = 2 * 60 * 1000;
 const STREAM_CACHE_PREFIX = "watch_stream_cache:";
 
 function readLocalProgress(tmdbId) {
   try {
     const items = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || "[]");
     return items.find((item) => item.tmdb_id === tmdbId) || null;
-  } catch {
-    return null;
-  }
-}
-
-function normalizePrefetched(raw, cacheKey) {
-  if (!raw) return null;
-  try {
-    const item = typeof raw === "string" ? JSON.parse(raw) : raw;
-    const data = item?.data || item;
-    const savedAt = Number(item?.savedAt || item?.ts || item?.timestamp || Date.now());
-    if (Date.now() - savedAt > STREAM_CACHE_TTL_MS) return null;
-    if (!data?.stream) return null;
-    return {
-      stream: data.stream,
-      type: data.type || "hls",
-      source: data.source,
-      savedAt,
-      cacheKey,
-    };
   } catch {
     return null;
   }
@@ -66,38 +45,6 @@ function cacheKeyFor(mediaType, tmdbId, season, episode) {
   return `${p.type}:${p.id}:${p.season}:${p.episode}`;
 }
 
-function readCachedStream(mediaType, tmdbId, season, episode) {
-  try {
-    const p = logicalParts(mediaType, tmdbId, season, episode);
-    const logicalKey = `${p.type}:${p.id}:${p.season}:${p.episode}`;
-    const candidates = [
-      STREAM_CACHE_PREFIX + logicalKey,
-      `stream:${logicalKey}`,
-      `stream_${p.type}_${p.id}_${p.season}_${p.episode}`,
-      `stream-${p.type}-${p.id}-${p.season}-${p.episode}`,
-    ];
-
-    // Older DetailPage versions warmed movies as 0:0 while WatchPage used its
-    // router defaults 1:1. Always accept both aliases during the migration.
-    if (p.type === "movie") {
-      candidates.push(
-        `${STREAM_CACHE_PREFIX}movie:${p.id}:1:1`,
-        `stream:movie:${p.id}:1:1`,
-        `stream_movie_${p.id}_1_1`,
-        `stream-movie-${p.id}-1-1`
-      );
-    }
-
-    for (const key of candidates) {
-      const value = normalizePrefetched(sessionStorage.getItem(key), key);
-      if (value) return value;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 function cacheStream(mediaType, tmdbId, season, episode, data) {
   if (!data?.stream) return;
   try {
@@ -114,74 +61,11 @@ function cacheStream(mediaType, tmdbId, season, episode, data) {
   } catch {}
 }
 
-// Production integration for licensed titles only. Build-time variables are public;
-// never put credentials in them. Use a JSON array of authorized movie TMDB IDs
-// or a JSON object of exact authorized embed URLs keyed by cacheKeyFor().
-function resolveAuthorizedVidZen(mediaType, id, season, episode, startAt) {
-  if (!/^[1-9]\d*$/.test(String(id)) || !["movie", "tv"].includes(mediaType)) return null;
-  if (mediaType === "tv" && (!/^[1-9]\d*$/.test(season) || !/^[1-9]\d*$/.test(episode))) return null;
-  try {
-    const embeds = JSON.parse(process.env.REACT_APP_AUTHORIZED_VIDZEN_EMBEDS || "{}");
-    const movieIds = JSON.parse(process.env.REACT_APP_AUTHORIZED_VIDZEN_MOVIE_IDS || "[]");
-    const key = cacheKeyFor(mediaType, id, season, episode);
-    let source = Object.prototype.hasOwnProperty.call(embeds, key) && typeof embeds[key] === "string" ? embeds[key] : null;
-    if (!source && mediaType === "movie" && Array.isArray(movieIds) && movieIds.some(value => String(value) === String(id))) {
-      source = `https://vidzen.fun/movie/${id}`;
-    }
-    if (!source) return null;
-    const url = new URL(source);
-    if (!["https://vidzen.fun", "https://www.vidzen.fun"].includes(url.origin) || url.username || url.password) return null;
-    url.searchParams.set("autoPlay", "true");
-    if (!url.searchParams.has("sub")) url.searchParams.set("sub", "it");
-    if (!url.searchParams.has("theme")) url.searchParams.set("theme", "e50914");
-    if (!url.searchParams.has("fullscreenButton")) url.searchParams.set("fullscreenButton", "true");
-    // Provider-specific server identifiers must be configured after verification.
-    const preferredServer = process.env.REACT_APP_VIDZEN_PREFERRED_SERVER;
-    if (preferredServer && !url.searchParams.has("server")) url.searchParams.set("server", preferredServer);
-    if (startAt !== null && /^\d+$/.test(startAt) && Number.isSafeInteger(Number(startAt))) {
-      url.searchParams.set("startAt", String(Number(startAt)));
-    }
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
-function AuthorizedVidZenPlayer({ src, onNative }) {
-  const navigate = useNavigate();
-  return (
-    <Box sx={{ position: "fixed", inset: 0, bgcolor: "#000", zIndex: 9999, display: "flex", flexDirection: "column" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, color: "#fff" }}>
-        <IconButton aria-label="Indietro" onClick={() => navigate(-1)} sx={{ color: "#fff" }}>
-          <ArrowBackIcon />
-        </IconButton>
-        <Typography variant="body2" sx={{ flex: 1 }}>VidZen · Qualità e audio dipendono dalla sorgente</Typography>
-        <Button color="inherit" onClick={onNative}>Player FlixIT</Button>
-      </Box>
-      <iframe title="Player VidZen" src={src}
-        sandbox="allow-scripts allow-same-origin allow-presentation"
-        allow="autoplay; encrypted-media; fullscreen" allowFullScreen
-        referrerPolicy="no-referrer"
-        style={{ border: 0, width: "100%", flex: 1, minHeight: 0 }}
-      />
-    </Box>
-  );
-}
-
-function PlaybackSelection({ embed }) {
-  const [native, setNative] = useState(false);
-  if (embed && !native) return <AuthorizedVidZenPlayer src={embed} onNative={() => setNative(true)} />;
-  return <WatchPlayer />;
-}
-
 export function Component() {
   const { mediaType, id } = useParams();
   const [searchParams] = useSearchParams();
-  const season = searchParams.get("s") || "1";
-  const episode = searchParams.get("e") || "1";
-  const playerKey = `${mediaType}-${id}-${season}-${episode}`;
-  const embed = resolveAuthorizedVidZen(mediaType, id, season, episode, searchParams.get("t"));
-  return <PlaybackSelection key={playerKey} embed={embed} />;
+  const playerKey = [mediaType, id, searchParams.get("s") || "1", searchParams.get("e") || "1"].join("-");
+  return <WatchPlayer key={playerKey} />;
 }
 
 function WatchPlayer() {
@@ -286,7 +170,7 @@ function WatchPlayer() {
   useEffect(() => {
     if (!isValidTmdbId) return;
 
-    const cached = readCachedStream(mediaType, tmdbId, season, episode);
+    const cached = null;
     if (cached?.stream) {
       cacheStream(mediaType, tmdbId, season, episode, cached);
       setStreamState({
@@ -302,17 +186,21 @@ function WatchPlayer() {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
     const url = isTv
-      ? `/api/player/tv/${tmdbId}/${season}/${episode}`
-      : `/api/player/movie/${tmdbId}`;
+      ? `/api/local-video/resolve/tv/${tmdbId}/${season}/${episode}`
+      : `/api/local-video/resolve/movie/${tmdbId}`;
 
     fetch(url, {
       signal: controller.signal,
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${localStorage.getItem("user_token") || ""}`
+      },
     })
       .then(async (response) => {
         const data = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(data?.detail || `Errore ${response.status}`);
+        if (response.status === 401 || response.status === 403) throw new Error("Accedi per guardare i video della tua libreria.");
+        if (!response.ok) return { success: false, reason: "no_source", message: "Nessuna fonte video disponibile per questo titolo." };
         return data;
       })
       .then((data) => {

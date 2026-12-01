@@ -60,7 +60,7 @@ export function Component() {
 
   if (isMobile) {
     return (
-      <Box data-testid="my-list-page" sx={{ minHeight:"100vh", bgcolor:"#050505", pt:"70px", pb:"80px", px:"14px", color:"#fff" }}>
+      <Box data-testid="my-list-page" sx={{ minHeight:"100vh", bgcolor:"#09090c", pt:"70px", pb:"80px", px:"14px", color:"#fff" }}>
         <Typography sx={{ fontSize:24, fontWeight:800, mb:1.8 }}>La mia lista</Typography>
         <Box sx={{ display:"flex", gap:2.5, borderBottom:"1px solid rgba(255,255,255,.08)", mb:1 }}>
           {[['all','Tutti'],['movie','Film'],['tv','Serie TV']].map(([key,label]) => (
@@ -73,9 +73,9 @@ export function Component() {
   }
 
   return (
-    <Box sx={{ pt: 10, px: { xs: 2, md: 4 }, minHeight: "100vh", bgcolor: "#141414" }}>
-      <Typography variant="h4" sx={{ color: "#fff", fontWeight: 700, mb: 4 }}>La Mia Lista</Typography>
-      {isLoading ? <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress sx={{ color: "#e50914" }} /></Box> : myList.length === 0 ? <Box sx={{ textAlign: "center", py: 10 }}><Typography color="grey.500" variant="h6">La tua lista è vuota</Typography></Box> : <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>{myList.map((content, index) => <HorizontalCard key={content.tmdbId} content={content} index={index} totalCards={myList.length} />)}</Box>}
+    <Box data-testid="my-list-desktop" sx={{ pt: "112px", px: { xs: 2.5, md: 5 }, pb: 10, minHeight: "100vh", bgcolor: "transparent" }}>
+      <Typography component="h1" sx={{ color: "#fff", fontWeight: 800, letterSpacing: "-0.025em", fontSize: { xs: 26, md: 32 }, mb: 4 }}>La mia lista</Typography>
+      {isLoading ? <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress sx={{ color: "#e50914" }} /></Box> : myList.length === 0 ? <Box className="fx-empty"><Typography sx={{ color: "rgba(235,235,245,.64)", fontSize: 16, fontWeight: 600 }}>La tua lista è vuota</Typography></Box> : <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>{myList.map((content, index) => <HorizontalCard key={content.tmdbId} content={content} index={index} totalCards={myList.length} />)}</Box>}
     </Box>
   );
 }

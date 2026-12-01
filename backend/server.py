@@ -21,22 +21,17 @@ if getattr(_core, "TMDB_API_KEY", None):
 
 from services.netflix_artwork_quality import install_netflix_artwork_quality
 from services.trailer_daily_policy import install_trailer_daily_policy
-from services.artwork_card_policy import install_artwork_card_policy, POLICY_VERSION
+from services.official_artwork import SOURCE_VERSION as POLICY_VERSION
 
 install_netflix_artwork_quality()
 install_trailer_daily_policy()
-install_artwork_card_policy()
 
 from services.official_artwork import OfficialArtworkResolver
-from services.omni_process import omni_lifespan, omni_status
 
 
 app = _core.app
 ROME_TZ = ZoneInfo("Europe/Rome")
 DAILY_REFRESH_HOUR = 6
-SC_IMPORT_PAGES = 10
-SC_IMPORT_LIMIT = 1600
-SC_IMPORT_CHUNK = 24
 
 _official_artwork = OfficialArtworkResolver(
     _core.db,
@@ -45,16 +40,6 @@ _official_artwork = OfficialArtworkResolver(
 )
 app.state.official_artwork_resolver = _official_artwork
 
-_sc_import_state = {
-    "running": False,
-    "catalog_candidates": 0,
-    "processed": 0,
-    "sc_imported": 0,
-    "card_ready": 0,
-    "last_started_at": None,
-    "last_finished_at": None,
-    "version": POLICY_VERSION,
-}
 
 # Top 10 sorts globally by recent activity. The existing compound
 # (user_id, updated_at) index cannot serve that sort, so keep a dedicated
@@ -377,124 +362,10 @@ async def _warm_daily_catalog() -> None:
     )
 
 
-async def _catalog_cover_candidates() -> list[tuple[str, int]]:
-    """Collect a broad current movie/TV catalogue whose SC covers can be cached."""
-    calls: list[tuple[str, str, int]] = []
-    movie_endpoints = (
-        "/trending/movie/day",
-        "/movie/now_playing",
-        "/movie/upcoming",
-        "/movie/popular",
-        "/movie/top_rated",
-    )
-    tv_endpoints = (
-        "/trending/tv/day",
-        "/tv/on_the_air",
-        "/tv/airing_today",
-        "/tv/popular",
-        "/tv/top_rated",
-    )
-    for page in range(1, SC_IMPORT_PAGES + 1):
-        calls.extend(("movie", endpoint, page) for endpoint in movie_endpoints)
-        calls.extend(("tv", endpoint, page) for endpoint in tv_endpoints)
-
-    semaphore = asyncio.Semaphore(12)
-
-    async def fetch_one(media_type: str, endpoint: str, page: int):
-        async with semaphore:
-            try:
-                payload = await _core.fetch_tmdb_data(endpoint, {"page": page}) or {}
-            except Exception:
-                return []
-            rows = payload.get("results") if isinstance(payload, dict) else None
-            if not isinstance(rows, list):
-                rows = payload.get("items") if isinstance(payload, dict) else None
-            if not isinstance(rows, list):
-                return []
-            out = []
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                try:
-                    tmdb_id = int(row.get("id") or row.get("tmdbId") or row.get("tmdb_id"))
-                except Exception:
-                    continue
-                if tmdb_id > 0:
-                    out.append((media_type, tmdb_id))
-            return out
-
-    groups = await asyncio.gather(
-        *(fetch_one(media_type, endpoint, page) for media_type, endpoint, page in calls),
-        return_exceptions=True,
-    )
-    seen = set()
-    out = []
-    for group in groups:
-        if not isinstance(group, list):
-            continue
-        for key in group:
-            if key in seen:
-                continue
-            seen.add(key)
-            out.append(key)
-            if len(out) >= SC_IMPORT_LIMIT:
-                return out
-    return out
 
 
-async def _warm_sc_cover_catalog(stop: asyncio.Event | None = None) -> None:
-    """Progressively import/cache SC covers for the current FLIX-IT catalogue."""
-    if _sc_import_state.get("running"):
-        return
-
-    _sc_import_state.update(
-        {
-            "running": True,
-            "catalog_candidates": 0,
-            "processed": 0,
-            "sc_imported": 0,
-            "card_ready": 0,
-            "last_started_at": datetime.now(timezone.utc).isoformat(),
-            "version": POLICY_VERSION,
-        }
-    )
-    try:
-        candidates = await _catalog_cover_candidates()
-        _sc_import_state["catalog_candidates"] = len(candidates)
-
-        for offset in range(0, len(candidates), SC_IMPORT_CHUNK):
-            if stop is not None and stop.is_set():
-                break
-            chunk = candidates[offset : offset + SC_IMPORT_CHUNK]
-            results = await asyncio.gather(
-                *(_official_artwork.resolve(media_type, tmdb_id) for media_type, tmdb_id in chunk),
-                return_exceptions=True,
-            )
-            for result in results:
-                _sc_import_state["processed"] += 1
-                if not isinstance(result, dict):
-                    continue
-                if result.get("sc_cover_imported"):
-                    _sc_import_state["sc_imported"] += 1
-                if result.get("card_ready"):
-                    _sc_import_state["card_ready"] += 1
-            # Stay background-friendly while still filling the cache quickly.
-            await asyncio.sleep(0.08)
-    finally:
-        _sc_import_state["running"] = False
-        _sc_import_state["last_finished_at"] = datetime.now(timezone.utc).isoformat()
 
 
-async def _startup_sc_cover_import(stop: asyncio.Event) -> None:
-    try:
-        await asyncio.wait_for(stop.wait(), timeout=2.5)
-        return
-    except asyncio.TimeoutError:
-        pass
-    try:
-        await _warm_sc_cover_catalog(stop)
-    except Exception:
-        pass
 
 
 async def _daily_visual_maintenance(stop: asyncio.Event) -> None:
@@ -511,99 +382,58 @@ async def _daily_visual_maintenance(stop: asyncio.Event) -> None:
                 clear()
             await _warm_daily_catalog()
             await _official_artwork.refresh_daily(limit=600)
-            await _warm_sc_cover_catalog(stop)
         except Exception:
             pass
 
 
-@app.get("/api/system/sc-cover-import-status", tags=["system"])
-async def flixit_sc_cover_import_status():
-    return dict(_sc_import_state)
 
 
-async def _verify_home_streams(stop: asyncio.Event) -> None:
-    """Probe the stream of every title in the main home rows; unplayable ones are hidden."""
-    try:
-        await asyncio.wait_for(stop.wait(), timeout=45)
-        return
-    except asyncio.TimeoutError:
-        pass
-    while not stop.is_set():
-        try:
-            rows = await asyncio.gather(
-                _core.get_homepage_trending(), _core.get_homepage_latest(), _core.get_top10(),
-                return_exceptions=True,
-            )
-            seen = set()
-            for row in rows:
-                for item in (row.get("items") or row.get("results") or []) if isinstance(row, dict) else []:
-                    media_type = "tv" if (item.get("type") or item.get("media_type")) == "tv" else "movie"
-                    tmdb_id = int(item.get("tmdbId") or item.get("id") or 0)
-                    if not tmdb_id or (media_type, tmdb_id) in seen:
-                        continue
-                    seen.add((media_type, tmdb_id))
-            checked = 0
-            for media_type, tmdb_id in seen:
-                if stop.is_set():
-                    return
-                try:
-                    if media_type == "tv":
-                        await _core._player.player_tv(tmdb_id, 1, 1)
-                    else:
-                        await _core._player.player_movie(tmdb_id)
-                    checked += 1
-                except Exception:
-                    pass
-                await asyncio.sleep(1.5)
-            _core.logger.info("home stream verification done: %d titles, blocked=%s", checked, _core._stream_blocklist.blocked_counts())
-        except Exception as exc:
-            _core.logger.warning("home stream verification error: %s", exc)
-        try:
-            await asyncio.wait_for(stop.wait(), timeout=6 * 3600)
-            return
-        except asyncio.TimeoutError:
-            pass
 
 
-@app.get("/api/system/stream-blocklist", tags=["system"])
-async def flixit_stream_blocklist_status():
-    return _core._stream_blocklist.blocked_counts()
+
+
+def _install_italian():
+    """Catalogo solo italiano: installato per ultimo (all'avvio), dopo gli altri moduli."""
+    from services.italian_catalog import install_italian_catalog
+    install_italian_catalog(_core, _official_artwork)
+    globals().update(
+        is_listed=_core.is_listed,
+        is_title_listed=_core.is_title_listed,
+        filter_available=_core.filter_available,
+        get_media_assets=_core.get_media_assets,
+        enrich_items=_core.enrich_items,
+    )
 
 
 @asynccontextmanager
 async def flixit_lifespan(app):
+    _install_italian()
     async with _core_lifespan(app):
-        async with omni_lifespan(app):
-            stop = asyncio.Event()
-            maintenance_task = asyncio.create_task(_daily_visual_maintenance(stop))
-            cover_import_task = asyncio.create_task(_startup_sc_cover_import(stop))
-            stream_verify_task = asyncio.create_task(_verify_home_streams(stop))
-            try:
-                yield
-            finally:
-                stop.set()
-                maintenance_task.cancel()
-                cover_import_task.cancel()
-                stream_verify_task.cancel()
-                await asyncio.gather(
-                    maintenance_task,
-                    cover_import_task,
-                    stream_verify_task,
-                    return_exceptions=True,
-                )
+        _install_italian()
+        stop = asyncio.Event()
+        maintenance_task = asyncio.create_task(_daily_visual_maintenance(stop))
+        try:
+            yield
+        finally:
+            stop.set()
+            maintenance_task.cancel()
+            await asyncio.gather(maintenance_task, return_exceptions=True)
 
 
 app.router.lifespan_context = flixit_lifespan
 
 
-@app.get("/api/system/omni-health", tags=["system"])
-async def flixit_omni_health():
-    return await omni_status(app)
 
 
 def __getattr__(name):
     return getattr(_core, name)
 
+
+from studio_dashboard import install_studio_dashboard
+install_studio_dashboard(app, _core)
+
+from local_video_bridge import install_local_video_bridge
+install_local_video_bridge(app, _core.get_current_user)
 
 if __name__ == "__main__":
     import uvicorn
