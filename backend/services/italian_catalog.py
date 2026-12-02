@@ -1,8 +1,10 @@
-"""Catalogo FlixIT solo in italiano.
+"""Catalogo doveguardarlo.
 
-Un titolo resta nel catalogo se ha la trama tradotta in italiano ed e' uscito in Italia (data di uscita italiana su TMDB,
-al cinema o in digitale), se e' su una piattaforma streaming italiana (watch
-providers IT) o se e' una produzione italiana. Per ogni titolo si scelgono anche
+Un titolo resta nel catalogo solo se e' disponibile su almeno una piattaforma
+ufficiale in Italia (watch providers IT di TMDB: abbonamento, gratis, con
+pubblicita', noleggio o acquisto). I titoli solo al cinema o non ancora usciti
+vengono esclusi e ricontrollati ogni giorno: appena arrivano su una piattaforma
+compaiono da soli. Per ogni titolo si scelgono anche
 poster e logo in italiano: poster 'it' (altrimenti quello senza scritte), logo 'it';
 se manca il logo italiano si usa quello inglese, poi quello originale o senza lingua
 (se non c'e' nessun logo, il sito mostra il titolo in testo).
@@ -15,9 +17,10 @@ from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger("italian_catalog")
 
-VERSION = 4
-TTL_OK = timedelta(days=30)
-TTL_NO = timedelta(days=7)
+VERSION = 5
+TTL_OK = timedelta(days=7)
+# Titoli non ancora su nessuna piattaforma: si ricontrollano ogni giorno.
+TTL_NO = timedelta(days=1)
 # Titoli senza logo (spesso usciti da poco): si ricontrolla TMDB dopo poche ore.
 TTL_NO_LOGO = timedelta(hours=6)
 MEM_MAX = 30000
@@ -73,28 +76,19 @@ def _has_latin(text) -> bool:
     return any("LATIN" in unicodedata.name(ch, "") for ch in letters)
 
 
+PROVIDER_OFFERS = ("flatrate", "free", "ads", "rent", "buy")
+
+
 def _italian_ok(media_type: str, data: dict) -> bool:
-    if (data.get("original_language") or "") == "it":
-        return True
-    # Senza la trama tradotta in italiano il titolo non e' stato distribuito
-    # (e quindi doppiato) per il pubblico italiano.
-    if not (data.get("overview") or "").strip():
-        return False
+    """Nel sito restano solo i titoli disponibili su almeno una piattaforma ufficiale in Italia
+    (abbonamento, gratis, con pubblicità, noleggio o acquisto). I film solo al cinema o non ancora
+    usciti restano fuori e rientrano da soli quando arrivano su una piattaforma."""
     # Titolo senza lettere latine (hindi, cinese, thai...): nessun titolo italiano.
     if not _has_latin(data.get("title") or data.get("name")):
         return False
-    countries = set(data.get("origin_country") or [])
-    countries |= {c.get("iso_3166_1") for c in data.get("production_countries") or []}
-    if "IT" in countries:
-        return True
     providers = (data.get("watch/providers") or {}).get("results") or {}
-    if "IT" in providers:
-        return True
-    if media_type == "movie":
-        for row in (data.get("release_dates") or {}).get("results") or []:
-            if row.get("iso_3166_1") == "IT":
-                return True
-    return False
+    italy = providers.get("IT") or {}
+    return any(italy.get(kind) for kind in PROVIDER_OFFERS)
 
 
 def _fresh(doc: dict) -> bool:

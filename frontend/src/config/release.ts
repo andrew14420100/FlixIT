@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.9.1",
+    releasedAt: "2026-12-02T22:40:00Z",
+    title: "Solo titoli che puoi vedere davvero",
+    changes: [
+      "Nel sito restano **solo i film e le serie disponibili su almeno una piattaforma ufficiale in Italia** (abbonamento, noleggio o acquisto).",
+      "I titoli **solo al cinema** o non ancora usciti non compaiono più.",
+      "Il sito li ricontrolla **ogni giorno**: appena arrivano su una piattaforma compaiono **da soli**.",
+    ],
+  },
+  {
     version: "2.9.0",
     releasedAt: "2026-12-02T22:30:00Z",
     title: "Trailer, notifiche e novità più chiare",
