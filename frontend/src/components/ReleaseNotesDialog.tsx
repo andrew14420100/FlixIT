@@ -64,7 +64,7 @@ export default function ReleaseNotesDialog() {
 
         <span className="rn__eyebrow">{isCurrent ? "Novità · Ultimo aggiornamento" : "Novità · Versione precedente"}</span>
         <h2 id="rn-title" className="rn__title">
-          FlixIT <span className="rn__version">{release.version}</span>
+          doveguardarlo <span className="rn__version">{release.version}</span>
         </h2>
         <p className="rn__subtitle">
           {release.title}

@@ -27,7 +27,7 @@ export const euro = (cents) => {
 };
 
 const PLAN_SPECS = [
-  { key: "base", name: "Base", subtitle: "L'essenziale per guardare tutto il catalogo FlixIT.", quality: "Fino a 720p", devices: "1 dispositivo", ads: "1 pubblicità a contenuto", priority: "Livello 3", aliases: ["base", "basic"] },
+  { key: "base", name: "Base", subtitle: "L'essenziale per guardare tutto il catalogo doveguardarlo.", quality: "Fino a 720p", devices: "1 dispositivo", ads: "1 pubblicità a contenuto", priority: "Livello 3", aliases: ["base", "basic"] },
   { key: "pro", name: "Pro", subtitle: "Più qualità e nessuna interruzione pubblicitaria.", quality: "Fino a 1080p", devices: "2 dispositivi", ads: "Senza pubblicità", priority: "Livello 2", aliases: ["pro", "standard"], featured: true },
   { key: "unlimited", name: "Unlimited", subtitle: "La massima libertà di visione su tutti i tuoi dispositivi.", quality: "Fino a 1080p", devices: "Dispositivi illimitati", ads: "Senza pubblicità", priority: "Livello 1", aliases: ["unlimited", "illimitato", "premium"] },
 ];
@@ -288,7 +288,7 @@ export function Component() {
           <div className="premium-poster-vignette" /><div className="dp-hero__shade dp-hero__shade--left" /><div className="dp-hero__shade dp-hero__shade--top" /><div className="dp-hero__shade dp-hero__shade--bottom" />
         </div>
         <div className="dp-hero__content">
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12, color: "#e50914", fontWeight: 800, letterSpacing: ".08em", fontSize: 13, textTransform: "uppercase" }}><WorkspacePremiumOutlinedIcon style={{ fontSize: 20 }} /> FlixIT Premium</div>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12, color: "#e50914", fontWeight: 800, letterSpacing: ".08em", fontSize: 13, textTransform: "uppercase" }}><WorkspacePremiumOutlinedIcon style={{ fontSize: 20 }} /> doveguardarlo Premium</div>
           <h1 className="dp-hero__title" style={{ textTransform: "none", maxWidth: "min(38vw,720px)" }}>Scegli il piano. Decidi la durata.</h1>
           <p style={{ margin: "0 0 22px", maxWidth: 670, color: "rgba(255,255,255,.92)", fontSize: "clamp(16px,1.14vw,22px)", lineHeight: 1.55, textShadow: "0 2px 8px rgba(0,0,0,.65)" }}>Tutto il catalogo film e serie TV. Prima scegli per quanto tempo vuoi Premium, poi confronta Base, Pro e Unlimited in modo semplice e immediato.</p>
           <div className="dp-hero__meta" style={{ marginBottom: 18 }}><span className="dp-badge">FINO A 1080p</span><span>Nessun rinnovo automatico</span><span className="dp-hero__dot">•</span><span>Attivazione immediata</span></div>

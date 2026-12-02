@@ -59,7 +59,7 @@ export default function ForcedPasswordModal({ onDone }) {
           <LockResetIcon sx={{ fontSize: 30, color: "#ff5a63" }} />
         </Box>
         <Typography data-testid="forced-password-title" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 20, sm: 24 }, color: "#fff", lineHeight: 1.15 }}>{firstAccess ? "Crea la tua password" : "Reimposta la password"}</Typography>
-        <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3 }}>{firstAccess ? "Il tuo account FlixIT è stato creato dall'amministratore. Per continuare devi scegliere adesso la tua password personale." : "L'amministratore ha richiesto il cambio della tua password. Per continuare a usare FlixIT devi sceglierne una nuova adesso."}</Typography>
+        <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3 }}>{firstAccess ? "Il tuo account doveguardarlo è stato creato dall'amministratore. Per continuare devi scegliere adesso la tua password personale." : "L'amministratore ha richiesto il cambio della tua password. Per continuare a usare doveguardarlo devi sceglierne una nuova adesso."}</Typography>
 
         {error && <Box data-testid="forced-password-error" role="alert" sx={{ mb: 2, px: 2, py: 1.3, borderRadius: "10px", fontSize: 14, color: "#ff6b72", bgcolor: "rgba(229,9,20,0.15)", border: "1px solid rgba(229,9,20,0.4)" }}>{error}</Box>}
 

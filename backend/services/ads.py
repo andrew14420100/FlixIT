@@ -92,7 +92,7 @@ class AdCampaignIn(BaseModel):
             raise ValueError("Inserisci un URL video HTTPS valido oppure carica un file video")
         host = str(parsed.hostname or "").lower()
         if host in YOUTUBE_HOSTS or host.endswith(".youtube.com"):
-            raise ValueError("I link YouTube richiedono il player YouTube. Per il player FlixIT carica direttamente il file MP4/WebM della pubblicità.")
+            raise ValueError("I link YouTube richiedono il player YouTube. Per il player del sito carica direttamente il file MP4/WebM della pubblicità.")
         return value
 
     @field_validator("click_url")

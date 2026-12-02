@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import Box from "@mui/material/Box";
+import { Wordmark } from "src/components/Logo";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import MovieCreationOutlinedIcon from "@mui/icons-material/MovieCreationOutlined";
@@ -165,7 +166,7 @@ export default function MobileSCExperience() {
             data-testid="mobile-navigation-drawer"
           >
             <Box className="flixit-mobile-menu-head">
-              <Box className="flixit-mobile-menu-logo"><span>FLIX</span><b>IT</b></Box>
+              <Box className="dg-mobile-menu-logo" sx={{ display: "flex", alignItems: "center" }}><Wordmark height={26} testId="mobile-menu-logo" /></Box>
               <Box component="button" type="button" aria-label="Chiudi menu" onClick={() => setDrawerOpen(false)}>
                 <CloseRoundedIcon />
               </Box>

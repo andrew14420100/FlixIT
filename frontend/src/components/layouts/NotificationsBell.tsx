@@ -278,7 +278,7 @@ function useReleaseItems() {
     type: "version",
     version: release.version,
     link: RELEASE_LINK + ":" + release.version,
-    title: "FlixIT " + release.version + " · " + release.title,
+    title: "doveguardarlo " + release.version + " · " + release.title,
     body: release.changes.length > 1
       ? release.changes[0].replace(/[.]$/, "") + ", e altre " + (release.changes.length - 1) + " novità."
       : release.changes[0],
@@ -327,7 +327,7 @@ export default function NotificationsBell({ notifications }) {
       markRead={markRead}
       onOpenLink={onOpenLink}
       testId="notifications"
-      footer={{ label: "Tutte le novità di FlixIT", onClick: () => openReleaseNotes() }}
+      footer={{ label: "Tutte le novità di doveguardarlo", onClick: () => openReleaseNotes() }}
     />
   );
 }

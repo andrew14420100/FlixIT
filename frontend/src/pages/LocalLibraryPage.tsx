@@ -11,7 +11,7 @@ function useLibrary(page) {
     let alive = true;
     async function load() {
       const token = localStorage.getItem("user_token");
-      if (!token) { if (alive) { setData({ items: [], total: 0 }); setError("Accedi al tuo account FlixIT."); } return; }
+      if (!token) { if (alive) { setData({ items: [], total: 0 }); setError("Accedi al tuo account doveguardarlo."); } return; }
       try {
         const res = await fetch("/api/local-video/library?page=" + page, { cache: "no-store", headers: { Authorization: "Bearer " + token } });
         if (!res.ok) throw new Error("Archivio locale non disponibile");
@@ -66,7 +66,7 @@ export function Component() {
   const { items, total, error } = useLibrary(page);
   return <Stack spacing={3} sx={{ px: { xs: 2, md: 5 }, pt: 12, pb: 6 }}>
     <Typography variant="h4" fontWeight={800}>Archivio locale</Typography>
-    <Typography color="text.secondary">Contenuti importati e analizzati da FlixIT Studio</Typography>
+    <Typography color="text.secondary">Contenuti importati e analizzati dallo Studio</Typography>
     {error && <Alert severity="info">{error}</Alert>}
     {!error && !items.length && <Typography>Nessun contenuto disponibile.</Typography>}
     <Shelf items={items} />

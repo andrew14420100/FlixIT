@@ -36,7 +36,7 @@ DEFAULT_PLANS = [
 ]
 
 DEFAULT_PAGES = [
-    {"id": "prime-visioni", "title": "Prime Visioni", "slug": "prime-visioni", "description": "Le uscite più attese, selezionate ogni settimana dalla redazione FlixIT.", "access": "premium", "active": True, "order": 1,
+    {"id": "prime-visioni", "title": "Prime Visioni", "slug": "prime-visioni", "description": "Le uscite più attese, selezionate ogni settimana dalla redazione di doveguardarlo.", "access": "premium", "active": True, "order": 1,
      "hero": {"title": "Prime Visioni", "description": "I titoli del momento, in anteprima per gli abbonati Premium.", "image": "", "trailer_key": "", "cta_label": "Scopri la selezione", "cta_link": "#sezioni"},
      "sections": [{"id": "in-evidenza", "title": "In evidenza questa settimana", "items": []}]},
     {"id": "cinema-d-autore", "title": "Cinema d'Autore", "slug": "cinema-d-autore", "description": "Registi, classici e capolavori indipendenti scelti a mano.", "access": "premium", "active": True, "order": 2,
@@ -156,6 +156,9 @@ def migrate(users, admin_users, menu_items, bcrypt_mod):
         menu_items.insert_many([{**m, "createdAt": ts, "updatedAt": ts} for m in DEFAULT_MENU])
     # La home ora è la radice del sito (doveguardarlo.eu/), non più /browse.
     menu_items.update_many({"path": {"$in": ["/browse", "/browse/"]}}, {"$set": {"path": "/", "updatedAt": ts}})
+    # Nuovo nome del sito: aggiorna il testo predefinito ancora salvato nel database.
+    pages.update_many({"description": "Le uscite più attese, selezionate ogni settimana dalla redazione FlixIT."},
+                      {"$set": {"description": "Le uscite più attese, selezionate ogni settimana dalla redazione di doveguardarlo.", "updatedAt": ts}})
 
 
 # ---------- models ----------
@@ -326,7 +329,7 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         kwargs = dict(
             mode="payment",
             line_items=[{"quantity": 1, "price_data": {"currency": plan.get("currency", "EUR").lower(), "unit_amount": int(plan["price_cents"]),
-                         "product_data": {"name": f"FlixIT Premium · {plan['name']}", "tax_code": "txcd_10302000"}}}],
+                         "product_data": {"name": f"doveguardarlo Premium · {plan['name']}", "tax_code": "txcd_10302000"}}}],
             success_url=f"{origin}/premium/success?session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{origin}/premium/cancel",
             customer_email=user.get("email"),
@@ -396,9 +399,9 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         origin = data.origin_url.rstrip("/")
         tx = new_tx(user, plan, "paypal")
         body = {"intent": "CAPTURE",
-                "purchase_units": [{"reference_id": tx["id"], "custom_id": tx["id"], "description": f"FlixIT Premium · {plan['name']}",
+                "purchase_units": [{"reference_id": tx["id"], "custom_id": tx["id"], "description": f"doveguardarlo Premium · {plan['name']}",
                                     "amount": {"currency_code": plan.get("currency", "EUR"), "value": f"{plan['price_cents'] / 100:.2f}"}}],
-                "payment_source": {"paypal": {"experience_context": {"user_action": "PAY_NOW", "brand_name": "FlixIT", "locale": "it-IT",
+                "payment_source": {"paypal": {"experience_context": {"user_action": "PAY_NOW", "brand_name": "doveguardarlo", "locale": "it-IT",
                                    "return_url": f"{origin}/premium/paypal-return?tx={tx['id']}", "cancel_url": f"{origin}/premium/cancel"}}}}
         try:
             order = await paypal_call("POST", "/v2/checkout/orders", body)

@@ -112,7 +112,7 @@ export function AuthForm({ mode, onSuccess }) {
         {saving ? <CircularProgress size={22} sx={{ color: "#fff" }} /> : isRegister ? "Crea account" : "Accedi"}
       </Box>
       <Typography sx={{ fontSize: 12, color: "#666", textAlign: "center", mt: 0.5 }}>
-        Continuando accetti i termini di utilizzo di FlixIT.
+        Continuando accetti i termini di utilizzo di doveguardarlo.
       </Typography>
     </Box>
   );

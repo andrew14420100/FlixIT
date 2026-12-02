@@ -146,7 +146,7 @@ def install_studio_dashboard(app, core):
     def admin_only(admin=Depends(core.get_current_admin)):
         # Require the highest existing role; frontend checks are not security boundaries.
         if admin.get("role") != "superadmin":
-            fail(403, "FlixIT Studio richiede un account superadmin")
+            fail(403, "Lo Studio richiede un account superadmin")
         return admin
 
     @app.get("/api/admin/studio/v1/jobs")

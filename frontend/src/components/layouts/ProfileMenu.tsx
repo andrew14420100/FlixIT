@@ -111,7 +111,7 @@ export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNa
         </button>
         {version ? (
           <button type="button" className="lh-acc__ver" onClick={() => { onClose(); openReleaseNotes(version); }} data-testid="menu-version">
-            {"FlixIT " + version}
+            {"doveguardarlo " + version}
           </button>
         ) : null}
       </div>

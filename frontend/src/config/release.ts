@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.7.0",
+    releasedAt: "2026-12-02T21:30:00Z",
+    title: "Benvenuti su doveguardarlo",
+    changes: [
+      "FlixIT diventa doveguardarlo: nuovo nome, nuovo logo con il monogramma dg e il tasto play nella «d».",
+      "Nuove icone per la scheda del browser, per la schermata Home del telefono e per il menu.",
+      "Il nuovo nome compare in tutto il sito: menu, novità, account, Premium, pagamenti e pannello admin.",
+    ],
+  },
+  {
     version: "2.6.3",
     releasedAt: "2026-12-02T21:05:00Z",
     title: "Loghi dei titoli anche senza versione italiana",

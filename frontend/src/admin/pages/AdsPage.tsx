@@ -95,7 +95,7 @@ const AdsPage: React.FC = () => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Caricamento video fallito');
       setForm((current) => ({ ...(current || EMPTY), video_url: data.url }));
-      setSnack({ severity: 'success', message: 'Video caricato. Verrà riprodotto direttamente nel player FlixIT.' });
+      setSnack({ severity: 'success', message: 'Video caricato. Verrà riprodotto direttamente nel player del sito.' });
     } catch (e: any) {
       setSnack({ severity: 'error', message: e?.message || 'Caricamento video fallito' });
     } finally {
@@ -179,7 +179,7 @@ const AdsPage: React.FC = () => {
           <Box>
             <PlayCircleOutlineRoundedIcon sx={{ color: 'rgba(255,255,255,.25)', fontSize: 54, mb: 1.5 }} />
             <Typography sx={{ color: '#fff', fontWeight: 750, fontSize: 17 }}>Nessuna campagna configurata</Typography>
-            <Typography sx={{ color: 'rgba(255,255,255,.42)', fontSize: 13.5, mt: .7 }}>Carica un MP4/WebM: verrà riprodotto dal player FlixIT senza iframe o controlli di servizi esterni.</Typography>
+            <Typography sx={{ color: 'rgba(255,255,255,.42)', fontSize: 13.5, mt: .7 }}>Carica un MP4/WebM: verrà riprodotto dal player del sito senza iframe o controlli di servizi esterni.</Typography>
           </Box>
         </Box>
       ) : (
@@ -223,7 +223,7 @@ const AdsPage: React.FC = () => {
 
             <Box sx={{ ...cardSx, p: 2, display: 'grid', gap: 1.4 }}>
               <Box>
-                <Typography sx={{ color: '#fff', fontSize: 14, fontWeight: 750 }}>Video pubblicitario nel player FlixIT</Typography>
+                <Typography sx={{ color: '#fff', fontSize: 14, fontWeight: 750 }}>Video pubblicitario nel player del sito</Typography>
                 <Typography sx={{ color: 'rgba(255,255,255,.45)', fontSize: 12.5, mt: .4 }}>
                   Carica direttamente il file della pubblicità. YouTube non può essere riprodotto nel player nativo senza usare il player YouTube.
                 </Typography>

@@ -3,17 +3,23 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+        <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="any" />
+        <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
+        <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
+        <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
         <meta name="theme-color" content="#050505" />
-        <meta name="description" content="FlixIT - La tua piattaforma streaming" />
+        <meta name="description" content="doveguardarlo: scopri dove guardare film e serie TV, su quale piattaforma e a quale prezzo." />
+        <meta name="apple-mobile-web-app-title" content="doveguardarlo" />
+        <meta property="og:site_name" content="doveguardarlo" />
+        <meta property="og:title" content="doveguardarlo – dove guardare film e serie TV" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
-        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@200..900&family=Bebas+Neue&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-        <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Unbounded:wght@200..900&family=Bebas+Neue&display=swap" rel="stylesheet" /></noscript>
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@700&family=Unbounded:wght@200..900&family=Bebas+Neue&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@700&family=Unbounded:wght@200..900&family=Bebas+Neue&display=swap" rel="stylesheet" /></noscript>
         <link rel="stylesheet" href="%PUBLIC_URL%/flixit-watch-details.css" />
-        <title>FlixIT | Streaming</title>
+        <title>doveguardarlo – dove guardare film e serie TV</title>
         <script>
             window.__FLIXIT_SC_CATALOG_PROMISE__ = Promise.resolve(null);
 
@@ -105,7 +111,6 @@
         </script>
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
         <script defer src="%PUBLIC_URL%/flixit-watch-layout.js"></script>
-        <script defer src="https://assets.emergent.sh/scripts/emergent-main.js"></script>
     </head>
     <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>

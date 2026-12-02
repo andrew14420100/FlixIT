@@ -18,7 +18,7 @@ export default function Footer() {
       }}
     >
       <Typography sx={{ color: 'rgba(255,255,255,0.2)', fontSize: 12, fontFamily: "'Inter', sans-serif" }} data-testid="footer-text">
-        FlixIT &copy; {new Date().getFullYear()}
+        doveguardarlo &copy; {new Date().getFullYear()}
       </Typography>
     </Box>
   );

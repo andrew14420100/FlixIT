@@ -172,10 +172,10 @@ const DashboardPage: React.FC = () => {
   return (
     <Box data-testid="dashboard-page">
       <section className="fa-dashboard-hero">
-        <span className="fa-eyebrow">FlixIT Control Center</span>
+        <span className="fa-eyebrow">doveguardarlo Control Center</span>
         <h1 className="fa-dashboard-title">Tutto sotto controllo.</h1>
         <p className="fa-dashboard-subtitle">
-          Catalogo, Premium, utenti e configurazione del sito in un unico spazio costruito con lo stesso linguaggio visivo di FlixIT.
+          Catalogo, Premium, utenti e configurazione del sito in un unico spazio costruito con lo stesso linguaggio visivo di doveguardarlo.
         </p>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2.3 }}>
           <Box sx={{ px: 1.25, py: .65, borderRadius: 99, bgcolor: 'rgba(255,255,255,.055)', border: '1px solid rgba(157,183,205,.16)', color: 'rgba(255,255,255,.70)', fontSize: 11.5, fontWeight: 600 }}>

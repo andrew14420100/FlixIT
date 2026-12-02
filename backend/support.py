@@ -416,7 +416,7 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
         t = tickets.find_one({"id": ticket_id})
         if not t:
             raise HTTPException(status_code=404, detail="Ticket non trovato")
-        msg = add_message(t, "admin", "Assistenza FlixIT", data.text, [], t["user_id"])
+        msg = add_message(t, "admin", "Assistenza doveguardarlo", data.text, [], t["user_id"])
         notify("user", "ticket_reply", f"Risposta al tuo ticket: {t['subject']}", (data.text or "")[:120], f"/account?ticket={ticket_id}", t["user_id"])
         return msg
 

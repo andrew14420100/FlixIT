@@ -76,7 +76,7 @@ const SettingsPage: React.FC = () => {
         <Paper sx={{ p: 3 }} data-testid="player-settings-card">
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>Riproduzione</Typography>
           <Alert severity="info">
-            Il sito non ha fonti video esterne. Si possono riprodurre solo i video caricati nella libreria locale (FlixIT Studio); per gli altri titoli il player mostra "Nessuna fonte video disponibile".
+            Il sito non ha fonti video esterne. Si possono riprodurre solo i video caricati nella libreria locale (Studio); per gli altri titoli il player mostra "Nessuna fonte video disponibile".
           </Alert>
         </Paper>
 

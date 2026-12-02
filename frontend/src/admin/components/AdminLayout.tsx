@@ -63,7 +63,7 @@ const menuGroups: Array<{ label: string; items: NavItem[] }> = [
     label: 'Catalogo',
     items: [
       { text: 'Contenuti', icon: <MovieCreationOutlinedIcon />, path: 'contents' },
-      { text: 'FlixIT Studio', icon: <MovieCreationOutlinedIcon />, path: 'studio' },
+      { text: 'Studio', icon: <MovieCreationOutlinedIcon />, path: 'studio' },
       { text: 'Hero', icon: <ViewCarouselOutlinedIcon />, path: 'hero' },
       { text: 'Sezioni', icon: <ViewAgendaOutlinedIcon />, path: 'sections' },
       { text: 'In arrivo', icon: <UpcomingOutlinedIcon />, path: 'coming-soon' },
@@ -149,7 +149,7 @@ const AdminLayout: React.FC = () => {
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ color: '#fff', fontSize: 15.5, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-.015em' }}>
-              FlixIT Control
+              doveguardarlo Control
             </Typography>
             <Typography sx={{ color: 'rgba(255,255,255,.40)', fontSize: 11.5, mt: .45 }}>
               Centro amministrazione
@@ -251,7 +251,7 @@ const AdminLayout: React.FC = () => {
             sx={{ minHeight: 44, px: 1.2, borderRadius: '10px', '&:hover': { bgcolor: 'rgba(255,255,255,.045)' } }}
           >
             <ListItemIcon sx={{ minWidth: 36, color: 'rgba(255,255,255,.48)' }}><HomeRoundedIcon sx={{ fontSize: 20 }} /></ListItemIcon>
-            <ListItemText primary="Torna a FlixIT" primaryTypographyProps={{ fontSize: 13.5, fontWeight: 600, color: 'rgba(255,255,255,.67)' }} />
+            <ListItemText primary="Torna al sito" primaryTypographyProps={{ fontSize: 13.5, fontWeight: 600, color: 'rgba(255,255,255,.67)' }} />
             <ArrowOutwardRoundedIcon sx={{ fontSize: 16, color: 'rgba(255,255,255,.28)' }} />
           </ListItemButton>
         </ListItem>
@@ -289,7 +289,7 @@ const AdminLayout: React.FC = () => {
             </IconButton>
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ color: 'rgba(255,255,255,.38)', fontSize: 10.5, fontWeight: 800, letterSpacing: '.085em', textTransform: 'uppercase' }}>
-                FlixIT Control
+                doveguardarlo Control
               </Typography>
               <Typography noWrap sx={{ color: '#fff', fontSize: { xs: 18, md: 21 }, fontWeight: 750, letterSpacing: '-.025em', mt: .2 }}>
                 {currentPage}

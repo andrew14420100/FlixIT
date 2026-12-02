@@ -31,7 +31,7 @@ const MONTHLY_META_PREFIX = '__monthly_price_cents=';
 
 const PLAN_TYPES = {
   base: {
-    key: 'base', label: 'Base', description: "L'essenziale per guardare tutto il catalogo FlixIT.", badge: '', order: 10,
+    key: 'base', label: 'Base', description: "L'essenziale per guardare tutto il catalogo doveguardarlo.", badge: '', order: 10,
     defaults: { quality: '720p', devices: '1', ads: 'one', priority: '3' },
   },
   pro: {
@@ -293,7 +293,7 @@ const PlansPage: React.FC = () => {
         <Box>
           <Typography sx={{ color: '#fff', fontSize: 22, fontWeight: 800 }}>Piani Premium</Typography>
           <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>
-            Il prezzo che inserisci è sempre mensile. FlixIT calcola automaticamente il totale da addebitare in base alla durata.
+            Il prezzo che inserisci è sempre mensile. Il sito calcola automaticamente il totale da addebitare in base alla durata.
           </Typography>
         </Box>
         <Button variant="contained" startIcon={<AddIcon />} onClick={openNew} data-testid="plan-add-button" sx={redBtn}>Nuovo abbonamento</Button>

@@ -156,7 +156,7 @@ class InternetArchiveProvider:
         self._locks: dict = {}
         self._http = httpx.AsyncClient(
             timeout=httpx.Timeout(8.0), follow_redirects=True,
-            headers={"User-Agent": "FlixIT/2.4 (+torrent lookup; contatto: amministratore del sito)"},
+            headers={"User-Agent": "doveguardarlo/2.7 (+https://doveguardarlo.eu; torrent lookup; contatto: amministratore del sito)"},
         )
         try:
             self._col.create_index([("key", 1)], unique=True)

@@ -101,7 +101,7 @@ export default function StudioPage() {
 
   return <Stack spacing={3}>
     <Box><Typography variant="overline" color="text.secondary">GESTIONE MULTIMEDIALE</Typography>
-      <Typography variant="h4" fontWeight={800}>FlixIT Studio</Typography>
+      <Typography variant="h4" fontWeight={800}>Studio</Typography>
       <Typography color="text.secondary">Caricamento multiplo MP4 · massimo due file in parallelo · elaborazione automatica</Typography>
     </Box>
     {error && <Alert severity="warning">{error}</Alert>}

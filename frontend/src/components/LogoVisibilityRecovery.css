@@ -1,4 +1,4 @@
-/* Final visibility guard for the FlixIT header wordmark and Hero title logos.
+/* Final visibility guard for the doveguardarlo header logo and Hero title logos.
    Loaded after the Home/Netflix override styles so later visual tuning cannot
    accidentally hide them. */
 
@@ -14,13 +14,24 @@
 }
 
 [data-testid="main-header"] [data-testid="header-logo-svg"] {
-  display: block !important;
+  display: inline-flex !important;
+  align-items: center !important;
   visibility: visible !important;
   opacity: 1 !important;
   width: auto !important;
-  height: 36px !important;
-  min-width: 140px !important;
+  height: auto !important;
   overflow: visible !important;
+}
+
+/* Logo doveguardarlo: monogramma dg + scritta; su mobile la scritta si riduce. */
+[data-testid="main-header"] [data-testid="header-logo-svg"] svg {
+  flex: none !important;
+}
+@media (max-width: 899px) {
+  [data-testid="main-header"] .dg-wordmark__text { font-size: 15px !important; }
+}
+@media (max-width: 360px) {
+  [data-testid="main-header"] .dg-wordmark__text { display: none !important; }
 }
 
 [data-testid="home-page"] [data-testid="hero-logo"].netflix-home-logo,

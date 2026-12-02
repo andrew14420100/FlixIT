@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React from "react";
+import { Wordmark } from "src/components/Logo";
 
 export default class GlobalErrorBoundary extends React.Component<any, any> {
   constructor(props: any) {
@@ -34,7 +35,7 @@ export default class GlobalErrorBoundary extends React.Component<any, any> {
         }}
       >
         <section style={{ width: "min(560px, 100%)", textAlign: "center" }}>
-          <div style={{ fontSize: 30, fontWeight: 800, marginBottom: 10 }}>FLIX·IT</div>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><Wordmark height={40} testId="error-logo" /></div>
           <div style={{ color: "rgba(255,255,255,.74)", fontSize: 16, lineHeight: 1.5, marginBottom: 24 }}>
             La pagina ha avuto un problema temporaneo. Puoi riprovare senza restare bloccato su una schermata vuota.
           </div>

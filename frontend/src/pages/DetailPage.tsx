@@ -306,7 +306,7 @@ export function Component() {
                   <span className="dc-toast__art" aria-hidden="true" style={{ backgroundImage: "url(" + JSON.stringify(data.backdropUrl) + ")" }} />
                 ) : null}
                 <span className="dc-toast__body">
-                  <span className="dc-toast__eyebrow"><ScheduleRoundedIcon sx={{ fontSize: 16 }} />Presto su FlixIT</span>
+                  <span className="dc-toast__eyebrow"><ScheduleRoundedIcon sx={{ fontSize: 16 }} />Presto su doveguardarlo</span>
                   <span className="dc-toast__title"><strong>{notice.title}</strong> attualmente non disponibile</span>
                   <span className="dc-toast__text">
                     {userState.inList
