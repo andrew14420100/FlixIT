@@ -59,6 +59,8 @@
 }
 
 /* La scritta del logo usa sempre Sora, anche dove il sito impone il font dell'header. */
+#root .dg-wordmark__text,
+#root .dg-wordmark__text span,
 .dg-wordmark__text,
 .dg-wordmark__text span {
   font-family: 'Sora', 'Inter', sans-serif !important;
