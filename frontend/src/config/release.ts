@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.8.1",
+    releasedAt: "2026-12-02T22:05:00Z",
+    title: "Il sito è online",
+    changes: [
+      "Nuovo popup di benvenuto: annuncia che il sito è online e spiega funzioni, pagine e account in quattro schede.",
+      "Il popup compare da solo a tutti, anche a chi aveva chiuso la guida precedente.",
+    ],
+  },
+  {
     version: "2.8.0",
     releasedAt: "2026-12-02T21:55:00Z",
     title: "Guida di benvenuto e ritocchi",
