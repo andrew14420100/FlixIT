@@ -66,7 +66,13 @@ DB_NAME = os.environ.get("DB_NAME", "netflix_clone")
 TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "4f153630f8d7e92d542dde3a38fbddf2")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
-logger.info(f"Connecting to MongoDB: {MONGO_URL}, DB: {DB_NAME}")
+def _mask_mongo_url(url: str) -> str:
+    """Hide the password in a Mongo URL before logging it."""
+    import re as _re
+    return _re.sub(r"(mongodb(?:\+srv)?://[^:/@]+):[^@]*@", r"\1:****@", url)
+
+
+logger.info(f"Connecting to MongoDB: {_mask_mongo_url(MONGO_URL)}, DB: {DB_NAME}")
 
 # Connect to MongoDB - handle both local and Atlas connections
 try:
@@ -82,7 +88,8 @@ try:
             )
             client.admin.command('ping')
             logger.info("Connected to MongoDB Atlas with certifi")
-        except Exception:
+        except Exception as first_err:
+            logger.error(f"MongoDB Atlas (certifi) failed: {first_err}")
             client = MongoClient(
                 MONGO_URL,
                 tls=True,
