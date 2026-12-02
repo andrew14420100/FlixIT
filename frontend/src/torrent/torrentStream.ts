@@ -19,6 +19,7 @@ const VIDEO_RE = /\.(mp4|m4v|webm|mkv|mov|ogv)$/i;
 const METADATA_TIMEOUT_MS = 30000;
 
 let clientPromise = null;
+let activeStreams = 0; // riproduzioni in corso o in avvio in questa scheda
 
 export function torrentSupported() {
   return typeof window !== "undefined"
@@ -59,6 +60,8 @@ async function getClient() {
     const client = new WebTorrent({ maxConns: 55 });
     client.on("error", (err) => console.warn("[webtorrent]", err?.message || err));
     client.createServer({ controller: registration });
+    // Una scheda chiusa o lasciata non deve restare in ascolto (vedi shutdownClient).
+    window.addEventListener("pagehide", shutdownClient, { once: true });
     return { client, MemoryChunkStore: mod.MemoryChunkStore };
   })();
   clientPromise.catch(() => { clientPromise = null; });
@@ -95,8 +98,17 @@ function fsaAvailable() {
  * onStatus riceve { phase, peers, speed, progress } per il caricamento.
  */
 export async function startTorrentStream(source, { onStatus, signal } = {}) {
-  const { client, MemoryChunkStore } = await getClient();
-  if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+  activeStreams++;
+  let released = false;
+  const release = () => { if (!released) { released = true; activeStreams = Math.max(0, activeStreams - 1); } };
+  let client, MemoryChunkStore;
+  try {
+    ({ client, MemoryChunkStore } = await getClient());
+  } catch (err) {
+    release();
+    throw err;
+  }
+  if (signal?.aborted) { release(); stopTorrent(null); throw new DOMException("aborted", "AbortError"); }
 
   // Fonte diretta se raggiungibile, altrimenti il ponte del nostro server (solo catalogo autorizzato).
   const direct = source.torrent_url ? await reachable(source.torrent_url) : true;
@@ -158,9 +170,10 @@ export async function startTorrentStream(source, { onStatus, signal } = {}) {
         uploaded: torrent.uploaded,
         progress: file.progress,
       }),
-      destroy: () => stopTorrent(torrent),
+      destroy: () => { release(); stopTorrent(torrent); },
     };
   } catch (err) {
+    release();
     stopTorrent(torrent);
     throw err;
   } finally {
@@ -172,6 +185,24 @@ export function stopTorrent(torrent) {
   try {
     if (torrent && !torrent.destroyed) torrent.destroy({ destroyStore: true });
   } catch {}
+  // Il service worker ufficiale gira ogni richiesta /webtorrent/ a tutte le schede del sito
+  // e usa la prima risposta: un client rimasto acceso senza torrent risponderebbe 404 al
+  // posto della scheda che sta riproducendo. Quando non ci sono più torrent si spegne tutto.
+  window.setTimeout(() => {
+    if (!clientPromise) return;
+    clientPromise.then(({ client }) => {
+      if (activeStreams === 0 && !client.destroyed && client.torrents.every((t) => t.destroyed)) shutdownClient();
+    }).catch(() => {});
+  }, 0);
+}
+
+export function shutdownClient() {
+  const pending = clientPromise;
+  clientPromise = null;
+  if (!pending) return;
+  pending.then(({ client }) => {
+    try { client.destroy(); } catch {}
+  }).catch(() => {});
 }
 
 /** Vero se il titolo ha almeno una sorgente torrent autorizzata e la funzione è attiva. */
