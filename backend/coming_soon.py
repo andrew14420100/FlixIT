@@ -106,6 +106,19 @@ class SettingsIn(BaseModel):
     default_after_release_days: int = DEFAULT_AFTER_DAYS
 
 
+async def _only_on_platforms(items):
+    """Stesso filtro del sito: solo titoli usciti e disponibili su una piattaforma italiana."""
+    import sys
+    core = sys.modules.get("server_core")
+    check = getattr(core, "filter_available", None) if core else None
+    if not check or not items:
+        return items
+    try:
+        return await check(items, limit=max(len(items), 1))
+    except Exception:
+        return items
+
+
 def register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, notify):
     coming, settings = db["coming_soon"], db["app_settings"]
     coming.create_index([("status", 1), ("release_date", 1)])
@@ -171,9 +184,10 @@ def register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enri
         lifecycle()
         flt = {"status": "released", "type": "tv" if media == "tv" else "movie"}
         items = [public_item(i) for i in coming.find(flt).sort("released_at", -1)]
+        items = await _only_on_platforms(items)
         return {"items": await enrich_items(items), "total": len(items)}
 
-    # ---- admin: TMDB search without catalog-availability filter (future titles included) ----
+    # ---- admin: ricerca TMDB con lo stesso filtro del sito (niente titoli non usciti o solo al cinema) ----
     @r.get("/api/admin/tmdb/search")
     async def admin_tmdb_search(q: str, admin=Depends(get_current_admin)):
         if len(q.strip()) < 2:
@@ -186,6 +200,7 @@ def register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enri
             out.append({"tmdbId": it["id"], "type": it["media_type"], "title": it.get("title") or it.get("name"), "poster_path": it.get("poster_path"),
                         "backdrop_path": it.get("backdrop_path"), "release_date": it.get("release_date") or it.get("first_air_date"), "overview": it.get("overview"),
                         "vote_average": it.get("vote_average", 0)})
+        out = await _only_on_platforms(out[:20])
         return {"items": out[:15]}
 
     @r.get("/api/admin/tmdb/tv/{tmdb_id}/seasons")

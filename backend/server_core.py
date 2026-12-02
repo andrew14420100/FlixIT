@@ -978,6 +978,18 @@ async def create_content(data: ContentCreate, admin = Depends(get_current_admin)
     content.pop("_id", None)
     return {"success": True, "content": content, "vixsrc_available": content.get("vixsrc_available", False)}
 
+def _admin_hidden_titles() -> dict:
+    """Titoli che il controllo piattaforme ha escluso (italian_index ok=False), per tipo."""
+    hidden = {"movie": [], "tv": []}
+    try:
+        for doc in db["italian_index"].find({"ok": False}, {"_id": 0, "type": 1, "tmdbId": 1}):
+            kind = "tv" if doc.get("type") == "tv" else "movie"
+            hidden[kind].append(doc.get("tmdbId"))
+    except Exception:
+        pass
+    return hidden
+
+
 @app.get("/api/admin/contents")
 def get_contents(
     available: Optional[bool] = None,
@@ -987,6 +999,7 @@ def get_contents(
     limit: int = 20,
     sort_by: str = "createdAt",
     sort_order: str = "desc",
+    include_unavailable: bool = False,
     admin = Depends(get_current_admin)
 ):
     """Get all managed contents with filters and sorting"""
@@ -1001,6 +1014,20 @@ def get_contents(
             {"original_title": {"$regex": search, "$options": "i"}}
         ]
     
+    # Come nel sito: fuori i titoli non ancora usciti e quelli senza piattaforme italiane.
+    if not include_unavailable:
+        hidden = _admin_hidden_titles()
+        today_iso = datetime.now(timezone.utc).date().isoformat()
+        query.setdefault("$and", []).append({"$or": [
+            {"release_date": {"$lte": today_iso}},
+            {"release_date": {"$in": [None, ""]}},
+            {"release_date": {"$exists": False}},
+        ]})
+        if hidden:
+            query["$and"].append({"$nor": [
+                {"type": kind, "tmdbId": {"$in": ids}} for kind, ids in hidden.items() if ids
+            ] or [{"tmdbId": -1}]})
+
     total = contents.count_documents(query)
     skip = (page - 1) * limit
     

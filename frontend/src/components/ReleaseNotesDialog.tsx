@@ -9,9 +9,14 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { DgGlassIcon } from "src/components/Logo";
+import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import BuildRoundedIcon from "@mui/icons-material/BuildRounded";
 import {
-  APP_VERSION,
-  RELEASES,
+  CHANGE_KINDS,
+  latestVisibleVersion,
+  visibleChanges,
+  visibleReleases,
   RELEASE_OPEN_EVENT,
   findRelease,
   formatReleaseDate,
@@ -23,19 +28,19 @@ import { hasSeenWelcome } from "src/components/WelcomeDialog";
 
 export default function ReleaseNotesDialog() {
   const [open, setOpen] = useState(false);
-  const [version, setVersion] = useState(APP_VERSION);
+  const [version, setVersion] = useState(() => latestVisibleVersion());
 
   useEffect(() => {
     // Primo caricamento dopo un aggiornamento: si mostra una volta sola.
     const timer = window.setTimeout(() => {
       // Chi vede la guida di benvenuto non riceve anche le note di versione.
       if (!hasSeenRelease() && hasSeenWelcome()) {
-        setVersion(APP_VERSION);
+        setVersion(latestVisibleVersion());
         setOpen(true);
       }
     }, 900);
     const onOpen = (event) => {
-      setVersion(event?.detail?.version || APP_VERSION);
+      setVersion(event?.detail?.version || latestVisibleVersion());
       setOpen(true);
     };
     window.addEventListener(RELEASE_OPEN_EVENT, onOpen);
@@ -45,11 +50,17 @@ export default function ReleaseNotesDialog() {
     };
   }, []);
 
-  const release = findRelease(version);
-  const isCurrent = release.version === APP_VERSION;
-  const index = RELEASES.findIndex((item) => item.version === release.version);
-  const newer = index > 0 ? RELEASES[index - 1] : null;
-  const older = index >= 0 && index < RELEASES.length - 1 ? RELEASES[index + 1] : null;
+  const list = visibleReleases();
+  const found = findRelease(version);
+  const release = list.find((item) => item.version === found.version) || list[0] || found;
+  const isCurrent = release.version === (list[0] || release).version;
+  const index = list.findIndex((item) => item.version === release.version);
+  const newer = index > 0 ? list[index - 1] : null;
+  const older = index >= 0 && index < list.length - 1 ? list[index + 1] : null;
+  const changes = visibleChanges(release);
+  const groups = CHANGE_KINDS
+    .map((kind) => ({ ...kind, items: changes.filter((change) => change.kind === kind.key) }))
+    .filter((group) => group.items.length);
 
   const close = () => {
     setOpen(false);
@@ -84,15 +95,26 @@ export default function ReleaseNotesDialog() {
 
         <h2 id="rn-title" className="rn__title">{release.title}</h2>
 
-        <p className="rn__label">Cosa cambia per te</p>
-        <ol className="rn__list" key={release.version}>
-          {release.changes.map((change, n) => (
-            <li key={change} style={{ animationDelay: (0.06 * n + 0.1) + "s" }}>
-              <span className="rn__num" aria-hidden="true">{n + 1}</span>
-              <span className="rn__text">{renderBold(change)}</span>
-            </li>
+        <div className="rn__groups" key={release.version}>
+          {groups.map((group, g) => (
+            <section key={group.key} className={"rn__group rn__group--" + group.key} style={{ animationDelay: (0.08 * g + 0.08) + "s" }}>
+              <h3 className="rn__group-title">
+                <span className="rn__group-icon" aria-hidden="true">{KIND_ICONS[group.key]}</span>
+                {group.label}
+                <span className="rn__group-count">{group.items.length}</span>
+              </h3>
+              <ul className="rn__list">
+                {group.items.map((change) => (
+                  <li key={change.text}>
+                    <span className="rn__dot" aria-hidden="true" />
+                    <span className="rn__text">{renderBold(change.text)}</span>
+                    {change.admin ? <span className="rn__admin">Solo admin</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ol>
+        </div>
 
         <div className="rn__nav">
           <button type="button" className="rn__navbtn" disabled={!older} onClick={() => older && setVersion(older.version)} data-testid="release-notes-older">
@@ -108,6 +130,12 @@ export default function ReleaseNotesDialog() {
     </Dialog>
   );
 }
+
+const KIND_ICONS = {
+  major: <AutoAwesomeRoundedIcon sx={{ fontSize: 16 }} />,
+  improve: <TuneRoundedIcon sx={{ fontSize: 16 }} />,
+  fix: <BuildRoundedIcon sx={{ fontSize: 15 }} />,
+};
 
 /** «**testo**» nelle note di versione diventa grassetto. */
 function renderBold(text) {

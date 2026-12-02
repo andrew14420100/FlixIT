@@ -16,8 +16,9 @@ import NewReleasesRoundedIcon from "@mui/icons-material/NewReleasesRounded";
 import DoneAllRoundedIcon from "@mui/icons-material/DoneAllRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import {
-  RELEASES,
   RELEASE_LINK,
+  visibleChanges,
+  visibleReleases,
   RELEASE_SEEN_EVENT,
   markReleasesRead,
   openReleaseNotes,
@@ -279,18 +280,21 @@ function useReleaseItems() {
       window.removeEventListener("storage", sync);
     };
   }, []);
-  return useMemo(() => RELEASES.map((release) => ({
+  return useMemo(() => visibleReleases().map((release) => {
+    const changes = visibleChanges(release).map((change) => change.text);
+    return {
     id: "release-" + release.version,
     type: "version",
     version: release.version,
     link: RELEASE_LINK + ":" + release.version,
     title: "doveguardarlo " + release.version + " · " + release.title,
     headline: release.title,
-    changes: release.changes,
-    body: plainText(release.changes[0]),
+    changes,
+    body: plainText(changes[0]),
     created_at: release.releasedAt,
     read: read.has(release.version),
-  })), [read]);
+  };
+  }), [read]);
 }
 
 export default function NotificationsBell({ notifications }) {

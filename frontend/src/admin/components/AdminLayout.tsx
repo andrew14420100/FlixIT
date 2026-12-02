@@ -36,7 +36,6 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
-import UpcomingOutlinedIcon from '@mui/icons-material/UpcomingOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import ImageSearchOutlinedIcon from '@mui/icons-material/ImageSearchOutlined';
 import OndemandVideoOutlinedIcon from '@mui/icons-material/OndemandVideoOutlined';
@@ -66,7 +65,6 @@ const menuGroups: Array<{ label: string; items: NavItem[] }> = [
       { text: 'Studio', icon: <MovieCreationOutlinedIcon />, path: 'studio' },
       { text: 'Hero', icon: <ViewCarouselOutlinedIcon />, path: 'hero' },
       { text: 'Sezioni', icon: <ViewAgendaOutlinedIcon />, path: 'sections' },
-      { text: 'In arrivo', icon: <UpcomingOutlinedIcon />, path: 'coming-soon' },
       { text: 'Artwork', icon: <ImageSearchOutlinedIcon />, path: 'artwork' },
       { text: 'Trailer', icon: <OndemandVideoOutlinedIcon />, path: 'trailers' },
     ],

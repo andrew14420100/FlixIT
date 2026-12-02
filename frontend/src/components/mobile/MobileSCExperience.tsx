@@ -14,7 +14,6 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import GridViewRoundedIcon from "@mui/icons-material/GridViewRounded";
 import LocalMoviesOutlinedIcon from "@mui/icons-material/LocalMoviesOutlined";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
-import UpcomingOutlinedIcon from "@mui/icons-material/UpcomingOutlined";
 import BookmarkBorderRoundedIcon from "@mui/icons-material/BookmarkBorderRounded";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 
@@ -139,7 +138,6 @@ export default function MobileSCExperience() {
       { label: "Catalogo", path: "/archivio", icon: CategoryOutlinedIcon },
       { label: "Prime Visioni", path: "/p/prime-visioni", icon: LocalMoviesOutlinedIcon },
       { label: "Cinema d'Autore", path: "/p/cinema-d-autore", icon: MovieCreationOutlinedIcon },
-      { label: "In arrivo", path: "/in-arrivo", icon: UpcomingOutlinedIcon },
       { label: "La mia lista", path: "/my-list", icon: BookmarkBorderRoundedIcon },
       { label: "Guida al sito", path: "__guide__", icon: MenuBookRoundedIcon },
       { label: "Account", path: "/account", icon: AccountCircleOutlinedIcon },

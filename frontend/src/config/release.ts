@@ -12,7 +12,22 @@
 
 export const RELEASES = [
   {
+    version: "2.10.0",
+    releasedAt: "2026-12-03T00:10:00Z",
+    title: "Novità divise per tipo e Premium in arrivo",
+    changes: [
+      { text: "Questa finestra ora divide le novità in **Novità importanti**, **Miglioramenti** e **Correzioni**.", kind: "major" },
+      { text: "La pagina **Premium non è ancora disponibile**: arriverà il prima possibile e ti avviseremo con una notifica.", kind: "major" },
+      { text: "Tolto **«In arrivo»** dal menu del telefono: i titoli non ancora usciti non sono sul sito.", kind: "improve" },
+      { text: "Tolta la **barra di scorrimento orizzontale** in fondo a questa finestra.", kind: "fix" },
+      { text: "Nel **pannello admin** (Contenuti, Hero, Top 10, Dashboard e ricerca TMDB) spariscono i titoli non usciti o senza piattaforme italiane.", kind: "improve", admin: true },
+      { text: "Le **novità che riguardano l'admin** si vedono solo dagli account amministratore; la pagina Premium resta visibile solo all'admin per prepararla.", kind: "improve", admin: true },
+      { text: "Tolta la voce **«In arrivo»** dal menu admin.", kind: "improve", admin: true },
+    ],
+  },
+  {
     version: "2.9.4",
+    kinds: ["fix"],
     releasedAt: "2026-12-02T23:35:00Z",
     title: "Trailer nella hero, sistemato",
     changes: [
@@ -21,6 +36,7 @@ export const RELEASES = [
   },
   {
     version: "2.9.3",
+    kinds: ["improve", "improve"],
     releasedAt: "2026-12-02T23:20:00Z",
     title: "Via anche i titoli in uscita",
     changes: [
@@ -30,6 +46,7 @@ export const RELEASES = [
   },
   {
     version: "2.9.2",
+    kinds: ["fix"],
     releasedAt: "2026-12-02T23:05:00Z",
     title: "Il trailer ora si vede",
     changes: [
@@ -38,6 +55,7 @@ export const RELEASES = [
   },
   {
     version: "2.9.1",
+    kinds: ["major", "major", "improve"],
     releasedAt: "2026-12-02T22:40:00Z",
     title: "Solo titoli che puoi vedere davvero",
     changes: [
@@ -48,6 +66,7 @@ export const RELEASES = [
   },
   {
     version: "2.9.0",
+    kinds: ["major", "major", "improve", "improve"],
     releasedAt: "2026-12-02T22:30:00Z",
     title: "Trailer, notifiche e novità più chiare",
     changes: [
@@ -59,6 +78,7 @@ export const RELEASES = [
   },
   {
     version: "2.8.2",
+    kinds: ["major", "improve"],
     releasedAt: "2026-12-02T22:15:00Z",
     title: "Il sito è pubblico",
     changes: [
@@ -68,6 +88,7 @@ export const RELEASES = [
   },
   {
     version: "2.8.1",
+    kinds: ["major", "fix"],
     releasedAt: "2026-12-02T22:05:00Z",
     title: "Il sito è online",
     changes: [
@@ -77,6 +98,7 @@ export const RELEASES = [
   },
   {
     version: "2.8.0",
+    kinds: ["major", "improve", "fix", "improve"],
     releasedAt: "2026-12-02T21:55:00Z",
     title: "Guida di benvenuto e ritocchi",
     changes: [
@@ -88,16 +110,19 @@ export const RELEASES = [
   },
   {
     version: "2.7.0",
+    kinds: ["major", "improve", "improve"],
     releasedAt: "2026-12-02T21:30:00Z",
     title: "Benvenuti su doveguardarlo",
     changes: [
       "**FlixIT diventa doveguardarlo**: nuovo nome, nuovo logo con il monogramma dg e il tasto play nella «d».",
       "**Nuove icone** per la scheda del browser, per la schermata Home del telefono e per il menu.",
-      "Il nuovo nome compare in tutto il sito: menu, novità, account, Premium, pagamenti e pannello admin.",
+      "Il nuovo nome compare in tutto il sito: menu, novità, account, Premium e pagamenti.",
+      { text: "Nuovo nome e logo anche nel **pannello admin**.", kind: "improve", admin: true },
     ],
   },
   {
     version: "2.6.3",
+    kinds: ["improve", "improve"],
     releasedAt: "2026-12-02T21:05:00Z",
     title: "Loghi dei titoli anche senza versione italiana",
     changes: [
@@ -107,15 +132,18 @@ export const RELEASES = [
   },
   {
     version: "2.6.2",
+    kinds: ["major", "improve"],
     releasedAt: "2026-12-02T20:55:00Z",
     title: "La home è su doveguardarlo.eu",
     changes: [
       "Il sito si apre direttamente da **doveguardarlo.eu**, senza /browse.",
-      "Logo, menu, pulsanti «Torna alla Home» e pannello admin portano tutti alla nuova home; i vecchi link /browse continuano a funzionare.",
+      "Logo, menu e pulsanti «Torna alla Home» portano tutti alla nuova home; i vecchi link /browse continuano a funzionare.",
+      { text: "Anche i collegamenti del **pannello admin** portano alla nuova home.", kind: "improve", admin: true },
     ],
   },
   {
     version: "2.6.1",
+    kinds: ["major"],
     releasedAt: "2026-12-02T20:15:00Z",
     title: "Il sito è online su doveguardarlo.eu",
     changes: [
@@ -124,6 +152,7 @@ export const RELEASES = [
   },
   {
     version: "2.6.0",
+    admin: true,
     releasedAt: "2026-12-02T12:18:08Z",
     title: "Fonti automatiche per lo streaming P2P",
     changes: [
@@ -133,6 +162,7 @@ export const RELEASES = [
   },
   {
     version: "2.5.0",
+    admin: true,
     releasedAt: "2026-12-02T12:07:22Z",
     title: "Sorgenti P2P gestibili dal pannello admin",
     changes: [
@@ -142,6 +172,7 @@ export const RELEASES = [
   },
   {
     version: "2.4.0",
+    kinds: ["major", "improve"],
     releasedAt: "2026-12-02T11:52:15Z",
     title: "Film di pubblico dominio da Internet Archive",
     changes: [
@@ -159,6 +190,7 @@ export const RELEASES = [
   },
   {
     version: "2.3.0",
+    kinds: ["major", "improve", "improve", "improve"],
     releasedAt: "2026-12-02T11:16:04Z",
     title: "Streaming P2P con WebTorrent",
     changes: [
@@ -170,6 +202,7 @@ export const RELEASES = [
   },
   {
     version: "2.2.0",
+    kinds: ["improve", "improve", "improve", "improve"],
     releasedAt: "2026-12-02T11:02:20Z",
     title: "Prezzi, qualità e link diretti in «Dove guardarlo»",
     changes: [
@@ -181,6 +214,7 @@ export const RELEASES = [
   },
   {
     version: "2.1.1",
+    kinds: ["improve", "improve"],
     releasedAt: "2026-12-02T10:54:55Z",
     title: "Pannello «Dove guardarlo» più chiaro",
     changes: [
@@ -190,6 +224,7 @@ export const RELEASES = [
   },
   {
     version: "2.1.0",
+    kinds: ["major", "improve", "improve", "improve", "improve"],
     releasedAt: "2026-12-02T10:34:32Z",
     title: "Nuovo pulsante «Dove guardarlo»",
     changes: [
@@ -202,6 +237,7 @@ export const RELEASES = [
   },
   {
     version: "2.0.0",
+    kinds: ["major", "improve", "improve", "improve", "improve"],
     releasedAt: "2026-11-27T09:57:59Z",
     title: "Un solo stile per tutto il sito",
     changes: [
@@ -214,6 +250,7 @@ export const RELEASES = [
   },
   {
     version: "1.4.0",
+    kinds: ["major", "improve", "improve", "improve", "improve"],
     releasedAt: "2026-11-27T09:39:32Z",
     title: "Nuovo header in vetro, con animazioni stile iOS",
     changes: [
@@ -241,6 +278,7 @@ export const RELEASES = [
   },
   {
     version: "1.3.0",
+    kinds: ["major", "improve", "improve", "improve", "improve"],
     releasedAt: "2026-11-27T07:37:19Z",
     title: "Notifiche rinnovate",
     changes: [
@@ -265,6 +303,7 @@ export const RELEASES = [
   },
   {
     version: "1.1.0",
+    kinds: ["improve", "improve", "improve", "improve", "major"],
     releasedAt: "2026-11-26T15:06:39Z",
     title: "Scheda dei titoli più curata",
     changes: [
@@ -277,6 +316,7 @@ export const RELEASES = [
   },
   {
     version: "1.0.0",
+    kinds: ["major", "improve", "improve", "improve", "improve"],
     releasedAt: "2026-11-26T14:56:44Z",
     title: "Nuova scheda dei titoli",
     changes: [
@@ -290,6 +330,43 @@ export const RELEASES = [
 ];
 
 export const APP_VERSION = RELEASES[0].version;
+
+/* ---------- Tipi di modifica e voci riservate all'amministratore ---------- */
+export const CHANGE_KINDS = [
+  { key: "major", label: "Novità importanti" },
+  { key: "improve", label: "Miglioramenti" },
+  { key: "fix", label: "Correzioni" },
+];
+
+/** Vero se nel browser c'è un account amministratore connesso. */
+export function isAdminViewer() {
+  try {
+    if (!localStorage.getItem("user_token")) return false;
+    const user = JSON.parse(localStorage.getItem("flixit_current_user_v1") || "null")?.user;
+    return !!(user && (user.is_admin || user.role === "admin" || user.role === "superadmin"));
+  } catch {
+    return false;
+  }
+}
+
+/** Le voci di una versione come { text, kind, admin }; senza quelle admin per gli utenti. */
+export function visibleChanges(release, admin = isAdminViewer()) {
+  if (!release || (release.admin && !admin)) return [];
+  return (release.changes || [])
+    .map((change, i) => (typeof change === "string"
+      ? { text: change, kind: (release.kinds && release.kinds[i]) || "improve", admin: !!release.admin }
+      : { kind: "improve", ...change, admin: !!(change.admin || release.admin) }))
+    .filter((change) => admin || !change.admin);
+}
+
+/** Versioni che questo visitatore può vedere (almeno una voce per lui). */
+export function visibleReleases(admin = isAdminViewer()) {
+  return RELEASES.filter((release) => visibleChanges(release, admin).length > 0);
+}
+
+export function latestVisibleVersion(admin = isAdminViewer()) {
+  return (visibleReleases(admin)[0] || RELEASES[0]).version;
+}
 export const RELEASE_LINK = "#flixit-release-notes";
 export const RELEASE_OPEN_EVENT = "flixit:open-release-notes";
 export const RELEASE_SEEN_EVENT = "flixit:release-seen";
@@ -306,9 +383,14 @@ export function releaseTime(release) {
 }
 
 /* ---------- Popup: una sola volta per la versione corrente ---------- */
-export function hasSeenRelease(version = APP_VERSION) {
+export function hasSeenRelease(version = latestVisibleVersion()) {
   try {
-    return localStorage.getItem(SEEN_KEY) === version;
+    const seen = localStorage.getItem(SEEN_KEY);
+    if (!seen) return false;
+    const seenIndex = RELEASES.findIndex((release) => release.version === seen);
+    const wanted = RELEASES.findIndex((release) => release.version === version);
+    // Vista una versione uguale o più recente di quella da mostrare.
+    return seenIndex >= 0 && wanted >= 0 && seenIndex <= wanted;
   } catch {
     return true;
   }

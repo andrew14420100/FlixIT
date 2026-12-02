@@ -11,7 +11,7 @@ import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import { openWelcome } from "src/components/WelcomeDialog";
 import { premiumLabel } from "src/hooks/useCurrentUser";
 import { createAdminSessionNonce, seedAdminSession } from "src/utils/adminSession";
-import { RELEASES, openReleaseNotes } from "src/config/release";
+import { latestVisibleVersion, openReleaseNotes } from "src/config/release";
 
 const ROWS = [
   { id: "account", label: "Il mio account", hint: "Profilo, avatar, password", Icon: PersonRoundedIcon, color: "#0a84ff", to: "/account" },
@@ -37,7 +37,7 @@ function Row({ id, label, hint, Icon, color, onClick }) {
 export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNavigate, onLogout }) {
   const isPremium = Boolean(user?.is_premium);
   const canUpgrade = !isPremium && user?.role !== "superadmin";
-  const version = RELEASES && RELEASES[0] ? RELEASES[0].version : "";
+  const version = latestVisibleVersion();
 
   const goAdmin = () => {
     onClose();
