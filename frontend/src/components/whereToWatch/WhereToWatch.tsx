@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_URL } from "src/pages/detail/detailUtils";
 import "./where-to-watch.css";
 
 export const WTW_OPEN_EVENT = "flixit:where-to-watch";
@@ -31,30 +32,89 @@ const CATEGORIES = [
 const cache = new Map();
 const CACHE_MS = 6 * 60 * 60 * 1000;
 
-async function fetchProviders(mediaType, id) {
+async function fetchProviders(mediaType, id, fallbackTitle) {
   const key = mediaType + ":" + id;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
+
+  // 1) TMDB: titolo, anno ed elenco delle piattaforme (usato se JustWatch non risponde).
   const url = API_ENDPOINT_URL + "/" + mediaType + "/" + id +
     "?api_key=" + TMDB_V3_API_KEY + "&language=it-IT&append_to_response=watch/providers";
   const response = await fetch(url, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("tmdb " + response.status);
   const payload = await response.json();
+  const title = payload?.title || payload?.name || fallbackTitle || "";
+  const original = payload?.original_title || payload?.original_name || "";
+  const year = Number(String(payload?.release_date || payload?.first_air_date || "").slice(0, 4)) || 0;
   const it = payload?.["watch/providers"]?.results?.IT || {};
-  const data = { link: it.link || "", groups: {} };
+
+  // 2) JustWatch (dal nostro server): link diretti, qualità e prezzi.
+  let offers = null;
+  try {
+    const params = new URLSearchParams({ title, original_title: original });
+    if (year) params.set("year", String(year));
+    const res = await fetch(API_URL + "/api/public/where-to-watch/" + mediaType + "/" + id + "?" + params, {
+      headers: { Accept: "application/json" },
+    });
+    const body = res.ok ? await res.json() : null;
+    if (body?.found) offers = body.groups || {};
+  } catch {
+    offers = null;
+  }
+
+  const groups = {};
   CATEGORIES.forEach(({ key: group }) => {
+    if (offers) {
+      groups[group] = (offers[group] || []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        logo: row.logo,
+        url: row.url || providerUrl(row.name, title, it.link),
+        options: row.options || [],
+      }));
+      return;
+    }
     const seen = new Set();
-    data.groups[group] = (it[group] || [])
+    groups[group] = (it[group] || [])
       .slice()
       .sort((a, b) => Number(a.display_priority || 99) - Number(b.display_priority || 99))
       .filter((p) => {
         if (!p?.provider_id || seen.has(p.provider_id)) return false;
         seen.add(p.provider_id);
         return true;
-      });
+      })
+      .map((p) => ({
+        id: p.provider_id,
+        name: p.provider_name,
+        logo: logoUrl(p.logo_path),
+        url: providerUrl(p.provider_name, title, it.link),
+        options: [],
+      }));
   });
+
+  const data = { groups, detailed: !!offers };
   cache.set(key, { at: Date.now(), data });
   return data;
+}
+
+const euro = (() => {
+  try {
+    return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+  } catch {
+    return { format: (n) => Number(n).toFixed(2).replace(".", ",") + " €" };
+  }
+})();
+
+/** Qualità e prezzi della riga: le qualità con lo stesso prezzo diventano un solo chip. */
+function chipsFor(options) {
+  const chips = [];
+  (options || []).forEach((o) => {
+    const price = o.price ? euro.format(o.price) : "";
+    const last = chips[chips.length - 1];
+    if (last && last.price === price) last.qualities.push(o.quality);
+    else chips.push({ qualities: [o.quality], price });
+  });
+  return chips;
 }
 
 /* Link diretto alla ricerca del titolo sulla piattaforma; se non la conosciamo,
@@ -78,8 +138,8 @@ const SITES = [
   [/discovery/i, () => "https://www.discoveryplus.com/it"],
 ];
 
-function providerUrl(provider, title, fallback) {
-  const name = String(provider?.provider_name || "");
+function providerUrl(providerName, title, fallback) {
+  const name = String(providerName || "");
   const query = encodeURIComponent(String(title || "").trim());
   const match = SITES.find(([pattern]) => pattern.test(name));
   if (match && query) return match[1](query);
@@ -139,7 +199,7 @@ export default function WhereToWatchHost() {
   const load = useCallback(async (next) => {
     setState({ status: "loading", data: null });
     try {
-      const data = await fetchProviders(next.mediaType === "tv" ? "tv" : "movie", next.id);
+      const data = await fetchProviders(next.mediaType === "tv" ? "tv" : "movie", next.id, next.title);
       const first = CATEGORIES.find((c) => data.groups[c.key]?.length);
       setTab(first ? first.key : "flatrate");
       setState({ status: "ready", data });
@@ -317,29 +377,41 @@ export default function WhereToWatchHost() {
 
               <ul key={active.key} className="wtw__list" role="tabpanel">
                 {list.map((p, i) => {
+                  const chips = chipsFor(p.options);
                   const priced = active.key === "rent" || active.key === "buy";
                   return (
-                  <li key={p.provider_id} style={{ "--i": i }}>
-                    <a
-                      className="wtw__item"
-                      href={providerUrl(p, target.title, state.data.link)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-testid="where-to-watch-provider"
-                    >
-                      <span className="wtw__logo">
-                        {p.logo_path ? <img src={logoUrl(p.logo_path)} alt="" loading="lazy" decoding="async" /> : p.provider_name?.charAt(0)}
-                      </span>
-                      <span className="wtw__info">
-                        <span className="wtw__name">{p.provider_name}</span>
-                          <span className="wtw__note">
-                            {priced ? "Prezzo e qualità su " + p.provider_name : active.note}
-                          </span>
-                      </span>
-                      <span className="wtw__go" aria-hidden="true"><ArrowIcon /></span>
-                      <span className="wtw__sr">(si apre in una nuova scheda)</span>
-                    </a>
-                  </li>
+                    <li key={p.id} style={{ "--i": i }}>
+                      <a
+                        className="wtw__item"
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="where-to-watch-provider"
+                      >
+                        <span className="wtw__logo">
+                          {p.logo ? <img src={p.logo} alt="" loading="lazy" decoding="async" /> : p.name?.charAt(0)}
+                        </span>
+                        <span className="wtw__info">
+                          <span className="wtw__name">{p.name}</span>
+                          {chips.length ? (
+                            <span className="wtw__prices">
+                              {chips.map((c) => (
+                                <span key={c.qualities.join("-")} className={"wtw__price" + (c.price ? "" : " is-plain")}>
+                                  {c.qualities.map((q) => <span key={q} className="wtw__q">{q}</span>)}
+                                  {c.price ? <span className="wtw__amount">{c.price}</span> : null}
+                                </span>
+                              ))}
+                            </span>
+                          ) : (
+                            <span className="wtw__note">
+                              {priced && !state.data.detailed ? "Prezzo e qualità su " + p.name : active.note}
+                            </span>
+                          )}
+                        </span>
+                        <span className="wtw__go" aria-hidden="true"><ArrowIcon /></span>
+                        <span className="wtw__sr">(si apre in una nuova scheda)</span>
+                      </a>
+                    </li>
                   );
                 })}
               </ul>

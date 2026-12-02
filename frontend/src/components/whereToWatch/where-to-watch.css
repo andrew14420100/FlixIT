@@ -154,6 +154,20 @@
 .wtw__retry:hover { transform: translateY(-2px); }
 .wtw__retry:active { transform: scale(.96); }
 
+/* Qualità e prezzo sotto il nome della piattaforma */
+.wtw__prices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.wtw__price {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 4px; border-radius: 999px;
+  background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .12);
+  font-variant-numeric: tabular-nums;
+}
+.wtw__price.is-plain { padding-right: 4px; }
+.wtw__q {
+  height: 18px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #0b0b0f; background: rgba(255, 255, 255, .92);
+}
+.wtw__amount { margin-left: 3px; font-size: 13.5px; font-weight: 800; color: #fff; }
+
 /* Telefono: pannello dal basso, con la maniglia per trascinarlo giù */
 @media (max-width: 640px) {
   .wtw { align-items: flex-end; padding: 0; }
