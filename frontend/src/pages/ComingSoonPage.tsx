@@ -41,7 +41,7 @@ export default function ComingSoonPage() {
         <Typography data-testid="coming-soon-subtitle" sx={{ fontSize: { xs: "1rem", md: "1.2rem" }, color: "rgba(255,255,255,0.7)" }}>
           In arrivo prossimamente
         </Typography>
-        <Box component="button" onClick={() => navigate("/browse")} data-testid="coming-soon-home-button"
+        <Box component="button" onClick={() => navigate("/")} data-testid="coming-soon-home-button"
           sx={{ mt: 2, display: "inline-flex", alignItems: "center", gap: 1, px: 3, py: 1.2, borderRadius: "4px", border: "none", cursor: "pointer",
             bgcolor: "#fff", color: "#000", fontWeight: 700, fontSize: "0.95rem",
             transition: "background-color 0.2s ease, transform 0.2s ease", "&:hover": { bgcolor: "rgba(255,255,255,0.85)", transform: "scale(1.02)" } }}>

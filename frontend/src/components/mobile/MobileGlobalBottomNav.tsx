@@ -16,7 +16,7 @@ function prefetchPath(path: string) {
   if (!path || path === "__search__" || prefetched.has(path)) return;
   prefetched.add(path);
   const run = () => {
-    if (path === "/browse") import("src/pages/HomePage").catch(() => prefetched.delete(path));
+    if (path === "/") import("src/pages/HomePage").catch(() => prefetched.delete(path));
     else if (path === "/film") import("src/pages/FilmPage").catch(() => prefetched.delete(path));
     else if (path === "/serie-tv") import("src/pages/SeriePage").catch(() => prefetched.delete(path));
     else if (path === "/account") import("src/pages/AccountPage").catch(() => prefetched.delete(path));
@@ -37,7 +37,7 @@ export default function MobileGlobalBottomNav() {
 
   const items = useMemo(
     () => [
-      { label: "Home", path: "/browse", icon: HomeRoundedIcon },
+      { label: "Home", path: "/", icon: HomeRoundedIcon },
       { label: "Film", path: "/film", icon: MovieCreationOutlinedIcon },
       { label: "Serie TV", path: "/serie-tv", icon: LiveTvOutlinedIcon },
       { label: "Cerca", path: "__search__", icon: SearchRoundedIcon },

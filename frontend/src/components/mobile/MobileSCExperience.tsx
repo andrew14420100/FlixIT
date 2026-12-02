@@ -18,7 +18,7 @@ import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined
 const MOBILE_QUERY = "(max-width:899px)";
 
 function isActivePath(pathname: string, path: string) {
-  if (path === "/browse") return pathname === "/" || pathname === "/browse";
+  if (path === "/" || path === "/browse") return pathname === "/" || pathname === "/browse";
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
@@ -130,7 +130,7 @@ export default function MobileSCExperience() {
 
   const drawerItems = useMemo(
     () => [
-      { label: "Home", path: "/browse", icon: HomeRoundedIcon },
+      { label: "Home", path: "/", icon: HomeRoundedIcon },
       { label: "Serie TV", path: "/serie", icon: LiveTvOutlinedIcon },
       { label: "Cinema", path: "/cinema", icon: GridViewRoundedIcon },
       { label: "Catalogo", path: "/archivio", icon: CategoryOutlinedIcon },

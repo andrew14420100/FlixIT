@@ -212,7 +212,7 @@ export function Component() {
     </Box>
   );
 
-  const logout = () => { localStorage.removeItem("user_token"); localStorage.removeItem("admin_token"); window.location.href = "/browse"; };
+  const logout = () => { localStorage.removeItem("user_token"); localStorage.removeItem("admin_token"); window.location.href = "/"; };
   const goAdmin = () => { localStorage.setItem("admin_token", userToken()); navigate("/admin"); };
   const openItem = (it) => navigate(`/${MAIN_PATH.browse}/${it.media_type}/${it.media_id}`);
   const resume = (it) => navigate(`/${MAIN_PATH.watch}/${it.media_type}/${it.tmdb_id}${it.season ? `?season=${it.season}&episode=${it.episode}` : ""}`);

@@ -54,7 +54,7 @@ function ErrorPage() {
         <Typography component="h1" className="fx-error__title">Pagina non trovata</Typography>
         <Typography className="fx-error__text">Il link potrebbe essere sbagliato oppure la pagina non esiste più.</Typography>
         <Box className="fx-error__actions">
-          <a href="/browse" className="fx-btn fx-btn--primary" data-testid="error-home">Torna alla Home</a>
+          <a href="/" className="fx-btn fx-btn--primary" data-testid="error-home">Torna alla Home</a>
           <button type="button" className="fx-btn fx-btn--glass" onClick={() => window.history.back()} data-testid="error-back">Indietro</button>
         </Box>
       </Box>
@@ -65,7 +65,7 @@ function ErrorPage() {
 function AdminSessionGate() {
   const { adminSession } = useParams();
   if (!isActiveAdminSessionNonce(adminSession)) {
-    return <Navigate to={`/${MAIN_PATH.browse}`} replace />;
+    return <Navigate to="/" replace />;
   }
   return <Outlet />;
 }
@@ -77,7 +77,8 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { index: true, lazy: homePage },
-      { path: MAIN_PATH.browse, lazy: homePage },
+      // Vecchio indirizzo della home: porta alla radice del sito.
+      { path: MAIN_PATH.browse, element: <Navigate to="/" replace /> },
       { path: `${MAIN_PATH.browse}/genre/movie`, lazy: homePage },
       { path: `${MAIN_PATH.browse}/genre/tv`, lazy: homePage },
       { path: `${MAIN_PATH.browse}/latest`, lazy: homePage },
@@ -102,7 +103,7 @@ const router = createBrowserRouter([
       { path: "account", lazy: () => import("src/pages/AccountPage") },
     ],
   },
-  { path: "/admin", element: <Navigate to={`/${MAIN_PATH.browse}`} replace /> },
+  { path: "/admin", element: <Navigate to="/" replace /> },
   {
     path: "/admin/:adminSession",
     element: <AdminSessionGate />,

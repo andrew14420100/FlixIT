@@ -113,7 +113,7 @@ const AdminLayout: React.FC = () => {
     handleMenuClose();
     logout();
     clearAdminSession();
-    navigate('/browse', { replace: true });
+    navigate('/', { replace: true });
   };
   const handleNavigate = (path: string) => {
     navigate(routeFor(path));
@@ -246,7 +246,7 @@ const AdminLayout: React.FC = () => {
         <Box sx={{ height: '1px', bgcolor: 'rgba(153,181,205,.10)', mb: 1.2, mx: .8 }} />
         <ListItem disablePadding>
           <ListItemButton
-            onClick={() => navigate('/browse')}
+            onClick={() => navigate('/')}
             data-testid="nav-back-to-site"
             sx={{ minHeight: 44, px: 1.2, borderRadius: '10px', '&:hover': { bgcolor: 'rgba(255,255,255,.045)' } }}
           >

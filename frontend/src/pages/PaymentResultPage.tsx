@@ -73,13 +73,13 @@ export function Component() {
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
           {state === "paid" ? (
             <>
-              <Box component="button" type="button" onClick={() => navigate("/browse")} data-testid="payment-go-home" sx={ctaSx}>Vai alla Home</Box>
+              <Box component="button" type="button" onClick={() => navigate("/")} data-testid="payment-go-home" sx={ctaSx}>Vai alla Home</Box>
               <Box component="button" type="button" onClick={() => navigate("/account")} data-testid="payment-go-account" sx={ghostSx}>Il mio account</Box>
             </>
           ) : state === "checking" ? null : (
             <>
               <Box component="button" type="button" onClick={() => navigate("/premium")} data-testid="payment-retry" sx={ctaSx}>{state === "pending" ? "Torna ai piani" : "Riprova"}</Box>
-              <Box component="button" type="button" onClick={() => navigate("/browse")} data-testid="payment-go-home" sx={ghostSx}>Torna alla Home</Box>
+              <Box component="button" type="button" onClick={() => navigate("/")} data-testid="payment-go-home" sx={ghostSx}>Torna alla Home</Box>
             </>
           )}
         </Box>

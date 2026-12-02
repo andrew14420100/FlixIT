@@ -28,7 +28,7 @@ const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/browse', { replace: true });
+      navigate('/', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
@@ -39,7 +39,7 @@ const LoginPage: React.FC = () => {
 
     try {
       await login(email, password);
-      navigate('/browse', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Credenziali non valide');
     } finally {

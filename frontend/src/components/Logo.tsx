@@ -1,7 +1,6 @@
 // @ts-nocheck
 import Box, { BoxProps } from "@mui/material/Box";
 import { Link as RouterLink } from "react-router-dom";
-import { MAIN_PATH } from "src/constant";
 import { PLAY_GLYPH_PATH } from "src/components/PlayGlyph";
 
 interface Props extends BoxProps { variant?: "header" | "modal"; link?: boolean; }
@@ -46,7 +45,7 @@ export default function Logo({ sx, variant = "header", link = true }: Props) {
   if (!link) return <Box sx={sx}>{mark}</Box>;
   return (
     <Box sx={sx} className="flixit-logo">
-      <RouterLink to={`/${MAIN_PATH.browse}`} style={{ textDecoration: "none", display: "flex", alignItems: "center" }} data-testid="header-logo-link">
+      <RouterLink to="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }} data-testid="header-logo-link">
         {mark}
       </RouterLink>
     </Box>

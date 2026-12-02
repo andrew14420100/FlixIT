@@ -401,10 +401,10 @@ function WatchPlayer() {
   const handleGoBack = useCallback(() => {
     persist();
     if (window.history.length > 1) navigate(-1);
-    else navigate(`/${MAIN_PATH.browse}`, { replace: true });
+    else navigate("/", { replace: true });
   }, [persist, navigate]);
 
-  const handleGoHome = () => navigate(`/${MAIN_PATH.browse}`);
+  const handleGoHome = () => navigate("/");
   const handlePlayerError = useCallback(() => {
     // HLS recovery remains inside CustomVideoPlayer; do not replace the player
     // with a transient full-screen error on recoverable media events.

@@ -242,7 +242,7 @@ const MenuPage: React.FC = () => {
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
             <TextField label="Nome" value={formName} onChange={(e) => setFormName(e.target.value)} fullWidth placeholder="Es: Serie TV" sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' } }} />
-            <TextField label="Percorso (URL)" value={formPath} onChange={(e) => setFormPath(e.target.value)} fullWidth placeholder="Es: /browse/genre/tv" sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' } }} />
+            <TextField label="Percorso (URL)" value={formPath} onChange={(e) => setFormPath(e.target.value)} fullWidth placeholder="Es: /serie-tv" sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' } }} />
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 1 }}>

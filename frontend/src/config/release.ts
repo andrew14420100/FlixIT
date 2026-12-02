@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.6.2",
+    releasedAt: "2026-12-02T20:55:00Z",
+    title: "La home è su doveguardarlo.eu",
+    changes: [
+      "Il sito si apre direttamente da doveguardarlo.eu, senza /browse.",
+      "Logo, menu, pulsanti «Torna alla Home» e pannello admin portano tutti alla nuova home; i vecchi link /browse continuano a funzionare.",
+    ],
+  },
+  {
     version: "2.6.1",
     releasedAt: "2026-12-02T20:15:00Z",
     title: "Il sito è online su doveguardarlo.eu",

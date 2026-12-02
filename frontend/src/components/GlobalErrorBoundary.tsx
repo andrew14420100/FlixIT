@@ -56,7 +56,7 @@ export default class GlobalErrorBoundary extends React.Component<any, any> {
             </button>
             <button
               type="button"
-              onClick={() => window.location.assign("/browse")}
+              onClick={() => window.location.assign("/")}
               style={{
                 border: "1px solid rgba(255,255,255,.35)",
                 borderRadius: 7,

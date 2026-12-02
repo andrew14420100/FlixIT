@@ -45,7 +45,7 @@ DEFAULT_PAGES = [
 ]
 
 DEFAULT_MENU = [
-    {"id": "home", "name": "Home", "path": "/browse", "order": 1, "active": True},
+    {"id": "home", "name": "Home", "path": "/", "order": 1, "active": True},
     {"id": "cinema", "name": "Cinema", "path": "/cinema", "order": 2, "active": True},
     {"id": "serie", "name": "Serie TV", "path": "/serie", "order": 3, "active": True},
     {"id": "prime-visioni", "name": "Prime Visioni", "path": "/p/prime-visioni", "order": 4, "active": True},
@@ -154,6 +154,8 @@ def migrate(users, admin_users, menu_items, bcrypt_mod):
         pages.insert_many([{**p, "createdAt": ts, "updatedAt": ts} for p in DEFAULT_PAGES])
     if menu_items.count_documents({}) == 0:
         menu_items.insert_many([{**m, "createdAt": ts, "updatedAt": ts} for m in DEFAULT_MENU])
+    # La home ora è la radice del sito (doveguardarlo.eu/), non più /browse.
+    menu_items.update_many({"path": {"$in": ["/browse", "/browse/"]}}, {"$set": {"path": "/", "updatedAt": ts}})
 
 
 # ---------- models ----------

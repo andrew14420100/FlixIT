@@ -33,7 +33,7 @@ const MENU_CACHE_MS = 30 * 60 * 1000;
 const ME_MEMO_MS = 60 * 1000;
 
 const NAV_ITEMS = [
-  { id: "home", name: "Home", path: "/browse" },
+  { id: "home", name: "Home", path: "/" },
   { id: "film", name: "Film", path: "/film" },
   { id: "serie", name: "Serie TV", path: "/serie-tv" },
   { id: "premium", name: "Premium", path: "/premium" },
@@ -47,6 +47,11 @@ function normalizeMenuItems(items) {
       const id = String(item?.id || "").toLowerCase();
       const name = String(item?.name || item?.label || "").trim().toLowerCase();
       const path = String(item?.path || item?.link || "").trim().toLowerCase();
+
+      // La home è la radice del sito: i vecchi link "/browse" diventano "/".
+      if (path === "/browse" || path === "/browse/") {
+        return { ...item, path: "/", link: "/" };
+      }
 
       if (
         id === "prime-visioni" || id === "cinema-d-autore" ||
@@ -229,14 +234,14 @@ const MainHeader = () => {
   const notifications = useNotifications();
   const visibleMenuItems = menuItems.filter(i => i.active !== false && i.visible !== false);
   const isActive = (path) => {
-    if (path === "/browse") return location.pathname === "/browse" || location.pathname === "/";
+    if (path === "/" || path === "/browse") return location.pathname === "/" || location.pathname === "/browse";
     if (path === "/film") return location.pathname === "/film" || location.pathname === "/cinema";
     if (path === "/serie-tv") return location.pathname === "/serie-tv" || location.pathname === "/serie";
     return location.pathname.startsWith(path);
   };
   const avatarImage = avatarSrc(isLoggedIn ? userInfo?.profileImage : null);
   const locked = (item) => isPremiumPath(item.path) && !(userInfo?.is_premium);
-  const activeItem = visibleMenuItems.find((item) => isActive(item.path || item.link || "/browse"));
+  const activeItem = visibleMenuItems.find((item) => isActive(item.path || item.link || "/"));
   const activeId = activeItem ? activeItem.id : null;
 
   // Pillola bianca che scivola sotto la voce attiva (stile segmented control iOS).
@@ -275,7 +280,7 @@ const MainHeader = () => {
   }, [ind.on, ind.ready]);
 
   const go = (item) => (event) => {
-    const p = item.path || item.link || "/browse";
+    const p = item.path || item.link || "/";
     if (p.startsWith("http") || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     setAnchorElNav(null);
@@ -313,11 +318,11 @@ const MainHeader = () => {
         PaperProps={{ className: "lh-pop lh-navpop", "data-testid": "header-nav-menu" }}
       >
         {visibleMenuItems.map((item, index) => {
-          const active = isActive(item.path || item.link || "/browse");
+          const active = isActive(item.path || item.link || "/");
           return (
             <a
               key={item.id}
-              href={item.path || item.link || "/browse"}
+              href={item.path || item.link || "/"}
               className={"lh-navpop__item lh-mi" + (active ? " is-active" : "")}
               style={{ animationDelay: index * 0.04 + "s" }}
               aria-current={active ? "page" : undefined}
@@ -337,8 +342,8 @@ const MainHeader = () => {
           aria-hidden="true"
         />
         {visibleMenuItems.map((item) => {
-          const active = isActive(item.path || item.link || "/browse");
-          const href = item.path || item.link || "/browse";
+          const active = isActive(item.path || item.link || "/");
+          const href = item.path || item.link || "/";
           return (
             <a
               key={item.id}
