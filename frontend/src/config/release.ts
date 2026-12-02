@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.9.4",
+    releasedAt: "2026-12-02T23:35:00Z",
+    title: "Trailer nella hero, sistemato",
+    changes: [
+      "Il **trailer ufficiale ora si vede nella hero della home**: prima partiva ma restava nascosto dietro l'immagine.",
+    ],
+  },
+  {
     version: "2.9.3",
     releasedAt: "2026-12-02T23:20:00Z",
     title: "Via anche i titoli in uscita",

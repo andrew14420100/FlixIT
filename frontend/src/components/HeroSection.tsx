@@ -656,6 +656,7 @@ const handlePlay = () => {
         <Box
           data-uia="billboard-background-media+player"
           data-testid="hero-trailer"
+          data-playing={videoActive ? "true" : "false"}
           className="netflix-home-video-layer"
           sx={{
             opacity: videoActive ? 1 : 0,

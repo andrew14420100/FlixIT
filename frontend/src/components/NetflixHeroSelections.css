@@ -456,3 +456,13 @@
     max-height: 46px !important;
   }
 }
+
+
+/* Trailer ufficiale (lettore YouTube): non è un <video>, quindi la visibilità
+   arriva dallo stato della hero tramite data-playing. */
+[data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer[data-playing="true"] {
+  opacity: 1 !important;
+}
+[data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard:has(.netflix-home-video-layer[data-playing="true"]) [data-testid="hero-backdrop"] {
+  opacity: 0 !important;
+}
