@@ -8,6 +8,10 @@
     "license": "CC BY 3.0 - (c) Blender Foundation",
     "origin": "https://webtorrent.io/free-torrents (progetto WebTorrent, con web seed HTTPS)",
     "quality": "",
-    "enabled": true
+    "enabled": true,
+    "torrent_url": "https://webtorrent.io/torrents/big-buck-bunny.torrent",
+    "webseeds": [
+      "https://webtorrent.io/torrents/"
+    ]
   }
 ]
