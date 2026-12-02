@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.3.1",
+    releasedAt: "2026-12-02T11:44:47Z",
+    title: "Nuovo titolo in streaming P2P",
+    changes: [
+      "Ora puoi guardare anche Sintel (Blender Foundation, licenza Creative Commons) con il pulsante «Guarda».",
+    ],
+  },
+  {
     version: "2.3.0",
     releasedAt: "2026-12-02T11:16:04Z",
     title: "Streaming P2P con WebTorrent",
