@@ -116,11 +116,39 @@ def _pick_video(files: list) -> Optional[dict]:
     return best
 
 
+ALL_FEED = {"kind": "ia_all", "value": "*", "label": "Internet Archive (tutto l'archivio)"}
+
+
+def parse_feed_input(text: str):
+    """Da quello che scrive l'admin a (tipo, valore). Accetta l'indirizzo di una collezione
+    (https://archive.org/details/feature_films), il suo nome, oppure creator:Nome."""
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    if raw.lower().startswith("creator:"):
+        name = raw.split(":", 1)[1].strip().strip('"')
+        return ("ia_creator", name) if name else None
+    m = re.match(r"^https?://(www\.)?archive\.org/details/([^/?#]+)", raw, re.I)
+    ident = m.group(2) if m else raw
+    if ident.startswith("@"):
+        return None  # gli account personali non sono cercabili in modo affidabile dalle API
+    if not re.match(r"^[A-Za-z0-9._-]{2,100}$", ident):
+        return None
+    return ("ia_collection", ident)
+
+
 class InternetArchiveProvider:
     name = "internet-archive"
 
     def __init__(self, db, fetch_tmdb, source_cls):
         self._col = db["torrent_auto_sources"]
+        self.feeds = db["torrent_auto_feeds"]
+        try:
+            # La ricerca su tutto l'archivio è una fonte come le altre: c'è di serie, si può spegnere.
+            if self.feeds.count_documents({}) == 0:
+                self.feeds.insert_one(dict(ALL_FEED, enabled=True, created_at=datetime.now(timezone.utc)))
+        except Exception:
+            pass
         self._fetch_tmdb = fetch_tmdb
         self._source_cls = source_cls
         self._mem: dict = {}  # (media_type, tmdb_id) -> (checked_at, source|None)
@@ -135,6 +163,61 @@ class InternetArchiveProvider:
             self._col.create_index([("info_hash", 1)])
         except Exception:
             pass
+
+    def active_feeds(self) -> list:
+        try:
+            return list(self.feeds.find({"enabled": True}))
+        except Exception:
+            return []
+
+    def clear_cache(self):
+        """Dopo ogni modifica alle fonti si rifanno le ricerche con le fonti nuove."""
+        self._mem.clear()
+        self.by_hash.clear()
+        try:
+            self._col.delete_many({})
+        except Exception:
+            pass
+
+    async def check_feed(self, kind: str, value: str) -> Optional[str]:
+        """Verifica che la fonte esista e restituisce il nome da mostrare."""
+        if kind == "ia_collection":
+            res = await self._http.get(METADATA_URL + value)
+            meta = res.json() if res.status_code == 200 else {}
+            md = (meta or {}).get("metadata") or {}
+            if not md:
+                return None
+            title = _as_list(md.get("title"))
+            return (str(title[0]) if title else value)[:120]
+        if kind == "ia_creator":
+            rows = await self._search(f'mediatype:movies AND creator:("{value.replace(chr(34), " ")}")')
+            return ("Autore: " + value)[:120] if rows else None
+        return None
+
+    @staticmethod
+    def _scope(feeds: list) -> Optional[str]:
+        if any(f.get("kind") == "ia_all" for f in feeds):
+            return ""
+        parts = []
+        cols = [f["value"] for f in feeds if f.get("kind") == "ia_collection"]
+        if cols:
+            parts.append("collection:(" + " OR ".join(cols) + ")")
+        for f in feeds:
+            if f.get("kind") == "ia_creator":
+                parts.append('creator:("' + f["value"].replace('"', " ") + '")')
+        return " AND (" + " OR ".join(parts) + ")" if parts else None
+
+    @staticmethod
+    def _feed_for(meta: dict, feeds: list):
+        md = meta.get("metadata") or {}
+        cols = {c.lower() for c in _as_list(md.get("collection"))}
+        creators = {_norm(c) for c in _as_list(md.get("creator"))}
+        for f in feeds:
+            if f.get("kind") == "ia_collection" and f["value"].lower() in cols:
+                return f
+            if f.get("kind") == "ia_creator" and _norm(f["value"]) in creators:
+                return f
+        return next((f for f in feeds if f.get("kind") == "ia_all"), feeds[0] if feeds else None)
 
     @staticmethod
     def enabled() -> bool:
@@ -155,6 +238,7 @@ class InternetArchiveProvider:
                         "info_hash": source.info_hash if source else None,
                         "source": source.model_dump() if source else None,
                         "details": doc or {},
+                        "feed_id": ((doc or {}).get("chosen") or {}).get("feed_id"),
                         "checked_at": datetime.now(timezone.utc),
                     }},
                     upsert=True,
@@ -206,7 +290,7 @@ class InternetArchiveProvider:
         res.raise_for_status()
         return ((res.json() or {}).get("response") or {}).get("docs") or []
 
-    async def _candidates(self, titles: list, year: Optional[int], imdb_id: str) -> list:
+    async def _candidates(self, titles: list, year: Optional[int], imdb_id: str, scope: str = "") -> list:
         found, seen = [], set()
 
         def add(rows, by_imdb):
@@ -224,17 +308,17 @@ class InternetArchiveProvider:
                 found.append(row)
 
         if imdb_id:
-            add(await self._search(f'mediatype:movies AND external-identifier:"urn:imdb:{imdb_id}"'), True)
+            add(await self._search(f'mediatype:movies AND external-identifier:"urn:imdb:{imdb_id}"{scope}'), True)
         for title in titles:
             if not title:
                 continue
             safe = title.replace('"', " ")
-            add(await self._search(f'mediatype:movies AND title:("{safe}")'), False)
+            add(await self._search(f'mediatype:movies AND title:("{safe}"){scope}'), False)
             if found:
                 break
         return found[:6]
 
-    async def _build(self, ident: str, tmdb_id: int, title: str):
+    async def _build(self, ident: str, tmdb_id: int, title: str, feeds: list = None):
         res = await self._http.get(METADATA_URL + ident)
         res.raise_for_status()
         meta = res.json() or {}
@@ -253,6 +337,7 @@ class InternetArchiveProvider:
             return None, {"identifier": ident, "skipped": "torrent troppo grande"}
         info_hash = info_hash_of(tres.content)
         md = meta.get("metadata") or {}
+        feed = self._feed_for(meta, feeds or [])
         source = self._source_cls(
             media_type="movie",
             tmdb_id=tmdb_id,
@@ -266,7 +351,9 @@ class InternetArchiveProvider:
             webseeds=[DOWNLOAD_URL],
             enabled=True,
         )
-        return source, {"identifier": ident, "authorization": reason, "video": video.get("name")}
+        return source, {"identifier": ident, "authorization": reason, "video": video.get("name"),
+                        "feed_id": str(feed["_id"]) if feed and feed.get("_id") else None,
+                        "feed": feed.get("label") if feed else None}
 
     async def lookup_async(self, media_type, tmdb_id, season=None, episode=None) -> list:
         if media_type != "movie" or not self.enabled():
@@ -289,16 +376,20 @@ class InternetArchiveProvider:
             return [source] if source else []
 
     async def _lookup(self, tmdb_id: int):
+        feeds = self.active_feeds()
+        scope = self._scope(feeds)
+        if scope is None:
+            return None, {"fonti": "nessuna fonte automatica attiva"}
         detail = await self._fetch_tmdb(f"/movie/{tmdb_id}")
         if not detail or not detail.get("id"):
             return None, {"tmdb": "non trovato"}
         titles = [detail.get("original_title"), detail.get("title")]
         year = int(str(detail.get("release_date") or "0")[:4] or 0) or None
         imdb_id = str(detail.get("imdb_id") or "")
-        candidates = await self._candidates(titles, year, imdb_id)
+        candidates = await self._candidates(titles, year, imdb_id, scope)
         tried = []
         for row in candidates:
-            source, doc = await self._build(row["identifier"], tmdb_id, detail.get("title") or "")
+            source, doc = await self._build(row["identifier"], tmdb_id, detail.get("title") or "", feeds)
             tried.append(doc)
             if source:
                 return source, {"tmdb": {"title": detail.get("title"), "year": year, "imdb": imdb_id}, "chosen": doc, "tried": tried}

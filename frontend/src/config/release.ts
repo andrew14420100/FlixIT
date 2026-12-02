@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.6.0",
+    releasedAt: "2026-12-02T12:18:08Z",
+    title: "Fonti automatiche per lo streaming P2P",
+    changes: [
+      "Nel pannello admin basta aggiungere una fonte (una collezione o un autore di Internet Archive): il sito trova da solo i film, controlla la licenza e collega il torrent.",
+      "Ogni fonte si attiva, si disattiva o si rimuove con un clic e mostra quanti titoli ha collegato.",
+    ],
+  },
+  {
     version: "2.5.0",
     releasedAt: "2026-12-02T12:07:22Z",
     title: "Sorgenti P2P gestibili dal pannello admin",

@@ -243,10 +243,12 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     PROVIDERS.clear()
     PROVIDERS.append(StaticCatalogProvider(CATALOG_FILE))
     PROVIDERS.append(MongoProvider(db))
+    archive = None
     if fetch_tmdb is not None:
         # Ricerca automatica su Internet Archive (API ufficiali), per i film non già nel registro.
         from torrent_archive import InternetArchiveProvider
-        PROVIDERS.append(InternetArchiveProvider(db, fetch_tmdb, TorrentSource))
+        archive = InternetArchiveProvider(db, fetch_tmdb, TorrentSource)
+        PROVIDERS.append(archive)
 
     @router.get("/api/public/torrent/status")
     async def torrent_status():
@@ -367,6 +369,80 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         if not res:
             raise HTTPException(status_code=404, detail="Sorgente non trovata")
         return _admin_row(res)
+
+    # --- Fonti automatiche: l'admin aggiunge solo la fonte, i torrent li trova il sito ---
+    class FeedCreate(BaseModel):
+        input: str = Field(min_length=2, max_length=300)
+
+    def _feed_row(row: dict, counts: dict) -> dict:
+        out = _admin_row(row)
+        out["titles_found"] = counts.get(str(row["_id"]), 0)
+        out["removable"] = row.get("kind") != "ia_all"
+        return out
+
+    def _feed_counts() -> dict:
+        try:
+            agg = db["torrent_auto_sources"].aggregate([{"$match": {"found": True}}, {"$group": {"_id": "$feed_id", "n": {"$sum": 1}}}])
+            return {str(r["_id"]): r["n"] for r in agg if r.get("_id")}
+        except Exception:
+            return {}
+
+    def _need_archive():
+        if archive is None:
+            raise HTTPException(status_code=503, detail="Ricerca automatica non disponibile su questo server")
+        return archive
+
+    @router.get("/api/admin/torrent/feeds")
+    async def admin_list_feeds(_admin=Depends(get_current_admin)):
+        prov = _need_archive()
+        counts = _feed_counts()
+        return {"items": [_feed_row(r, counts) for r in prov.feeds.find().sort("created_at", 1)]}
+
+    @router.post("/api/admin/torrent/feeds")
+    async def admin_add_feed(data: FeedCreate, admin=Depends(get_current_admin)):
+        from torrent_archive import parse_feed_input
+        prov = _need_archive()
+        parsed = parse_feed_input(data.input)
+        if not parsed:
+            raise HTTPException(status_code=422, detail="Fonte non riconosciuta. Usa l'indirizzo di una collezione di Internet Archive (https://archive.org/details/...) oppure creator:Nome autore.")
+        kind, value = parsed
+        if prov.feeds.find_one({"kind": kind, "value": value}):
+            raise HTTPException(status_code=409, detail="Questa fonte è già presente")
+        try:
+            label = await prov.check_feed(kind, value)
+        except Exception:
+            raise HTTPException(status_code=502, detail="Internet Archive non risponde: riprova tra poco")
+        if not label:
+            raise HTTPException(status_code=404, detail="Fonte non trovata su Internet Archive")
+        now = datetime.now(timezone.utc)
+        doc = {"kind": kind, "value": value, "label": label, "enabled": True, "created_at": now, "updated_at": now,
+               "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")}
+        doc["_id"] = prov.feeds.insert_one(doc).inserted_id
+        prov.clear_cache()
+        return _feed_row(doc, {})
+
+    @router.patch("/api/admin/torrent/feeds/{feed_id}")
+    async def admin_toggle_feed(feed_id: str, data: SourceToggle, _admin=Depends(get_current_admin)):
+        prov = _need_archive()
+        res = prov.feeds.find_one_and_update({"_id": _oid(feed_id)},
+                                             {"$set": {"enabled": data.enabled, "updated_at": datetime.now(timezone.utc)}},
+                                             return_document=True)
+        if not res:
+            raise HTTPException(status_code=404, detail="Fonte non trovata")
+        prov.clear_cache()
+        return _feed_row(res, _feed_counts())
+
+    @router.delete("/api/admin/torrent/feeds/{feed_id}")
+    async def admin_delete_feed(feed_id: str, _admin=Depends(get_current_admin)):
+        prov = _need_archive()
+        row = prov.feeds.find_one({"_id": _oid(feed_id)})
+        if not row:
+            raise HTTPException(status_code=404, detail="Fonte non trovata")
+        if row.get("kind") == "ia_all":
+            raise HTTPException(status_code=400, detail="La ricerca su tutto l'archivio si può solo disattivare")
+        prov.feeds.delete_one({"_id": row["_id"]})
+        prov.clear_cache()
+        return {"deleted": True}
 
     @router.delete("/api/admin/torrent/sources/{source_id}")
     async def admin_delete_source(source_id: str, _admin=Depends(get_current_admin)):

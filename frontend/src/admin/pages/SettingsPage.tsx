@@ -12,6 +12,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import TorrentSourcesPanel from './TorrentSourcesPanel';
+import AutoFeedsPanel from './AutoFeedsPanel';
 
 const authHeaders = () => ({ Authorization: 'Bearer ' + localStorage.getItem('admin_token'), 'Content-Type': 'application/json' });
 
@@ -98,6 +99,7 @@ const SettingsPage: React.FC = () => {
           {torrent?.forced_off_by_env ? (
             <Alert severity="warning" sx={{ mt: 1 }}>Spento dal server (FLIXIT_WEBTORRENT=off).</Alert>
           ) : null}
+          <AutoFeedsPanel notify={(message, severity = 'success') => setSnack({ open: true, message, severity })} />
           <TorrentSourcesPanel notify={(message, severity = 'success') => setSnack({ open: true, message, severity })} />
         </Paper>
       </Stack>
