@@ -1468,7 +1468,10 @@ def get_public_menu():
 @app.get("/api/public/sections")
 def get_public_sections():
     """Get active sections for public frontend homepage"""
-    items = list(sections.find({"active": True}, {"_id": 0}).sort("order", 1))
+    items = [
+        s for s in sections.find({"active": True}, {"_id": 0}).sort("order", 1)
+        if s.get("section_type") not in ("upcoming", "now_playing")
+    ]
     for i, item in enumerate(items):
         item["id"] = item.get("name", f"section_{i}")
     return {"sections": items}
@@ -1536,7 +1539,7 @@ def get_available_sections(admin = Depends(get_current_admin)):
 @app.get("/api/public/available-sections")
 def get_public_available_sections():
     """Predefined section templates (used by the homepage infinite feed)."""
-    return {"sections": AVAILABLE_SECTIONS}
+    return {"sections": [s for s in AVAILABLE_SECTIONS if s.get("section_type") not in ("upcoming", "now_playing")]}
 
 class AddPredefinedSection(BaseModel):
     name: str
@@ -2592,10 +2595,8 @@ async def get_sections_with_content():
             endpoint = f"/{media_type}/popular"
         elif section_type == "top_rated":
             endpoint = f"/{media_type}/top_rated"
-        elif section_type == "now_playing":
-            endpoint = "/movie/now_playing"
-        elif section_type == "upcoming":
-            endpoint = "/movie/upcoming"
+        elif section_type in ("now_playing", "upcoming"):
+            continue  # al cinema o non ancora usciti: niente piattaforme
         elif section_type == "airing_today":
             endpoint = "/tv/airing_today"
         elif section_type == "on_the_air":
@@ -3023,6 +3024,9 @@ async def get_contents_by_section(
         "on_the_air": "/tv/on_the_air",
     }
     
+    if section_type in ("now_playing", "upcoming"):
+        # Al cinema o non ancora usciti: non sono su nessuna piattaforma.
+        return {"items": [], "total": 0, "page": page, "totalPages": 0}
     endpoint = endpoint_map.get(section_type, f"/{media_type}/popular")
     data = await fetch_tmdb_pages(endpoint, {"page": page})
     
@@ -3053,6 +3057,7 @@ async def get_contents_by_section(
             "vixsrc_available": True
         })
     
+    items = await filter_available(items, limit=len(items) or 1)
     return {
         "items": items,
         "total": len(items),
@@ -3299,6 +3304,7 @@ async def get_homepage_genre(genre_id: int, media_type: str = "movie", page: int
             "overview": item.get("overview")
         })
     
+    items = await filter_available(items, limit=len(items) or 1)
     return {
         "items": items,
         "total": data.get("total_results", 0),

@@ -14,13 +14,19 @@ import { MEDIA_TYPE } from "src/types/Common";
 
 const HOME_BOOTSTRAP_FAST_URL = "/api/public/home-bootstrap-fast";
 const HOME_BOOTSTRAP_FULL_URL = "/api/public/home-bootstrap";
-const HOME_QUERY_KEY = ["home-bootstrap-v11-italian-home"];
-const HOME_CACHE_KEY = "flix-home-bootstrap-v11-italian-home";
-const HOME_STALE_MS = 10 * 60 * 1000;
+const HOME_QUERY_KEY = ["home-bootstrap-v12-solo-piattaforme"];
+const HOME_CACHE_KEY = "flix-home-bootstrap-v12-solo-piattaforme";
+const OLD_HOME_CACHE_KEYS = ["flix-home-bootstrap-v11-italian-home"];
+// File «In arrivo»: titoli non ancora usciti, mai mostrati nel sito.
+const HIDDEN_SECTION_TYPES = new Set(["upcoming"]);
+const HOME_STALE_MS = 60 * 1000;
 const HOME_GC_MS = 24 * 60 * 60 * 1000;
 
 function readHomeCache() {
   if (typeof window === "undefined") return null;
+  try {
+    OLD_HOME_CACHE_KEYS.forEach((key) => window.localStorage.removeItem(key));
+  } catch {}
   try {
     const parsed = JSON.parse(window.localStorage.getItem(HOME_CACHE_KEY) || "null");
     if (!parsed?.savedAt || !parsed?.data || !Array.isArray(parsed.data?.rows)) return null;
@@ -253,7 +259,8 @@ export function Component() {
     initialDataUpdatedAt: initialCache?.savedAt || 0,
     staleTime: HOME_STALE_MS,
     gcTime: HOME_GC_MS,
-    refetchOnMount: false,
+    // La copia salvata serve solo a mostrare subito la pagina: si aggiorna sempre.
+    refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     retry: 1,
@@ -278,7 +285,11 @@ export function Component() {
   }
 
   const rows = useMemo(
-    () => normalizeRows(bootstrap?.rows || [], filterMediaType, continueKeys),
+    () => normalizeRows(
+      (bootstrap?.rows || []).filter((row) => !HIDDEN_SECTION_TYPES.has(String(row?.section_type || ""))),
+      filterMediaType,
+      continueKeys
+    ),
     [bootstrap?.rows, filterMediaType, continueKeys]
   );
 

@@ -1,13 +1,12 @@
 // @ts-nocheck
 /**
  * Premium non ancora attivo: al posto della pagina dei piani si mostra un avviso.
- * L'amministratore continua a vedere la pagina vera per poterla preparare.
+ * Vale per tutti, amministratore compreso: si riattiva con PREMIUM_ENABLED = true.
  */
 import { lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import { isAdminViewer } from "src/config/release";
 import "./premium-soon.css";
 
 const PricingPage = lazy(() => import("src/pages/PricingPage"));
@@ -37,7 +36,7 @@ export function PremiumSoon() {
 }
 
 export function Component() {
-  if (PREMIUM_ENABLED || isAdminViewer()) {
+  if (PREMIUM_ENABLED) {
     return (
       <Suspense fallback={null}>
         <PricingPage />

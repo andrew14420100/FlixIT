@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter
 
 SNAPSHOT_KEY = "public-home-v1"
-SNAPSHOT_VERSION = "instant-home-v7-solo-piattaforme"
+SNAPSHOT_VERSION = "instant-home-v8-senza-in-arrivo"
 FRESH_FOR = timedelta(minutes=10)
 MAX_STALE_AGE = timedelta(days=3)
 MAX_ITEMS_PER_ROW = 50
@@ -28,7 +28,6 @@ CANONICAL_SECTIONS = [
     {"key": "trending", "name": "I titoli del momento", "section_type": "trending", "media_type": "mixed", "limit": 40, "min_items": 8},
     {"key": "recent", "name": "Aggiunti di recente", "section_type": "latest", "media_type": "mixed", "limit": 50, "min_items": 8},
     {"key": "top10", "name": "Top 10 titoli oggi", "section_type": "top10", "media_type": "mixed", "limit": 10, "min_items": 5},
-    {"key": "upcoming", "name": "In arrivo", "section_type": "upcoming", "media_type": "movie", "limit": 30, "min_items": 6},
     {"key": "comedy", "name": "Commedia", "section_type": "genre", "media_type": "mixed", "genre_id": 35, "limit": 50, "min_items": 8},
     {"key": "horror", "name": "Horror", "section_type": "genre", "media_type": "mixed", "genre_id": 27, "limit": 50, "min_items": 8},
     {"key": "action-adventure", "name": "Action & Adventure", "section_type": "genre", "media_type": "mixed", "genre_id": 28, "limit": 50, "min_items": 8},

@@ -13,7 +13,6 @@ const FALLBACK_SECTIONS = [
   { name: "Top 10 titoli oggi", section_type: "top10", media_type: "mixed" },
   { name: "I titoli del momento", section_type: "trending", media_type: "mixed" },
   { name: "Aggiunti di recente", section_type: "latest", media_type: "mixed" },
-  { name: "In arrivo", section_type: "upcoming", media_type: "movie" },
   { name: "Film popolari", section_type: "popular", media_type: "movie" },
   { name: "Serie TV popolari", section_type: "popular", media_type: "tv" },
   { name: "I più votati", section_type: "top_rated", media_type: "movie" },

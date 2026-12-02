@@ -16,8 +16,6 @@ export const ARROW_MAX_WIDTH = 40;
 export const COMMON_TITLES: CustomGenre[] = [
   { name: "Film Popolari", apiString: "popular" },
   { name: "Film Più Votati", apiString: "top_rated" },
-  { name: "Al Cinema", apiString: "now_playing" },
-  { name: "Prossimamente", apiString: "upcoming" },
 ];
 
 export const TV_TITLES: CustomGenre[] = [

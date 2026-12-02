@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.10.1",
+    releasedAt: "2026-12-02T23:10:00Z",
+    title: "Via «In arrivo» e Premium chiuso per tutti",
+    changes: [
+      { text: "La fila **«In arrivo» è sparita davvero**: prima restava visibile per chi aveva la home salvata nel browser.", kind: "fix" },
+      { text: "La home **si aggiorna sempre** all'apertura: la copia salvata serve solo a mostrarla subito.", kind: "improve" },
+      { text: "Tolte ovunque le liste **«Al cinema»** e **«Prossimamente»**, anche nelle sezioni per genere.", kind: "improve" },
+      { text: "La pagina **Premium mostra l'avviso «non ancora disponibile» a tutti**, amministratore compreso.", kind: "fix", admin: true },
+    ],
+  },
+  {
     version: "2.10.0",
     releasedAt: "2026-12-03T00:10:00Z",
     title: "Novità divise per tipo e Premium in arrivo",
