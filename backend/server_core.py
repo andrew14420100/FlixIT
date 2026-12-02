@@ -3539,6 +3539,8 @@ _support.register(app, db, get_current_user, get_current_admin, JWT_SECRET, log_
 _premium.register(app, db, get_current_user, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
 _coming_soon.register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
 _player.init_player(db, get_setting, set_setting)
+import torrent_sources as _torrent_sources  # noqa: E402  (WebTorrent: modulo separato e disattivabile)
+_torrent_sources.register(app, db, get_current_admin, get_setting, set_setting)
 app.include_router(_player.router)
 import justwatch_offers as _justwatch_offers  # noqa: E402
 _justwatch_offers.register(app)

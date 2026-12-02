@@ -44,7 +44,7 @@ const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
 const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
 const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
 
-export default function CinematicHero({ data, extras, inList, liked, onWhereToWatch, onToggleList, onToggleLike, paused }) {
+export default function CinematicHero({ data, extras, inList, liked, onWhereToWatch, onWatch, onToggleList, onToggleLike, paused }) {
   const {
     isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
     logoUrl, backdropUrls, trailerUrl,
@@ -266,9 +266,15 @@ export default function CinematicHero({ data, extras, inList, liked, onWhereToWa
           ) : null}
 
           <div className="dc-up dc-hero__actions" style={{ animationDelay: ".28s" }}>
+            {onWatch ? (
+              <button type="button" className="dc-play" onClick={onWatch} data-testid="detail-watch">
+                <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" fill="currentColor" /></svg>
+                Guarda
+              </button>
+            ) : null}
             <button
               type="button"
-              className="dc-play dc-play--where"
+              className={onWatch ? "dc-glass dc-pill" : "dc-play dc-play--where"}
               aria-haspopup="dialog"
               onClick={onWhereToWatch}
               data-testid="detail-where-to-watch"

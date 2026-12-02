@@ -91,7 +91,11 @@ function warmHomePayload(data: any) {
 if (typeof window !== "undefined") {
   if ("serviceWorker" in navigator) {
     // Il vecchio service worker delle immagini bloccava i poster: si rimuove.
-    navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((reg) => reg.unregister())).catch(() => {});
+    // Resta solo quello di WebTorrent (/webtorrent-lib/sw.min.js), che serve i video al player.
+    navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((reg) => {
+      const script = (reg.active || reg.waiting || reg.installing)?.scriptURL || "";
+      if (!script.includes("/webtorrent-lib/")) reg.unregister();
+    })).catch(() => {});
   }
   try {
     const cached = JSON.parse(localStorage.getItem(HOME_CACHE_KEY) || "null");

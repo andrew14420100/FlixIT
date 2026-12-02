@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.3.0",
+    releasedAt: "2026-12-02T11:16:04Z",
+    title: "Streaming P2P con WebTorrent",
+    changes: [
+      "Nuovo pulsante «Guarda» per i titoli con una sorgente libera e legale: il video parte nel player del sito, direttamente dal browser.",
+      "La riproduzione inizia subito, senza aspettare il download completo; puoi andare avanti, tornare indietro e mettere in pausa.",
+      "Primo titolo disponibile: Big Buck Bunny (licenza Creative Commons).",
+      "Nessun programma da installare e nessun video salvato sul dispositivo: i dati temporanei si cancellano alla chiusura.",
+    ],
+  },
+  {
     version: "2.2.0",
     releasedAt: "2026-12-02T11:02:20Z",
     title: "Prezzi, qualità e link diretti in «Dove guardarlo»",
