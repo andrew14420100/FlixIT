@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import Hls from "hls.js";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
+import YouTubeTrailer, { isYouTubeKey } from "src/components/YouTubeTrailer";
 
 interface Props {
   videoKey: string;
@@ -44,7 +45,13 @@ function routeIdentity() {
  * Unified trailer player.
  * Direct MP4/HLS trailers are played natively. Third-party embeds are not supported.
  */
-export default function TrailerPlayer({
+export default function TrailerPlayer(props: Props) {
+  // Trailer ufficiale YouTube (fallback quando non c'è un trailer diretto).
+  if (isYouTubeKey(props.videoKey)) return <YouTubeTrailer {...props} zoom={Math.max(1.25, props.zoom || 1)} />;
+  return <DirectTrailerPlayer {...props} />;
+}
+
+function DirectTrailerPlayer({
   videoKey,
   muted = true,
   playing = true,

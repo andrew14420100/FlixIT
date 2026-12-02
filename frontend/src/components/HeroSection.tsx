@@ -18,6 +18,7 @@ import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
 import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 import TrailerPlayer from "./TrailerPlayer";
+import { youTubeKey } from "./YouTubeTrailer";
 import "./NetflixHeroExact.css";
 
 const DEFAULT_FEATURED_ID = 202208;
@@ -341,7 +342,8 @@ const isAvailable = useLocalAvailability();
     featuredId,
     !skipQueries
   );
-  const trailerKey = resolvedTrailer.url;
+  // Trailer diretto se c'è, altrimenti il trailer ufficiale YouTube indicato da TMDB.
+  const trailerKey = resolvedTrailer.url || youTubeKey(assets?.trailer_key || detailData?.trailer_key);
 
   const [muted, setMuted] = useState(true);
   const [trailerGateOpen, setTrailerGateOpen] = useState(false);

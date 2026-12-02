@@ -12,12 +12,23 @@
 
 export const RELEASES = [
   {
+    version: "2.9.0",
+    releasedAt: "2026-12-02T22:30:00Z",
+    title: "Trailer, notifiche e novità più chiare",
+    changes: [
+      "**Il trailer parte nella hero** della home e nella scheda di ogni titolo: se manca un trailer diretto si usa **quello ufficiale** del film o della serie.",
+      "**Notifiche rifatte**: in alto l'ultima novità del sito in una sola scheda, sotto i **messaggi per te** (assistenza e account).",
+      "Il pannello delle notifiche ora **si apre e si chiude con un'animazione**, come il menu del profilo.",
+      "Questa finestra delle novità è **più ordinata**: punti numerati, parti importanti in grassetto e frecce per vedere le versioni precedenti.",
+    ],
+  },
+  {
     version: "2.8.2",
     releasedAt: "2026-12-02T22:15:00Z",
     title: "Il sito è pubblico",
     changes: [
-      "Nuovo popup di lancio: il sito è online e aperto a tutti, con il logo dg in vetro.",
-      "In breve sotto: il pulsante «Dove guardarlo», le pagine e cosa offre l'account.",
+      "Nuovo popup di lancio: **il sito è online e aperto a tutti**, con il logo dg in vetro.",
+      "In breve sotto: il pulsante **«Dove guardarlo»**, le pagine e cosa offre l'account.",
     ],
   },
   {
@@ -25,8 +36,8 @@ export const RELEASES = [
     releasedAt: "2026-12-02T22:05:00Z",
     title: "Il sito è online",
     changes: [
-      "Nuovo popup di benvenuto: annuncia che il sito è online e spiega funzioni, pagine e account in quattro schede.",
-      "Il popup compare da solo a tutti, anche a chi aveva chiuso la guida precedente.",
+      "Nuovo **popup di benvenuto**: annuncia che il sito è online e spiega funzioni, pagine e account in quattro schede.",
+      "Il popup **compare da solo a tutti**, anche a chi aveva chiuso la guida precedente.",
     ],
   },
   {
@@ -34,9 +45,9 @@ export const RELEASES = [
     releasedAt: "2026-12-02T21:55:00Z",
     title: "Guida di benvenuto e ritocchi",
     changes: [
-      "Nuova guida di benvenuto: spiega a cosa serve il sito, il pulsante «Dove guardarlo», le pagine e l'account. Si riapre da «Guida al sito» nel menu del profilo.",
-      "Il menu del profilo e il menu delle sezioni ora si chiudono con un'animazione.",
-      "Il riflesso che scorre sulla barra in alto attraversa tutto il menu senza fermarsi a metà.",
+      "Nuova **guida di benvenuto**: spiega a cosa serve il sito, il pulsante «Dove guardarlo», le pagine e l'account. Si riapre da **«Guida al sito»** nel menu del profilo.",
+      "Il menu del profilo e il menu delle sezioni ora **si chiudono con un'animazione**.",
+      "Il riflesso che scorre sulla barra in alto **attraversa tutto il menu** senza fermarsi a metà.",
       "Più spazio tra il logo del titolo in evidenza e le informazioni sotto; tolta la scritta in fondo alla pagina.",
     ],
   },
@@ -45,8 +56,8 @@ export const RELEASES = [
     releasedAt: "2026-12-02T21:30:00Z",
     title: "Benvenuti su doveguardarlo",
     changes: [
-      "FlixIT diventa doveguardarlo: nuovo nome, nuovo logo con il monogramma dg e il tasto play nella «d».",
-      "Nuove icone per la scheda del browser, per la schermata Home del telefono e per il menu.",
+      "**FlixIT diventa doveguardarlo**: nuovo nome, nuovo logo con il monogramma dg e il tasto play nella «d».",
+      "**Nuove icone** per la scheda del browser, per la schermata Home del telefono e per il menu.",
       "Il nuovo nome compare in tutto il sito: menu, novità, account, Premium, pagamenti e pannello admin.",
     ],
   },
@@ -55,7 +66,7 @@ export const RELEASES = [
     releasedAt: "2026-12-02T21:05:00Z",
     title: "Loghi dei titoli anche senza versione italiana",
     changes: [
-      "Se un titolo non ha il logo in italiano, la hero e le schede mostrano quello inglese (o originale) invece del titolo scritto.",
+      "Se un titolo non ha il logo in italiano, la hero e le schede mostrano **quello inglese (o originale)** invece del titolo scritto.",
       "I titoli nuovi senza logo vengono ricontrollati ogni poche ore: appena TMDB lo pubblica, compare da solo.",
     ],
   },
@@ -64,7 +75,7 @@ export const RELEASES = [
     releasedAt: "2026-12-02T20:55:00Z",
     title: "La home è su doveguardarlo.eu",
     changes: [
-      "Il sito si apre direttamente da doveguardarlo.eu, senza /browse.",
+      "Il sito si apre direttamente da **doveguardarlo.eu**, senza /browse.",
       "Logo, menu, pulsanti «Torna alla Home» e pannello admin portano tutti alla nuova home; i vecchi link /browse continuano a funzionare.",
     ],
   },
@@ -73,7 +84,7 @@ export const RELEASES = [
     releasedAt: "2026-12-02T20:15:00Z",
     title: "Il sito è online su doveguardarlo.eu",
     changes: [
-      "Il sito è pubblicato sul dominio doveguardarlo.eu, con gli stessi account, profili e impostazioni di prima.",
+      "Il sito è pubblicato sul dominio **doveguardarlo.eu**, con gli stessi account, profili e impostazioni di prima.",
     ],
   },
   {

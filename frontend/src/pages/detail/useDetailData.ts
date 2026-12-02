@@ -383,6 +383,8 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     backdropUrl: backdropUrls[0] || null,
     backdropUrls,
     trailerUrl: trailer.url || null,
+    // Trailer ufficiale YouTube indicato da TMDB: si usa se manca un trailer diretto.
+    youtubeTrailerKey: mediaAssets.data?.trailer_key || assets?.trailer_key || detail?.trailer_key || null,
     trailerItems,
     progressItem,
     hasRealProgress,

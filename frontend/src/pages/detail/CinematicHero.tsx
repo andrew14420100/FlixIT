@@ -10,6 +10,7 @@ import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
+import { youTubeKey } from "src/components/YouTubeTrailer";
 import { WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 import { directTrailerUrl } from "./detailUtils";
 import { hiResTmdb, tmdbSrcSet } from "./imageQuality";
@@ -47,7 +48,7 @@ const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} 
 export default function CinematicHero({ data, extras, inList, liked, onWhereToWatch, onWatch, onToggleList, onToggleLike, paused }) {
   const {
     isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
-    logoUrl, backdropUrls, trailerUrl,
+    logoUrl, backdropUrls, trailerUrl, youtubeTrailerKey,
   } = data;
 
   // Sfondo: si scorre la lista di candidati finche' una immagine carica davvero.
@@ -106,7 +107,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWhereToWa
   }, [overview, expanded]);
 
   // Trailer di sfondo: parte muto dopo 2 s, il pulsante in alto attiva l'audio.
-  const trailer = directTrailerUrl(trailerUrl);
+  const trailer = directTrailerUrl(trailerUrl) || youTubeKey(youtubeTrailerKey);
   const [trailerOn, setTrailerOn] = useState(false);
   const [trailerVisible, setTrailerVisible] = useState(false);
   const [muted, setMuted] = useState(true);

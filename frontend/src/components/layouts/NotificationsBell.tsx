@@ -14,7 +14,6 @@ import CampaignRoundedIcon from "@mui/icons-material/CampaignRounded";
 import LockResetRoundedIcon from "@mui/icons-material/LockResetRounded";
 import NewReleasesRoundedIcon from "@mui/icons-material/NewReleasesRounded";
 import DoneAllRoundedIcon from "@mui/icons-material/DoneAllRounded";
-import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import {
   RELEASES,
@@ -75,18 +74,6 @@ function fullDate(iso) {
   return new Date(time).toLocaleString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function groupLabel(iso, now) {
-  const time = toTime(iso);
-  if (!time) return "Meno recenti";
-  const date = new Date(time);
-  const today = new Date(now);
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (sameDay(date, today)) return "Oggi";
-  if (sameDay(date, yesterday)) return "Ieri";
-  if (now - time < 7 * 86400 * 1000) return "Questa settimana";
-  return "Meno recenti";
-}
 
 /** Orologio condiviso: aggiorna i "x min fa" senza ricaricare la pagina. */
 function useNow(intervalMs) {
@@ -103,13 +90,17 @@ function useNow(intervalMs) {
   return now;
 }
 
+/** Toglie i ** del grassetto usati nelle note di versione. */
+function plainText(text) {
+  return String(text || "").replace(/\*\*/g, "");
+}
+
 // Compatibilita' con chi importava lo stile del vecchio pannello.
 export const bellPaperSx = {};
 
 // Campanella condivisa (sito + admin). onOpenLink decide dove porta una notifica.
 export function BellPopover({ items, unread, markRead, onOpenLink, testId = "notifications", footer = null }) {
   const [anchor, setAnchor] = useState(null);
-  const [filter, setFilter] = useState("all");
   const now = useNow(anchor ? 15000 : 60000);
   const count = Math.max(0, Number(unread || 0));
   const open = Boolean(anchor);
@@ -128,20 +119,11 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
     return undefined;
   }, [count]);
 
-  const visible = useMemo(
-    () => (filter === "unread" ? (items || []).filter((item) => !item.read) : items || []),
-    [items, filter]
-  );
-  const groups = useMemo(() => {
-    const out = [];
-    visible.forEach((item) => {
-      const label = groupLabel(item.created_at, now);
-      const last = out[out.length - 1];
-      if (last && last.label === label) last.items.push(item);
-      else out.push({ label, items: [item] });
-    });
-    return out;
-  }, [visible, now]);
+  // Le versioni del sito diventano una sola scheda; il resto sono messaggi personali.
+  const releaseItems = useMemo(() => (items || []).filter((item) => item.type === "version"), [items]);
+  const personal = useMemo(() => (items || []).filter((item) => item.type !== "version"), [items]);
+  const latestRelease = releaseItems[0] || null;
+  const olderUnread = releaseItems.slice(1).filter((item) => !item.read).length;
 
   const openItem = (item) => {
     if (!item.read) markRead([item.id]);
@@ -174,44 +156,72 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
+        transitionDuration={{ enter: 0, exit: 280 }}
+        TransitionProps={{ onEnter: (node) => node?.classList?.remove("nb-paper--out"), onExit: (node) => node?.classList?.add("nb-paper--out") }}
         PaperProps={{ className: "nb-paper", "data-testid": testId + "-menu", role: "dialog", "aria-label": "Notifiche" }}
       >
         <div className="nb">
-          <div className="nb__glow" aria-hidden="true" />
           <header className="nb__head">
             <div className="nb__heading">
               <h2 className="nb__title">Notifiche</h2>
-              {count ? <span className="nb__pill">{count === 1 ? "1 nuova" : count + " nuove"}</span> : null}
+              <span className={"nb__status" + (count ? " is-unread" : "")}>
+                {count ? (count === 1 ? "1 da leggere" : count + " da leggere") : "Hai letto tutto"}
+              </span>
             </div>
             {count ? (
               <button type="button" className="nb__readall" onClick={() => markRead(null)} data-testid={testId + "-mark-all"}>
                 <DoneAllRoundedIcon sx={{ fontSize: 18 }} />
-                Segna tutte come lette
+                Segna tutto come letto
               </button>
             ) : null}
           </header>
 
-          <div className="nb__tabs" role="tablist" aria-label="Filtra le notifiche">
-            <button type="button" role="tab" aria-selected={filter === "all"} className={"nb__tab" + (filter === "all" ? " is-active" : "")} onClick={() => setFilter("all")}>
-              Tutte
-            </button>
-            <button type="button" role="tab" aria-selected={filter === "unread"} className={"nb__tab" + (filter === "unread" ? " is-active" : "")} onClick={() => setFilter("unread")}>
-              Non lette{count ? <span className="nb__tabcount">{count}</span> : null}
-            </button>
-          </div>
-
           <div className="nb__scroll">
-            {groups.length === 0 ? (
-              <div className="nb__empty" data-testid={testId + "-empty"}>
-                <span className="nb__empty-icon"><DoneAllRoundedIcon sx={{ fontSize: 30 }} /></span>
-                <strong>{filter === "unread" ? "Hai letto tutto" : "Nessuna notifica"}</strong>
-                <span>Qui trovi gli aggiornamenti del sito e le risposte alle tue richieste.</span>
-              </div>
-            ) : groups.map((group) => (
-              <section key={group.label} className="nb__group">
-                <h3 className="nb__group-label">{group.label}</h3>
+            {latestRelease ? (
+              <section className="nb__section" aria-label="Novità del sito">
+                <h3 className="nb__section-title">Novità del sito</h3>
+                <button
+                  type="button"
+                  className={"nb-release" + (latestRelease.read ? "" : " is-unread")}
+                  onClick={() => openItem(latestRelease)}
+                  data-testid={"notification-" + latestRelease.id}
+                  data-read={latestRelease.read ? "true" : "false"}
+                >
+                  <span className="nb-release__top">
+                    <span className="nb-release__badge"><NewReleasesRoundedIcon sx={{ fontSize: 16 }} />Versione {latestRelease.version}</span>
+                    {!latestRelease.read ? <span className="nb-release__new">Nuova</span> : null}
+                    <time className="nb-release__time" dateTime={latestRelease.created_at} title={fullDate(latestRelease.created_at)}>{timeAgo(latestRelease.created_at, now)}</time>
+                  </span>
+                  <span className="nb-release__title">{latestRelease.headline || latestRelease.title}</span>
+                  {latestRelease.changes?.length ? (
+                    <span className="nb-release__list">
+                      {latestRelease.changes.slice(0, 3).map((change) => (
+                        <span key={change} className="nb-release__item">{plainText(change)}</span>
+                      ))}
+                    </span>
+                  ) : null}
+                  <span className="nb-release__more">
+                    Leggi le novità<ChevronRightRoundedIcon sx={{ fontSize: 18 }} />
+                  </span>
+                </button>
+                {olderUnread > 0 ? (
+                  <p className="nb__older">
+                    {olderUnread === 1 ? "C'è un altro aggiornamento" : "Ci sono altri " + olderUnread + " aggiornamenti"} da leggere nelle novità.
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
+
+            <section className="nb__section" aria-label={latestRelease ? "Per te" : "Messaggi"}>
+              <h3 className="nb__section-title">{latestRelease ? "Per te" : "Messaggi"}</h3>
+              {personal.length === 0 ? (
+                <div className="nb__empty" data-testid={testId + "-empty"}>
+                  <span className="nb__empty-icon"><DoneAllRoundedIcon sx={{ fontSize: 22 }} /></span>
+                  <span><b>Nessun messaggio per te.</b> Qui arrivano le risposte dell'assistenza e gli avvisi sul tuo account.</span>
+                </div>
+              ) : (
                 <ul className="nb__list">
-                  {group.items.map((item) => {
+                  {personal.map((item) => {
                     const kind = KINDS[item.type] || FALLBACK_KIND;
                     const Icon = kind.Icon;
                     return (
@@ -223,28 +233,24 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
                           data-testid={"notification-" + item.id}
                           data-read={item.read ? "true" : "false"}
                         >
-                          <span className={"nb-item__icon is-" + kind.tone} aria-hidden="true"><Icon sx={{ fontSize: 22 }} /></span>
+                          <span className={"nb-item__icon is-" + kind.tone} aria-hidden="true"><Icon sx={{ fontSize: 20 }} /></span>
                           <span className="nb-item__body">
-                            <span className="nb-item__top">
-                              <span className="nb-item__kind">{kind.label}</span>
-                              {item.version ? <span className="nb-item__version">v{item.version}</span> : null}
-                              {!item.read ? <span className="nb-item__new">Nuova</span> : null}
-                            </span>
                             <span className="nb-item__title">{item.title}</span>
                             {item.body ? <span className="nb-item__text">{item.body}</span> : null}
-                            <span className="nb-item__time" title={fullDate(item.created_at)}>
-                              <ScheduleRoundedIcon sx={{ fontSize: 14 }} />
-                              <time dateTime={item.created_at}>{timeAgo(item.created_at, now)}</time>
+                            <span className="nb-item__meta">
+                              <span>{kind.label}</span>
+                              <span aria-hidden="true">·</span>
+                              <time dateTime={item.created_at} title={fullDate(item.created_at)}>{timeAgo(item.created_at, now)}</time>
                             </span>
                           </span>
-                          {!item.read ? <span className="nb-item__dot" aria-label="Non letta" /> : <ChevronRightRoundedIcon className="nb-item__chev" sx={{ fontSize: 20 }} />}
+                          {!item.read ? <span className="nb-item__dot" aria-label="Da leggere" /> : null}
                         </button>
                       </li>
                     );
                   })}
                 </ul>
-              </section>
-            ))}
+              )}
+            </section>
           </div>
 
           {footer ? (
@@ -279,9 +285,9 @@ function useReleaseItems() {
     version: release.version,
     link: RELEASE_LINK + ":" + release.version,
     title: "doveguardarlo " + release.version + " · " + release.title,
-    body: release.changes.length > 1
-      ? release.changes[0].replace(/[.]$/, "") + ", e altre " + (release.changes.length - 1) + " novità."
-      : release.changes[0],
+    headline: release.title,
+    changes: release.changes,
+    body: plainText(release.changes[0]),
     created_at: release.releasedAt,
     read: read.has(release.version),
   })), [read]);
@@ -296,7 +302,8 @@ export default function NotificationsBell({ notifications }) {
     () => [...releases, ...(base.items || [])].sort((a, b) => toTime(b.created_at) - toTime(a.created_at)),
     [releases, base.items]
   );
-  const unread = Number(base.unread || 0) + releases.filter((item) => !item.read).length;
+  // Gli aggiornamenti del sito contano al massimo come una notifica.
+  const unread = Number(base.unread || 0) + (releases.some((item) => !item.read) ? 1 : 0);
 
   const markRead = (ids) => {
     if (ids === null) {
