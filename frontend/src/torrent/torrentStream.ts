@@ -204,15 +204,8 @@ export function stopTorrent(torrent) {
   try {
     if (torrent && !torrent.destroyed) torrent.destroy({ destroyStore: true });
   } catch {}
-  // Il service worker ufficiale gira ogni richiesta /webtorrent/ a tutte le schede del sito
-  // e usa la prima risposta: un client rimasto acceso senza torrent risponderebbe 404 al
-  // posto della scheda che sta riproducendo. Quando non ci sono più torrent si spegne tutto.
-  window.setTimeout(() => {
-    if (!clientPromise) return;
-    clientPromise.then(({ client }) => {
-      if (activeStreams === 0 && !client.destroyed && client.torrents.every((t) => t.destroyed)) shutdownClient();
-    }).catch(() => {});
-  }, 0);
+  // Il client resta acceso (si spegne alla chiusura della scheda): le richieste di altre schede
+  // non lo raggiungono più, perché flixit-sw.js chiede solo alla scheda che riproduce.
 }
 
 export function shutdownClient() {
