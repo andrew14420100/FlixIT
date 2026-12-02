@@ -895,7 +895,7 @@ def init_default_admin():
 def init_default_sections():
     """Seed the homepage rows once (trending, Top 10, latest, curated 'In arrivo'); always ensure the curated 'Novità' rows exist."""
     now = datetime.now(timezone.utc).isoformat()
-    names = ["I titoli del momento", "Top 10 titoli oggi", "Aggiunti di recente", "In arrivo"] if sections.count_documents({}) == 0 else []
+    names = ["I titoli del momento", "Top 10 titoli oggi", "Aggiunti di recente"] if sections.count_documents({}) == 0 else []
     names += ["Novità · Appena usciti", "Nuove stagioni · Nuovi episodi"]
     for name in names:
         if sections.find_one({"name": name}):
@@ -1288,8 +1288,11 @@ class SectionUpdateFull(BaseModel):
 
 @app.get("/api/admin/sections")
 def get_sections(admin = Depends(get_current_admin)):
-    """Get all sections"""
-    items = list(sections.find({}, {"_id": 0}).sort("order", 1))
+    """Get all sections (senza «In arrivo» / «Al cinema»: titoli non presenti sulle piattaforme)"""
+    items = [
+        s for s in sections.find({}, {"_id": 0}).sort("order", 1)
+        if s.get("section_type") not in ("upcoming", "now_playing")
+    ]
     for i, item in enumerate(items):
         item["id"] = item.get("name", f"section_{i}")
     return {"sections": items, "items": items}
@@ -1500,7 +1503,6 @@ AVAILABLE_SECTIONS = [
     {"name": "I titoli del momento", "section_type": "trending", "media_type": "mixed", "description": "Contenuti di tendenza"},
     {"name": "Aggiunti di recente", "section_type": "latest", "media_type": "mixed", "description": "Ultimi contenuti aggiunti"},
     {"name": "Top 10 titoli oggi", "section_type": "top10", "media_type": "mixed", "description": "I 10 titoli più visti oggi"},
-    {"name": "In arrivo", "section_type": "upcoming", "media_type": "movie", "description": "Film in uscita prossimamente"},
     {"name": "Novità · Appena usciti", "section_type": "new_releases", "media_type": "movie", "description": "Film curati da In Arrivo appena usciti"},
     {"name": "Nuove stagioni · Nuovi episodi", "section_type": "new_seasons", "media_type": "tv", "description": "Serie curate da In Arrivo appena uscite"},
     {"name": "Animazione", "section_type": "genre", "media_type": "mixed", "genre_id": 16, "description": "Film e serie di animazione"},

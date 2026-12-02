@@ -13,9 +13,10 @@
 export const RELEASES = [
   {
     version: "2.10.1",
-    releasedAt: "2026-12-02T23:10:00Z",
+    releasedAt: "2026-12-02T23:00:00Z",
     title: "Via «In arrivo» e Premium chiuso per tutti",
     changes: [
+      { text: "Anche nel **pannello admin** sparisce la sezione «In arrivo» (elenco sezioni e sezioni da aggiungere).", kind: "fix", admin: true },
       { text: "La fila **«In arrivo» è sparita davvero**: prima restava visibile per chi aveva la home salvata nel browser.", kind: "fix" },
       { text: "La home **si aggiorna sempre** all'apertura: la copia salvata serve solo a mostrarla subito.", kind: "improve" },
       { text: "Tolte ovunque le liste **«Al cinema»** e **«Prossimamente»**, anche nelle sezioni per genere.", kind: "improve" },
@@ -24,7 +25,7 @@ export const RELEASES = [
   },
   {
     version: "2.10.0",
-    releasedAt: "2026-12-03T00:10:00Z",
+    releasedAt: "2026-12-02T22:50:00Z",
     title: "Novità divise per tipo e Premium in arrivo",
     changes: [
       { text: "Questa finestra ora divide le novità in **Novità importanti**, **Miglioramenti** e **Correzioni**.", kind: "major" },
@@ -39,7 +40,7 @@ export const RELEASES = [
   {
     version: "2.9.4",
     kinds: ["fix"],
-    releasedAt: "2026-12-02T23:35:00Z",
+    releasedAt: "2026-12-02T22:46:00Z",
     title: "Trailer nella hero, sistemato",
     changes: [
       "Il **trailer ufficiale ora si vede nella hero della home**: prima partiva ma restava nascosto dietro l'immagine.",
@@ -48,7 +49,7 @@ export const RELEASES = [
   {
     version: "2.9.3",
     kinds: ["improve", "improve"],
-    releasedAt: "2026-12-02T23:20:00Z",
+    releasedAt: "2026-12-02T22:44:00Z",
     title: "Via anche i titoli in uscita",
     changes: [
       "La fila **«In arrivo» sparisce dalla home**: i film non ancora usciti non sono su nessuna piattaforma.",
@@ -58,7 +59,7 @@ export const RELEASES = [
   {
     version: "2.9.2",
     kinds: ["fix"],
-    releasedAt: "2026-12-02T23:05:00Z",
+    releasedAt: "2026-12-02T22:42:00Z",
     title: "Il trailer ora si vede",
     changes: [
       "Corretto il trailer della hero: **ora compare davvero** anche quando arriva dal video ufficiale.",
