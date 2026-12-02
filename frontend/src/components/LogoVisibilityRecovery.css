@@ -57,3 +57,10 @@
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* La scritta del logo usa sempre Sora, anche dove il sito impone il font dell'header. */
+.dg-wordmark__text,
+.dg-wordmark__text span {
+  font-family: 'Sora', 'Inter', sans-serif !important;
+  font-weight: 700 !important;
+}
