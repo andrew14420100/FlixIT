@@ -135,6 +135,14 @@ class MongoProvider:
                 continue
         return out
 
+    def source_by_hash(self, info_hash: str):
+        """Per il ponte di riserva: anche le sorgenti inserite dall'admin possono usarlo."""
+        try:
+            row = self._col.find_one({"info_hash": info_hash.lower(), "enabled": True}, {"_id": 0})
+            return TorrentSource(**row) if row else None
+        except Exception:
+            return None
+
 
 def _key(media_type, tmdb_id, season=None, episode=None):
     if media_type == "tv":
@@ -214,6 +222,19 @@ def _source_by_hash(info_hash: str):
 
 class SettingsUpdate(BaseModel):
     enabled: bool
+
+
+class SourceToggle(BaseModel):
+    enabled: bool
+
+
+def _admin_row(row: dict) -> dict:
+    out = {k: v for k, v in row.items() if k != "_id"}
+    out["id"] = str(row["_id"])
+    for key in ("created_at", "updated_at"):
+        if hasattr(out.get(key), "isoformat"):
+            out[key] = out[key].isoformat()
+    return out
 
 
 def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=None):
@@ -302,5 +323,55 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             await res.aclose()
             return Response(status_code=res.status_code, headers=out_headers)
         return StreamingResponse(body(), status_code=res.status_code, headers=out_headers)
+
+    # --- Gestione manuale delle sorgenti dal pannello admin (collezione torrent_sources) ---
+    from datetime import datetime, timezone
+    from bson import ObjectId
+
+    col = db["torrent_sources"]
+
+    def _oid(source_id: str):
+        try:
+            return ObjectId(source_id)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Sorgente non trovata")
+
+    @router.get("/api/admin/torrent/sources")
+    async def admin_list_sources(_admin=Depends(get_current_admin)):
+        rows = [_admin_row(r) for r in col.find({"_test": {"$ne": True}}).sort("created_at", -1).limit(500)]
+        return {"items": rows}
+
+    @router.post("/api/admin/torrent/sources")
+    async def admin_add_source(data: TorrentSource, admin=Depends(get_current_admin)):
+        if data.media_type == "tv" and (not data.season or not data.episode):
+            raise HTTPException(status_code=422, detail="Per una serie indica stagione ed episodio")
+        if data.media_type == "movie":
+            data.season = None
+            data.episode = None
+        if col.find_one({"info_hash": data.info_hash, "media_type": data.media_type, "tmdb_id": data.tmdb_id,
+                         "season": data.season, "episode": data.episode}):
+            raise HTTPException(status_code=409, detail="Questa sorgente è già collegata a questo titolo")
+        now = datetime.now(timezone.utc)
+        doc = data.model_dump()
+        doc.update({"info_hash": data.info_hash, "created_at": now, "updated_at": now,
+                    "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")})
+        res = col.insert_one(doc)
+        doc["_id"] = res.inserted_id
+        return _admin_row(doc)
+
+    @router.patch("/api/admin/torrent/sources/{source_id}")
+    async def admin_toggle_source(source_id: str, data: SourceToggle, _admin=Depends(get_current_admin)):
+        res = col.find_one_and_update({"_id": _oid(source_id)},
+                                      {"$set": {"enabled": data.enabled, "updated_at": datetime.now(timezone.utc)}},
+                                      return_document=True)
+        if not res:
+            raise HTTPException(status_code=404, detail="Sorgente non trovata")
+        return _admin_row(res)
+
+    @router.delete("/api/admin/torrent/sources/{source_id}")
+    async def admin_delete_source(source_id: str, _admin=Depends(get_current_admin)):
+        if col.delete_one({"_id": _oid(source_id)}).deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Sorgente non trovata")
+        return {"deleted": True}
 
     app.include_router(router)

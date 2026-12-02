@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.5.0",
+    releasedAt: "2026-12-02T12:07:22Z",
+    title: "Sorgenti P2P gestibili dal pannello admin",
+    changes: [
+      "Nel pannello admin (Impostazioni › Streaming P2P) si possono aggiungere, attivare, disattivare e rimuovere le sorgenti autorizzate, scegliendo il titolo da TMDB.",
+      "Il pulsante «Guarda» compare subito sul titolo collegato, senza toccare il codice.",
+    ],
+  },
+  {
     version: "2.4.0",
     releasedAt: "2026-12-02T11:52:15Z",
     title: "Film di pubblico dominio da Internet Archive",
