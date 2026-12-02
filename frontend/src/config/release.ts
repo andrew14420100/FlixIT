@@ -12,6 +12,38 @@
 
 export const RELEASES = [
   {
+    version: "2.2.0",
+    releasedAt: "2026-12-02T11:02:20Z",
+    title: "Prezzi, qualità e link diretti in «Dove guardarlo»",
+    changes: [
+      "Sotto ogni piattaforma trovi la qualità disponibile (SD, HD, 4K) e, per noleggio e acquisto, il prezzo esatto.",
+      "Le qualità con lo stesso prezzo sono raggruppate in un'unica etichetta.",
+      "Toccando una piattaforma si apre direttamente la pagina del titolo, non più la ricerca.",
+      "Nel noleggio e nell'acquisto le piattaforme sono ordinate dalla più economica.",
+    ],
+  },
+  {
+    version: "2.1.1",
+    releasedAt: "2026-12-02T10:54:55Z",
+    title: "Pannello «Dove guardarlo» più chiaro",
+    changes: [
+      "Nel noleggio e nell'acquisto, ogni piattaforma ha il collegamento per vedere prezzo e qualità sul suo sito.",
+      "Pannello più pulito, senza la scritta in fondo.",
+    ],
+  },
+  {
+    version: "2.1.0",
+    releasedAt: "2026-12-02T10:34:32Z",
+    title: "Nuovo pulsante «Dove guardarlo»",
+    changes: [
+      "Al posto di «Riproduci» trovi «Dove guardarlo»: nella scheda dei titoli, nella Home e nelle anteprime.",
+      "Si apre un nuovo pannello in vetro con le piattaforme italiane dove si trova il titolo: Netflix, Prime Video, Disney+, NOW, RaiPlay e le altre.",
+      "Le offerte sono divise in Abbonamento, Gratis, Noleggio e Acquisto, con una pillola che scivola da una scheda all'altra.",
+      "Tocca una piattaforma per aprire il titolo direttamente lì.",
+      "Su telefono il pannello sale dal basso e si chiude trascinandolo giù.",
+    ],
+  },
+  {
     version: "2.0.0",
     releasedAt: "2026-11-27T09:57:59Z",
     title: "Un solo stile per tutto il sito",

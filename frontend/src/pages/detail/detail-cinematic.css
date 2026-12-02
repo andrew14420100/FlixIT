@@ -441,3 +441,7 @@
 .dc-page .dc-hero__logo { opacity: 0; transition: opacity .45s ease; }
 .dc-page .dc-hero__logo.is-ready { opacity: 1; }
 .dc-hero__title-wait { visibility: hidden; }
+
+/* Pulsante «Dove guardarlo» (al posto di «Riproduci») */
+.dc-play--where { padding: 0 26px 0 22px; }
+.dc-play--where svg { color: var(--dc-accent); flex: none; }
