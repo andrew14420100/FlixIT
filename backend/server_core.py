@@ -438,6 +438,8 @@ def cached_response(ttl: timedelta = RESPONSE_CACHE_TTL):
 media_assets = db["media_assets"]
 media_assets.create_index([("type", 1), ("tmdbId", 1)], unique=True)
 ASSETS_TTL_HOURS = 24 * 14
+# Se TMDB non aveva ancora il logo (titoli nuovi), si ricontrolla molto prima.
+ASSETS_MISSING_LOGO_TTL_HOURS = 6
 _assets_semaphore = asyncio.Semaphore(8)
 
 US_MOVIE_CERT = {"G": "T", "PG": "7+", "PG-13": "13+", "R": "16+", "NC-17": "18+"}
@@ -504,7 +506,8 @@ async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -
     cached = media_assets.find_one({"type": media_type, "tmdbId": tmdb_id}, {"_id": 0})
     if cached and not force:
         fetched_at = cached.get("fetched_at")
-        if fetched_at and datetime.fromisoformat(fetched_at) > datetime.now(timezone.utc) - timedelta(hours=ASSETS_TTL_HOURS):
+        ttl = ASSETS_TTL_HOURS if cached.get("logo_path") else ASSETS_MISSING_LOGO_TTL_HOURS
+        if fetched_at and datetime.fromisoformat(fetched_at) > datetime.now(timezone.utc) - timedelta(hours=ttl):
             return cached
     extra = "release_dates" if media_type == "movie" else "content_ratings"
     async with _assets_semaphore:
