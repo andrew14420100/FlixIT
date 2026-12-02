@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.9.3",
+    releasedAt: "2026-12-02T23:20:00Z",
+    title: "Via anche i titoli in uscita",
+    changes: [
+      "La fila **«In arrivo» sparisce dalla home**: i film non ancora usciti non sono su nessuna piattaforma.",
+      "Se un titolo recente **non si può verificare** in quel momento, resta nascosto finché non risulta su una piattaforma ufficiale.",
+    ],
+  },
+  {
     version: "2.9.2",
     releasedAt: "2026-12-02T23:05:00Z",
     title: "Il trailer ora si vede",

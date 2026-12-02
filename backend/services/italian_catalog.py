@@ -233,6 +233,20 @@ class ItalianIndex:
             pass
 
 
+def _maybe_cinema(item) -> bool:
+    """Titolo recente o futuro (ultimi ~8 mesi): potrebbe essere ancora solo al cinema."""
+    if not isinstance(item, dict):
+        return True
+    if item.get("upcoming"):
+        return True
+    raw = str(item.get("release_date") or item.get("first_air_date") or item.get("releaseDate") or "")[:10]
+    try:
+        released = datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return False
+    return (datetime.now(timezone.utc) - released).days < 240
+
+
 def apply_item(item: dict, doc) -> dict:
     if not doc or doc.get("transient") or not isinstance(item, dict):
         return item
@@ -281,6 +295,10 @@ def install_italian_catalog(core, official_resolver=None) -> None:
                     if isinstance(doc, Exception):
                         doc = None
                     if doc and doc.get("ok") is False:
+                        continue
+                    if (not doc or doc.get("transient")) and _maybe_cinema(item):
+                        # Non verificabile adesso e uscito da poco (o in uscita): meglio
+                        # non mostrarlo che rischiare un titolo solo al cinema.
                         continue
                     out.append(apply_item(item, doc))
                     if len(out) >= limit:
