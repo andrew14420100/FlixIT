@@ -39,15 +39,30 @@ export async function fetchTorrentSources(mediaType, tmdbId, season, episode, si
   return { enabled: !!data?.enabled, sources: Array.isArray(data?.sources) ? data.sources : [] };
 }
 
-async function waitForController(registration) {
+function controlledByOurWorker() {
+  const url = navigator.serviceWorker.controller?.scriptURL || "";
+  return url.endsWith(SW_URL);
+}
+
+async function waitForController() {
   await navigator.serviceWorker.ready;
-  if (navigator.serviceWorker.controller) return;
-  // Il worker chiama clients.claim(): attende che prenda il controllo della pagina.
+  if (controlledByOurWorker()) return;
+  // Il worker chiama skipWaiting() e clients.claim(): attende che prenda il controllo della
+  // pagina (anche quando sostituisce una versione precedente del worker).
   await new Promise((resolve) => {
-    const done = () => { navigator.serviceWorker.removeEventListener("controllerchange", done); resolve(); };
+    const done = () => {
+      if (!controlledByOurWorker()) return;
+      navigator.serviceWorker.removeEventListener("controllerchange", done);
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(() => {
+      navigator.serviceWorker.removeEventListener("controllerchange", done);
+      resolve();
+    }, 8000);
     navigator.serviceWorker.addEventListener("controllerchange", done);
-    window.setTimeout(done, 3000);
   });
+  if (!controlledByOurWorker()) throw new Error("Il service worker del player non è attivo: ricarica la pagina.");
 }
 
 async function getClient() {
@@ -56,7 +71,8 @@ async function getClient() {
     const mod = await import(/* webpackIgnore: true */ LIB_URL);
     const WebTorrent = mod.default;
     const registration = await navigator.serviceWorker.register(SW_URL, { scope: "/" });
-    await waitForController(registration);
+    await registration.update().catch(() => {});
+    await waitForController();
     const client = new WebTorrent({ maxConns: 55 });
     client.on("error", (err) => console.warn("[webtorrent]", err?.message || err));
     client.createServer({ controller: registration });
