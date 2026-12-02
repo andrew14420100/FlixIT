@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.9.2",
+    releasedAt: "2026-12-02T23:05:00Z",
+    title: "Il trailer ora si vede",
+    changes: [
+      "Corretto il trailer della hero: **ora compare davvero** anche quando arriva dal video ufficiale.",
+    ],
+  },
+  {
     version: "2.9.1",
     releasedAt: "2026-12-02T22:40:00Z",
     title: "Solo titoli che puoi vedere davvero",

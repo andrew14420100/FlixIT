@@ -58,7 +58,9 @@ export default function YouTubeTrailer({ videoKey, muted = true, playing = true,
       const state = data?.info?.playerState ?? (data?.event === "onStateChange" ? data?.info : undefined);
       // Il lettore può essere già partito prima dell'iscrizione: basta vedere il tempo che avanza.
       const advancing = Number(data?.info?.currentTime || 0) > 0.2;
-      if ((state === 1 || advancing) && !startedRef.current) {
+      // Si avvisa a ogni segnale di riproduzione: se il contenitore si è azzerato
+      // (per esempio perché la hero ha ricaricato i dati) torna subito visibile.
+      if (state === 1 || (advancing && state !== 2 && state !== 0)) {
         startedRef.current = true;
         onPlaying?.();
       }
