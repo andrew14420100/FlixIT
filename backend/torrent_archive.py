@@ -32,7 +32,7 @@ METADATA_URL = "https://archive.org/metadata/"
 DOWNLOAD_URL = "https://archive.org/download/"
 POSITIVE_TTL = 7 * 24 * 3600
 NEGATIVE_TTL = 3 * 24 * 3600
-LOOKUP_BUDGET_SECONDS = 12.0
+LOOKUP_BUDGET_SECONDS = 25.0
 
 # Collezioni dell'Archive dedicate a film di pubblico dominio.
 PUBLIC_DOMAIN_COLLECTIONS = {"feature_films", "prelinger", "publicdomainmovies", "silent_films"}
@@ -293,15 +293,24 @@ class InternetArchiveProvider:
     async def _candidates(self, titles: list, year: Optional[int], imdb_id: str, scope: str = "") -> list:
         found, seen = [], set()
 
+        wanted = [w for w in {_norm(t) for t in titles if t} if len(w) >= 4]
+
+        def title_matches(name) -> bool:
+            n = _norm(name)
+            if not n:
+                return False
+            # Stesso titolo, oppure uno inizia con l'altro ("Nosferatu" / "Nosferatu, eine Symphonie...").
+            return any(n == w or (len(n) >= 6 and w.startswith(n)) or (len(w) >= 6 and n.startswith(w)) for w in wanted)
+
         def add(rows, by_imdb):
             for row in rows:
                 ident = row.get("identifier")
                 if not ident or ident in seen:
                     continue
                 if not by_imdb:
-                    title_ok = _norm(row.get("title")) in {_norm(t) for t in titles if t}
+                    title_ok = title_matches(row.get("title"))
                     row_year = str(row.get("year") or "")[:4]
-                    year_ok = not year or not row_year.isdigit() or abs(int(row_year) - year) <= 1
+                    year_ok = not year or not row_year.isdigit() or abs(int(row_year) - year) <= 2
                     if not (title_ok and year_ok):
                         continue
                 seen.add(ident)
@@ -383,7 +392,10 @@ class InternetArchiveProvider:
         detail = await self._fetch_tmdb(f"/movie/{tmdb_id}")
         if not detail or not detail.get("id"):
             return None, {"tmdb": "non trovato"}
-        titles = [detail.get("original_title"), detail.get("title")]
+        original = str(detail.get("original_title") or "")
+        # Anche la forma breve del titolo ("Nosferatu" da "Nosferatu, eine Symphonie des Grauens").
+        short = re.split(r"[:,(\-–]", original)[0].strip()
+        titles = [t for t in dict.fromkeys([original, detail.get("title"), short]) if t]
         year = int(str(detail.get("release_date") or "0")[:4] or 0) or None
         imdb_id = str(detail.get("imdb_id") or "")
         candidates = await self._candidates(titles, year, imdb_id, scope)
