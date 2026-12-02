@@ -17,6 +17,6 @@ services:
       - key: DB_NAME
         value: FlixIt
       - key: JWT_SECRET
-        sync: false
+        generateValue: true  # segreto casuale creato da Render
       - key: TMDB_API_KEY
         sync: false
