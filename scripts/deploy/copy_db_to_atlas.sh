@@ -3,6 +3,7 @@
 # e controlla che ogni collezione abbia lo stesso numero di documenti.
 # La password viene chiesta a chi lancia lo script, non viene mostrata né salvata.
 set -euo pipefail
+trap 'echo "ERRORE: la copia si è fermata (riga $LINENO). Il messaggio di errore è qui sopra."' ERR
 HOST="${ATLAS_HOST:-cluster0.hbeety2.mongodb.net}"
 USER_NAME="${ATLAS_USER:-andcolaz_db_user}"
 read -r -s -p "Password dell'utente $USER_NAME su Atlas: " ATLAS_PASSWORD; echo
@@ -13,7 +14,7 @@ TMP=$(mktemp -d)
 echo "[1/3] esporto il database locale FlixIt"
 mongodump --quiet --uri "mongodb://localhost:27017" --db FlixIt --gzip --archive="$TMP/flixit.gz"
 echo "[2/3] copio su Atlas ($HOST)"
-mongorestore --quiet --uri "$URI" --gzip --archive="$TMP/flixit.gz" --nsInclude 'FlixIt.*' --drop
+mongorestore --verbose=1 --uri "$URI" --gzip --archive="$TMP/flixit.gz" --nsInclude 'FlixIt.*' --drop
 echo "[3/3] confronto"
 mongosh --quiet "mongodb://localhost:27017/FlixIt" --eval 'const o={};db.getCollectionNames().forEach(c=>o[c]=db[c].countDocuments());print(JSON.stringify(o))' > "$TMP/local.json"
 mongosh --quiet "$URI" --eval 'const d=db.getSiblingDB("FlixIt");const o={};d.getCollectionNames().forEach(c=>o[c]=d[c].countDocuments());print(JSON.stringify(o))' > "$TMP/atlas.json"
