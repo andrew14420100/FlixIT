@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.6.1",
+    releasedAt: "2026-12-02T20:15:00Z",
+    title: "Il sito è online su doveguardarlo.eu",
+    changes: [
+      "Il sito è pubblicato sul dominio doveguardarlo.eu, con gli stessi account, profili e impostazioni di prima.",
+    ],
+  },
+  {
     version: "2.6.0",
     releasedAt: "2026-12-02T12:18:08Z",
     title: "Fonti automatiche per lo streaming P2P",

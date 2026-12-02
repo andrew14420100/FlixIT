@@ -13,7 +13,7 @@ import AdminSections from "./pages/admin/Sections";
 import AdminLogs from "./pages/admin/Logs";
 import { Toaster } from "./components/ui/sonner";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "";
 const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
