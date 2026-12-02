@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.6.3",
+    releasedAt: "2026-12-02T21:05:00Z",
+    title: "Loghi dei titoli più aggiornati",
+    changes: [
+      "Se un titolo nuovo non aveva ancora il logo, il sito lo ricontrolla ogni poche ore: appena arriva compare nella hero al posto del titolo scritto.",
+    ],
+  },
+  {
     version: "2.6.2",
     releasedAt: "2026-12-02T20:55:00Z",
     title: "La home è su doveguardarlo.eu",
