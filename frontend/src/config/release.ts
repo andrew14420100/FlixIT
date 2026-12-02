@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.2.0",
+    releasedAt: "2026-12-02T11:02:20Z",
+    title: "Prezzi, qualità e link diretti in «Dove guardarlo»",
+    changes: [
+      "Sotto ogni piattaforma trovi la qualità disponibile (SD, HD, 4K) e, per noleggio e acquisto, il prezzo esatto.",
+      "Le qualità con lo stesso prezzo sono raggruppate in un'unica etichetta.",
+      "Toccando una piattaforma si apre direttamente la pagina del titolo, non più la ricerca.",
+      "Nel noleggio e nell'acquisto le piattaforme sono ordinate dalla più economica.",
+    ],
+  },
+  {
     version: "2.1.1",
     releasedAt: "2026-12-02T10:54:55Z",
     title: "Pannello «Dove guardarlo» più chiaro",
