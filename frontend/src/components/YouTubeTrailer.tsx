@@ -56,7 +56,9 @@ export default function YouTubeTrailer({ videoKey, muted = true, playing = true,
       let data = event.data;
       try { if (typeof data === "string") data = JSON.parse(data); } catch { return; }
       const state = data?.info?.playerState ?? (data?.event === "onStateChange" ? data?.info : undefined);
-      if (state === 1 && !startedRef.current) {
+      // Il lettore può essere già partito prima dell'iscrizione: basta vedere il tempo che avanza.
+      const advancing = Number(data?.info?.currentTime || 0) > 0.2;
+      if ((state === 1 || advancing) && !startedRef.current) {
         startedRef.current = true;
         onPlaying?.();
       }
