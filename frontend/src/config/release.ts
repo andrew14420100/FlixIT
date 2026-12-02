@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.2.0",
+    releasedAt: "2026-12-02T10:52:21Z",
+    title: "Prezzi nel pannello «Dove guardarlo»",
+    changes: [
+      "Per i film su Apple TV vedi il prezzo esatto di noleggio e acquisto, in qualità SD e HD.",
+      "Toccando Apple TV si apre direttamente la pagina del film.",
+      "Per le altre piattaforme di noleggio e acquisto trovi il collegamento per vedere prezzo e qualità sul loro sito.",
+      "Pannello più pulito, senza la scritta in fondo.",
+    ],
+  },
+  {
     version: "2.1.0",
     releasedAt: "2026-12-02T10:34:32Z",
     title: "Nuovo pulsante «Dove guardarlo»",

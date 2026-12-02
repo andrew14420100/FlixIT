@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_URL } from "src/pages/detail/detailUtils";
 import "./where-to-watch.css";
 
 export const WTW_OPEN_EVENT = "flixit:where-to-watch";
@@ -35,12 +36,13 @@ async function fetchProviders(mediaType, id) {
   const key = mediaType + ":" + id;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data;
-  const url = API_ENDPOINT_URL + "/" + mediaType + "/" + id + "/watch/providers?api_key=" + TMDB_V3_API_KEY;
+  const url = API_ENDPOINT_URL + "/" + mediaType + "/" + id +
+    "?api_key=" + TMDB_V3_API_KEY + "&language=it-IT&append_to_response=watch/providers";
   const response = await fetch(url, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("tmdb " + response.status);
   const payload = await response.json();
-  const it = payload?.results?.IT || {};
-  const data = { link: it.link || "", groups: {} };
+  const it = payload?.["watch/providers"]?.results?.IT || {};
+  const data = { link: it.link || "", groups: {}, apple: null };
   CATEGORIES.forEach(({ key: group }) => {
     const seen = new Set();
     data.groups[group] = (it[group] || [])
@@ -52,8 +54,46 @@ async function fetchProviders(mediaType, id) {
         return true;
       });
   });
+  // Prezzi ufficiali Apple (noleggio e acquisto, SD e HD): solo per i film.
+  const hasApple = ["rent", "buy"].some((g) => data.groups[g].some(isAppleStore));
+  if (mediaType === "movie" && hasApple) {
+    try {
+      const params = new URLSearchParams({
+        title: payload?.title || "",
+        original_title: payload?.original_title || "",
+      });
+      const year = Number(String(payload?.release_date || "").slice(0, 4));
+      if (year) params.set("year", String(year));
+      const res = await fetch(API_URL + "/api/public/where-to-watch/apple-prices?" + params, { headers: { Accept: "application/json" } });
+      const apple = res.ok ? await res.json() : null;
+      if (apple?.found) data.apple = apple;
+    } catch {
+      // Senza prezzi la riga di Apple resta comunque cliccabile.
+    }
+  }
   cache.set(key, { at: Date.now(), data });
   return data;
+}
+
+function isAppleStore(provider) {
+  const name = String(provider?.provider_name || "").toLowerCase();
+  return name.includes("apple tv") && !name.includes("+") && !name.includes("plus");
+}
+
+const euro = (() => {
+  try {
+    return new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+  } catch {
+    return { format: (n) => n.toFixed(2).replace(".", ",") + " €" };
+  }
+})();
+
+/** Prezzi per qualità della riga, se la piattaforma li pubblica (oggi solo Apple). */
+function pricesFor(provider, group, apple) {
+  if (!apple || (group !== "rent" && group !== "buy") || !isAppleStore(provider)) return null;
+  const table = apple[group] || {};
+  const rows = ["SD", "HD"].filter((q) => table[q]).map((q) => ({ quality: q, price: euro.format(table[q]) }));
+  return rows.length ? rows : null;
 }
 
 /* Link diretto alla ricerca del titolo sulla piattaforma; se non la conosciamo,
@@ -77,7 +117,8 @@ const SITES = [
   [/discovery/i, () => "https://www.discoveryplus.com/it"],
 ];
 
-function providerUrl(provider, title, fallback) {
+function providerUrl(provider, title, fallback, apple) {
+  if (apple?.url && isAppleStore(provider)) return apple.url;
   const name = String(provider?.provider_name || "");
   const query = encodeURIComponent(String(title || "").trim());
   const match = SITES.find(([pattern]) => pattern.test(name));
@@ -315,11 +356,14 @@ export default function WhereToWatchHost() {
               )}
 
               <ul key={active.key} className="wtw__list" role="tabpanel">
-                {list.map((p, i) => (
+                {list.map((p, i) => {
+                  const prices = pricesFor(p, active.key, state.data.apple);
+                  const priced = active.key === "rent" || active.key === "buy";
+                  return (
                   <li key={p.provider_id} style={{ "--i": i }}>
                     <a
                       className="wtw__item"
-                      href={providerUrl(p, target.title, state.data.link)}
+                      href={providerUrl(p, target.title, state.data.link, state.data.apple)}
                       target="_blank"
                       rel="noopener noreferrer"
                       data-testid="where-to-watch-provider"
@@ -329,22 +373,31 @@ export default function WhereToWatchHost() {
                       </span>
                       <span className="wtw__info">
                         <span className="wtw__name">{p.provider_name}</span>
-                        <span className="wtw__note">{active.note}</span>
+                        {prices ? (
+                          <span className="wtw__prices" aria-label={active.note + ": " + prices.map((r) => r.quality + " " + r.price).join(", ")}>
+                            {prices.map((r) => (
+                              <span key={r.quality} className="wtw__price">
+                                <span className="wtw__q">{r.quality}</span>{r.price}
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="wtw__note">
+                            {priced ? "Prezzo e qualità su " + p.provider_name : active.note}
+                          </span>
+                        )}
                       </span>
                       <span className="wtw__go" aria-hidden="true"><ArrowIcon /></span>
                       <span className="wtw__sr">(si apre in una nuova scheda)</span>
                     </a>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </>
           ) : null}
         </div>
 
-        <div className="wtw__foot">
-          Dati sulle piattaforme forniti da{" "}
-          <a href="https://www.justwatch.com/it" target="_blank" rel="noopener noreferrer">JustWatch</a>
-        </div>
       </div>
     </div>,
     document.body
