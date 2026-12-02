@@ -4,7 +4,7 @@
  *
  * - La libreria ufficiale (public/webtorrent-lib/webtorrent.bundle.js) si scarica solo qui,
  *   la prima volta che il player avvia una sorgente torrent.
- * - Il service worker ufficiale (sw.min.js) trasforma il file del torrent in un normale
+ * - Il service worker (flixit-sw.js, stessa logica di quello ufficiale) trasforma il file del torrent in un normale
  *   indirizzo /webtorrent/<infoHash>/<file>: il <video> del player lo riproduce come un MP4,
  *   con avanzamento e ritorno (richieste Range) e scaricando solo i pezzi necessari.
  * - Nessuna archiviazione permanente: i pezzi stanno in uno spazio temporaneo del browser
@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { API_URL } from "src/pages/detail/detailUtils";
 
 const LIB_URL = "/webtorrent-lib/webtorrent.bundle.js";
-const SW_URL = "/webtorrent-lib/sw.min.js";
+const SW_URL = "/webtorrent-lib/flixit-sw.js"; // equivalente al worker ufficiale, vedi il file
 const VIDEO_RE = /\.(mp4|m4v|webm|mkv|mov|ogv)$/i;
 const METADATA_TIMEOUT_MS = 30000;
 
@@ -151,6 +151,9 @@ export async function startTorrentStream(source, { onStatus, signal } = {}) {
     }
     const file = pickFile(torrent, source.file_hint);
     if (!file) throw new Error("Il torrent non contiene un video riproducibile.");
+    // Buffering intelligente: niente download completo in anticipo. Si scaricano solo i pezzi
+    // che il player chiede (con l'anticipo gestito dalla libreria), anche dopo un salto.
+    torrent.files.forEach((f) => { try { f.deselect(); } catch {} });
     // Buffering: i primi pezzi del file hanno la massima priorità per partire subito.
     const firstPieces = Math.ceil(Math.min(file.length, 4 * 1024 * 1024) / torrent.pieceLength);
     const startPiece = Math.floor(file.offset / torrent.pieceLength);

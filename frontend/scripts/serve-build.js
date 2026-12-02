@@ -85,7 +85,7 @@ function send(req, res, found, status) {
   const etag = '"' + found.stat.size.toString(16) + "-" + Math.floor(found.stat.mtimeMs).toString(16) + '"';
   headers.ETag = etag;
   // Service worker di WebTorrent: sta in /webtorrent-lib/ ma deve controllare tutto il sito.
-  if (found.file.endsWith(path.join("webtorrent-lib", "sw.min.js"))) headers["Service-Worker-Allowed"] = "/";
+  if (found.file.includes(path.join("webtorrent-lib", "")) && /sw(\.min)?\.js$/.test(found.file)) headers["Service-Worker-Allowed"] = "/";
   if (req.headers["if-none-match"] === etag) {
     res.writeHead(304, headers);
     res.end();
