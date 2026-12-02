@@ -3,8 +3,9 @@
 Un titolo resta nel catalogo se ha la trama tradotta in italiano ed e' uscito in Italia (data di uscita italiana su TMDB,
 al cinema o in digitale), se e' su una piattaforma streaming italiana (watch
 providers IT) o se e' una produzione italiana. Per ogni titolo si scelgono anche
-poster e logo in italiano: poster 'it' (altrimenti quello senza scritte), logo solo
-'it' (se manca, il sito mostra il titolo in testo).
+poster e logo in italiano: poster 'it' (altrimenti quello senza scritte), logo 'it';
+se manca il logo italiano si usa quello inglese, poi quello originale o senza lingua
+(se non c'e' nessun logo, il sito mostra il titolo in testo).
 """
 from __future__ import annotations
 
@@ -14,9 +15,11 @@ from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger("italian_catalog")
 
-VERSION = 3
+VERSION = 4
 TTL_OK = timedelta(days=30)
 TTL_NO = timedelta(days=7)
+# Titoli senza logo (spesso usciti da poco): si ricontrolla TMDB dopo poche ore.
+TTL_NO_LOGO = timedelta(hours=6)
 MEM_MAX = 30000
 IMG = "https://image.tmdb.org/t/p/"
 
@@ -101,6 +104,8 @@ def _fresh(doc: dict) -> bool:
     if checked.tzinfo is None:
         checked = checked.replace(tzinfo=timezone.utc)
     ttl = TTL_OK if doc.get("ok") else TTL_NO
+    if doc.get("ok") and not doc.get("logo_it"):
+        ttl = TTL_NO_LOGO
     return datetime.now(timezone.utc) - checked < ttl
 
 
@@ -194,7 +199,13 @@ class ItalianIndex:
         original_lang = "en" if same_title else None
         poster_it = _best_image(posters, "it")
         poster_same = _best_image(posters, original_lang) if (same_title and not poster_it) else None
-        logo = _best_logo(logos, "it") or (_best_logo(logos, original_lang) if same_title else None)
+        # Logo: italiano; se manca, inglese, poi nella lingua originale, poi senza lingua.
+        logo = (
+            _best_logo(logos, "it")
+            or _best_logo(logos, "en")
+            or _best_logo(logos, data.get("original_language"))
+            or _best_logo(logos, None)
+        )
         doc = {
             "v": VERSION,
             "type": media_type,

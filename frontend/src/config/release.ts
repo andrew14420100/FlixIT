@@ -14,9 +14,10 @@ export const RELEASES = [
   {
     version: "2.6.3",
     releasedAt: "2026-12-02T21:05:00Z",
-    title: "Loghi dei titoli più aggiornati",
+    title: "Loghi dei titoli anche senza versione italiana",
     changes: [
-      "Se un titolo nuovo non aveva ancora il logo, il sito lo ricontrolla ogni poche ore: appena arriva compare nella hero al posto del titolo scritto.",
+      "Se un titolo non ha il logo in italiano, la hero e le schede mostrano quello inglese (o originale) invece del titolo scritto.",
+      "I titoli nuovi senza logo vengono ricontrollati ogni poche ore: appena TMDB lo pubblica, compare da solo.",
     ],
   },
   {
