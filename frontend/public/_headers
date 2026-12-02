@@ -1,0 +1,10 @@
+# Cloudflare Pages: intestazioni (stesse regole di scripts/serve-build.js)
+/index.html
+  Cache-Control: no-cache
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/webtorrent-lib/flixit-sw.js
+  Service-Worker-Allowed: /
+  Cache-Control: no-cache
+/webtorrent-lib/sw.min.js
+  Service-Worker-Allowed: /
