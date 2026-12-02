@@ -160,11 +160,15 @@ def is_enabled() -> bool:
         return True
 
 
-def find_sources(media_type, tmdb_id, season=None, episode=None) -> list:
+async def find_sources(media_type, tmdb_id, season=None, episode=None) -> list:
     seen, out = set(), []
     for provider in PROVIDERS:
         try:
-            for source in provider.lookup(media_type, tmdb_id, season, episode):
+            if hasattr(provider, "lookup_async"):
+                found = await provider.lookup_async(media_type, tmdb_id, season, episode)
+            else:
+                found = provider.lookup(media_type, tmdb_id, season, episode)
+            for source in found:
                 if source.magnet in seen:
                     continue
                 seen.add(source.magnet)
@@ -193,6 +197,11 @@ def _client() -> httpx.AsyncClient:
 def _source_by_hash(info_hash: str):
     info_hash = info_hash.lower()
     for provider in PROVIDERS:
+        if hasattr(provider, "source_by_hash"):
+            source = provider.source_by_hash(info_hash)
+            if source:
+                return source
+            continue
         index = getattr(provider, "_index", None)
         if index is None:
             continue
@@ -207,12 +216,16 @@ class SettingsUpdate(BaseModel):
     enabled: bool
 
 
-def register(app, db, get_current_admin, get_setting, set_setting):
+def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=None):
     global _get_setting, _set_setting
     _get_setting, _set_setting = get_setting, set_setting
     PROVIDERS.clear()
     PROVIDERS.append(StaticCatalogProvider(CATALOG_FILE))
     PROVIDERS.append(MongoProvider(db))
+    if fetch_tmdb is not None:
+        # Ricerca automatica su Internet Archive (API ufficiali), per i film non già nel registro.
+        from torrent_archive import InternetArchiveProvider
+        PROVIDERS.append(InternetArchiveProvider(db, fetch_tmdb, TorrentSource))
 
     @router.get("/api/public/torrent/status")
     async def torrent_status():
@@ -222,13 +235,13 @@ def register(app, db, get_current_admin, get_setting, set_setting):
     async def torrent_movie(tmdb_id: int):
         if not is_enabled():
             return {"enabled": False, "sources": []}
-        return {"enabled": True, "sources": find_sources("movie", tmdb_id)}
+        return {"enabled": True, "sources": await find_sources("movie", tmdb_id)}
 
     @router.get("/api/public/torrent/tv/{tmdb_id}/{season}/{episode}")
     async def torrent_tv(tmdb_id: int, season: int, episode: int):
         if not is_enabled():
             return {"enabled": False, "sources": []}
-        return {"enabled": True, "sources": find_sources("tv", tmdb_id, season, episode)}
+        return {"enabled": True, "sources": await find_sources("tv", tmdb_id, season, episode)}
 
     @router.get("/api/admin/torrent/settings")
     async def admin_torrent_settings(_admin=Depends(get_current_admin)):
