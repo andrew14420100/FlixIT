@@ -182,9 +182,9 @@ class InternetArchiveProvider:
     async def check_feed(self, kind: str, value: str) -> Optional[str]:
         """Verifica che la fonte esista e restituisce il nome da mostrare."""
         if kind == "ia_collection":
-            res = await self._http.get(METADATA_URL + value)
-            meta = res.json() if res.status_code == 200 else {}
-            md = (meta or {}).get("metadata") or {}
+            # Solo la scheda della collezione (/metadata/<id>/metadata): l'elenco dei file può essere enorme.
+            res = await self._http.get(METADATA_URL + value + "/metadata")
+            md = ((res.json() or {}).get("result") or {}) if res.status_code == 200 else {}
             if not md:
                 return None
             title = _as_list(md.get("title"))
