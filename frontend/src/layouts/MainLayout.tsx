@@ -12,6 +12,7 @@ import { Footer, MainHeader } from "src/components/layouts";
 import LazyAuthModalMount from "src/components/auth/LazyAuthModalMount";
 import SessionGuards from "src/components/auth/SessionGuards";
 import ReleaseNotesDialog from "src/components/ReleaseNotesDialog";
+import WhereToWatchHost from "src/components/whereToWatch/WhereToWatch";
 import MobileGlobalBottomNav from "src/components/mobile/MobileGlobalBottomNav";
 import HomeHeroRuntimeFixes from "src/components/HomeHeroRuntimeFixes";
 import NetflixHomeAmbientExact from "src/components/NetflixHomeAmbientExact";
@@ -107,6 +108,7 @@ export default function MainLayout() {
       <LazyAuthModalMount />
       <SessionGuards />
       {!isWatch ? <ReleaseNotesDialog /> : null}
+      {!isWatch ? <WhereToWatchHost /> : null}
       <DetailModalProvider>
         <PortalProvider>
           <Box className="flixit-route-stage">

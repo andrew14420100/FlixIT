@@ -16,6 +16,7 @@ import useSimilarTitles from "./detail/useSimilarTitles";
 import useTitleExtras from "./detail/useTitleExtras";
 import useUserTitleState from "./detail/useUserTitleState";
 import CinematicHero from "./detail/CinematicHero";
+import { openWhereToWatch } from "src/components/whereToWatch/WhereToWatch";
 import CinematicVideos from "./detail/CinematicVideos";
 import CinematicEpisodes from "./detail/CinematicEpisodes";
 import DetailSimilar from "./detail/DetailSimilar";
@@ -188,18 +189,9 @@ export function Component() {
     showNotice({ title: data.title || "Questo titolo" });
   }, [showNotice, data.title]);
 
-  const goPlay = useCallback(() => {
-    if (!canPlay || (data.isTV && !playbackTarget.ready)) {
-      showUnavailable();
-      return;
-    }
-    void warm();
-    window.scrollTo(0, 0);
-    navigate(
-      "/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId +
-      (data.isTV ? "?s=" + playbackTarget.season + "&e=" + playbackTarget.episode : "")
-    );
-  }, [canPlay, data.isTV, playbackTarget, showUnavailable, warm, navigate, typeSlug, mediaId]);
+  const showWhereToWatch = useCallback(() => {
+    openWhereToWatch({ mediaType: typeSlug, id: mediaId, title: data.title, backdrop: data.backdropUrl });
+  }, [typeSlug, mediaId, data.title, data.backdropUrl]);
 
   const playEpisode = useCallback((season, episode) => {
     if (!canPlay) {
@@ -264,7 +256,7 @@ export function Component() {
         extras={extras}
         inList={userState.inList}
         liked={userState.liked}
-        onPlay={goPlay}
+        onWhereToWatch={showWhereToWatch}
         onToggleList={userState.toggleList}
         onToggleLike={userState.toggleLike}
         paused={videoActive}
