@@ -66,7 +66,7 @@ function Intro() {
     <>
       <div className="wl-hero">
         <DgAppIcon size={84} />
-        <div className="wl-hero__mark"><Wordmark height={40} testId="welcome-logo" /></div>
+        <div className="wl-hero__mark"><span className="wl-eyebrow">Benvenuto su</span><span className="wl-hero__domain">doveguardarlo.eu</span></div>
       </div>
       <h2 className="wl-title">Tutto il cinema, in un posto solo.</h2>
       <p className="wl-lead">
