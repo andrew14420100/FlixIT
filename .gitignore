@@ -108,3 +108,6 @@ frontend/node_modules/.cache/default-development/7.pack
 frontend/node_modules/.cache/default-development/18.pack
 .backups/pre-webtorrent-20261202-110901/frontend-node_modules.tar.gz
 .backups/pre-webtorrent-20261202-110901/app.tar.gz
+
+# repository separato, non incluso nella pubblicazione
+/trailers-api/
