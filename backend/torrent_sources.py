@@ -15,10 +15,14 @@ Ogni sorgente deve avere una licenza che ne permetta la distribuzione (campo `li
 import json
 import os
 import re
+import time
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 SETTING_KEY = "webtorrent_enabled"
@@ -37,7 +41,30 @@ class TorrentSource(BaseModel):
     license: str = Field(min_length=2, max_length=120)
     origin: str = Field(min_length=2, max_length=300)  # chi distribuisce il file (fonte verificata)
     quality: str = Field(default="", max_length=20)
+    torrent_url: str = Field(default="", max_length=500)  # file .torrent ufficiale (metadati senza peer)
+    webseeds: list = Field(default_factory=list)  # server HTTPS che distribuiscono gli stessi file (BEP19)
     enabled: bool = True
+
+    @field_validator("torrent_url")
+    @classmethod
+    def _torrent_url(cls, value: str) -> str:
+        if value and urlparse(value).scheme != "https":
+            raise ValueError("torrent_url deve essere https")
+        return value
+
+    @field_validator("webseeds")
+    @classmethod
+    def _webseeds(cls, value: list) -> list:
+        out = []
+        for url in value or []:
+            if urlparse(str(url)).scheme != "https":
+                raise ValueError("I web seed devono essere https")
+            out.append(str(url) if str(url).endswith("/") else str(url) + "/")
+        return out[:3]
+
+    @property
+    def info_hash(self) -> str:
+        return MAGNET_RE.match(self.magnet).group(1).lower()
 
     @field_validator("magnet")
     @classmethod
@@ -47,9 +74,16 @@ class TorrentSource(BaseModel):
         return value.strip()
 
     def public(self) -> dict:
+        relay = bool(self.torrent_url or self.webseeds)
         return {
             "title": self.title,
+            "info_hash": self.info_hash,
             "magnet": self.magnet,
+            "torrent_url": self.torrent_url,
+            # Ponte del nostro server, usato solo se il browser non raggiunge le fonti dirette.
+            "relay_torrent_url": f"/api/public/torrent/relay/{self.info_hash}.torrent" if self.torrent_url else "",
+            "relay_webseed": f"/api/public/torrent/relay/{self.info_hash}/seed/" if self.webseeds else "",
+            "has_relay": relay,
             "file_hint": self.file_hint,
             "license": self.license,
             "origin": self.origin,
@@ -142,6 +176,32 @@ def find_sources(media_type, tmdb_id, season=None, episode=None) -> list:
 
 router = APIRouter()
 
+# --- Ponte HTTP per i soli contenuti del catalogo autorizzato (niente proxy aperto, niente salvataggi) ---
+_http: Optional[httpx.AsyncClient] = None
+_torrent_cache: dict = {}
+_TORRENT_CACHE_SECONDS = 6 * 60 * 60
+_PASS_HEADERS = ("content-type", "content-length", "content-range", "accept-ranges", "last-modified", "etag")
+
+
+def _client() -> httpx.AsyncClient:
+    global _http
+    if _http is None:
+        _http = httpx.AsyncClient(timeout=httpx.Timeout(20.0, read=60.0), follow_redirects=True, limits=httpx.Limits(max_connections=50))
+    return _http
+
+
+def _source_by_hash(info_hash: str):
+    info_hash = info_hash.lower()
+    for provider in PROVIDERS:
+        index = getattr(provider, "_index", None)
+        if index is None:
+            continue
+        for rows in index.values():
+            for source in rows:
+                if source.info_hash == info_hash:
+                    return source
+    return None
+
 
 class SettingsUpdate(BaseModel):
     enabled: bool
@@ -180,5 +240,54 @@ def register(app, db, get_current_admin, get_setting, set_setting):
             raise HTTPException(status_code=409, detail="Disattivato dal server (FLIXIT_WEBTORRENT=off)")
         set_setting(SETTING_KEY, bool(data.enabled))
         return {"enabled": is_enabled(), "forced_off_by_env": _env_off()}
+
+    @router.get("/api/public/torrent/relay/{info_hash}.torrent")
+    async def relay_torrent_file(info_hash: str):
+        if not is_enabled():
+            raise HTTPException(status_code=404)
+        source = _source_by_hash(info_hash)
+        if not source or not source.torrent_url:
+            raise HTTPException(status_code=404)
+        hit = _torrent_cache.get(source.info_hash)
+        if not hit or time.time() - hit[0] > _TORRENT_CACHE_SECONDS:
+            res = await _client().get(source.torrent_url)
+            if res.status_code != 200 or len(res.content) > 5 * 1024 * 1024:
+                raise HTTPException(status_code=502, detail="File .torrent non raggiungibile")
+            hit = (time.time(), res.content)
+            _torrent_cache[source.info_hash] = hit
+        return Response(content=hit[1], media_type="application/x-bittorrent", headers={"Cache-Control": "public, max-age=3600"})
+
+    @router.api_route("/api/public/torrent/relay/{info_hash}/seed/{path:path}", methods=["GET", "HEAD"])
+    async def relay_webseed(info_hash: str, path: str, request: Request):
+        if not is_enabled():
+            raise HTTPException(status_code=404)
+        source = _source_by_hash(info_hash)
+        if not source or not source.webseeds or ".." in path:
+            raise HTTPException(status_code=404)
+        upstream = source.webseeds[0] + quote(path)
+        headers = {}
+        if request.headers.get("range"):
+            headers["Range"] = request.headers["range"]
+        client = _client()
+        req = client.build_request(request.method, upstream, headers=headers)
+        res = await client.send(req, stream=True)
+        if res.status_code not in (200, 206):
+            await res.aclose()
+            raise HTTPException(status_code=502, detail="Web seed non raggiungibile")
+        out_headers = {k: v for k, v in res.headers.items() if k.lower() in _PASS_HEADERS}
+        out_headers["Cache-Control"] = "no-store"
+        out_headers["Content-Encoding"] = "identity"  # niente gzip: rovinerebbe le richieste Range
+
+        async def body():
+            try:
+                async for chunk in res.aiter_bytes(64 * 1024):
+                    yield chunk
+            finally:
+                await res.aclose()
+
+        if request.method == "HEAD":
+            await res.aclose()
+            return Response(status_code=res.status_code, headers=out_headers)
+        return StreamingResponse(body(), status_code=res.status_code, headers=out_headers)
 
     app.include_router(router)

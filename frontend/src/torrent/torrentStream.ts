@@ -72,6 +72,20 @@ function pickFile(torrent, hint) {
   return pool.sort((a, b) => b.length - a.length)[0] || null;
 }
 
+/** Vero se il browser raggiunge direttamente la fonte (alcune reti o filtri la bloccano). */
+async function reachable(url, ms = 4000) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 function fsaAvailable() {
   return !!globalThis.navigator?.storage?.getDirectory;
 }
@@ -84,13 +98,26 @@ export async function startTorrentStream(source, { onStatus, signal } = {}) {
   const { client, MemoryChunkStore } = await getClient();
   if (signal?.aborted) throw new DOMException("aborted", "AbortError");
 
-  const existing = await client.get(source.magnet);
-  const torrent = existing || client.add(source.magnet, {
+  // Fonte diretta se raggiungibile, altrimenti il ponte del nostro server (solo catalogo autorizzato).
+  const direct = source.torrent_url ? await reachable(source.torrent_url) : true;
+  const useRelay = !direct && source.has_relay;
+  const torrentId = useRelay && source.relay_torrent_url
+    ? API_URL + source.relay_torrent_url
+    : (direct && source.torrent_url) || source.magnet;
+
+  const existing = await client.get(source.info_hash || source.magnet);
+  const torrent = existing || client.add(torrentId, {
     // Spazio temporaneo del browser (cancellato alla chiusura); in memoria se non disponibile.
     ...(fsaAvailable() ? {} : { store: MemoryChunkStore }),
     destroyStoreOnDestroy: true,
     deselect: true, // si scarica solo ciò che il player chiede (più un piccolo anticipo)
   });
+
+  if (useRelay && source.relay_webseed) {
+    const addSeed = () => { try { torrent.addWebSeed(API_URL + source.relay_webseed); } catch {} };
+    if (torrent.ready || torrent.metadata) addSeed(); else torrent.once("metadata", addSeed);
+  }
+  const route = useRelay ? "relay" : "direct";
 
   const report = (phase) => onStatus?.({
     phase,
@@ -121,6 +148,7 @@ export async function startTorrentStream(source, { onStatus, signal } = {}) {
       url: file.streamURL,
       name: file.name,
       size: file.length,
+      route,
       torrent,
       stats: () => ({
         peers: torrent.numPeers,
