@@ -59,7 +59,7 @@ class SelectiveGZip:
 app.add_middleware(SelectiveGZip)
 
 # MongoDB Connection
-MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017").strip().strip('"').strip("'")
 DB_NAME = os.environ.get("DB_NAME", "netflix_clone")
 
 # TMDB Configuration
@@ -107,6 +107,9 @@ try:
         logger.info("Connected to local MongoDB")
 except Exception as e:
     logger.error(f"MongoDB connection failed: {e}")
+    if "mongodb+srv" in MONGO_URL or "mongodb.net" in MONGO_URL:
+        # On a hosted server there is no local MongoDB: stop with the real Atlas error.
+        raise RuntimeError(f"MongoDB Atlas connection failed: {type(e).__name__}: {e}") from None
     # Fallback to local
     client = MongoClient("mongodb://localhost:27017", serverSelectionTimeoutMS=5000)
     logger.info("Fallback to local MongoDB")
