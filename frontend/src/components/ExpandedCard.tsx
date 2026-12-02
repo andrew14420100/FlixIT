@@ -4,6 +4,7 @@ import { MEDIA_TYPE } from "src/types/Common";
 import useAutomaticMediaAssets, { TMDB_IMAGE_BASE } from "src/hooks/useAutomaticMediaAssets";
 import "./NetflixMiniModalExact.css";
 import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
+import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 
 export const TMDB_IMG = TMDB_IMAGE_BASE;
 
@@ -383,15 +384,13 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
           </div>
         ) : null}
         <div className="sc-hover-controls">
-            {playable ? (
-<ScHoverButton primary label="Riproduci" onClick={onPlay}>
-<IconPlay />
-</ScHoverButton>
-) : (
-<ScHoverButton primary soon label="Presto disponibile" onClick={onDetail}>
-<SoonIcon />
-</ScHoverButton>
-)}
+            <ScHoverButton
+              primary
+              label="Dove guardarlo"
+              onClick={() => openWhereToWatch({ mediaType: type, id: item?.id || item?.tmdbId || item?.tmdb_id, title, backdrop: cover })}
+            >
+              <WhereToWatchIcon size={22} />
+            </ScHoverButton>
 
             <ScHoverButton
               label={inList ? "Rimuovi dalla mia lista" : "Aggiungi alla mia lista"}

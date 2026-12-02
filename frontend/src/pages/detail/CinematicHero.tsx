@@ -1,7 +1,6 @@
 // @ts-nocheck
 /** Hero della scheda: sfondo TMDB con Ken Burns, trailer muto in loop, logo, info, azioni e crediti. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import ThumbUpRoundedIcon from "@mui/icons-material/ThumbUpRounded";
@@ -11,6 +10,7 @@ import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
+import { WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 import { directTrailerUrl } from "./detailUtils";
 import { hiResTmdb, tmdbSrcSet } from "./imageQuality";
 
@@ -29,15 +29,6 @@ function seasonsLabel(count) {
   return value === 1 ? "1 stagione" : value + " stagioni";
 }
 
-function clock(seconds) {
-  const total = Math.max(0, Math.floor(Number(seconds || 0)));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const pad = (n) => String(n).padStart(2, "0");
-  return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
-}
-
 function prefersReducedMotion() {
   try {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,7 +37,6 @@ function prefersReducedMotion() {
   }
 }
 
-const PlayIcon = () => <PlayArrowRoundedIcon sx={{ fontSize: 32 }} />;
 const PlusIcon = () => <AddRoundedIcon sx={{ fontSize: 26 }} />;
 const CheckIcon = () => <CheckRoundedIcon sx={{ fontSize: 26 }} />;
 const LikeIcon = ({ filled }) => (filled ? <ThumbUpRoundedIcon sx={{ fontSize: 23 }} /> : <ThumbUpOffAltRoundedIcon sx={{ fontSize: 23 }} />);
@@ -54,11 +44,10 @@ const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
 const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
 const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
 
-export default function CinematicHero({ data, extras, inList, liked, onPlay, onToggleList, onToggleLike, paused }) {
+export default function CinematicHero({ data, extras, inList, liked, onWhereToWatch, onToggleList, onToggleLike, paused }) {
   const {
     isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
-    logoUrl, backdropUrls, trailerUrl, hasRealProgress, progressPercent, progressItem,
-    season, episode,
+    logoUrl, backdropUrls, trailerUrl,
   } = data;
 
   // Sfondo: si scorre la lista di candidati finche' una immagine carica davvero.
@@ -157,11 +146,6 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
     extras.loaded ? { label: "Sottotitoli", value: extras.subtitles.join(", ") } : null,
   ].filter(Boolean);
 
-  const resume = hasRealProgress;
-  const playLabel = resume ? "Riprendi" : "Riproduci";
-  const resumeDetail = resume
-    ? (isTV ? "S" + season + ":E" + episode + " · " : "") + clock(progressItem?.progress)
-    : "";
   const showLogo = !!logo && !logoFailed;
 
   return (
@@ -282,11 +266,15 @@ export default function CinematicHero({ data, extras, inList, liked, onPlay, onT
           ) : null}
 
           <div className="dc-up dc-hero__actions" style={{ animationDelay: ".28s" }}>
-            <button type="button" className="dc-play" onClick={onPlay} data-testid="detail-play">
-              <PlayIcon />
-              {playLabel}
-              {resumeDetail ? <span className="dc-play__time">{resumeDetail}</span> : null}
-              {resume ? <span className="dc-play__bar" aria-hidden="true" style={{ width: Math.max(4, progressPercent) + "%" }} /> : null}
+            <button
+              type="button"
+              className="dc-play dc-play--where"
+              aria-haspopup="dialog"
+              onClick={onWhereToWatch}
+              data-testid="detail-where-to-watch"
+            >
+              <WhereToWatchIcon size={24} />
+              Dove guardarlo
             </button>
             <button
               type="button"

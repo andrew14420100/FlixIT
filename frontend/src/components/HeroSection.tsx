@@ -16,6 +16,7 @@ import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useAutomaticMediaAssets, { tmdbImageUrl } from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
+import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 import TrailerPlayer from "./TrailerPlayer";
 import "./NetflixHeroExact.css";
 
@@ -802,17 +803,15 @@ const handlePlay = () => {
             <Box
               component="button"
               type="button"
-              aria-label={heroPlayable ? "Riproduci" : "Presto disponibile"}
-data-uia="play-video-button"
-data-testid="hero-play-button"
-className={"netflix-home-action netflix-home-action-play" + (heroPlayable ? "" : " is-soon")}
-aria-disabled={heroPlayable ? undefined : true}
-onClick={heroPlayable ? handlePlay : undefined}
-onMouseEnter={heroPlayable ? prefetchStream : undefined}
-onFocus={heroPlayable ? prefetchStream : undefined}
->
-{heroPlayable ? <PlayIcon /> : <SoonIcon />}
-<span>{heroPlayable ? "Riproduci" : "Presto disponibile"}</span>
+              aria-label="Dove guardarlo"
+              aria-haspopup="dialog"
+              data-uia="where-to-watch-button"
+              data-testid="hero-where-to-watch"
+              className="netflix-home-action netflix-home-action-play"
+              onClick={() => openWhereToWatch({ mediaType: typeSlug, id: featuredId, title: displayTitle, backdrop: backdropUrl })}
+            >
+              <WhereToWatchIcon size={26} />
+              <span>Dove guardarlo</span>
             </Box>
 
             <Box

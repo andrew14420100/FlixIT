@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.1.0",
+    releasedAt: "2026-12-02T10:34:32Z",
+    title: "Nuovo pulsante «Dove guardarlo»",
+    changes: [
+      "Al posto di «Riproduci» trovi «Dove guardarlo»: nella scheda dei titoli, nella Home e nelle anteprime.",
+      "Si apre un nuovo pannello in vetro con le piattaforme italiane dove si trova il titolo: Netflix, Prime Video, Disney+, NOW, RaiPlay e le altre.",
+      "Le offerte sono divise in Abbonamento, Gratis, Noleggio e Acquisto, con una pillola che scivola da una scheda all'altra.",
+      "Tocca una piattaforma per aprire il titolo direttamente lì.",
+      "Su telefono il pannello sale dal basso e si chiude trascinandolo giù.",
+    ],
+  },
+  {
     version: "2.0.0",
     releasedAt: "2026-11-27T09:57:59Z",
     title: "Un solo stile per tutto il sito",
