@@ -3540,6 +3540,8 @@ _premium.register(app, db, get_current_user, get_current_admin, log_admin_action
 _coming_soon.register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
 _player.init_player(db, get_setting, set_setting)
 app.include_router(_player.router)
+import apple_prices as _apple_prices  # noqa: E402
+_apple_prices.register(app)
 
 
 if __name__ == "__main__":
