@@ -20,7 +20,7 @@
 
 ## 3. Sito (Cloudflare Pages)
 1. Workers & Pages → Create → Pages → collega GitHub → `FlixIT`, branch `integrazione-webtorrent`.
-2. Root directory `frontend`, build command `yarn build`, output `build`.
+2. Root directory `frontend`, build command `CI=false yarn build` (con CI=true gli avvisi di ESLint bloccherebbero la build), output `build`.
 3. Variabili: `NODE_VERSION=20`, `REACT_APP_BACKEND_URL=` (vuota: le API passano da /api), `BACKEND_ORIGIN=https://flixit-backend.onrender.com`.
 4. La funzione `frontend/functions/api/[[path]].js` inoltra `/api/*` al backend; `public/_headers` dà al service worker di WebTorrent i permessi giusti.
 
