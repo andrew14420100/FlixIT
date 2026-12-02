@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.8.2",
+    releasedAt: "2026-12-02T22:15:00Z",
+    title: "Il sito è pubblico",
+    changes: [
+      "Nuovo popup di lancio: il sito è online e aperto a tutti, con il logo dg in vetro.",
+      "In breve sotto: il pulsante «Dove guardarlo», le pagine e cosa offre l'account.",
+    ],
+  },
+  {
     version: "2.8.1",
     releasedAt: "2026-12-02T22:05:00Z",
     title: "Il sito è online",
