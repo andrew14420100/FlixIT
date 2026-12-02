@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.4.0",
+    releasedAt: "2026-12-02T11:52:15Z",
+    title: "Film di pubblico dominio da Internet Archive",
+    changes: [
+      "Il pulsante «Guarda» compare da solo sui film che Internet Archive distribuisce legalmente (pubblico dominio o licenza Creative Commons).",
+      "Il sito cerca il film, controlla la licenza e avvia il torrent ufficiale nel player, senza nulla da inserire a mano.",
+    ],
+  },
+  {
     version: "2.3.1",
     releasedAt: "2026-12-02T11:44:47Z",
     title: "Nuovo titolo in streaming P2P",
