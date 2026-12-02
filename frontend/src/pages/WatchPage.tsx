@@ -13,6 +13,7 @@ import VideocamOffOutlinedIcon from "@mui/icons-material/VideocamOffOutlined";
 import { MAIN_PATH } from "src/constant";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
+import { fetchTorrentSources, startTorrentStream, torrentSupported } from "src/torrent/torrentStream";
 
 const LOCAL_STORAGE_KEY = "netflix_continue_watching";
 const MIN_WATCH_SECONDS = 10;
@@ -92,6 +93,9 @@ function WatchPlayer() {
     source?: string;
     message?: string;
   }>({ status: "resolving" });
+  // WebTorrent (sorgenti P2P autorizzate): stato del caricamento e stream attivo.
+  const [torrentStatus, setTorrentStatus] = useState(null);
+  const torrentRef = useRef(null);
   const [title, setTitle] = useState("");
   const [backdrop, setBackdrop] = useState("");
   const [episodeInfo, setEpisodeInfo] = useState({ name: "", hasNext: false });
@@ -183,6 +187,41 @@ function WatchPlayer() {
     }
 
     setStreamState({ status: "resolving" });
+    setTorrentStatus(null);
+    let cancelled = false;
+    const torrentAbort = new AbortController();
+    // Se la libreria locale non ha il video, prova le sorgenti torrent autorizzate.
+    const tryTorrentOr = async (fallbackState) => {
+      if (!torrentSupported()) { if (!cancelled) setStreamState(fallbackState); return; }
+      let info = { enabled: false, sources: [] };
+      try {
+        info = await fetchTorrentSources(isTv ? "tv" : "movie", tmdbId, season, episode, torrentAbort.signal);
+      } catch {}
+      if (cancelled) return;
+      if (!info.enabled || !info.sources.length) { setStreamState(fallbackState); return; }
+      setTorrentStatus({ phase: "metadata", peers: 0, speed: 0, progress: 0 });
+      let lastError = null;
+      for (const source of info.sources) {
+        try {
+          const stream = await startTorrentStream(source, {
+            signal: torrentAbort.signal,
+            onStatus: (next) => { if (!cancelled) setTorrentStatus(next); },
+          });
+          if (cancelled) { stream.destroy(); return; }
+          torrentRef.current = stream;
+          if (typeof window !== "undefined") window.__flixitTorrent = stream; // diagnostica (test)
+          setStreamState({ status: "ready", stream: stream.url, type: "mp4", source: "webtorrent" });
+          return;
+        } catch (err) {
+          if (cancelled || err?.name === "AbortError") return;
+          lastError = err;
+        }
+      }
+      setStreamState({
+        status: "unavailable",
+        message: lastError?.message || "La sorgente torrent non è raggiungibile in questo momento.",
+      });
+    };
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
     const url = isTv
@@ -213,19 +252,20 @@ function WatchPlayer() {
             source: data.source,
           });
         } else if (data?.reason === "temporary") {
-          setStreamState({
+          void tryTorrentOr({
             status: "error",
             message: data?.message || "Sorgente momentaneamente non raggiungibile",
           });
         } else {
-          setStreamState({
+          void tryTorrentOr({
             status: "unavailable",
             message: data?.message || "Stream non disponibile",
           });
         }
       })
       .catch((error) => {
-        setStreamState({
+        if (cancelled) return;
+        void tryTorrentOr({
           status: "error",
           message: controller.signal.aborted
             ? "Tempo di attesa esaurito durante la preparazione dello stream"
@@ -235,8 +275,13 @@ function WatchPlayer() {
       .finally(() => window.clearTimeout(timeout));
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timeout);
       controller.abort();
+      torrentAbort.abort();
+      // Chiude il torrent e cancella i pezzi temporanei.
+      torrentRef.current?.destroy?.();
+      torrentRef.current = null;
     };
   }, [tmdbId, mediaType, isTv, season, episode, isValidTmdbId]);
 
@@ -505,6 +550,17 @@ function WatchPlayer() {
             {title ? `${title} - ` : ""}
             {isTv ? `Stagione ${season} - Episodio ${episode}` : "Film"}
           </Typography>
+          {torrentStatus ? (
+            <Typography
+              variant="caption"
+              data-testid="watch-torrent-status"
+              sx={{ color: "rgba(255,255,255,0.45)", mt: 1, position: "relative" }}
+            >
+              {torrentStatus.phase === "metadata" ? "Connessione alla rete P2P" : "Buffering"}
+              {" · "}{torrentStatus.peers} {torrentStatus.peers === 1 ? "fonte" : "fonti"}
+              {torrentStatus.speed ? ` · ${(torrentStatus.speed / 1048576).toFixed(1)} MB/s` : ""}
+            </Typography>
+          ) : null}
         </Box>
       )}
 

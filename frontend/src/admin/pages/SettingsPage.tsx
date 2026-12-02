@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
@@ -9,12 +9,38 @@ import Alert from '@mui/material/Alert';
 import Snackbar from '@mui/material/Snackbar';
 import CircularProgress from '@mui/material/CircularProgress';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import Switch from '@mui/material/Switch';
+import FormControlLabel from '@mui/material/FormControlLabel';
 
 const authHeaders = () => ({ Authorization: 'Bearer ' + localStorage.getItem('admin_token'), 'Content-Type': 'application/json' });
 
 const SettingsPage: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [snack, setSnack] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
+
+  // WebTorrent: interruttore dedicato, separato dal resto della riproduzione.
+  const [torrent, setTorrent] = useState<{ enabled: boolean; forced_off_by_env?: boolean } | null>(null);
+  const [torrentSaving, setTorrentSaving] = useState(false);
+  useEffect(() => {
+    fetch('/api/admin/torrent/settings', { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setTorrent(d))
+      .catch(() => {});
+  }, []);
+  const toggleTorrent = async (enabled: boolean) => {
+    setTorrentSaving(true);
+    try {
+      const res = await fetch('/api/admin/torrent/settings', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ enabled }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Salvataggio non riuscito');
+      setTorrent(data);
+      setSnack({ open: true, message: enabled ? 'Streaming WebTorrent attivato' : 'Streaming WebTorrent disattivato', severity: 'success' });
+    } catch (e: any) {
+      setSnack({ open: true, message: e.message, severity: 'error' });
+    } finally {
+      setTorrentSaving(false);
+    }
+  };
 
   const refreshCatalog = async () => {
     setRefreshing(true);
@@ -50,6 +76,27 @@ const SettingsPage: React.FC = () => {
           <Alert severity="info">
             Il sito non ha fonti video esterne. Si possono riprodurre solo i video caricati nella libreria locale (FlixIT Studio); per gli altri titoli il player mostra "Nessuna fonte video disponibile".
           </Alert>
+        </Paper>
+
+        <Paper sx={{ p: 3 }} data-testid="webtorrent-settings-card">
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>Streaming P2P (WebTorrent)</Typography>
+          <Typography sx={{ color: 'text.secondary', fontSize: 14, mb: 2 }}>
+            Riproduce nel player i titoli che hanno una sorgente torrent autorizzata (oggi: contenuti a licenza aperta come Big Buck Bunny). Quando è spento, il pulsante «Guarda» non compare e il player non usa mai il torrent.
+          </Typography>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={!!torrent?.enabled}
+                disabled={!torrent || torrentSaving || !!torrent?.forced_off_by_env}
+                onChange={(e) => toggleTorrent(e.target.checked)}
+                inputProps={{ 'data-testid': 'webtorrent-toggle' } as any}
+              />
+            }
+            label={torrent ? (torrent.enabled ? 'Attivo' : 'Disattivato') : 'Caricamento…'}
+          />
+          {torrent?.forced_off_by_env ? (
+            <Alert severity="warning" sx={{ mt: 1 }}>Spento dal server (FLIXIT_WEBTORRENT=off).</Alert>
+          ) : null}
         </Paper>
       </Stack>
 
