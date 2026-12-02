@@ -1,0 +1,20 @@
+{
+  "name": "flixit-webtorrent-bundle",
+  "private": true,
+  "type": "module",
+  "description": "Compila la libreria ufficiale webtorrent (non modificata) in un unico file per il browser, caricato solo quando serve.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "webtorrent": "3.0.21"
+  },
+  "devDependencies": {
+    "buffer": "^6.0.3",
+    "esbuild": "^0.24.0",
+    "events": "^3.3.0",
+    "path-browserify": "^1.0.1",
+    "process": "^0.11.10",
+    "readable-stream": "^4.5.2"
+  }
+}
