@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.8.0",
+    releasedAt: "2026-12-02T21:55:00Z",
+    title: "Guida di benvenuto e ritocchi",
+    changes: [
+      "Nuova guida di benvenuto: spiega a cosa serve il sito, il pulsante «Dove guardarlo», le pagine e l'account. Si riapre da «Guida al sito» nel menu del profilo.",
+      "Il menu del profilo e il menu delle sezioni ora si chiudono con un'animazione.",
+      "Il riflesso che scorre sulla barra in alto attraversa tutto il menu senza fermarsi a metà.",
+      "Più spazio tra il logo del titolo in evidenza e le informazioni sotto; tolta la scritta in fondo alla pagina.",
+    ],
+  },
+  {
     version: "2.7.0",
     releasedAt: "2026-12-02T21:30:00Z",
     title: "Benvenuti su doveguardarlo",

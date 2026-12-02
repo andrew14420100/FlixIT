@@ -7,6 +7,8 @@ import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRou
 import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
+import { openWelcome } from "src/components/WelcomeDialog";
 import { premiumLabel } from "src/hooks/useCurrentUser";
 import { createAdminSessionNonce, seedAdminSession } from "src/utils/adminSession";
 import { RELEASES, openReleaseNotes } from "src/config/release";
@@ -16,6 +18,7 @@ const ROWS = [
   { id: "my-list", label: "La mia lista", hint: "Titoli salvati", Icon: BookmarkRoundedIcon, color: "#ff375f", to: "/account?section=list" },
   { id: "continue", label: "Continua a guardare", hint: "Riprendi da dove eri", Icon: PlayArrowRoundedIcon, color: "#ff9f0a", to: "/account?section=watching" },
   { id: "subscription", label: "Abbonamento", hint: "Stato Premium e pagamenti", Icon: WorkspacePremiumRoundedIcon, color: "#c9932e", to: "/account?section=subscription" },
+  { id: "guide", label: "Guida al sito", hint: "Funzioni, pagine e account", Icon: MenuBookRoundedIcon, color: "#e5193f", guide: true },
 ];
 
 function Row({ id, label, hint, Icon, color, onClick }) {
@@ -71,7 +74,8 @@ export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNa
       onClose={onClose}
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       transformOrigin={{ vertical: "top", horizontal: "right" }}
-      transitionDuration={{ enter: 0, exit: 160 }}
+      transitionDuration={{ enter: 0, exit: 280 }}
+      TransitionProps={{ onEnter: (node) => node?.classList?.remove("lh-pop--out"), onExit: (node) => node?.classList?.add("lh-pop--out") }}
       PaperProps={{ className: "lh-pop lh-menu", "data-testid": "profile-menu", "aria-label": "Account" }}
     >
       <div className="lh-acc__head lh-mi" data-testid="profile-menu-header">
@@ -101,7 +105,7 @@ export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNa
 
       <div className="lh-acc__group lh-mi" style={{ animationDelay: ".12s" }}>
         {rows.map((row) => (
-          <Row key={row.id} {...row} onClick={() => (row.admin ? goAdmin() : onNavigate(row.to))} />
+          <Row key={row.id} {...row} onClick={() => (row.admin ? goAdmin() : row.guide ? (onClose(), openWelcome()) : onNavigate(row.to))} />
         ))}
       </div>
 

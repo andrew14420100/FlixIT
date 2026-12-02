@@ -16,6 +16,7 @@ import {
   markReleaseSeen,
 } from "src/config/release";
 import "./release-notes.css";
+import { hasSeenWelcome } from "src/components/WelcomeDialog";
 
 export default function ReleaseNotesDialog() {
   const [open, setOpen] = useState(false);
@@ -24,7 +25,8 @@ export default function ReleaseNotesDialog() {
   useEffect(() => {
     // Primo caricamento dopo un aggiornamento: si mostra una volta sola.
     const timer = window.setTimeout(() => {
-      if (!hasSeenRelease()) {
+      // Chi vede la guida di benvenuto non riceve anche le note di versione.
+      if (!hasSeenRelease() && hasSeenWelcome()) {
         setVersion(APP_VERSION);
         setOpen(true);
       }

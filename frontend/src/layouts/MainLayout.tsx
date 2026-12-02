@@ -8,10 +8,11 @@ import LazyVideoPortalContainer from "src/components/LazyVideoPortalContainer";
 import PortalProvider from "src/providers/PortalProvider";
 import DetailModalProvider from "src/providers/DetailModalProvider";
 import { MAIN_PATH } from "src/constant";
-import { Footer, MainHeader } from "src/components/layouts";
+import { MainHeader } from "src/components/layouts";
 import LazyAuthModalMount from "src/components/auth/LazyAuthModalMount";
 import SessionGuards from "src/components/auth/SessionGuards";
 import ReleaseNotesDialog from "src/components/ReleaseNotesDialog";
+import WelcomeDialog from "src/components/WelcomeDialog";
 import WhereToWatchHost from "src/components/whereToWatch/WhereToWatch";
 import MobileGlobalBottomNav from "src/components/mobile/MobileGlobalBottomNav";
 import HomeHeroRuntimeFixes from "src/components/HomeHeroRuntimeFixes";
@@ -108,6 +109,7 @@ export default function MainLayout() {
       <LazyAuthModalMount />
       <SessionGuards />
       {!isWatch ? <ReleaseNotesDialog /> : null}
+      {!isWatch ? <WelcomeDialog /> : null}
       {!isWatch ? <WhereToWatchHost /> : null}
       <DetailModalProvider>
         <PortalProvider>
@@ -117,7 +119,6 @@ export default function MainLayout() {
           <LazyVideoPortalContainer />
         </PortalProvider>
       </DetailModalProvider>
-      {!isWatch ? <Footer /> : null}
     </Box>
   );
 }

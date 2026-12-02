@@ -4,6 +4,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import Box from "@mui/material/Box";
 import { Wordmark } from "src/components/Logo";
+import { openWelcome } from "src/components/WelcomeDialog";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import MovieCreationOutlinedIcon from "@mui/icons-material/MovieCreationOutlined";
@@ -139,6 +141,7 @@ export default function MobileSCExperience() {
       { label: "Cinema d'Autore", path: "/p/cinema-d-autore", icon: MovieCreationOutlinedIcon },
       { label: "In arrivo", path: "/in-arrivo", icon: UpcomingOutlinedIcon },
       { label: "La mia lista", path: "/my-list", icon: BookmarkBorderRoundedIcon },
+      { label: "Guida al sito", path: "__guide__", icon: MenuBookRoundedIcon },
       { label: "Account", path: "/account", icon: AccountCircleOutlinedIcon },
     ],
     []
@@ -178,7 +181,7 @@ export default function MobileSCExperience() {
                   key={label}
                   component="button"
                   type="button"
-                  onClick={() => { setDrawerOpen(false); navigate(path); }}
+                  onClick={() => { setDrawerOpen(false); if (path === "__guide__") openWelcome(); else navigate(path); }}
                   className={isActivePath(location.pathname, path) ? "is-active" : ""}
                 >
                   <Icon />

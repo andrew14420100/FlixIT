@@ -66,3 +66,9 @@
   font-family: 'Sora', 'Inter', sans-serif !important;
   font-weight: 700 !important;
 }
+
+/* Più respiro tra il logo (o il titolo) della hero e la riga delle informazioni. */
+#root [data-testid="home-page"] .netflix-home-title-block .netflix-home-logo + .netflix-home-attributes,
+#root [data-testid="home-page"] .netflix-home-title-block .netflix-home-title-fallback + .netflix-home-attributes {
+  margin-top: clamp(20px, 1.6vw, 30px) !important;
+}

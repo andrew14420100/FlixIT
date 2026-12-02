@@ -314,7 +314,8 @@ const MainHeader = () => {
         onClose={() => setAnchorElNav(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         transformOrigin={{ vertical: "top", horizontal: "left" }}
-        transitionDuration={{ enter: 0, exit: 160 }}
+        transitionDuration={{ enter: 0, exit: 280 }}
+        TransitionProps={{ onEnter: (node) => node?.classList?.remove("lh-pop--out"), onExit: (node) => node?.classList?.add("lh-pop--out") }}
         PaperProps={{ className: "lh-pop lh-navpop", "data-testid": "header-nav-menu" }}
       >
         {visibleMenuItems.map((item, index) => {
