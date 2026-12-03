@@ -11,7 +11,7 @@ test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", 
   await page.goto("/account?section=security");
   await page.getByTestId("security-mfa-start").click();
   await page.getByTestId("security-mfa-password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Continua" }).click();
+  await page.getByTestId("security-panel").getByRole("button", { name: "Continua", exact: true }).click();
   const secret = (await page.getByTestId("security-mfa-secret").textContent())!.replace(/\s+/g, "");
   await page.getByTestId("security-mfa-code").fill(totp(secret));
   await page.getByTestId("security-mfa-confirm").click();
