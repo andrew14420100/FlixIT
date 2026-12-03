@@ -14,6 +14,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import { adminSessionBase } from 'src/utils/adminSession';
 import { adminAPI } from '../services/api';
 import { APP_VERSION } from 'src/config/release';
+import VisitsPanel from './VisitsPanel';
 import './dashboard-v2.css';
 
 async function overview() {
@@ -76,6 +77,8 @@ export default function DashboardPage() {
           <em>{tg.enabled ? `attivo su ${tg.channel}` : tg.token_set ? 'da attivare' : 'da collegare'}</em>
         </button>
       </section>
+
+      <VisitsPanel />
 
       <section className="axd-hero" onClick={() => go('hero')} role="button" tabIndex={0}>
         {hero.backdrop_path ? <img src={`https://image.tmdb.org/t/p/w780${hero.backdrop_path}`} alt="" /> : null}

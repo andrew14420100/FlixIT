@@ -177,6 +177,29 @@ test.describe("Catalogo e piattaforme", () => {
   });
 });
 
+test.describe("Privacy", () => {
+  test("nessuna richiesta a Google Fonts o a servizi di profilazione, caratteri caricati dal sito", async ({ page }) => {
+    const external: string[] = [];
+    page.on("request", (req) => {
+      const host = new URL(req.url()).hostname;
+      if (/googleapis\.com|gstatic\.com|posthog\.com|google-analytics|googletagmanager|doubleclick|facebook\.net/.test(host)) external.push(host);
+    });
+    await openHome(page);
+    await page.waitForLoadState("networkidle").catch(() => {});
+    expect(external).toEqual([]);
+    expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "Inter"') && [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Inter" && f.status === "loaded"); })).toBe(true);
+    expect(await page.evaluate(() => document.cookie)).toBe("");
+  });
+
+  test("informativa raggiungibile e indicizzabile", async ({ page }) => {
+    const res = await page.goto("/privacy");
+    expect(res?.status()).toBe(200);
+    await expect(page.getByTestId("privacy-page").getByRole("heading", { level: 1 })).toHaveText("Privacy e cookie");
+    await expect(page).toHaveTitle(/Privacy e cookie/);
+    expect(await page.locator('meta[name="robots"][content*="noindex"]').count()).toBe(0);
+  });
+});
+
 test.describe("SEO e codici HTTP", () => {
   test("dettaglio 200 con canonical; pagina inesistente 404 e noindex; sitemap e robots", async ({ request }, info) => {
     test.skip(info.project.name !== "desktop", "controllo lato server: basta una volta");

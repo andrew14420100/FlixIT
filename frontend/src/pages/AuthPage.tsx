@@ -241,6 +241,12 @@ export function Component() {
             </button>
           </form>
 
+          {isRegister ? (
+            <p className="ap__legal">
+              Creando l'account accetti che i tuoi dati siano trattati come descritto nell'<Link to="/privacy">informativa privacy</Link>.
+            </p>
+          ) : null}
+
           <p className="ap__switch">
             {isRegister ? "Hai già un account?" : "Non hai un account?"}{" "}
             <Link to={switchHref} replace>{isRegister ? "Accedi" : "Creane uno gratis"}</Link>

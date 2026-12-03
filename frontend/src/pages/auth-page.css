@@ -346,6 +346,9 @@
 .ap__submit:active { transform: scale(.98); }
 .ap__submit:disabled { opacity: .75; cursor: wait; }
 
+.ap__legal { margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .55); text-align: center; }
+.ap__legal a { color: rgba(255, 255, 255, .85); text-decoration: underline; text-underline-offset: 3px; }
+
 .ap__switch {
   margin: 20px 0 0;
   text-align: center;

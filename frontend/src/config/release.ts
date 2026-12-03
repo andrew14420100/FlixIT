@@ -12,8 +12,20 @@
 
 export const RELEASES = [
   {
+    version: "2.23.1",
+    releasedAt: "2026-12-03T20:15:00Z",
+    title: "Privacy più semplice",
+    changes: [
+      { text: "Nuova pagina **Privacy e cookie**: dice in modo chiaro quali dati usa il sito, perché e per quanto tempo.", kind: "improve" },
+      { text: "I caratteri del sito ora arrivano dal sito stesso: aprendo doveguardarlo il tuo browser non contatta più Google Fonts.", kind: "improve" },
+      { text: "Eliminando l'account si cancellano davvero tutti i tuoi dati, compresi avvisi, collegamento Telegram e richieste di assistenza.", kind: "fix" },
+      { text: "**Visite al sito** nella panoramica: visite, pagine viste, dispositivi, pagine più viste e provenienza, contate senza cookie e senza dati personali.", kind: "major", admin: true },
+      { text: "Tolto lo script di PostHog: per un errore non era mai partito, e usarlo davvero avrebbe richiesto un banner di consenso per ogni visitatore.", kind: "fix", admin: true },
+    ],
+  },
+  {
     version: "2.23.0",
-    releasedAt: "2026-12-04T09:00:00Z",
+    releasedAt: "2026-12-03T17:45:00Z",
     title: "Account più protetti",
     changes: [
       { text: "**Verifica in due passaggi**: in Account → Sicurezza puoi chiedere, oltre alla password, un codice dall'app di autenticazione del telefono. Ricevi anche dei codici di recupero.", kind: "major" },

@@ -1,0 +1,19 @@
+/* Informativa: pagina da leggere, quindi una colonna di testo e nient'altro. */
+.pv { min-height: 100vh; padding: clamp(96px, 12vh, 140px) 20px 96px; background: #0b0b0d; color: rgba(255, 255, 255, .86); }
+.pv__doc { max-width: 680px; margin: 0 auto; font-size: 16px; line-height: 1.65; }
+.pv__kicker { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ff6b78; }
+.pv h1 { margin: 0 0 16px; font-family: "Sora", "Inter", sans-serif; font-weight: 700; font-size: clamp(30px, 5vw, 42px); line-height: 1.1; color: #fff; }
+.pv__lead { margin: 0 0 8px; font-size: 18px; color: rgba(255, 255, 255, .92); }
+.pv__meta { margin: 0 0 40px; font-size: 13px; color: rgba(255, 255, 255, .5); }
+.pv h2 { margin: 40px 0 12px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .08); font-family: "Sora", "Inter", sans-serif; font-size: 20px; color: #fff; }
+.pv ul { margin: 0; padding-left: 20px; }
+.pv li { margin: 0 0 12px; }
+.pv li::marker { color: rgba(255, 255, 255, .35); }
+.pv strong { color: #fff; font-weight: 650; }
+.pv a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.pv a:focus-visible { outline: 2px solid #ff6b78; outline-offset: 2px; border-radius: 2px; }
+
+@media (max-width: 599px) {
+  .pv { padding: 84px 18px 120px; }
+  .pv__doc { font-size: 15.5px; }
+}

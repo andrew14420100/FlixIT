@@ -267,9 +267,8 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
         res = users.delete_one({"id": user_id})
         if not res.deleted_count:
             raise HTTPException(status_code=404, detail="Utente non trovato")
-        for name in ("user_lists", "watch_progress", "user_favorites"):
-            db[name].delete_many({"user_id": user_id})
-        notifications.delete_many({"user_id": user_id})
+        from services.account_erasure import erase_user_data
+        erase_user_data(db, user_id)
         log_admin_action("user_delete", user_id)
         return {"ok": True}
 

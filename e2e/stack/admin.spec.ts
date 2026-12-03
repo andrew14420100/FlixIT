@@ -24,7 +24,17 @@ test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", 
   await loginOnSite(page, EMAIL, PASSWORD, () => totp(secret, 1));
 
   // 3. Pannello admin → Team → invito di un amministratore con ruolo «Redazione contenuti».
+  // Una visita dal telefono (le visite di un browser automatico non vengono contate dal sito).
+  const visit = await page.request.post("/api/public/visit", {
+    data: { path: "/film", start: true, ref: "https://www.google.com/" },
+    headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148 Safari/604.1" },
+  });
+  expect(visit.status()).toBe(204);
   const admin = await openAdmin(page);
+  const visits = admin.getByTestId("visits-panel");
+  await expect(visits).toBeVisible();
+  await expect(visits.getByText("google.com")).toBeVisible();
+  await expect(visits.locator(".axv__totals dd").first()).not.toHaveText("0");
   await admin.getByTestId("nav-team").click();
   await expect(admin.getByTestId("admin-team-page")).toBeVisible();
   await admin.getByTestId("team-invite-admin").click();

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Avatar from "@mui/material/Avatar";
@@ -259,6 +259,9 @@ export function Component() {
           <Box component="button" type="button" onClick={logout} data-testid="account-logout" sx={{ ...rowSx, color: "#ff5a63", "&:hover": { bgcolor: "rgba(229,9,20,0.12)" } }}>
             <Box sx={{ width: 36, height: 36, borderRadius: "10px", display: "grid", placeItems: "center", bgcolor: "rgba(229,9,20,0.15)", flexShrink: 0 }}><LogoutIcon sx={{ fontSize: 19, color: "#ff5a63" }} /></Box>
             <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Esci</Typography>
+          </Box>
+          <Box component={RouterLink} to="/privacy" data-testid="account-privacy" sx={{ display: "block", px: 1.5, pt: 1.5, pb: 0.5, fontSize: 12.5, color: "rgba(255,255,255,0.5)", textDecoration: "underline", textUnderlineOffset: "3px", "&:hover": { color: "rgba(255,255,255,0.85)" } }}>
+            Privacy e cookie
           </Box>
         </Box>
 

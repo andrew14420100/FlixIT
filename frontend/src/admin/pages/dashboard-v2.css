@@ -117,3 +117,33 @@
   .axd-hero { min-height: 170px; }
   .axd-hero__body strong { font-size: 22px; }
 }
+
+/* Visite: grafico a barre fatto di semplici elementi, nessuna libreria. */
+.axv__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.axv__head h2 { margin-bottom: 4px; }
+.axv__head .axd-muted { margin: 0; font-size: 13px; }
+.axv__range { display: inline-flex; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; overflow: hidden; }
+.axv__range button { padding: 8px 12px; border: 0; background: none; color: rgba(255, 255, 255, .7); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.axv__range button + button { border-left: 1px solid rgba(255, 255, 255, .1); }
+.axv__range button[aria-pressed="true"] { background: rgba(255, 255, 255, .1); color: #fff; }
+.axv__range button:focus-visible { outline: 2px solid #ff6b78; outline-offset: -2px; }
+.axv__totals { display: flex; gap: 32px; margin: 18px 0; flex-wrap: wrap; }
+.axv__totals dt { font-size: 12.5px; color: rgba(255, 255, 255, .55); }
+.axv__totals dd { margin: 2px 0 0; font-family: "Sora", "Inter", sans-serif; font-size: 26px; font-variant-numeric: tabular-nums; }
+.axv__chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding-bottom: 1px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.axv__chart span { flex: 1; min-width: 2px; background: #e50914; border-radius: 2px 2px 0 0; opacity: .85; }
+.axv__chart span:hover { opacity: 1; background: #ff6b78; }
+.axv__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: rgba(255, 255, 255, .45); }
+.axv__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 22px; }
+.axv__cols h3 { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .7); }
+.axv__list, .axv__rank { list-style: none; margin: 0; padding: 0; }
+.axv__list li { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 10px; padding: 6px 0; font-size: 13.5px; }
+.axv__list i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .55); }
+.axv__list b, .axv__rank b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.axv__rank li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); font-size: 13.5px; }
+.axv__rank code, .axv__rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; color: rgba(255, 255, 255, .85); }
+
+@media (max-width: 1023px) {
+  .axv__cols { grid-template-columns: 1fr; gap: 18px; }
+  .axv__chart { height: 90px; }
+}

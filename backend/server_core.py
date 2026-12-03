@@ -1903,10 +1903,9 @@ def delete_user_account(data: Optional[AccountDelete] = None, user = Depends(get
         raise HTTPException(status_code=401, detail={"code": "current_password_invalid", "message": "La password non è corretta"})
     user_id = user["id"]
     account_security.record("account_deleted", user)
-    account_security.mfa.delete_one({"user_id": user_id})
     users.delete_one({"id": user_id})
-    user_lists.delete_many({"user_id": user_id})
-    watch_progress.delete_many({"user_id": user_id})
+    from services.account_erasure import erase_user_data
+    erase_user_data(db, user_id)
     return {"status": "deleted"}
 
 # =====================
@@ -3814,6 +3813,8 @@ account_security = Security(db, bcrypt)
 register_security_api(app, _this, account_security)
 create_access_link = register_invites(app, _this, account_security, SITE_URL)
 authorize_admin, effective_admin_permissions = register_admin_permissions(app, _this, account_security)
+from services.site_stats import register_site_stats  # noqa: E402
+register_site_stats(app, _this)
 try:
     _hardening = account_security.harden_admin_accounts(SITE_URL, create_access_link)
     if _hardening["locked"] or _hardening["revoked"]:

@@ -72,7 +72,7 @@ BUILTIN_ROLES = [
 ]
 
 # Rotte che ogni amministratore può usare (il proprio profilo, il cruscotto).
-ALWAYS = ("/api/admin/me", "/api/admin/permissions/me", "/api/admin/overview", "/api/admin/stats")
+ALWAYS = ("/api/admin/me", "/api/admin/permissions/me", "/api/admin/overview", "/api/admin/stats", "/api/admin/visits")
 
 # (prefisso, permesso per leggere, permesso per modificare). Il primo che corrisponde vince.
 ROUTES = [

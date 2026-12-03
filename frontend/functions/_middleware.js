@@ -12,6 +12,7 @@ const STATIC_PAGES = {
   "/piattaforme": { title: "Piattaforme di streaming in Italia: novità e catalogo | doveguardarlo", description: "Netflix, Prime Video, Disney+, Apple TV, HBO Max, NOW e le altre: le novità di ogni piattaforma di streaming in Italia." },
   "/film": { title: "Film in streaming in Italia: dove guardarli | doveguardarlo", description: "I film disponibili in streaming in Italia e su quale piattaforma guardarli." },
   "/serie-tv": { title: "Serie TV in streaming in Italia: dove guardarle | doveguardarlo", description: "Le serie TV disponibili in streaming in Italia e su quale piattaforma guardarle." },
+  "/privacy": { title: "Privacy e cookie | doveguardarlo", description: "Quali dati raccoglie doveguardarlo, perché e per quanto tempo: niente cookie di profilazione, solo conteggi anonimi delle visite." },
 };
 
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -44,7 +45,7 @@ const KNOWN_ROUTES = [
   "", "browse", "browse/genre/(movie|tv)", "browse/(latest|trending)", `browse/${SEG}/${SEG}`,
   "my-list", "film", "serie-tv", "serie", "cinema", "archivio", "archivio-locale",
   "piattaforme", `piattaforma/${SEG}`, `p/${SEG}`, "premium", "premium/(success|paypal-return|cancel)",
-  "richiedi-un-titolo", `genre/${SEG}`, "watch", `watch/${SEG}/${SEG}`, "account",
+  "richiedi-un-titolo", "privacy", `genre/${SEG}`, "watch", `watch/${SEG}/${SEG}`, "account",
   "accedi", "registrati", `invito/${SEG}`, "admin", `admin/${SEG}(/.*)?`,
 ].map((p) => new RegExp(`^/${p}$`));
 

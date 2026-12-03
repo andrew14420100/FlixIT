@@ -18,6 +18,7 @@ import MobileGlobalBottomNav from "src/components/mobile/MobileGlobalBottomNav";
 import HomeHeroRuntimeFixes from "src/components/HomeHeroRuntimeFixes";
 import NetflixHomeAmbientExact from "src/components/NetflixHomeAmbientExact";
 import { GlobalPlayGlyphNormalizer } from "src/components/PlayGlyph";
+import { recordVisit } from "src/utils/visitBeacon";
 import "src/components/mobile/mobile-sc-exact.css";
 import "src/components/mobile/mobile-home-reference.css";
 import "src/components/mobile/mobile-home-finish.css";
@@ -72,6 +73,7 @@ export default function MainLayout() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    recordVisit(location.pathname);
   }, [location.pathname]);
 
   useEffect(() => {
