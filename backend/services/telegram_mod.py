@@ -250,6 +250,57 @@ def install_telegram_mod(app, core):
             await warn(msg["chat"]["id"], msg["from"], reason, cfg)
         return {"ok": True}
 
+    @app.get("/api/public/telegram/health")
+    async def telegram_health():
+        """Stato del collegamento Telegram (autorizzato dal proprietario): solo sì/no e numeri, mai i token."""
+        feed = core.db["telegram_settings"].find_one({"_id": "telegram"}) or {}
+        cfg = settings()
+        ftoken = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+        out = {
+            "channel_bot_token": bool(ftoken),
+            "mod_bot_token_separate": bool((os.environ.get("TELEGRAM_MOD_BOT_TOKEN") or "").strip()),
+            "channel": feed.get("channel") or "",
+            "channel_auto_publish": bool(feed.get("enabled")),
+            "chat_link_set": bool(feed.get("chat_link")),
+            "chat_link_is_channel": (feed.get("chat_link") or "").rstrip("/").lower().endswith("t.me/doveguardarlo"),
+            "posts_published": core.db["telegram_posts"].count_documents({"baseline": {"$ne": True}}),
+            "titles_marked_seen": core.db["telegram_posts"].count_documents({"baseline": True}),
+            "group_detected": bool(cfg["chat_id"]),
+            "group_title": cfg["chat_title"],
+            "moderation_enabled": cfg["enabled"],
+            "rules": len(cfg["rules"]),
+        }
+        async with httpx.AsyncClient(timeout=15) as client:
+            if ftoken and feed.get("channel"):
+                try:
+                    me = (await client.get(f"https://api.telegram.org/bot{ftoken}/getMe")).json().get("result") or {}
+                    out["channel_bot"] = me.get("username")
+                    member = (await client.get(f"https://api.telegram.org/bot{ftoken}/getChatMember",
+                                               params={"chat_id": feed["channel"], "user_id": me.get("id")})).json()
+                    result = member.get("result") or {}
+                    out["channel_bot_status"] = result.get("status") or member.get("description")
+                    out["channel_bot_can_post"] = bool(result.get("can_post_messages"))
+                    out["channel_bot_can_pin"] = bool(result.get("can_pin_messages") or result.get("can_edit_messages"))
+                except Exception:
+                    out["channel_bot_error"] = True
+            if token():
+                try:
+                    me = await tg("getMe", {})
+                    out["mod_bot"] = me.get("username")
+                    info = await tg("getWebhookInfo", {})
+                    out["moderation_webhook"] = bool(info.get("url"))
+                    out["moderation_webhook_error"] = info.get("last_error_message") or ""
+                    if cfg["chat_id"]:
+                        member = await safe("getChatMember", {"chat_id": cfg["chat_id"], "user_id": me.get("id")})
+                        if member:
+                            out["mod_bot_in_group"] = member.get("status")
+                            out["mod_bot_can_delete"] = bool(member.get("can_delete_messages"))
+                            out["mod_bot_can_ban"] = bool(member.get("can_restrict_members"))
+                            out["mod_bot_can_pin"] = bool(member.get("can_pin_messages"))
+                except Exception:
+                    out["mod_bot_error"] = True
+        return out
+
     # ---------------- admin ----------------
     @app.get("/api/admin/telegram/mod")
     async def mod_status(admin=Depends(core.get_current_admin)):
