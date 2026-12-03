@@ -1,27 +1,51 @@
 // @ts-nocheck
-import { useEffect, useState } from "react";
-import Box from "@mui/material/Box";
+/**
+ * Filtri del catalogo.
+ * Computer: barra di ricerca e una griglia ordinata di menu a tendina, con i filtri attivi sotto.
+ * Telefono: ricerca, pulsante «Filtri» che apre un pannello dal basso con tutte le opzioni a gruppi.
+ */
+import { useEffect, useMemo, useState } from "react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import Drawer from "@mui/material/Drawer";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import FilterDropdown, { ratingOption } from "./FilterDropdown";
+import "./archive-filters.css";
 
-export const FILTER_KEYS = ["q", "type", "genre", "country", "year", "rating", "views", "provider", "age", "quality"];
+export const FILTER_KEYS = ["q", "type", "genre", "provider", "offer", "quality", "year", "rating", "runtime", "lang", "country", "age", "status", "views"];
 
-const DROPDOWNS = [
+const GROUPS = [
   { id: "type", label: "Tipo", source: "types" },
   { id: "genre", label: "Genere", source: "genres" },
-  { id: "country", label: "Paese", source: "countries" },
-  { id: "year", label: "Anno", source: "years" },
-  { id: "rating", label: "Valutazione", source: "ratings", renderOption: ratingOption },
-  { id: "views", label: "Views", source: "views" },
-  { id: "provider", label: "Servizio", source: "providers" },
-  { id: "age", label: "Età", source: "ages" },
+  { id: "provider", label: "Piattaforma", source: "providers" },
+  { id: "offer", label: "Come guardarlo", source: "offers" },
   { id: "quality", label: "Qualità", source: "qualities" },
+  { id: "year", label: "Anno", source: "years" },
+  { id: "rating", label: "Voto", source: "ratings", renderOption: ratingOption },
+  { id: "runtime", label: "Durata", source: "runtimes" },
+  { id: "lang", label: "Lingua originale", source: "languages" },
+  { id: "country", label: "Paese", source: "countries" },
+  { id: "age", label: "Età", source: "ages" },
+  { id: "status", label: "Stato della serie", source: "statuses" },
+  { id: "views", label: "Visualizzazioni", source: "views" },
 ];
 
-export default function ArchiveFilters({ options, filters, onChange, onReset }) {
+function optionsFor(group, options) {
+  if (group.id === "genre") return (options?.genres || []).map((g) => ({ key: g.id, label: g.name }));
+  return options?.[group.source] || [];
+}
+
+function labelFor(group, options, value) {
+  const found = optionsFor(group, options).find((o) => String(o.key) === String(value));
+  return found ? found.label : String(value);
+}
+
+export default function ArchiveFilters({ options, filters, onChange, onReset, sortControl }) {
+  const phone = useMediaQuery("(max-width:899px)");
   const [text, setText] = useState(filters.q || "");
-  const activeCount = FILTER_KEYS.filter((k) => k !== "q" && filters[k]).length + (filters.q ? 1 : 0);
+  const [sheet, setSheet] = useState(false);
+  const active = useMemo(() => GROUPS.filter((g) => filters[g.id]), [filters]);
 
   useEffect(() => { setText(filters.q || ""); }, [filters.q]);
   useEffect(() => {
@@ -29,37 +53,86 @@ export default function ArchiveFilters({ options, filters, onChange, onReset }) 
     return () => clearTimeout(t);
   }, [text]);
 
-  const genreOptions = (options?.genres || []).map((g) => ({ key: g.id, label: g.name }));
+  const search = (
+    <label className="af-search">
+      <SearchIcon className="af-search__icon" />
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Cerca un film o una serie" data-testid="archive-search-input" />
+      {text ? (
+        <button type="button" onClick={() => setText("")} aria-label="Cancella ricerca" data-testid="archive-search-clear"><CloseIcon sx={{ fontSize: 18 }} /></button>
+      ) : null}
+    </label>
+  );
+
+  const chips = active.length ? (
+    <div className="af-active" data-testid="archive-active-filters">
+      {active.map((g) => (
+        <button key={g.id} type="button" className="af-chip" onClick={() => onChange(g.id, null)}>
+          <span className="af-chip__k">{g.label}:</span> {labelFor(g, options, filters[g.id])}
+          <CloseIcon sx={{ fontSize: 15 }} />
+        </button>
+      ))}
+      <button type="button" className="af-clear" onClick={onReset} data-testid="archive-reset-filters">Azzera tutto</button>
+    </div>
+  ) : null;
+
+  if (phone) {
+    return (
+      <div className="af af--phone" data-testid="archive-filters">
+        {search}
+        <div className="af-bar">
+          <button type="button" className={"af-open" + (active.length ? " is-on" : "")} onClick={() => setSheet(true)} data-testid="archive-open-filters">
+            <TuneRoundedIcon sx={{ fontSize: 19 }} /> Filtri{active.length ? ` · ${active.length}` : ""}
+          </button>
+          {sortControl}
+        </div>
+        {chips}
+
+        <Drawer anchor="bottom" open={sheet} onClose={() => setSheet(false)} PaperProps={{ className: "af-sheet" }}>
+          <div className="af-sheet__head">
+            <strong>Filtri</strong>
+            <button type="button" onClick={() => setSheet(false)} aria-label="Chiudi"><CloseIcon /></button>
+          </div>
+          <div className="af-sheet__body">
+            {GROUPS.map((g) => {
+              const list = optionsFor(g, options);
+              if (!list.length) return null;
+              return (
+                <section key={g.id} className="af-group">
+                  <h3>{g.label}</h3>
+                  <div className={"af-options" + (list.length > 14 ? " is-long" : "")}>
+                    {list.map((o) => {
+                      const on = String(filters[g.id] ?? "") === String(o.key);
+                      return (
+                        <button key={o.key} type="button" className={"af-opt" + (on ? " is-on" : "")}
+                          onClick={() => onChange(g.id, on ? null : o.key)} data-testid={`archive-option-${g.id}-${o.key}`}>
+                          {o.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+          <div className="af-sheet__foot">
+            <button type="button" className="af-reset" onClick={onReset} disabled={!active.length}>Azzera</button>
+            <button type="button" className="af-show" onClick={() => setSheet(false)}>Mostra i risultati</button>
+          </div>
+        </Drawer>
+      </div>
+    );
+  }
 
   return (
-    <Box data-testid="archive-filters" sx={{ display: "flex", flexWrap: "wrap", gap: 1.2, alignItems: "center" }}>
-      <Box sx={{ position: "relative", flex: "1.4 1 200px", minWidth: 200 }}>
-        <SearchIcon sx={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: 20, color: "rgba(255,255,255,0.5)", pointerEvents: "none" }} />
-        <Box component="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Cerca per titolo..." data-testid="archive-search-input"
-          sx={{ width: "100%", height: 44, pl: 5.2, pr: text ? 5 : 2, borderRadius: "10px", border: "1px solid rgba(255,255,255,0.09)", bgcolor: "rgba(255,255,255,0.05)", color: "#fff",
-            fontFamily: "'Inter', sans-serif", fontSize: 14, outline: "none", transition: "border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease",
-            "&::placeholder": { color: "rgba(255,255,255,0.45)" }, "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
-            "&:focus": { borderColor: "#E50914", boxShadow: "0 0 0 3px rgba(229,9,20,0.22)" } }} />
-        {text && (
-          <Box component="button" type="button" onClick={() => setText("")} aria-label="Cancella ricerca" data-testid="archive-search-clear"
-            sx={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: "none", background: "none", color: "rgba(255,255,255,0.5)", cursor: "pointer", display: "flex", "&:hover": { color: "#fff" } }}>
-            <CloseIcon sx={{ fontSize: 18 }} />
-          </Box>
-        )}
-      </Box>
-
-      {DROPDOWNS.map((d) => (
-        <FilterDropdown key={d.id} id={d.id} label={d.label} value={filters[d.id] ?? null} onChange={(v) => onChange(d.id, v)} renderOption={d.renderOption}
-          options={d.id === "genre" ? genreOptions : options?.[d.source] || []} />
-      ))}
-
-      {activeCount > 0 && (
-        <Box component="button" type="button" onClick={onReset} data-testid="archive-reset-filters"
-          sx={{ height: 44, px: 2, borderRadius: "10px", border: "1px solid rgba(255,255,255,0.12)", bgcolor: "transparent", color: "#fff", cursor: "pointer", fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: 600,
-            display: "flex", alignItems: "center", gap: 0.8, transition: "background-color 200ms ease, border-color 200ms ease", "&:hover": { bgcolor: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.3)" } }}>
-          <CloseIcon sx={{ fontSize: 17 }} /> Azzera ({activeCount})
-        </Box>
-      )}
-    </Box>
+    <div className="af af--desk" data-testid="archive-filters">
+      {search}
+      <div className="af-grid">
+        {GROUPS.map((g) => (
+          <FilterDropdown key={g.id} id={g.id} label={g.label} value={filters[g.id] ?? null} onChange={(v) => onChange(g.id, v)}
+            renderOption={g.renderOption} options={optionsFor(g, options)} />
+        ))}
+      </div>
+      {chips}
+    </div>
   );
 }

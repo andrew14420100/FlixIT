@@ -11,6 +11,7 @@ import useAutomaticMediaAssets from "src/hooks/useAutomaticMediaAssets";
 import { getCDNImageUrl } from "src/config/cdnMapping";
 import ExpandedCard from "./ExpandedCard";
 import { comingBadge, comingOf, platformLogoUrl } from "src/utils/coming";
+import useUhdTitles, { uhdKey } from "src/hooks/useUhdTitles";
 import NetflixStandardCard from "./NetflixStandardCard";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
 
@@ -87,6 +88,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const mType = mediaType || MEDIA_TYPE.Movie;
   const typeSlug = mType === MEDIA_TYPE.Tv ? "tv" : "movie";
   const id = video?.id || video?.tmdbId || video?.tmdb_id;
+  const uhdSet = useUhdTitles();
   const assetInput = useMemo(() => ({ ...video, id }), [video, id]);
 
   const embeddedStaticReady = useMemo(() => {
@@ -352,6 +354,7 @@ onBlur={handleBlur}
         watch={watch}
         testId={`video-card-${id}`}
         comingBadge={comingBadge(video)}
+        uhd={!!uhdSet?.has(uhdKey(video?.type || video?.media_type || mediaType, id))}
         comingLogo={platformLogoUrl(comingOf(video))}
       />
 

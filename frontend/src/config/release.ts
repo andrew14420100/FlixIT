@@ -12,6 +12,19 @@
 
 export const RELEASES = [
   {
+    version: "2.21.0",
+    releasedAt: "2026-12-03T13:20:00Z",
+    title: "Top 10, catalogo rifatto e 4K vero",
+    changes: [
+      { text: "Nuova **Top 10 in Italia oggi** con i numeri grandi: unisce i titoli più cercati in Italia su JustWatch e le tendenze di TMDB. Si aggiorna ogni ora.", kind: "major" },
+      { text: "**Catalogo**: nuovi filtri **Piattaforma** (20 servizi), **Come guardarlo** (abbonamento, gratis, noleggio, acquisto), **Qualità 4K**, **Durata**, **Lingua originale** e **Stato della serie**.", kind: "major" },
+      { text: "Sul **telefono** i filtri del catalogo si aprono in un pannello ordinato a gruppi, con i filtri attivi sempre visibili.", kind: "improve" },
+      { text: "L'etichetta **4K** sulle copertine compare solo sui titoli che in Italia sono davvero in 4K su una piattaforma ufficiale.", kind: "improve" },
+      { text: "**In arrivo!**: un titolo resta nella fila finché la piattaforma non lo pubblica davvero; il sito lo controlla ogni 10 minuti e poi lo sposta in **Aggiunti di recente**.", kind: "fix" },
+      { text: "Tolti dal filtro qualità i valori che non avevano senso (CAM e TS).", kind: "fix" },
+    ],
+  },
+  {
     version: "2.20.0",
     releasedAt: "2026-12-03T12:40:00Z",
     title: "Orari di uscita e 4K",

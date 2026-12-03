@@ -42,12 +42,12 @@ export function Component() {
   const onMore = useCallback(() => { if (hasNextPage && !isFetching) fetchNextPage(); }, [hasNextPage, isFetching, fetchNextPage]);
 
   return (
-    <Box data-testid="archive-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: `${APP_BAR_HEIGHT + 28}px`, pb: 8, px: { xs: "20px", sm: "40px" } }}>
+    <Box data-testid="archive-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: `${APP_BAR_HEIGHT + 12}px`, md: `${APP_BAR_HEIGHT + 28}px` }, pb: 8, px: { xs: "20px", sm: "40px" } }}>
       <Box sx={{ mb: 3 }}>
         <Typography component="h1" data-testid="archive-title" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 26, md: 32 }, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.1 }}>
-          Archivio
+          Catalogo
         </Typography>
-        <Typography sx={{ color: "rgba(255,255,255,0.55)", fontSize: 15, mt: 1 }}>Tutto il catalogo doppiato in italiano, con filtri avanzati.</Typography>
+        <Typography sx={{ color: "#9a9aa2", fontSize: 15, mt: 1 }}>Film e serie disponibili in Italia. Filtra per piattaforma, qualità, anno e molto altro.</Typography>
       </Box>
 
       <ArchiveFilters options={options} filters={filters} onChange={(k, v) => update({ [k]: v })} onReset={() => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))} />

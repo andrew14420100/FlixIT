@@ -22,27 +22,27 @@ export default function FilterDropdown({ id, label, options = [], value, onChang
       <Box component="button" type="button" onClick={(e) => setAnchor(e.currentTarget)} data-testid={testId || `archive-filter-${id}`}
         aria-haspopup="true" aria-expanded={Boolean(anchor)}
         sx={{
-          height: 44, px: 1.8, minWidth: 0, flex: "1 1 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, cursor: "pointer",
-          borderRadius: "10px", border: `1px solid ${active ? "rgba(229,9,20,0.7)" : "rgba(255,255,255,0.09)"}`,
-          bgcolor: active ? "rgba(229,9,20,0.12)" : "rgba(255,255,255,0.05)", color: "#fff", fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: active ? 600 : 500,
-          transition: "background-color 200ms ease, border-color 200ms ease, transform 150ms ease",
-          "&:hover": { bgcolor: active ? "rgba(229,9,20,0.18)" : "rgba(255,255,255,0.09)", borderColor: active ? "#E50914" : "rgba(255,255,255,0.18)" },
+          height: 42, px: 1.6, minWidth: 0, width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, cursor: "pointer",
+          borderRadius: "8px", border: `1px solid ${active ? "#e50914" : "#2b2b30"}`,
+          bgcolor: active ? "#2a1214" : "#17171a", color: "#fff", fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: active ? 600 : 500,
+          transition: "background-color 150ms ease, border-color 150ms ease",
+          "&:hover": { borderColor: active ? "#ff2a35" : "#4a4a52" },
         }}>
         <Typography component="span" noWrap sx={{ fontSize: 14, fontWeight: "inherit" }}>{selected ? selected.label : label}</Typography>
-        <KeyboardArrowDownIcon sx={{ fontSize: 20, color: active ? "#ff5a63" : "rgba(255,255,255,0.5)", transition: "transform 250ms ease", transform: anchor ? "rotate(180deg)" : "none", flexShrink: 0 }} />
+        <KeyboardArrowDownIcon sx={{ fontSize: 20, color: "#8a8a92", transition: "transform 250ms ease", transform: anchor ? "rotate(180deg)" : "none", flexShrink: 0 }} />
       </Box>
 
       <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }} transformOrigin={{ vertical: "top", horizontal: "left" }}
-        slotProps={{ paper: { sx: { mt: 1, bgcolor: "rgba(14,14,16,0.97)", backdropFilter: "blur(24px)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px", boxShadow: "0 24px 64px rgba(0,0,0,0.65)", p: 1.5 }, "data-testid": `archive-filter-${id}-menu` } }}>
+        slotProps={{ paper: { sx: { mt: 0.75, bgcolor: "#151518", border: "1px solid #2b2b30", borderRadius: "8px", boxShadow: "0 12px 32px rgba(0,0,0,0.5)", p: 1, maxHeight: 420 }, "data-testid": `archive-filter-${id}-menu` } }}>
         <Box sx={{ display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.min(ROWS_PER_COLUMN, options.length)}, auto)`, gridTemplateColumns: `repeat(${columns}, minmax(150px, auto))`, columnGap: 1 }}>
           {options.map((o) => {
             const on = String(o.key) === String(value);
             return (
               <Box key={o.key} component="button" type="button" onClick={() => pick(o.key)} data-testid={`archive-option-${id}-${o.key}`}
                 sx={{ display: "flex", alignItems: "center", gap: 1.2, px: 1.2, py: 0.9, border: "none", borderRadius: "8px", cursor: "pointer", textAlign: "left",
-                  bgcolor: on ? "rgba(229,9,20,0.15)" : "transparent", color: on ? "#fff" : "rgba(255,255,255,0.8)", fontFamily: "'Inter', sans-serif", fontSize: 14,
-                  transition: "background-color 150ms ease, color 150ms ease", "&:hover": { bgcolor: "rgba(255,255,255,0.07)", color: "#fff" } }}>
-                <Box sx={{ width: 14, height: 14, borderRadius: "50%", flexShrink: 0, border: `2px solid ${on ? "#E50914" : "rgba(255,255,255,0.45)"}`, bgcolor: on ? "#E50914" : "transparent", boxShadow: on ? "0 0 0 3px rgba(229,9,20,0.25)" : "none", transition: "all 150ms ease" }} />
+                  bgcolor: on ? "#26262b" : "transparent", color: on ? "#fff" : "#cfcfd4", fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: on ? 600 : 400,
+                  "&:hover": { bgcolor: "#222226", color: "#fff" } }}>
+                <Box sx={{ width: 14, height: 14, borderRadius: "50%", flexShrink: 0, border: `2px solid ${on ? "#e50914" : "#5a5a62"}`, bgcolor: on ? "#e50914" : "transparent" }} />
                 {renderOption ? renderOption(o) : o.label}
               </Box>
             );

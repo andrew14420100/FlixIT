@@ -1,0 +1,48 @@
+/* Filtri del catalogo: superfici piene, bordi sottili, il rosso solo per ciò che è scelto. */
+.af { display: flex; flex-direction: column; gap: 12px; font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
+.af-search { position: relative; display: flex; align-items: center; height: 46px; border-radius: 8px; background: #17171a; border: 1px solid #2b2b30; }
+.af-search:focus-within { border-color: #6b6b73; }
+.af-search__icon { position: absolute; left: 14px; font-size: 20px !important; color: #8a8a92; pointer-events: none; }
+.af-search input { flex: 1; height: 100%; padding: 0 40px 0 44px; background: transparent; border: 0; outline: 0; color: #fff; font: 400 15px/1 Inter, sans-serif; }
+.af-search input::placeholder { color: #7c7c84; }
+.af-search button { position: absolute; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: none; color: #9a9aa2; cursor: pointer; border-radius: 6px; }
+.af-search button:hover { color: #fff; background: #26262b; }
+
+.af-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+
+.af-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.af-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 11px; border-radius: 6px; border: 0;
+  background: #e50914; color: #fff; font: 500 13px/1 Inter, sans-serif; cursor: pointer; }
+.af-chip__k { opacity: .75; }
+.af-chip:hover { background: #c8070f; }
+.af-clear { height: 30px; padding: 0 10px; border: 0; background: none; color: #b3b3b8; font: 500 13px/1 Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.af-clear:hover { color: #fff; }
+
+/* Telefono */
+.af--phone { gap: 10px; }
+.af-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.af-open { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2b2b30;
+  background: #17171a; color: #fff; font: 600 14px/1 Inter, sans-serif; cursor: pointer; }
+.af-open.is-on { border-color: #e50914; }
+.af--phone .af-active { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+.af--phone .af-active::-webkit-scrollbar { display: none; }
+.af--phone .af-chip, .af--phone .af-clear { flex: none; }
+
+.af-sheet { background: #121214 !important; color: #fff; border-radius: 14px 14px 0 0 !important; max-height: 88dvh; display: flex; flex-direction: column; }
+.af-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 10px; border-bottom: 1px solid #232327; }
+.af-sheet__head strong { font: 700 18px/1 Inter, sans-serif; }
+.af-sheet__head button { width: 36px; height: 36px; border: 0; border-radius: 8px; background: #1e1e22; color: #fff; display: grid; place-items: center; }
+.af-sheet__body { overflow-y: auto; padding: 6px 18px 16px; }
+.af-group { padding: 14px 0; border-bottom: 1px solid #1f1f23; }
+.af-group:last-child { border-bottom: 0; }
+.af-group h3 { margin: 0 0 10px; font: 600 13px/1 Inter, sans-serif; color: #a3a3aa; text-transform: none; letter-spacing: 0; }
+.af-options { display: flex; flex-wrap: wrap; gap: 7px; }
+.af-options.is-long { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.af-options.is-long::-webkit-scrollbar { display: none; }
+.af-opt { flex: none; height: 36px; padding: 0 13px; border-radius: 6px; border: 1px solid #2d2d32; background: #1a1a1d; color: #e6e6e9;
+  font: 500 14px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+.af-opt.is-on { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+.af-sheet__foot { display: flex; gap: 10px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #232327; background: #121214; }
+.af-reset { flex: 0 0 auto; height: 46px; padding: 0 18px; border-radius: 8px; border: 1px solid #333338; background: none; color: #fff; font: 600 15px/1 Inter, sans-serif; }
+.af-reset:disabled { opacity: .4; }
+.af-show { flex: 1; height: 46px; border-radius: 8px; border: 0; background: #e50914; color: #fff; font: 700 15px/1 Inter, sans-serif; }

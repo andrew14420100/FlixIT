@@ -3419,10 +3419,28 @@ async def get_homepage_genre(genre_id: int, media_type: str = "movie", page: int
 ARCHIVE_PAGE_SIZE = 24
 ARCHIVE_PROVIDERS = [
     {"id": 8, "name": "Netflix"}, {"id": 119, "name": "Prime Video"}, {"id": 337, "name": "Disney+"},
-    {"id": 350, "name": "Apple TV+"}, {"id": 531, "name": "Paramount+"}, {"id": 39, "name": "NOW"},
-    {"id": 222, "name": "RaiPlay"}, {"id": 359, "name": "Mediaset Infinity"}, {"id": 524, "name": "Discovery+"},
-    {"id": 109, "name": "TIMVISION"},
+    {"id": 350, "name": "Apple TV"}, {"id": 1899, "name": "HBO Max"}, {"id": 39, "name": "NOW"},
+    {"id": 29, "name": "Sky Go"}, {"id": 531, "name": "Paramount+"}, {"id": 222, "name": "RaiPlay"},
+    {"id": 359, "name": "Mediaset Infinity"}, {"id": 109, "name": "TIMVISION"}, {"id": 524, "name": "Discovery+"},
+    {"id": 11, "name": "MUBI"}, {"id": 283, "name": "Crunchyroll"}, {"id": 300, "name": "Pluto TV"},
+    {"id": 10, "name": "Amazon Video (noleggio)"}, {"id": 2, "name": "Apple TV (noleggio)"},
+    {"id": 3, "name": "Google Play"}, {"id": 35, "name": "Rakuten TV"}, {"id": 40, "name": "CHILI"},
 ]
+ARCHIVE_OFFERS = [
+    {"key": "flatrate", "label": "In abbonamento"}, {"key": "free", "label": "Gratis"},
+    {"key": "ads", "label": "Gratis con pubblicità"}, {"key": "rent", "label": "Noleggio"}, {"key": "buy", "label": "Acquisto"},
+]
+ARCHIVE_RUNTIMES = {"short": (0, 89), "medium": (90, 120), "long": (121, 999)}
+ARCHIVE_RUNTIME_OPTIONS = [
+    {"key": "short", "label": "Meno di 90 min"}, {"key": "medium", "label": "Da 90 a 120 min"}, {"key": "long", "label": "Più di 2 ore"},
+]
+ARCHIVE_LANGUAGES = [
+    ("it", "Italiano"), ("en", "Inglese"), ("es", "Spagnolo"), ("fr", "Francese"), ("de", "Tedesco"),
+    ("ko", "Coreano"), ("ja", "Giapponese"), ("pt", "Portoghese"), ("tr", "Turco"), ("da", "Danese"),
+    ("sv", "Svedese"), ("no", "Norvegese"), ("hi", "Hindi"),
+]
+ARCHIVE_STATUSES = {"running": "0|2", "ended": "3", "canceled": "4"}
+ARCHIVE_STATUS_OPTIONS = [{"key": "running", "label": "In corso"}, {"key": "ended", "label": "Conclusa"}, {"key": "canceled", "label": "Cancellata"}]
 ARCHIVE_COUNTRIES = [
     ("IT", "Italia"), ("US", "Stati Uniti"), ("GB", "Regno Unito"), ("FR", "Francia"), ("DE", "Germania"), ("ES", "Spagna"),
     ("KR", "Corea del Sud"), ("JP", "Giappone"), ("CN", "Cina"), ("IN", "India"), ("CA", "Canada"), ("AU", "Australia"),
@@ -3442,7 +3460,9 @@ ARCHIVE_SORTS = [
     {"key": "popularity", "label": "Popolarità"}, {"key": "release", "label": "Data di uscita"}, {"key": "added", "label": "Data di aggiunta"},
     {"key": "rating", "label": "Valutazione"}, {"key": "votes", "label": "Più votati"}, {"key": "title", "label": "Titolo A-Z"},
 ]
-ARCHIVE_QUALITIES = [{"key": "hd", "label": "HD"}, {"key": "sd", "label": "SD"}, {"key": "ts", "label": "TS"}, {"key": "cam", "label": "CAM"}]
+# Qualità reale: «4K» = il titolo ha un'offerta 4K in Italia su una piattaforma ufficiale (JustWatch,
+# vedi services/uhd_titles.py); «HD» = tutti i titoli disponibili (le piattaforme sono almeno in HD).
+ARCHIVE_QUALITIES = [{"key": "4k", "label": "4K Ultra HD"}, {"key": "hd", "label": "HD"}]
 
 
 @app.get("/api/public/archive/options")
@@ -3460,6 +3480,10 @@ async def get_archive_options():
         "providers": [{"key": p["id"], "label": p["name"]} for p in ARCHIVE_PROVIDERS],
         "ages": ARCHIVE_AGES,
         "qualities": ARCHIVE_QUALITIES,
+        "offers": ARCHIVE_OFFERS,
+        "runtimes": ARCHIVE_RUNTIME_OPTIONS,
+        "languages": [{"key": k, "label": v} for k, v in ARCHIVE_LANGUAGES],
+        "statuses": ARCHIVE_STATUS_OPTIONS,
         "sorts": ARCHIVE_SORTS,
     }
 
@@ -3516,7 +3540,8 @@ def _archive_post_filter(items: list, genre, country, year, rating) -> list:
     return out
 
 
-def _discover_params(mtype: str, page: int, genre, country, year, rating, provider, sort, quality) -> Optional[dict]:
+def _discover_params(mtype: str, page: int, genre, country, year, rating, provider, sort, quality,
+                     offer=None, runtime=None, lang=None, status=None) -> Optional[dict]:
     today = datetime.now(timezone.utc).date()
     date_field = "primary_release_date" if mtype == "movie" else "first_air_date"
     p = {"page": page, "include_adult": "false", "vote_count.gte": 200 if sort == "rating" else 0}
@@ -3542,6 +3567,19 @@ def _discover_params(mtype: str, page: int, genre, country, year, rating, provid
         p["vote_count.gte"] = max(p["vote_count.gte"], 50)
     if provider:
         p["with_watch_providers"], p["watch_region"] = provider, "IT"
+    if offer in {o["key"] for o in ARCHIVE_OFFERS}:
+        p["with_watch_monetization_types"], p["watch_region"] = offer, "IT"
+    if runtime in ARCHIVE_RUNTIMES:
+        lo_rt, hi_rt = ARCHIVE_RUNTIMES[runtime]
+        if mtype == "tv":  # serie: durata dell'episodio
+            lo_rt, hi_rt = {"short": (0, 30), "medium": (31, 50), "long": (51, 999)}[runtime]
+        p["with_runtime.gte"], p["with_runtime.lte"] = lo_rt, hi_rt
+    if lang:
+        p["with_original_language"] = lang
+    if status in ARCHIVE_STATUSES:
+        if mtype != "tv":
+            return None
+        p["with_status"] = ARCHIVE_STATUSES[status]
     if quality in ARCHIVE_QUALITY_DAYS:
         if mtype != "movie":
             return None
@@ -3606,6 +3644,16 @@ async def _archive_from_ids(docs: list, total: int, page: int, batch: int, genre
     return _archive_post_filter(items, genre, country, year, rating), total, (page * batch) < total
 
 
+async def _archive_uhd(types: list, page: int, genre, country, year, rating, provider) -> tuple:
+    """Solo titoli con un'offerta 4K reale in Italia, nell'ordine di popolarità di JustWatch."""
+    doc = db["uhd_titles"].find_one({"_id": "it"}) or {}
+    keys = [k for k in doc.get("keys") or [] if k.split(":")[0] in types]
+    batch = ARCHIVE_PAGE_SIZE * (2 if any([genre, country, year, rating, provider]) else 1)
+    chunk = keys[(page - 1) * batch: page * batch]
+    docs = [{"type": k.split(":")[0], "tmdbId": int(k.split(":")[1])} for k in chunk]
+    return await _archive_from_ids(docs, len(keys), page, batch, genre, country, year, rating, provider)
+
+
 async def _archive_added(types: list, page: int, genre, country, year, rating, provider) -> tuple:
     """Titoli aggiunti piu' di recente al catalogo gestito dall'admin."""
     q = {"type": {"$in": types}}
@@ -3629,13 +3677,20 @@ async def get_archive(
     q: Optional[str] = None, type: str = "all", genre: Optional[int] = None, country: Optional[str] = None,
     year: Optional[str] = None, rating: Optional[int] = None, views: Optional[int] = None, provider: Optional[int] = None,
     age: Optional[str] = None, quality: Optional[str] = None, sort: str = "popularity", page: int = 1,
+    offer: Optional[str] = None, runtime: Optional[str] = None, lang: Optional[str] = None, status: Optional[str] = None,
 ):
     """Filtered, sorted, paginated catalog."""
     types = ["movie", "tv"] if type not in ("movie", "tv") else [type]
+    if status:
+        types = ["tv"]
     page = max(1, page)
     total_estimate, has_more = 0, False
 
-    if views:
+    if quality == "4k" and not q:
+        items, total_estimate, has_more = await _archive_uhd(types, page, genre, country, year, rating, provider)
+        if sort != "popularity":
+            items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
+    elif views:
         items, total_estimate, has_more = await _archive_by_views(types, views, page, genre, country, year, rating, provider)
         if sort != "popularity":
             items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
@@ -3652,7 +3707,7 @@ async def get_archive(
         items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
     else:
         pages = 3 if (age or quality) else 2
-        plans = [(t, _discover_params(t, page, genre, country, year, rating, provider, sort, quality)) for t in types]
+        plans = [(t, _discover_params(t, page, genre, country, year, rating, provider, sort, quality, offer, runtime, lang, status)) for t in types]
         plans = [(t, p) for t, p in plans if p]
         results = await asyncio.gather(*(fetch_tmdb_pages(f"/discover/{t}", p, pages=pages) for t, p in plans))
         firsts = await asyncio.gather(*(fetch_tmdb_data(f"/discover/{t}", {**p, "page": 1}) for t, p in plans))
@@ -3664,7 +3719,11 @@ async def get_archive(
         if len(plans) > 1:
             items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
 
-    items = await _apply_quality(items, quality)
+    if quality == "4k" and q:
+        uhd = set((db["uhd_titles"].find_one({"_id": "it"}) or {}).get("keys") or [])
+        items = [i for i in items if f"{i.get('type')}:{i.get('tmdbId')}" in uhd]
+    elif quality not in ("4k", "hd"):
+        items = await _apply_quality(items, quality)
     items = await filter_available(items, limit=ARCHIVE_PAGE_SIZE * 2)
     items = await enrich_items(items)
     if age in ARCHIVE_AGE_GROUPS:
