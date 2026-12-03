@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.17.3",
+    releasedAt: "2026-12-03T10:45:00Z",
+    title: "Post Telegram: immagine più grande",
+    admin: true,
+    changes: [
+      { text: "L'immagine dei post ora è **quadrata**: in chat Telegram appare più grande, sempre con la locandina intera a sinistra e le piattaforme a destra.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.17.2",
     releasedAt: "2026-12-03T10:35:00Z",
     title: "Post Telegram: locandina intera",

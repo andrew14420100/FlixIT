@@ -46,7 +46,7 @@ CARD_LABEL = {
     "ads": "Gratis con pubblicità",
     "rent": "A noleggio",
     "buy": "Da acquistare",
-    "rentbuy": "Noleggio o acquisto",
+    "rentbuy": "Noleggio/acquisto",
 }
 # Icona accanto a ogni piattaforma (Telegram non permette immagini nel testo).
 PLATFORM_ICON = [
