@@ -445,3 +445,8 @@
 /* Pulsante «Dove guardarlo» (al posto di «Riproduci») */
 .dc-play--where { padding: 0 26px 0 22px; }
 .dc-play--where svg { color: var(--dc-accent); flex: none; }
+
+/* Episodi: solo informazioni, senza pulsante play */
+.dc-episode.dc-episode--static { text-align: left; color: inherit; font: inherit; border: 0; width: 100%; }
+.dc-episode.dc-episode--static:hover { background: transparent; }
+.dc-episode.dc-episode--static:hover .dc-episode__thumb img { transform: none; }

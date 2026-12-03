@@ -379,6 +379,7 @@ export default function WhereToWatchHost() {
                 {list.map((p, i) => {
                   const chips = chipsFor(p.options);
                   const priced = active.key === "rent" || active.key === "buy";
+                  const uhdPlan = (p.options || []).some((o) => o.plan && o.quality === "4K");
                   return (
                     <li key={p.id} style={{ "--i": i }}>
                       <a
@@ -401,6 +402,7 @@ export default function WhereToWatchHost() {
                                   {c.price ? <span className="wtw__amount">{c.price}</span> : null}
                                 </span>
                               ))}
+                              {uhdPlan ? <span className="wtw__plan">4K con il piano che lo include</span> : null}
                             </span>
                           ) : (
                             <span className="wtw__note">

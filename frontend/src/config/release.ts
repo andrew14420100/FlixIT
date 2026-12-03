@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.20.0",
+    releasedAt: "2026-12-03T12:40:00Z",
+    title: "Orari di uscita e 4K",
+    changes: [
+      { text: "In **«In arrivo!»** c'è anche l'**orario preciso** in cui la piattaforma pubblica il titolo: Netflix, Disney+ e HBO Max alle 9:00, Prime Video all'1:00, Apple TV alle 3:00 (ora italiana).", kind: "major" },
+      { text: "Appena un titolo esce sulla piattaforma **sparisce da sola** da «In arrivo!».", kind: "improve" },
+      { text: "Il giorno dell'uscita leggi **«ARRIVA OGGI SU NETFLIX»**, con l'orario.", kind: "improve" },
+      { text: "In **«Dove guardarlo»** ora vedi anche il **4K** negli abbonamenti (Netflix, Prime Video, Disney+, Apple TV, HBO Max, Paramount+), non solo l'HD.", kind: "fix" },
+      { text: "Negli episodi delle serie TV non c'è più il pulsante play.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.19.0",
     releasedAt: "2026-12-03T12:10:00Z",
     title: "Nuova fila «In arrivo!»",

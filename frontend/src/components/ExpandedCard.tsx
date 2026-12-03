@@ -424,7 +424,7 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
           {coming ? (
             <div className="dg-coming-line" data-testid="hover-coming">
               {comingLogo ? <img src={comingLogo} alt="" decoding="async" /> : <span className="dg-coming-line__dot" aria-hidden="true" />}
-              <span><b>In arrivo</b> · {comingSentence(coming)}</span>
+              <span>{comingSentence(coming)}</span>
             </div>
           ) : null}
 

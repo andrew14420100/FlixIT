@@ -48,6 +48,64 @@ def _clean_platform(name: str) -> str:
             "Apple TV+": "Apple TV", "Apple TV Plus": "Apple TV"}.get(name, name)
 
 
+# Orario di pubblicazione delle piattaforme (fonti: Centro assistenza Netflix e annunci delle piattaforme):
+# (fuso della piattaforma, giorni da aggiungere alla data, ora, minuti).
+RELEASE_TIMES = {
+    "Netflix": ("America/Los_Angeles", 0, 0, 0),      # mezzanotte del Pacifico = 9:00 in Italia
+    "Disney+": ("America/Los_Angeles", 0, 0, 0),      # 9:00 in Italia
+    "HBO Max": ("America/Los_Angeles", 0, 0, 0),      # 9:00 in Italia
+    "Prime Video": ("UTC", 0, 0, 0),                  # 1:00 in Italia (2:00 con l'ora legale)
+    "Apple TV": ("America/Los_Angeles", -1, 18, 0),   # 18:00 del Pacifico la sera prima = 3:00 in Italia
+}
+ROME = "Europe/Rome"
+
+
+def _zone(name):
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:
+        return None
+
+
+def release_moment(coming: dict):
+    """Data e ora esatte (in Italia) in cui la piattaforma pubblica il titolo, se si conoscono."""
+    day = _parse((coming or {}).get("date"))
+    rule = RELEASE_TIMES.get((coming or {}).get("platform") or "")
+    if not day or not rule:
+        return None
+    zone_name, shift, hour, minute = rule
+    local = datetime.combine(day + timedelta(days=shift), datetime.min.time()).replace(hour=hour, minute=minute)
+    zone, rome = _zone(zone_name), _zone(ROME)
+    if zone is not None and rome is not None:
+        return local.replace(tzinfo=zone).astimezone(rome)
+    # Senza database dei fusi: ora solare del Pacifico (UTC-8) e italiana (UTC+1).
+    offsets = {"UTC": 0, "America/Los_Angeles": -8}
+    as_utc = local - timedelta(hours=offsets.get(zone_name, 0))
+    return (as_utc + timedelta(hours=1)).replace(tzinfo=timezone(timedelta(hours=1)))
+
+
+def with_time(coming: dict) -> dict:
+    coming = dict(coming or {})
+    moment = release_moment(coming)
+    if moment:
+        coming["at"] = moment.isoformat()
+        coming["time"] = moment.strftime("%H:%M")
+        coming["date"] = moment.date().isoformat()  # la data italiana (Apple TV: notte tra giovedì e venerdì)
+    return coming
+
+
+def is_released(coming: dict, now=None) -> bool:
+    """Vero quando il titolo è già uscito: da quel momento sparisce da «In arrivo!»."""
+    now = now or datetime.now(timezone.utc)
+    moment = release_moment(coming)
+    if moment:
+        return now >= moment
+    day = _parse((coming or {}).get("date"))
+    rome_today = now.astimezone(_zone(ROME) or timezone(timedelta(hours=1))).date()
+    return not day or day < rome_today
+
+
 def _parse(value):
     try:
         return datetime.strptime(str(value or "")[:10], "%Y-%m-%d").date()
@@ -241,6 +299,15 @@ def install_coming_streaming(app, core):
         found.sort(key=lambda i: (i["coming"]["date"], -(i.get("popularity") or 0)))
         return found
 
+    def upcoming_only(rows) -> list:
+        out = []
+        for item in rows or []:
+            coming = item.get("coming") or {}
+            if is_released(coming):
+                continue
+            out.append({**item, "coming": with_time(coming)})
+        return out
+
     async def items(force: bool = False) -> list:
         doc = col.find_one({"_id": "list-v2"}) or {}
         at = doc.get("at")
@@ -248,7 +315,7 @@ def install_coming_streaming(app, core):
             at = at.replace(tzinfo=timezone.utc)
         fresh = isinstance(at, datetime) and datetime.now(timezone.utc) - at < REFRESH
         if doc.get("items") is not None and fresh and not force:
-            return [i for i in doc["items"] if (i.get("coming") or {}).get("date", "") >= today().isoformat()]
+            return upcoming_only(doc["items"])
         if state["building"] is None:
             async def run():
                 try:
@@ -260,12 +327,12 @@ def install_coming_streaming(app, core):
             state["building"] = asyncio.ensure_future(run())
         task = state["building"]
         if doc.get("items") is not None and not force:
-            return [i for i in doc["items"] if (i.get("coming") or {}).get("date", "") >= today().isoformat()]
+            return upcoming_only(doc["items"])
         try:
-            return await asyncio.wait_for(asyncio.shield(task), timeout=60)
+            return upcoming_only(await asyncio.wait_for(asyncio.shield(task), timeout=60))
         except Exception as exc:
             log.warning("coming streaming: %s", exc)
-            return doc.get("items") or []
+            return upcoming_only(doc.get("items") or [])
 
     @app.get("/api/public/coming-streaming")
     async def public_coming_streaming():
@@ -280,7 +347,7 @@ def install_coming_streaming(app, core):
         key = (kind, tmdb_id)
         hit = detail_cache.get(key)
         if hit and datetime.now(timezone.utc) - hit[0] < REFRESH:
-            return {"coming": hit[1]}
+            return {"coming": with_time(hit[1]) if hit[1] and not is_released(hit[1]) else None}
         coming = await (tv_coming(tmdb_id) if kind == "tv" else movie_coming(tmdb_id))
         if coming and not coming.get("platform"):
             coming = None
@@ -288,7 +355,9 @@ def install_coming_streaming(app, core):
         detail_cache[key] = (datetime.now(timezone.utc), coming)
         if len(detail_cache) > 2000:
             detail_cache.clear()
-        return {"coming": coming}
+        if not coming or is_released(coming):
+            return {"coming": None}
+        return {"coming": with_time(coming)}
 
     async def loop():
         await asyncio.sleep(45)

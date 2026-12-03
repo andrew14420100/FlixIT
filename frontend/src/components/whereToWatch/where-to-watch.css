@@ -189,3 +189,6 @@
   .wtw, .wtw__sheet, .wtw__list > li, .wtw__empty, .wtw__art, .wtw__skeleton { animation: none !important; }
   .wtw__tabs-pill, .wtw__item, .wtw__close, .wtw__go { transition: none !important; }
 }
+
+/* 4K negli abbonamenti: serve il piano che lo include (es. Netflix Premium) */
+.wtw__plan { flex-basis: 100%; font-size: 11.5px; line-height: 1.3; color: rgba(255, 255, 255, .55); margin-top: 2px; }

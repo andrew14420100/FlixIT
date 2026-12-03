@@ -2,7 +2,6 @@
 /** Episodi della serie (TMDB, in italiano): selettore stagione + elenco episodi. */
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
@@ -13,7 +12,6 @@ function aired(dateText) {
   return Number.isFinite(time) && time <= Date.now();
 }
 
-const PlayIcon = () => <PlayArrowRoundedIcon sx={{ fontSize: 30 }} />;
 
 export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, fallbackStill, onPlayEpisode }) {
   const seasons = useMemo(
@@ -94,16 +92,13 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
             const runtime = Number(episode.runtime || 0);
             return (
               <li key={episode.id || number}>
-                <button
-                  type="button"
-                  className={"dc-episode" + (current ? " is-current" : "")}
-                  onClick={() => onPlayEpisode(Number(selected), number)}
-                  aria-label={"Riproduci episodio " + number + (episode.name ? ": " + episode.name : "")}
+                <div
+                  className={"dc-episode dc-episode--static" + (current ? " is-current" : "")}
+                  style={{ cursor: "default" }}
                 >
                   <span className="dc-episode__num" aria-hidden="true">{number}</span>
                   <span className="dc-episode__thumb">
                     {still ? <img src={still} srcSet={stillSet} sizes="(max-width: 700px) 132px, 208px" alt="" loading="lazy" decoding="async" /> : null}
-                    <span className="dc-episode__play" aria-hidden="true"><PlayIcon /></span>
                     {current ? <span className="dc-episode__bar" style={{ width: Math.max(4, progressRatio * 100) + "%" }} /> : null}
                   </span>
                   <span className="dc-episode__text">
@@ -113,7 +108,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                     </span>
                     {episode.overview ? <span className="dc-episode__desc">{episode.overview}</span> : null}
                   </span>
-                </button>
+                </div>
               </li>
             );
           })}

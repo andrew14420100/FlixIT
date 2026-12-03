@@ -152,6 +152,59 @@ def _build(node: dict) -> dict:
     return out
 
 
+# Abbonamenti che trasmettono in 4K. JustWatch per gli abbonamenti segnala quasi sempre solo
+# SD/HD anche quando il titolo è in 4K (lo indica solo per noleggio e acquisto): il 4K si
+# aggiunge quando il titolo esiste in 4K (offerte di noleggio/acquisto in 4K) oppure è una
+# produzione originale della piattaforma, che le pubblica in 4K.
+_UHD_PLATFORMS = {
+    "netflix": "netflix",
+    "amazonprimevideo": "prime",
+    "disneyplus": "disney",
+    "appletv": "apple",
+    "appletvplus": "apple",
+    "hbomax": "hbo",
+    "max": "hbo",
+    "paramountplus": "paramount",
+}
+_ORIGINAL_NETWORKS = {213: "netflix", 1024: "prime", 2739: "disney", 2552: "apple", 49: "hbo", 3186: "hbo", 4330: "paramount"}
+_ORIGINAL_COMPANIES = [
+    ("netflix", "netflix"), ("amazonmgm", "prime"), ("amazonstudios", "prime"), ("appleoriginal", "apple"),
+    ("applestudios", "apple"), ("marvelstudios", "disney"), ("lucasfilm", "disney"), ("pixar", "disney"),
+    ("waltdisneypictures", "disney"), ("waltdisneyanimation", "disney"), ("hbo", "hbo"), ("warnerbros", "hbo"),
+    ("paramount", "paramount"),
+]
+
+
+async def _originals(media_type: str, tmdb_id: int) -> set:
+    try:
+        import server_core as core
+        data = await core.fetch_tmdb_data(f"/{'tv' if media_type == 'tv' else 'movie'}/{tmdb_id}", {}) or {}
+    except Exception:
+        return set()
+    owners = {_ORIGINAL_NETWORKS[n.get("id")] for n in data.get("networks") or [] if n.get("id") in _ORIGINAL_NETWORKS}
+    companies = [_norm(c.get("name")) for c in data.get("production_companies") or []]
+    for key, owner in _ORIGINAL_COMPANIES:
+        if any(key in name for name in companies):
+            owners.add(owner)
+    return owners
+
+
+async def _add_uhd(groups: dict, media_type: str, tmdb_id: int) -> None:
+    rows = groups.get("flatrate") or []
+    candidates = [r for r in rows if _UHD_PLATFORMS.get(_norm(r.get("name"))) and
+                  not any(o.get("quality") == "4K" for o in r.get("options") or [])]
+    if not candidates:
+        return
+    exists_in_4k = any(o.get("quality") == "4K" for group in groups.values() for r in group for o in r.get("options") or [])
+    owners = set() if exists_in_4k else await _originals(media_type, tmdb_id)
+    for row in candidates:
+        platform = _UHD_PLATFORMS[_norm(row.get("name"))]
+        if exists_in_4k or platform in owners or platform == "apple":
+            row.setdefault("options", []).append({
+                "quality": "4K", "price": None, "currency": "EUR", "url": row.get("url") or "", "plan": True,
+            })
+
+
 @router.get("/api/public/where-to-watch/{media_type}/{tmdb_id}")
 async def where_to_watch(
     media_type: str,
@@ -177,7 +230,13 @@ async def where_to_watch(
     except Exception as exc:  # servizio cambiato o bloccato: il frontend usa TMDB
         return {"found": False, "error": type(exc).__name__ + ": " + str(exc)[:200]}
 
-    payload = {"found": bool(node), "groups": _build(node) if node else {}}
+    groups = _build(node) if node else {}
+    if groups:
+        try:
+            await _add_uhd(groups, media_type, tmdb_id)
+        except Exception:
+            pass
+    payload = {"found": bool(node), "groups": groups}
     _CACHE[key] = (time.time(), payload)
     return payload
 

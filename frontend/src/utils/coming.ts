@@ -14,9 +14,23 @@ function parts(iso) {
   return { d, diff, year: Number(m[1]) };
 }
 
+/** Vero quando la piattaforma ha già pubblicato il titolo (allora non è più «in arrivo»). */
+export function comingReleased(c) {
+  if (!c) return true;
+  const at = Date.parse(c.at || "");
+  if (Number.isFinite(at)) return Date.now() >= at;
+  const p = parts(c.date);
+  return !p || p.diff < 0;
+}
+
 export function comingOf(item) {
   const c = item?.coming;
-  return c && c.date && c.platform ? c : null;
+  return c && c.date && c.platform && !comingReleased(c) ? c : null;
+}
+
+function isToday(c) {
+  const p = c && parts(c.date);
+  return !!p && p.diff <= 0;
 }
 
 /** «Oggi», «Domani», oppure «12 dicembre». */
@@ -41,19 +55,25 @@ export function comingBadge(item) {
   const c = comingOf(item);
   const p = c && parts(c.date);
   if (!p) return null;
-  if (p.diff <= 0) return "OGGI";
-  if (p.diff === 1) return "DOMANI";
-  return `${p.d.getDate()} ${SHORT[p.d.getMonth()]}`;
+  const time = c.time ? " · " + c.time : "";
+  if (p.diff <= 0) return "OGGI" + time;
+  if (p.diff === 1) return "DOMANI" + time;
+  return `${p.d.getDate()} ${SHORT[p.d.getMonth()]}${time}`;
 }
 
-/** «Su Netflix dal 12 dicembre» / «Stagione 3 su Netflix dal 12 dicembre». */
+/** «ARRIVA OGGI SU NETFLIX alle 09:00» / «La stagione 3 arriva su Netflix il 12 dicembre alle 09:00». */
 export function comingSentence(c) {
   if (!c) return "";
+  const time = c.time ? ` alle ${c.time}` : "";
+  const season = c.what === "stagione" && c.season ? ` (stagione ${c.season})` : "";
+  if (isToday(c)) return `ARRIVA OGGI SU ${String(c.platform).toUpperCase()}${time}${season}`;
   const day = comingDay(c.date);
-  const when = day === "oggi" || day === "domani" ? day : `dal ${day}`;
-  const head = c.what === "stagione" && c.season ? `Stagione ${c.season} su ${c.platform}` : `Su ${c.platform}`;
-  return `${head} ${when}`;
+  const when = day === "domani" ? "domani" : `il ${day}`;
+  const head = c.what === "stagione" && c.season ? `La stagione ${c.season} arriva su ${c.platform}` : `Arriva su ${c.platform}`;
+  return `${head} ${when}${time}`;
 }
+
+export { isToday as comingIsToday };
 
 export function platformLogoUrl(c, size = "w92") {
   return c?.platform_logo ? `https://image.tmdb.org/t/p/${size}${c.platform_logo}` : null;
