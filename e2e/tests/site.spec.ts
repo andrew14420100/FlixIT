@@ -213,6 +213,8 @@ test.describe("Privacy", () => {
   test("nessuna richiesta a Google Fonts o a servizi di profilazione, caratteri caricati dal sito", async ({ page }) => {
     const external: string[] = [];
     page.on("request", (req) => {
+      // Solo ciò che chiede il sito: un trailer YouTube incorporato carica i propri caratteri nel suo riquadro.
+      if (req.frame() !== page.mainFrame()) return;
       const host = new URL(req.url()).hostname;
       if (/googleapis\.com|gstatic\.com|posthog\.com|google-analytics|googletagmanager|doubleclick|facebook\.net/.test(host)) external.push(host);
     });

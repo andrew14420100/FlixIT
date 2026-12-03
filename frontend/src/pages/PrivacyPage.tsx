@@ -70,8 +70,9 @@ export function Component() {
             image.tmdb.org.
           </li>
           <li>
-            <strong>YouTube</strong> ospita i trailer, che usano la versione «senza cookie» (youtube-nocookie.com) e si
-            caricano quando apri o avvii un trailer.
+            <strong>Trailer.</strong> I video arrivano dai server delle piattaforme che li pubblicano, per esempio Apple TV,
+            oppure da YouTube nella versione «senza cookie» (youtube-nocookie.com). Si caricano quando apri un titolo o
+            quando la copertina della home mostra un'anteprima.
           </li>
           <li>
             <strong>Render</strong> (server a Francoforte) ospita il sistema che gestisce account e catalogo.

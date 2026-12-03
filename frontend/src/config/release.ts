@@ -12,8 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.23.4",
+    releasedAt: "2026-12-03T20:25:00Z",
+    title: "Ritocchi per TV e privacy",
+    changes: [
+      { text: "Sulle Smart TV è sparita anche l'ultima sfocatura rimasta, quella di un pulsante della copertina.", kind: "fix" },
+      { text: "L'informativa privacy ora dice anche da dove arrivano i trailer.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.23.3",
-    releasedAt: "2026-12-03T21:30:00Z",
+    releasedAt: "2026-12-03T20:06:00Z",
     title: "Pronto per la TV",
     changes: [
       { text: "**Smart TV**: ora ci si muove con le frecce del telecomando, OK apre il titolo e «Indietro» torna alla pagina prima. Il riquadro attivo si vede bene anche da lontano, e senza le sfocature lo scorrimento è più fluido.", kind: "major" },
@@ -24,7 +33,7 @@ export const RELEASES = [
   },
   {
     version: "2.23.2",
-    releasedAt: "2026-12-03T21:00:00Z",
+    releasedAt: "2026-12-03T19:43:00Z",
     title: "La mia lista funziona davvero",
     changes: [
       { text: "**La mia lista** si carica di nuovo: la pagina chiedeva i titoli a un indirizzo sbagliato e restava sempre vuota.", kind: "fix" },
@@ -34,7 +43,7 @@ export const RELEASES = [
   },
   {
     version: "2.23.1",
-    releasedAt: "2026-12-03T20:15:00Z",
+    releasedAt: "2026-12-03T19:35:00Z",
     title: "Privacy più semplice",
     changes: [
       { text: "Nuova pagina **Privacy e cookie**: dice in modo chiaro quali dati usa il sito, perché e per quanto tempo.", kind: "improve" },

@@ -149,7 +149,9 @@ html, body, #root {
 /* Smart TV (classe impostata da utils/tvNavigation.ts). I processori delle TV faticano con le
    sfocature in tempo reale: si sostituiscono con fondi pieni. Il fuoco del telecomando deve vedersi
    da tre metri, e senza mouse gli effetti al passaggio del puntatore non servono. */
-html.is-tv *, html.is-tv *::before, html.is-tv *::after {
+/* :is(…, #dg-tv) porta la specificità al livello di un id, così vince anche sulle regole dei
+   componenti che dichiarano la sfocatura con !important e più classi. */
+html.is-tv :is(*, #dg-tv), html.is-tv :is(*, #dg-tv)::before, html.is-tv :is(*, #dg-tv)::after {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
