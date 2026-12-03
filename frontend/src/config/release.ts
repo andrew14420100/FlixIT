@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.15.0",
+    releasedAt: "2026-12-03T08:35:00Z",
+    title: "Pannello admin rifatto",
+    admin: true,
+    changes: [
+      { text: "**Pannello admin completamente nuovo**, con lo stesso stile del sito e pensato anche per il **telefono**: barra delle schede in basso (Home, Hero, Utenti, Ticket, Altro).", kind: "major" },
+      { text: "Nuova **Panoramica**: utenti, richieste aperte, Premium, Telegram, il titolo in hero e le azioni rapide, tutto toccabile.", kind: "major" },
+      { text: "Tolte le sezioni che non servono più: **Contenuti, Studio, Artwork, Trailer, Pubblicità, Pagamenti, Impostazioni e In arrivo**.", kind: "improve" },
+      { text: "Da telefono tabelle scorrevoli, campi senza zoom automatico e finestre a tutta larghezza.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.14.0",
     releasedAt: "2026-12-03T08:20:00Z",
     title: "Canale Telegram automatico",

@@ -1932,6 +1932,41 @@ def delete_watch_progress(tmdb_id: int, user = Depends(get_current_user)):
     watch_progress.delete_one({"user_id": user["id"], "tmdb_id": tmdb_id})
     return {"status": "deleted"}
 
+@app.get("/api/admin/overview")
+def admin_overview(admin = Depends(get_current_admin)):
+    """Panoramica semplice per la dashboard (anche da telefono)."""
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    def safe_count(col, query):
+        try:
+            return col.count_documents(query)
+        except Exception:
+            return 0
+    tickets = db["tickets"]
+    hero = hero_settings.find_one({}, {"_id": 0, "contentId": 1, "mediaType": 1, "customTitle": 1, "updatedAt": 1, "detail.title": 1, "detail.name": 1, "detail.backdrop_path": 1}) or {}
+    telegram = db["telegram_settings"].find_one({"_id": "telegram"}) or {}
+    logs = list(admin_logs.find({}, {"_id": 0}).sort("timestamp", -1).limit(6))
+    return {
+        "users": safe_count(users, {}),
+        "users_week": safe_count(users, {"$or": [{"createdAt": {"$gte": week_ago}}, {"created_at": {"$gte": week_ago}}]}),
+        "premium_users": safe_count(users, {"is_premium": True}),
+        "tickets_open": safe_count(tickets, {"status": {"$nin": ["closed", "chiuso", "resolved", "risolto"]}}),
+        "hero": {
+            "contentId": hero.get("contentId"),
+            "mediaType": hero.get("mediaType"),
+            "title": hero.get("customTitle") or (hero.get("detail") or {}).get("title") or (hero.get("detail") or {}).get("name"),
+            "backdrop_path": (hero.get("detail") or {}).get("backdrop_path"),
+            "updatedAt": hero.get("updatedAt"),
+        },
+        "telegram": {
+            "enabled": bool(telegram.get("enabled")),
+            "channel": telegram.get("channel") or "",
+            "token_set": bool((os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()),
+            "posted": safe_count(db["telegram_posts"], {"baseline": {"$ne": True}}),
+        },
+        "logs": logs,
+    }
+
+
 @app.get("/api/admin/stats")
 def get_stats(admin = Depends(get_current_admin)):
     """Get dashboard statistics"""

@@ -1,0 +1,413 @@
+/* Pannello admin v2 — computer e telefono */
+html.ax-html,
+html.ax-html body {
+  background: #09090c;
+}
+
+.ax {
+  --ax-side: 264px;
+  --ax-line: rgba(255, 255, 255, .09);
+  --ax-soft: rgba(255, 255, 255, .62);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  color: #fff;
+  background:
+    radial-gradient(60% 40% at 100% 0%, rgba(229, 9, 20, .08), transparent 70%),
+    #09090c;
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ax *,
+.ax *::before,
+.ax *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- Barra laterale (computer) ---------- */
+.ax-side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--ax-side);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 16px;
+  border-right: 1px solid var(--ax-line);
+  background: rgba(14, 14, 18, .92);
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.ax-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 18px;
+}
+
+.ax-brand strong {
+  display: block;
+  font-family: "Sora", "Inter", sans-serif;
+  font-size: 17px;
+  letter-spacing: -.03em;
+}
+
+.ax-brand span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ax-soft);
+}
+
+.ax-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ax-nav__label {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .36);
+}
+
+.ax-nav__item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, .74);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.ax-nav__item svg {
+  flex: none;
+  font-size: 21px;
+  color: rgba(255, 255, 255, .5);
+}
+
+.ax-nav__item:hover {
+  background: rgba(255, 255, 255, .05);
+  color: #fff;
+}
+
+.ax-nav__item.is-active {
+  background: #fff;
+  color: #09090c;
+}
+
+.ax-nav__item.is-active svg {
+  color: #e50914;
+}
+
+.ax-nav__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ax-nav__text strong {
+  font-weight: 650;
+}
+
+.ax-nav__text small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ax-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ax-nav__item.is-active .ax-nav__text small {
+  color: rgba(9, 9, 12, .6);
+}
+
+.ax-nav__chev {
+  font-size: 20px !important;
+  opacity: .5;
+}
+
+.ax-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--ax-line);
+}
+
+.ax-foot__btn {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, .74);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ax-foot__btn svg { font-size: 20px; }
+.ax-foot__btn:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+.ax-foot__btn.is-danger { color: #ff8a93; }
+
+.ax-foot__who {
+  margin: 6px 12px 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Contenuto ---------- */
+.ax-body {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--ax-side);
+}
+
+.ax-top {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--ax-line);
+  background: rgba(9, 9, 12, .9);
+}
+
+.ax-top__title span {
+  display: block;
+  font-size: 12px;
+  color: var(--ax-soft);
+}
+
+.ax-top__title h1 {
+  margin: 2px 0 0;
+  font-family: "Sora", "Inter", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.ax-top__hint {
+  margin: 0 0 0 auto;
+  font-size: 13.5px;
+  color: var(--ax-soft);
+}
+
+.ax-main {
+  padding: 28px 32px 48px;
+  max-width: 1400px;
+}
+
+/* Le pagine esistenti hanno già il loro titolo: lo teniamo, più compatto. */
+.ax-main [data-testid$="-page"] > .MuiBox-root:first-of-type h5,
+.ax-main .MuiTypography-h4,
+.ax-main .MuiTypography-h5 {
+  font-family: "Sora", "Inter", sans-serif;
+  letter-spacing: -.02em;
+}
+
+.ax-main .MuiPaper-root {
+  background-color: #141418;
+  border-color: rgba(255, 255, 255, .08);
+}
+
+/* ---------- Telefono ---------- */
+.ax--phone .ax-body {
+  margin-left: 0;
+}
+
+.ax--phone .ax-top {
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
+  gap: 12px;
+}
+
+.ax--phone .ax-top__title h1 {
+  font-size: 19px;
+}
+
+.ax--phone .ax-main {
+  padding: 16px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Barra delle schede in basso */
+.ax-tabs {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  z-index: 1250;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px;
+  border-radius: 22px;
+  background: rgba(24, 24, 28, .97);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+}
+
+.ax-tabs button {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: rgba(255, 255, 255, .62);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.ax-tabs button svg { font-size: 23px; }
+
+.ax-tabs button.is-active {
+  background: #fff;
+  color: #09090c;
+}
+
+.ax-tabs button.is-active svg { color: #e50914; }
+
+/* Foglio «Altro» */
+.ax-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, .6);
+  animation: ax-fade .2s ease both;
+}
+
+.ax-sheet__panel {
+  width: 100%;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 10px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: #141418;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  animation: ax-up .3s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.ax-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px 14px;
+}
+
+.ax-sheet__head strong {
+  font-family: "Sora", "Inter", sans-serif;
+  font-size: 18px;
+}
+
+.ax-sheet__head button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.ax-sheet .ax-nav__item {
+  min-height: 58px;
+}
+
+@keyframes ax-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ax-up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* Pagine esistenti più comode da telefono */
+@media (max-width: 1023px) {
+  .ax-main .MuiGrid-container {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
+  .ax-main .MuiGrid-container > .MuiGrid-item {
+    padding-left: 0 !important;
+  }
+
+  .ax-main .MuiPaper-root {
+    padding: 16px !important;
+    border-radius: 18px !important;
+  }
+
+  .ax-main .MuiTableContainer-root,
+  .ax-main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ax-main .MuiTableCell-root {
+    white-space: nowrap;
+    padding: 10px 12px;
+  }
+
+  .ax-main input,
+  .ax-main textarea,
+  .ax-main select,
+  .ax-main .MuiInputBase-input {
+    font-size: 16px !important; /* niente zoom automatico su iPhone */
+  }
+
+  .ax-main .MuiButton-root {
+    min-height: 44px;
+  }
+
+  .ax-main .MuiTypography-h4 { font-size: 24px; }
+  .ax-main .MuiTypography-h5 { font-size: 21px; }
+
+  /* Le finestre occupano quasi tutto lo schermo e restano sopra le schede */
+  html.ax-html .MuiDialog-root {
+    z-index: 1400;
+  }
+
+  html.ax-html .MuiDialog-paper {
+    margin: 10px !important;
+    width: calc(100% - 20px) !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 20px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-sheet, .ax-sheet__panel { animation: none; }
+}

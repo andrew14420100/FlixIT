@@ -1,14 +1,14 @@
 import { createTheme } from '@mui/material/styles';
 
-const netflixSans = '"Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const netflixSans = '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif';
 
 const adminTheme = createTheme({
   palette: {
     mode: 'dark',
     primary: { main: '#e50914', light: '#ff5962', dark: '#b20710' },
-    background: { default: '#030c16', paper: '#081523' },
+    background: { default: '#09090c', paper: '#141418' },
     text: { primary: '#ffffff', secondary: 'rgba(255,255,255,.68)' },
-    divider: 'rgba(150,182,212,.16)',
+    divider: 'rgba(255,255,255,.1)',
   },
   typography: {
     fontFamily: netflixSans,
@@ -31,8 +31,8 @@ const adminTheme = createTheme({
     MuiPopover: {
       styleOverrides: {
         paper: {
-          background: 'rgba(6,17,29,.97)',
-          border: '1px solid rgba(150,182,212,.30)',
+          background: 'rgba(22,22,26,.98)',
+          border: '1px solid rgba(255,255,255,.14)',
           borderRadius: 14,
           backdropFilter: 'blur(22px) saturate(150%)',
           boxShadow: '0 24px 60px rgba(0,0,0,.52)',
@@ -42,8 +42,8 @@ const adminTheme = createTheme({
     MuiMenu: {
       styleOverrides: {
         paper: {
-          background: 'rgba(6,17,29,.97)',
-          border: '1px solid rgba(150,182,212,.30)',
+          background: 'rgba(22,22,26,.98)',
+          border: '1px solid rgba(255,255,255,.14)',
           borderRadius: 14,
           boxShadow: '0 24px 60px rgba(0,0,0,.52)',
         },
@@ -70,7 +70,7 @@ const adminTheme = createTheme({
         paper: {
           color: '#fff',
           background: '#081523',
-          border: '1px solid rgba(150,182,212,.30)',
+          border: '1px solid rgba(255,255,255,.14)',
           borderRadius: 18,
           boxShadow: '0 28px 80px rgba(0,0,0,.58)',
         },
