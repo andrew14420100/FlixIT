@@ -30,8 +30,27 @@ DEFAULT_RULES = [
     "Niente spam né pubblicità: link esterni solo se c'entrano con film e serie (no inviti ad altri gruppi o canali).",
     "Niente spoiler senza avviso: scrivi «SPOILER» prima di raccontare il finale.",
     "Niente flood: non mandare tanti messaggi di fila.",
-    "Niente contenuti volgari, violenti o per adulti.",
+    "Niente contenuti volgari: vietati contenuti violenti o per adulti.",
 ]
+KEYCAPS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
+
+
+def _rule_parts(rule: str):
+    """«Titolo: dettaglio» → (titolo, dettaglio). Le regole senza «:» restano solo titolo."""
+    rule = (rule or "").strip()
+    if ":" in rule:
+        head, rest = rule.split(":", 1)
+        return head.strip().rstrip("."), rest.strip()
+    return rule.rstrip("."), ""
+
+
+def _num(i: int) -> str:
+    return KEYCAPS[i - 1] if 1 <= i <= len(KEYCAPS) else f"<b>{i}.</b>"
+
+
+def _bar(count: int, limit: int) -> str:
+    count = max(0, min(count, limit))
+    return "🟥" * count + "⬜" * (limit - count)
 
 PIRACY = [
     "torrent", "magnet:", "cb01", "altadefinizione", "streamingcommunity", "streaming community", "guardaserie",
@@ -88,6 +107,8 @@ def install_telegram_mod(app, core):
             "check_flood": doc.get("check_flood", True),
             "welcome": doc.get("welcome", True),
             "delete_channel_copies": doc.get("delete_channel_copies", True),
+            "rules_message_id": doc.get("rules_message_id"),
+            "rules_link": doc.get("rules_link") or "",
         }
 
     async def tg(method: str, payload: dict) -> dict:
@@ -100,6 +121,46 @@ def install_telegram_mod(app, core):
             raise RuntimeError(data.get("description") or f"Telegram {res.status_code}")
         return data.get("result")
 
+    async def tg_upload(method: str, data: dict, photo: bytes) -> dict:
+        if not token():
+            raise RuntimeError("Manca il token del bot di moderazione")
+        async with httpx.AsyncClient(timeout=40) as client:
+            res = await client.post(f"https://api.telegram.org/bot{token()}/{method}", data=data,
+                                    files={"photo": ("regole.jpg", photo, "image/jpeg")})
+        body = res.json() if "json" in res.headers.get("content-type", "") else {}
+        if not body.get("ok"):
+            raise RuntimeError(body.get("description") or f"Telegram {res.status_code}")
+        return body.get("result")
+
+    banner_cache = {}
+
+    async def rules_banner(cfg) -> bytes:
+        key = (tuple(cfg["rules"]), cfg["max_warnings"])
+        if key not in banner_cache:
+            import asyncio
+            from services.telegram_card import render_banner
+            banner_cache.clear()
+            banner_cache[key] = await asyncio.to_thread(
+                render_banner, "Regole della community", "Una chat rispettosa per chi ama il cinema",
+                f"Chi non le rispetta viene ammonito: alla {cfg['max_warnings']}ª ammonizione scatta il ban.",
+                [_rule_parts(r)[0] for r in cfg["rules"]], True)
+        return banner_cache[key]
+
+    async def send_rules(chat_id, cfg, reply_to=None):
+        """Regole come immagine + didascalia; se l'immagine non va, solo testo."""
+        text = rules_text(cfg)
+        extra = {"reply_to_message_id": reply_to, "allow_sending_without_reply": True} if reply_to else {}
+        try:
+            photo = await rules_banner(cfg)
+            if len(text) <= 1024:
+                return await tg_upload("sendPhoto", {"chat_id": chat_id, "caption": text, "parse_mode": "HTML", **extra}, photo)
+            sent = await tg_upload("sendPhoto", {"chat_id": chat_id, **extra}, photo)
+            await tg("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": text, "disable_web_page_preview": True})
+            return sent
+        except Exception as exc:
+            log.info("telegram mod banner: %s", exc)
+            return await tg("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": text, "disable_web_page_preview": True})
+
     async def safe(method: str, payload: dict):
         try:
             return await tg(method, payload)
@@ -108,11 +169,23 @@ def install_telegram_mod(app, core):
             return None
 
     def rules_text(cfg) -> str:
-        lines = ["📜 <b>Regole della community di doveguardarlo</b>", ""]
-        lines += [f"{i}. {html.escape(rule)}" for i, rule in enumerate(cfg["rules"], 1)]
-        lines += ["", f"⚠️ Chi non le rispetta riceve un'ammonizione: alla <b>{cfg['max_warnings']}ª</b> viene bannato.",
-                  f"🌐 {SITE}"]
+        lines = ["📜 <b>REGOLE DELLA COMMUNITY</b>", "<i>Chat ufficiale di doveguardarlo</i>", ""]
+        for i, rule in enumerate(cfg["rules"], 1):
+            head, rest = _rule_parts(rule)
+            lines.append(f"{_num(i)} <b>{html.escape(head)}</b>")
+            if rest:
+                lines.append(f"      <i>{html.escape(rest)}</i>")
+        limit = cfg["max_warnings"]
+        lines += ["", "━━━━━━━━━━━━━━",
+                  f"⚖️ <b>Come funziona</b>: chi infrange una regola si vede cancellare il messaggio e riceve "
+                  f"un'ammonizione {_bar(1, limit)}. Alla <b>{limit}ª</b> {_bar(limit, limit)} scatta il ban.",
+                  "🛡 Moderazione automatica, sempre attiva.",
+                  "❓ Scrivi /regole per rileggerle quando vuoi."]
         return "\n".join(lines)
+
+    def short_rules(cfg) -> str:
+        rows = [f"{_num(i)} {html.escape(_rule_parts(r)[0])}" for i, r in enumerate(cfg["rules"], 1)]
+        return "<blockquote>" + "\n".join(rows) + "</blockquote>"
 
     def mention(user: dict) -> str:
         name = html.escape(user.get("first_name") or user.get("username") or "utente")
@@ -159,15 +232,30 @@ def install_telegram_mod(app, core):
         count = int(doc.get("count") or 1)
         limit = cfg["max_warnings"]
         log_col.insert_one({"at": now, "user_id": user["id"], "name": user.get("first_name") or "", "reason": reason, "count": count})
+        reason_text = html.escape(REASON_TEXT.get(reason, reason))
         if count >= limit:
             await safe("banChatMember", {"chat_id": chat_id, "user_id": user["id"]})
             warns_col.update_one({"_id": key}, {"$set": {"banned": True}})
-            await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML",
-                                       "text": f"⛔ {mention(user)} è stato <b>bannato</b>: {count}/{limit} ammonizioni ({REASON_TEXT.get(reason, reason)})."})
+            await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": "\n".join([
+                "⛔ <b>UTENTE BANNATO</b>",
+                "",
+                f"👤 {mention(user)}",
+                f"📌 Ultimo motivo: {reason_text}",
+                f"{_bar(count, limit)}  <b>{count}/{limit}</b> ammonizioni",
+                "",
+                "<i>Ha raggiunto il limite di ammonizioni ed è stato rimosso dalla chat.</i>",
+            ])})
         else:
-            await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML",
-                                       "text": f"⚠️ {mention(user)} ammonizione <b>{count}/{limit}</b>: {REASON_TEXT.get(reason, reason)}.\n"
-                                               f"Alla {limit}ª si viene bannati. Scrivi /regole per leggere il regolamento."})
+            left = limit - count
+            await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": "\n".join([
+                f"⚠️ <b>AMMONIZIONE {count} DI {limit}</b>",
+                "",
+                f"👤 {mention(user)}",
+                f"📌 Motivo: {reason_text}",
+                f"{_bar(count, limit)}  {'altre ' + str(left) + ' e scatta il ban' if left > 1 else 'alla prossima scatta il ban'}",
+                "",
+                "<i>Il messaggio è stato rimosso. Scrivi /regole per leggere il regolamento.</i>",
+            ])})
 
     async def handle_command(msg: dict, cfg: dict) -> bool:
         text = (msg.get("text") or "").strip()
@@ -176,7 +264,10 @@ def install_telegram_mod(app, core):
         cmd = text.split()[0].split("@")[0].lower()
         chat_id = msg["chat"]["id"]
         if cmd in ("/regole", "/rules", "/start"):
-            await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": rules_text(cfg), "disable_web_page_preview": True})
+            try:
+                await send_rules(chat_id, cfg, reply_to=msg.get("message_id"))
+            except Exception as exc:
+                log.info("telegram mod /regole: %s", exc)
             return True
         if cmd in ("/ammonisci", "/perdona", "/ammonizioni"):
             if not await is_admin(chat_id, msg["from"]["id"]):
@@ -191,11 +282,11 @@ def install_telegram_mod(app, core):
                 await warn(chat_id, target, "manual", cfg, by=str(msg["from"]["id"]))
             elif cmd == "/perdona":
                 warns_col.update_one({"_id": key}, {"$set": {"count": 0, "banned": False}})
-                await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": f"✅ Ammonizioni di {mention(target)} azzerate."})
+                await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML", "text": f"✅ <b>Ammonizioni azzerate</b>\n\n👤 {mention(target)}\n{_bar(0, cfg['max_warnings'])}  0/{cfg['max_warnings']}"})
             else:
                 doc = warns_col.find_one({"_id": key}) or {}
                 await safe("sendMessage", {"chat_id": chat_id, "parse_mode": "HTML",
-                                           "text": f"{mention(target)} ha {int(doc.get('count') or 0)}/{cfg['max_warnings']} ammonizioni."})
+                                           "text": f"📋 <b>Ammonizioni</b>\n\n👤 {mention(target)}\n{_bar(int(doc.get('count') or 0), cfg['max_warnings'])}  {int(doc.get('count') or 0)}/{cfg['max_warnings']}"})
             await safe("deleteMessage", {"chat_id": chat_id, "message_id": msg["message_id"]})
             return True
         return False
@@ -229,8 +320,21 @@ def install_telegram_mod(app, core):
         if msg.get("new_chat_members") and cfg["welcome"]:
             names = ", ".join(mention(u) for u in msg["new_chat_members"] if not u.get("is_bot"))
             if names:
+                text = "\n".join([
+                    f"👋 Ciao {names}, benvenuto nella chat di <b>doveguardarlo</b>!",
+                    "",
+                    "🍿 Qui si parla di film e serie: consigli, opinioni, uscite e dove vederli in Italia.",
+                    "",
+                    "📜 <b>Le regole in breve</b>",
+                    short_rules(cfg),
+                    f"⚖️ Chi non le rispetta viene ammonito: alla <b>{cfg['max_warnings']}ª</b> ammonizione scatta il ban.",
+                ])
+                buttons = []
+                if cfg.get("rules_link"):
+                    buttons.append({"text": "📜 Regole complete", "url": cfg["rules_link"]})
+                buttons.append({"text": "🌐 doveguardarlo.eu", "url": SITE})
                 await safe("sendMessage", {"chat_id": msg["chat"]["id"], "parse_mode": "HTML", "disable_web_page_preview": True,
-                                           "text": f"👋 Benvenuto {names}!\n\n" + rules_text(cfg)})
+                                           "text": text, "reply_markup": {"inline_keyboard": [buttons]}})
             return {"ok": True}
 
         # Copie automatiche dei post del canale: nel gruppo si chiacchiera, i post restano nel canale.
@@ -353,8 +457,14 @@ def install_telegram_mod(app, core):
         if not cfg["chat_id"]:
             raise HTTPException(400, "Aggiungi prima il bot al gruppo come amministratore")
         try:
-            sent = await tg("sendMessage", {"chat_id": cfg["chat_id"], "parse_mode": "HTML", "text": rules_text(cfg), "disable_web_page_preview": True})
-            await safe("pinChatMessage", {"chat_id": cfg["chat_id"], "message_id": sent.get("message_id"), "disable_notification": True})
+            sent = await send_rules(cfg["chat_id"], cfg)
+            mid = sent.get("message_id")
+            if cfg.get("rules_message_id") and cfg["rules_message_id"] != mid:
+                await safe("unpinChatMessage", {"chat_id": cfg["chat_id"], "message_id": cfg["rules_message_id"]})
+            await safe("pinChatMessage", {"chat_id": cfg["chat_id"], "message_id": mid, "disable_notification": True})
+            chat = await safe("getChat", {"chat_id": cfg["chat_id"]}) or {}
+            link = f"https://t.me/{chat['username']}/{mid}" if chat.get("username") else ""
+            settings_col.update_one({"_id": "mod"}, {"$set": {"rules_message_id": mid, "rules_link": link}}, upsert=True)
         except Exception as exc:
             raise HTTPException(400, str(exc))
         return {"ok": True}

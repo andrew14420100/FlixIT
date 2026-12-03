@@ -12,6 +12,20 @@
 
 export const RELEASES = [
   {
+    version: "2.17.0",
+    releasedAt: "2026-12-03T10:15:00Z",
+    title: "Telegram più bello: post, regole e benvenuto",
+    admin: true,
+    changes: [
+      { text: "L'immagine di ogni post ora è **l'immagine vera del titolo** (la scena ufficiale, o la locandina), con in basso i **loghi ufficiali** delle piattaforme.", kind: "major" },
+      { text: "Didascalia dei post riordinata: titolo, voto e genere in alto, trama da aprire, piattaforme raccolte in un **riquadro** con icone.", kind: "improve" },
+      { text: "Le **regole** della chat escono con un'immagine grafica numerata e una spiegazione chiara di come funzionano le ammonizioni.", kind: "improve" },
+      { text: "**Benvenuto del canale** con immagine grafica, sezioni ordinate e pulsanti; quando lo ripubblichi sostituisce quello fissato prima.", kind: "improve" },
+      { text: "Messaggi di **ammonizione e ban** più chiari, con la barra 🟥⬜⬜ delle ammonizioni. I nuovi iscritti ricevono un benvenuto con le regole in breve e il pulsante **Regole complete**.", kind: "improve" },
+      { text: "Nei post non compaiono più doppioni della stessa piattaforma, e i titoli non recenti sono segnati come «Ora disponibile in Italia».", kind: "fix" },
+    ],
+  },
+  {
     version: "2.16.3",
     releasedAt: "2026-12-03T09:20:00Z",
     title: "Benvenuto del canale più chiaro",

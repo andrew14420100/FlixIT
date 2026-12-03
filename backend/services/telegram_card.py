@@ -60,6 +60,53 @@ def _wrap(draw, text: str, font, width: int, max_lines: int):
     return lines
 
 
+
+def _dg_icon(canvas: Image.Image, x: int, y: int, size: int) -> None:
+    """Icona dell'app: monogramma «dg» bianco (play rosso) su quadrato rosso-magenta."""
+    k = 4
+    big = size * k
+    tile = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    grad = Image.new("RGBA", (big, big))
+    gp = grad.load()
+    c0, c1, c2 = (255, 61, 79), (229, 9, 20), (168, 18, 127)
+    for yy in range(big):
+        for xx in range(0, big, 1):
+            t = (xx + yy) / (2 * big)
+            a, b, u = (c0, c1, t / .55) if t < .55 else (c1, c2, (t - .55) / .45)
+            gp[xx, yy] = tuple(int(a[i] + (b[i] - a[i]) * u) for i in range(3)) + (255,)
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big - 1, big - 1), radius=int(big * .29), fill=255)
+    tile.paste(grad, (0, 0), mask)
+    d = ImageDraw.Draw(tile)
+    m = big * .68 / 64
+    o = big * .16
+
+    def P(px, py):
+        return (o + px * m, o + py * m)
+
+    def circ(cx, cy, r, **kw):
+        d.ellipse((*P(cx - r, cy - r), *P(cx + r, cy + r)), **kw)
+
+    circ(20, 34, 13, fill=WHITE)
+    d.rounded_rectangle((*P(27, 10), *P(33, 47)), radius=int(3 * m), fill=WHITE)
+    d.polygon([P(15.5, 28.6), P(15.5, 39.4), P(24.5, 34)], fill=RED)
+    sw = int(5.5 * m)
+    circ(46, 30, 10, outline=WHITE, width=sw)
+    d.line([P(56, 22), P(56, 41)], fill=WHITE, width=sw)
+    d.arc((*P(37, 30), *P(59, 52)), start=0, end=150, fill=WHITE, width=sw)
+    circ(56, 22, 2.75, fill=WHITE)
+    canvas.alpha_composite(tile.resize((size, size), Image.LANCZOS), (x, y))
+
+
+def _wordmark(canvas: Image.Image, x: int, y: int, icon: int, font_size: int) -> None:
+    _dg_icon(canvas, x, y, icon)
+    draw = ImageDraw.Draw(canvas)
+    wf = _font("ExtraBold", font_size)
+    ty = y + (icon - font_size) // 2 - int(font_size * .12)
+    tx = x + icon + int(icon * .3)
+    draw.text((tx, ty), "dove", font=wf, fill=WHITE)
+    draw.text((tx + draw.textlength("dove", font=wf), ty), "guardarlo", font=wf, fill=(255, 61, 79))
+
 def render_card(poster: Image.Image, title: str, meta: str, offers: list, logos: dict, vote: float = 0.0,
                 badge: str = "NUOVO SU DOVEGUARDARLO") -> bytes:
     """offers: [(nome, etichetta)], logos: {nome: Image}."""
@@ -140,13 +187,103 @@ def render_card(poster: Image.Image, title: str, meta: str, offers: list, logos:
 
     # Firma
     foot = H - 70
-    draw.text((64, foot), "dove", font=_font("ExtraBold", 34), fill=WHITE)
-    dx = 64 + draw.textlength("dove", font=_font("ExtraBold", 34))
-    draw.text((dx, foot), "guardarlo", font=_font("ExtraBold", 34), fill=(255, 61, 79))
+    _wordmark(canvas, 64, foot - 8, 52, 34)
+    draw = ImageDraw.Draw(canvas)
     site = "doveguardarlo.eu"
     sf = _font("SemiBold", 28)
     draw.text((W - 64 - draw.textlength(site, font=sf), foot + 5), site, font=sf, fill=DIM)
 
     out = BytesIO()
     canvas.convert("RGB").save(out, "JPEG", quality=88, optimize=True)
+    return out.getvalue()
+
+
+def render_banner(eyebrow: str, title: str, subtitle: str, items: list, numbered: bool = False) -> bytes:
+    """Immagine 1280x720 per benvenuto e regole, nello stile del sito."""
+    bw, bh = 1280, 720
+    canvas = Image.new("RGBA", (bw, bh), (9, 9, 12, 255))
+    glow = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((-260, 300, 620, 1100), fill=(229, 9, 20, 150))
+    gd.ellipse((820, -320, 1560, 380), fill=(168, 18, 127, 120))
+    canvas.alpha_composite(glow.filter(ImageFilter.GaussianBlur(140)))
+    draw = ImageDraw.Draw(canvas)
+
+    # marchio
+    _wordmark(canvas, 72, 64, 64, 34)
+    draw = ImageDraw.Draw(canvas)
+
+    # testo principale
+    y = 190
+    ef = _font("ExtraBold", 26)
+    ew = int(draw.textlength(eyebrow.upper(), font=ef)) + 40
+    draw.rounded_rectangle((72, y, 72 + ew, y + 48), radius=24, fill=RED)
+    draw.text((92, y + 9), eyebrow.upper(), font=ef, fill=WHITE)
+    y += 76
+    tf = _font("ExtraBold", 58)
+    for line in _wrap(draw, title, tf, 610, 3):
+        draw.text((72, y), line, font=tf, fill=WHITE)
+        y += 68
+    y += 10
+    for line in _wrap(draw, subtitle, _font("SemiBold", 28), 600, 3):
+        draw.text((72, y), line, font=_font("SemiBold", 28), fill=SOFT)
+        y += 38
+
+    # riquadri a destra
+    panel = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    rows = items[:6]
+    row_h = 74 if len(rows) > 4 else 96
+    top = (bh - len(rows) * (row_h + 14)) // 2 + 20
+    for i in range(len(rows)):
+        cy = top + i * (row_h + 14)
+        pd.rounded_rectangle((740, cy, bw - 64, cy + row_h), radius=row_h // 2 if row_h < 80 else 28,
+                             fill=(255, 255, 255, 18), outline=(255, 255, 255, 44), width=2)
+    canvas.alpha_composite(panel)
+    draw = ImageDraw.Draw(canvas)
+    item_font = _font("Bold", 24 if len(rows) > 4 else 27)
+    for i, text in enumerate(rows):
+        cy = top + i * (row_h + 14)
+        r = 22
+        cx0, cy0 = 740 + 22, cy + row_h // 2 - r
+        draw.ellipse((cx0, cy0, cx0 + 2 * r, cy0 + 2 * r), fill=RED if numbered else (255, 255, 255, 255))
+        mark = str(i + 1) if numbered else "✓"
+        mf = _font("ExtraBold", 24)
+        if numbered:
+            draw.text((cx0 + r - draw.textlength(mark, font=mf) / 2, cy0 + 7), mark, font=mf, fill=WHITE)
+        else:
+            draw.line((cx0 + 12, cy0 + 23, cx0 + 19, cy0 + 31, cx0 + 33, cy0 + 14), fill=RED, width=5, joint="curve")
+        line = _wrap(draw, text, item_font, bw - 64 - (cx0 + 2 * r + 20) - 20, 1)[0]
+        draw.text((cx0 + 2 * r + 18, cy + row_h // 2 - 16), line, font=item_font, fill=WHITE)
+
+    draw.text((72, bh - 74), "doveguardarlo.eu", font=_font("SemiBold", 26), fill=DIM)
+    out = BytesIO()
+    canvas.convert("RGB").save(out, "JPEG", quality=90, optimize=True)
+    return out.getvalue()
+
+
+def render_post(image: Image.Image, logos: list) -> bytes:
+    """L'immagine del titolo così com'è, con una striscia in basso con i loghi ufficiali."""
+    img = image.convert("RGB")
+    wide = img.width >= img.height
+    size = (1280, 720) if wide else (1000, 1500)
+    canvas = _cover(img, size).convert("RGBA")
+    bw, bh = size
+    if logos:
+        band = 150 if wide else 170
+        alpha = Image.new("L", (1, band))
+        alpha.putdata([int(200 * (yy / band) ** 1.4) for yy in range(band)])
+        shade = Image.new("RGBA", (bw, band), (6, 6, 9, 255))
+        shade.putalpha(alpha.resize((bw, band)))
+        canvas.alpha_composite(shade, (0, bh - band))
+        tile = 72 if wide else 84
+        gap = 16
+        x = 36
+        y = bh - tile - 30
+        for logo in logos[:5]:
+            canvas.alpha_composite(_rounded(_cover(logo.convert("RGB"), (tile, tile)).convert("RGBA"), tile // 4), (x, y))
+            x += tile + gap
+        _dg_icon(canvas, bw - 36 - 56, bh - 56 - 38, 56)
+    out = BytesIO()
+    canvas.convert("RGB").save(out, "JPEG", quality=90, optimize=True)
     return out.getvalue()

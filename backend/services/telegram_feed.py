@@ -120,32 +120,26 @@ def install_telegram_feed(app, core):
         return Image.open(BytesIO(res.content))
 
     async def make_card(item: dict, info: dict):
-        from services.telegram_card import render_card
-        poster = await fetch_image(f"https://image.tmdb.org/t/p/w780{item['poster_path']}")
-        rows = [(name, CARD_LABEL[offer]) for name, offer in (info.get("offers") or [])[:4]]
-        logos = {}
-        for name, _label in rows:
+        """Immagine del post: quella del titolo (scena ufficiale o locandina) con i loghi delle piattaforme."""
+        from services.telegram_card import render_post
+        backdrop = info.get("backdrop_path") or item.get("backdrop_path")
+        image = None
+        if backdrop:
+            try:
+                image = await fetch_image(f"https://image.tmdb.org/t/p/w1280{backdrop}")
+            except Exception:
+                image = None
+        if image is None:
+            image = await fetch_image(f"https://image.tmdb.org/t/p/w780{item['poster_path']}")
+        logos = []
+        for name, _offer in (info.get("offers") or [])[:5]:
             path = (info.get("logo_paths") or {}).get(name)
             if path:
                 try:
-                    logos[name] = await fetch_image(f"https://image.tmdb.org/t/p/w154{path}")
+                    logos.append(await fetch_image(f"https://image.tmdb.org/t/p/w154{path}"))
                 except Exception:
                     pass
-        is_tv = item["type"] == "tv"
-        facts = ["Serie TV" if is_tv else "Film"]
-        year = (item.get("release_date") or "")[:4]
-        if year:
-            facts.append(year)
-        if is_tv and info.get("seasons"):
-            facts.append(f"{info['seasons']} {'stagione' if info['seasons'] == 1 else 'stagioni'}")
-        elif not is_tv and _duration(info.get("runtime")):
-            facts.append(_duration(info.get("runtime")))
-        genres = info.get("genres") or []
-        meta = " · ".join(facts) + (" · " + ", ".join(genres) if genres else "")
-        recent = year.isdigit() and int(year) >= datetime.now(timezone.utc).year - 1
-        return await asyncio.to_thread(render_card, poster, item["title"] or "", meta, rows, logos,
-                                       float(item.get("vote_average") or 0),
-                                       "NUOVO SU DOVEGUARDARLO" if recent else "ORA DISPONIBILE IN ITALIA")
+        return await asyncio.to_thread(render_post, image, logos)
 
     async def candidates() -> list:
         """Titoli appena arrivati sul sito, già filtrati come la home."""
@@ -222,6 +216,7 @@ def install_telegram_feed(app, core):
             "tagline": (data.get("tagline") or "").strip(),
             "trailer": trailer,
             "overview": (data.get("overview") or "").strip(),
+            "backdrop_path": data.get("backdrop_path") or "",
         }
 
     def caption(item: dict, info: dict) -> str:
@@ -230,7 +225,7 @@ def install_telegram_feed(app, core):
         genres = info.get("genres") or [GENRES[g] for g in item.get("genre_ids") or [] if g in GENRES][:3]
 
         recent = year.isdigit() and int(year) >= datetime.now(timezone.utc).year - 1
-        head = ["🆕 <b>Nuovo su doveguardarlo</b>" if recent else "✅ <b>Ora disponibile in Italia</b>", ""]
+        head = ["🆕 <b>NUOVO SU DOVEGUARDARLO</b>" if recent else "✅ <b>ORA DISPONIBILE IN ITALIA</b>", ""]
         head.append(f"{'📺' if is_tv else '🎬'} <b>{html.escape((item['title'] or '').upper())}</b>")
         facts = ["Serie TV" if is_tv else "Film"]
         if year:
@@ -240,22 +235,25 @@ def install_telegram_feed(app, core):
         elif not is_tv and _duration(info.get("runtime")):
             facts.append(_duration(info.get("runtime")))
         head.append("<i>" + " · ".join(facts) + "</i>")
-        if genres:
-            head.append("🎭 " + html.escape(", ".join(genres)))
+        extra = []
         vote = float(item.get("vote_average") or 0)
         if vote >= 1:
-            head.append(f"⭐ <b>{vote:.1f}</b>/10".replace(".", ","))
+            extra.append(f"⭐ <b>{vote:.1f}</b>/10".replace(".", ","))
+        if genres:
+            extra.append("🎭 " + html.escape(", ".join(genres)))
+        if extra:
+            head.append("   ".join(extra))
         if info.get("tagline"):
-            head.append(f"💬 <i>«{html.escape(info['tagline'])}»</i>")
+            head += ["", f"💬 <i>«{html.escape(info['tagline'])}»</i>"]
 
-        tail = ["", "📍 <b>Dove guardarlo in Italia</b>"]
+        tail = ["", "━━━━━━━━━━━━━━", "📍 <b>DOVE GUARDARLO IN ITALIA</b>"]
         offers = info.get("offers") or []
         if offers:
-            for name, offer in offers:
-                tail.append(f"  ➜ <b>{html.escape(name)}</b> — {OFFER_LABEL[offer]}")
+            rows = [f"{_icon(name)} <b>{html.escape(name)}</b> · {OFFER_LABEL[offer]}" for name, offer in offers]
+            tail.append("<blockquote>" + "\n".join(rows) + "</blockquote>")
         else:
-            tail.append("  ➜ trovi le piattaforme aggiornate sul sito")
-        tail += ["", "👇 <i>Tocca «Dove guardarlo» per prezzi, qualità e tutti i dettagli</i>"]
+            tail.append("<blockquote>Trovi le piattaforme aggiornate sul sito</blockquote>")
+        tail.append("👇 <i>Prezzi e qualità: tocca «Dove guardarlo»</i>")
         tags = ["#SerieTV" if is_tv else "#Film"] + [
             "#" + "".join(ch for ch in g.title() if ch.isalnum()) for g in genres
         ]
@@ -268,7 +266,7 @@ def install_telegram_feed(app, core):
         if overview and room > 80:
             if len(overview) > room:
                 overview = overview[: room - 1].rsplit(" ", 1)[0] + "…"
-            middle = ["", "📖 <b>Di cosa parla</b>", f"<blockquote expandable>{html.escape(overview)}</blockquote>"]
+            middle = ["", "📖 <b>DI COSA PARLA</b>", f"<blockquote expandable>{html.escape(overview)}</blockquote>"]
         return "\n".join(head + middle + tail)[:1024]
 
     async def publish(item: dict, channel: str) -> dict:
@@ -404,47 +402,60 @@ def install_telegram_feed(app, core):
         chat_link = (cfg.get("chat_link") or "").strip()
         has_chat = chat_link.startswith("https://t.me/") and chat_link.rstrip("/") != "https://t.me/doveguardarlo"
         lines = [
-            "👋 <b>Benvenuto nel canale ufficiale di doveguardarlo!</b>",
+            "👋 <b>BENVENUTO SU DOVEGUARDARLO</b>",
+            "<i>Il canale ufficiale per sapere dove guardare film e serie in Italia</i>",
             "",
-            "Qui scopri <b>dove guardare in Italia</b> i nuovi film e le nuove serie appena arrivati sulle piattaforme: "
-            "Netflix, Prime Video, Disney+, NOW, Apple TV, RaiPlay e tutte le altre.",
+            "Ogni volta che un titolo arriva su <b>Netflix, Prime Video, Disney+, NOW, Apple TV, RaiPlay</b> "
+            "e le altre piattaforme, lo trovi qui in automatico.",
             "",
-            "📬 <b>Cosa trovi in ogni post</b>",
-            "  ➜ 🖼 la locandina con i <b>loghi delle piattaforme</b> dove c'è",
-            "  ➜ 🎭 genere, anno, durata e ⭐ voto",
-            "  ➜ 📖 la trama (tocca il riquadro per aprirla)",
-            "  ➜ 💶 se è <b>incluso nell'abbonamento</b>, <b>a noleggio</b> o <b>da acquistare</b>",
-            "",
-            "👇 <b>I pulsanti sotto ogni post</b>",
-            "  ➜ 📍 <b>Dove guardarlo</b>: apre la scheda sul sito con prezzi e qualità",
-            "  ➜ ▶️ <b>Trailer</b>: il trailer ufficiale",
+            "━━━━━━━━━━━━━━",
+            "📬 <b>IN OGNI POST</b>",
+            "<blockquote>🖼 L'immagine del titolo con i loghi delle piattaforme\n"
+            "⭐ Voto, genere, anno e durata\n"
+            "📖 La trama (tocca il riquadro per aprirla)\n"
+            "💶 Incluso nell'abbonamento, a noleggio o da acquistare</blockquote>",
+            "👇 <b>I PULSANTI</b>",
+            "<blockquote>📍 <b>Dove guardarlo</b> · scheda con prezzi e qualità\n"
+            "▶️ <b>Trailer</b> · il trailer ufficiale"
+            + ("\n💬 <b>Parliamone</b> · la chat della community" if has_chat else "") + "</blockquote>",
+            "✅ Solo titoli già usciti e disponibili: niente film solo al cinema.",
+            "🔔 Attiva le notifiche per non perderti le novità.",
         ]
-        if has_chat:
-            lines.append("  ➜ 💬 <b>Parliamone</b>: la chat della community")
-        lines += [
-            "",
-            "⏱ I post arrivano <b>in automatico</b> appena un titolo è disponibile in Italia: "
-            "niente film solo al cinema, niente titoli non ancora usciti.",
-            "",
-            "🔔 Attiva le notifiche del canale per non perderti le novità.",
-        ]
-        if has_chat:
-            lines.append("💬 Vuoi consigli o parlarne con altri? Entra nella chat (con regole per una community rispettosa).")
-        lines += ["", f"🌐 <b>{SITE.replace('https://', '')}</b> — il catalogo completo, gratis."]
         buttons = [[{"text": "🌐 Apri doveguardarlo", "url": SITE}]]
         if has_chat:
             buttons[0].append({"text": "💬 Entra nella chat", "url": chat_link})
+        text = "\n".join(lines)
+        sent = None
         try:
-            sent = await tg("sendMessage", {
-                "chat_id": cfg["channel"], "parse_mode": "HTML", "disable_web_page_preview": True,
-                "text": "\n".join(lines), "reply_markup": {"inline_keyboard": buttons},
-            })
+            from services.telegram_card import render_banner
+            banner = await asyncio.to_thread(
+                render_banner, "Canale ufficiale", "Dove guardare film e serie in Italia",
+                "Ogni nuovo titolo disponibile, con le piattaforme e i prezzi.",
+                ["Loghi delle piattaforme", "Incluso, noleggio o acquisto", "Trama, voto e trailer", "Solo titoli già usciti"])
+            if len(text) <= 1024:
+                sent = await tg_upload("sendPhoto", {"chat_id": cfg["channel"], "caption": text, "parse_mode": "HTML",
+                                                     "reply_markup": json.dumps({"inline_keyboard": buttons})}, banner)
+        except Exception as exc:
+            log.warning("telegram welcome banner: %s", exc)
+        try:
+            if sent is None:
+                sent = await tg("sendMessage", {
+                    "chat_id": cfg["channel"], "parse_mode": "HTML", "disable_web_page_preview": True,
+                    "text": text, "reply_markup": {"inline_keyboard": buttons},
+                })
         except Exception as exc:
             raise HTTPException(400, str(exc))
-        try:  # fissato in cima al canale, se il bot ha il permesso
+        old = cfg.get("welcome_message_id")
+        try:  # fissato in cima al canale al posto del vecchio benvenuto
+            if old and old != sent.get("message_id"):
+                await tg("unpinChatMessage", {"chat_id": cfg["channel"], "message_id": old})
+        except Exception:
+            pass
+        try:
             await tg("pinChatMessage", {"chat_id": cfg["channel"], "message_id": sent.get("message_id"), "disable_notification": True})
         except Exception:
             pass
+        settings_col.update_one({"_id": "telegram"}, {"$set": {"welcome_message_id": sent.get("message_id")}}, upsert=True)
         return {"ok": True}
 
     @app.post("/api/admin/telegram/run")
