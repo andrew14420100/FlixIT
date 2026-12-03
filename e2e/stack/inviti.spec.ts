@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { returningVisitor } from "./helpers";
+
+test.beforeEach(async ({ context }) => { await returningVisitor(context); });
 
 const EMAIL = process.env.E2E_ADMIN2_EMAIL!;
 const PASSWORD = process.env.E2E_ADMIN2_PASSWORD!;
@@ -28,7 +31,7 @@ test("invito di un utente: link monouso, password scelta, accesso", async ({ pag
   await page.waitForURL((url) => url.pathname === "/");
 
   // Il link non vale una seconda volta.
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { localStorage.removeItem("user_token"); localStorage.removeItem("admin_token"); });
   await page.goto(path);
   await expect(page.getByTestId("invite-error")).toContainText("non è più valido");
 

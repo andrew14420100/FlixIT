@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { loginOnSite, openAdmin, totp } from "./helpers";
+import { loginOnSite, openAdmin, returningVisitor, totp } from "./helpers";
 
 const EMAIL = process.env.E2E_ADMIN_EMAIL!;
 const PASSWORD = process.env.E2E_ADMIN_PASSWORD!;
 
 test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", async ({ page, browser }) => {
+  await returningVisitor(page.context());
   // 1. Accesso e attivazione della verifica in due passaggi dalla pagina Account.
   await loginOnSite(page, EMAIL, PASSWORD);
   await page.goto("/account?section=security");
@@ -19,7 +20,7 @@ test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", 
   await expect(page.getByText("Verifica in due passaggi attiva")).toBeVisible();
 
   // 2. Uscita e nuovo accesso: ora serve il codice (quello del passo successivo, non riusato).
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => localStorage.removeItem("user_token"));
   await loginOnSite(page, EMAIL, PASSWORD, () => totp(secret, 1));
 
   // 3. Pannello admin → Team → invito di un amministratore con ruolo «Redazione contenuti».
@@ -37,6 +38,7 @@ test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", 
 
   // 4. La persona invitata apre il link in un altro browser e sceglie la password.
   const other = await browser.newContext();
+  await returningVisitor(other);
   const invited = await other.newPage();
   await invited.goto(new URL(link).pathname);
   await expect(invited.getByText("Sei stato invitato come amministratore")).toBeVisible();

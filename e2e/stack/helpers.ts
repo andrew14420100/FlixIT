@@ -1,5 +1,19 @@
 import { createHmac } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, type BrowserContext, type Page } from "@playwright/test";
+
+const RELEASE = /version:\s*"([^"]+)"/.exec(readFileSync(path.join(__dirname, "../../frontend/src/config/release.ts"), "utf8"))![1];
+
+/** Visitatore che ha già chiuso benvenuto e novità (le finestre della prima visita coprono la pagina). */
+export async function returningVisitor(context: BrowserContext) {
+  await context.addInitScript((version) => {
+    try {
+      localStorage.setItem("dg:welcome-seen-v3", "1");
+      localStorage.setItem("flixit:release-seen", version);
+    } catch {}
+  }, RELEASE);
+}
 
 // TOTP (RFC 6238) come l'app di autenticazione, per completare l'accesso nei test.
 export function totp(secret: string, offset = 0): string {
