@@ -12,6 +12,7 @@ import { getCDNImageUrl } from "src/config/cdnMapping";
 import ExpandedCard from "./ExpandedCard";
 import { comingBadge, comingOf, platformLogoUrl } from "src/utils/coming";
 import useUhdTitles, { uhdKey } from "src/hooks/useUhdTitles";
+import { MyPlatformMark } from "src/components/myPlatforms/MyPlatforms";
 import NetflixStandardCard from "./NetflixStandardCard";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
 
@@ -355,6 +356,7 @@ onBlur={handleBlur}
         testId={`video-card-${id}`}
         comingBadge={comingBadge(video)}
         uhd={!!uhdSet?.has(uhdKey(video?.type || video?.media_type || mediaType, id))}
+        mark={video?.coming ? null : <MyPlatformMark type={video?.type || video?.media_type || mediaType} id={id} />}
         comingLogo={platformLogoUrl(comingOf(video))}
       />
 
