@@ -3,6 +3,9 @@ import type { TMDBSearchResult } from '../types';
 
 const TMDB_API_KEY = process.env.REACT_APP_TMDB_V3_API_KEY || "4f153630f8d7e92d542dde3a38fbddf2";
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+// Riquadro neutro per i titoli senza immagine (il vecchio via.placeholder.com non esiste più).
+const blank = (w: number, h: number) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#1a1a1a"/><text x="50%" y="50%" fill="#666" font-family="Inter,sans-serif" font-size="${Math.round(w / 14)}" text-anchor="middle" dominant-baseline="middle">Senza immagine</text></svg>`)}`;
 
 export interface TMDBLogo {
   aspect_ratio: number;
@@ -82,12 +85,12 @@ export const tmdbService = {
   },
 
   getImageUrl(path: string | null | undefined, size: 'w92' | 'w154' | 'w185' | 'w342' | 'w500' | 'w780' | 'original' = 'w500'): string {
-    if (!path) return 'https://via.placeholder.com/200x300/1a1a1a/666666?text=No+Image';
+    if (!path) return blank(200, 300);
     return `https://image.tmdb.org/t/p/${size}${path}`;
   },
 
   getBackdropUrl(path: string | null | undefined, size: 'w300' | 'w780' | 'w1280' | 'original' = 'w1280'): string {
-    if (!path) return 'https://via.placeholder.com/1280x720/1a1a1a/666666?text=No+Image';
+    if (!path) return blank(1280, 720);
     return `https://image.tmdb.org/t/p/${size}${path}`;
   },
 

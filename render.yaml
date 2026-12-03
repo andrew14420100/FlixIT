@@ -8,7 +8,7 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements-render.txt
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1
-    healthCheckPath: /api/public/torrent/status
+    healthCheckPath: /api/health  # non dipende da moduli che si possono spegnere
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
