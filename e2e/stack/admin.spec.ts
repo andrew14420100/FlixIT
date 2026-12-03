@@ -35,6 +35,7 @@ test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", 
   await admin.getByRole("button", { name: "Crea invito" }).click();
   const link = await admin.getByLabel("Link di invito").inputValue();
   expect(link).toMatch(/\/invito\/[\w-]{20,}$/);
+  await admin.getByRole("button", { name: "Fatto" }).click();
 
   // 4. La persona invitata apre il link in un altro browser e sceglie la password.
   const other = await browser.newContext();
