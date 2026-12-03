@@ -103,6 +103,9 @@ const router = createBrowserRouter([
       { path: "account", lazy: () => import("src/pages/AccountPage") },
     ],
   },
+  // Accesso e registrazione: pagine vere, a schermo intero.
+  { path: "/accedi", lazy: () => import("src/pages/AuthPage"), errorElement: <ErrorPage /> },
+  { path: "/registrati", lazy: () => import("src/pages/AuthPage"), errorElement: <ErrorPage /> },
   { path: "/admin", element: <Navigate to="/" replace /> },
   {
     path: "/admin/:adminSession",

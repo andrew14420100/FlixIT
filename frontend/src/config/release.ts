@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.13.0",
+    releasedAt: "2026-12-03T07:55:00Z",
+    title: "Nuova pagina per accedere",
+    changes: [
+      { text: "**Accedi** e **Crea account** ora sono una **pagina vera** (doveguardarlo.eu/accedi), non più una finestra: muro di locandine, logo e modulo grande e chiaro.", kind: "major" },
+      { text: "Si passa da **Accedi** a **Crea account** con un solo tocco, e dopo l'accesso torni alla pagina dov'eri.", kind: "improve" },
+      { text: "**Menu in basso più fluido**: la pillola bianca si sposta subito sulla voce toccata, senza rimbalzi né scatti.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.12.1",
     releasedAt: "2026-12-03T07:45:00Z",
     title: "Ricerca più fluida sul telefono",

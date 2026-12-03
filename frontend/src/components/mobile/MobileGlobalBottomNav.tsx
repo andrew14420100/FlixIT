@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { headerMenuItems } from "src/components/layouts/MainHeader";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -36,7 +36,10 @@ export default function MobileGlobalBottomNav() {
     []
   );
   const linkRefs = useRef<Record<string, HTMLElement | null>>({});
-  const [ind, setInd] = useState({ x: 0, w: 0, on: false });
+  const [ind, setInd] = useState({ x: 0, w: 0, on: false, ready: false });
+  // Voce toccata: la pillola si sposta subito, senza aspettare il caricamento della pagina.
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -63,8 +66,11 @@ export default function MobileGlobalBottomNav() {
     return items.findIndex((item) => match(item.path));
   }, [location.pathname, items]);
 
-  useLayoutEffect(() => {
-    const item = activeIndex >= 0 ? items[activeIndex] : null;
+  useEffect(() => setPendingPath(null), [location.pathname]);
+  const shownIndex = pendingPath ? items.findIndex((item) => item.path === pendingPath) : activeIndex;
+
+  const measure = useCallback(() => {
+    const item = shownIndex >= 0 ? items[shownIndex] : null;
     const el = item ? linkRefs.current[item.label] : null;
     if (!el || !el.offsetWidth) {
       setInd((prev) => (prev.on ? { ...prev, on: false } : prev));
@@ -72,8 +78,28 @@ export default function MobileGlobalBottomNav() {
     }
     const x = el.offsetLeft;
     const w = el.offsetWidth;
-    setInd((prev) => (prev.on && prev.x === x && prev.w === w ? prev : { x, w, on: true }));
-  }, [activeIndex, items, isMobile]);
+    setInd((prev) => (prev.on && prev.x === x && prev.w === w ? prev : { ...prev, x, w, on: true }));
+  }, [shownIndex, items]);
+
+  useLayoutEffect(() => { measure(); }, [measure, isMobile]);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    let ro = null;
+    if (bar && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => measure());
+      ro.observe(bar);
+    }
+    document.fonts?.ready?.then(() => measure()).catch(() => {});
+    return () => ro?.disconnect();
+  }, [measure, isMobile]);
+
+  // Prima posizione senza animazione, poi movimenti morbidi.
+  useEffect(() => {
+    if (!ind.on || ind.ready) return undefined;
+    const t = window.setTimeout(() => setInd((prev) => ({ ...prev, ready: true })), 120);
+    return () => window.clearTimeout(t);
+  }, [ind.on, ind.ready]);
 
   useEffect(() => {
     if (!isMobile || isWatch) return;
@@ -102,6 +128,7 @@ export default function MobileGlobalBottomNav() {
     }
     if (location.pathname === path) return;
 
+    setPendingPath(path);
     prefetchPath(path);
     document.documentElement.classList.add("flixit-mobile-route-pending");
     navigate(path);
@@ -110,14 +137,14 @@ export default function MobileGlobalBottomNav() {
 
   return (
     <nav className="dgb" data-testid="global-mobile-bottom-nav" aria-label="Sezioni">
-      <div className="lh-island lh-nav dgb__bar">
+      <div className="lh-island lh-nav dgb__bar" ref={barRef}>
         <span
-          className={"lh-nav__ind" + (ind.on ? " is-on" : "")}
+          className={"lh-nav__ind dgb__ind" + (ind.on ? " is-on" : "") + (ind.ready ? "" : " is-instant")}
           style={{ transform: "translateX(" + ind.x + "px)", width: ind.w }}
           aria-hidden="true"
         />
         {items.map((item, index) => {
-          const active = index === activeIndex;
+          const active = index === shownIndex;
           return (
             <a
               key={item.label}

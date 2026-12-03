@@ -160,10 +160,30 @@
     display: none;
   }
 
+  html:root body nav.dgb .dgb__ind {
+    transition: transform .42s cubic-bezier(.22, 1, .36, 1), width .42s cubic-bezier(.22, 1, .36, 1), opacity .25s ease;
+  }
+
+  html:root body nav.dgb .dgb__ind.is-instant {
+    transition: none;
+  }
+
+  html:root body nav.dgb .lh-island::after {
+    animation: none;
+    display: none;
+  }
+
+  html:root body nav.dgb .lh-nav__link:active {
+    transform: scale(.96);
+  }
+
   html:root body nav.dgb .lh-nav__link {
+    transition: color .3s ease, transform .2s ease;
     padding: 0 clamp(9px, 2.9vw, 14px);
     font-size: clamp(13px, 3.6vw, 14.5px);
     -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* ---------- Hero in evidenza ---------- */
