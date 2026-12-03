@@ -44,3 +44,4 @@ export {
 } from "src/admin";
 
 export { default as StudioPage } from './pages/StudioPage';
+export { default as TelegramPage } from './pages/TelegramPage';

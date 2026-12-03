@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.14.0",
+    releasedAt: "2026-12-03T08:20:00Z",
+    title: "Canale Telegram automatico",
+    admin: true,
+    changes: [
+      { text: "Nuova pagina **Telegram** nel pannello admin: collega il canale e il gruppo per chiacchierare, con la guida passo passo.", kind: "major" },
+      { text: "Ogni 30 minuti i **nuovi film e serie arrivati sul sito** vengono pubblicati da soli sul canale: locandina, generi, voto, trama breve, **piattaforme italiane** e pulsante **«Dove guardarlo»**.", kind: "major" },
+      { text: "Alla prima attivazione i titoli già presenti vengono solo segnati, così il canale non si riempie di vecchi post.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.13.1",
     releasedAt: "2026-12-03T08:10:00Z",
     title: "Animazioni fluide e idee per la hero",

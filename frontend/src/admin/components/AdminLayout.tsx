@@ -39,6 +39,7 @@ import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import ImageSearchOutlinedIcon from '@mui/icons-material/ImageSearchOutlined';
 import OndemandVideoOutlinedIcon from '@mui/icons-material/OndemandVideoOutlined';
+import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import ArrowOutwardRoundedIcon from '@mui/icons-material/ArrowOutwardRounded';
 import SecurityRoundedIcon from '@mui/icons-material/SecurityRounded';
 import './admin-shell.css';
@@ -67,6 +68,7 @@ const menuGroups: Array<{ label: string; items: NavItem[] }> = [
       { text: 'Sezioni', icon: <ViewAgendaOutlinedIcon />, path: 'sections' },
       { text: 'Artwork', icon: <ImageSearchOutlinedIcon />, path: 'artwork' },
       { text: 'Trailer', icon: <OndemandVideoOutlinedIcon />, path: 'trailers' },
+      { text: 'Telegram', icon: <SendRoundedIcon />, path: 'telegram' },
     ],
   },
   {

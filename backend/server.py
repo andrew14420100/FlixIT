@@ -412,12 +412,17 @@ async def flixit_lifespan(app):
         _install_italian()
         stop = asyncio.Event()
         maintenance_task = asyncio.create_task(_daily_visual_maintenance(stop))
+        telegram_task = asyncio.create_task(_telegram_loop()) if _telegram_loop else None
         try:
             yield
         finally:
             stop.set()
             maintenance_task.cancel()
-            await asyncio.gather(maintenance_task, return_exceptions=True)
+            tasks = [maintenance_task]
+            if telegram_task:
+                telegram_task.cancel()
+                tasks.append(telegram_task)
+            await asyncio.gather(*tasks, return_exceptions=True)
 
 
 app.router.lifespan_context = flixit_lifespan
@@ -431,6 +436,9 @@ def __getattr__(name):
 
 from studio_dashboard import install_studio_dashboard
 install_studio_dashboard(app, _core)
+
+from services.telegram_feed import install_telegram_feed
+_telegram_loop = install_telegram_feed(app, _core)
 
 from local_video_bridge import install_local_video_bridge
 install_local_video_bridge(app, _core.get_current_user)

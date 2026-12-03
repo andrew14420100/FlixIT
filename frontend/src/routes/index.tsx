@@ -125,6 +125,7 @@ const router = createBrowserRouter([
           { path: "settings", lazy: adminReadOnlyPage("SettingsPage", "settings_edit") },
           { path: "artwork", lazy: adminReadOnlyPage("ArtworkPage", "catalog_edit") },
           { path: "trailers", lazy: adminReadOnlyPage("TrailersPage", "catalog_edit") },
+          { path: "telegram", lazy: adminPage("TelegramPage") },
           { path: "logs", lazy: adminPage("LogsPage") },
           { path: "users", lazy: adminPage("UsersPage") },
           { path: "tickets", lazy: adminPage("TicketsPage") },
