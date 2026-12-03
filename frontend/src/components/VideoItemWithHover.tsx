@@ -239,6 +239,8 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
 
   // Tastiera: il focus con Tab apre l'anteprima come il passaggio del mouse.
   const handleFocus = useCallback((event?: any) => {
+    // Sulla TV il fuoco arriva dal telecomando: l'anteprima coprirebbe la fila e ruberebbe le frecce.
+    if (typeof document !== "undefined" && document.documentElement.classList.contains("is-tv")) return;
     const target = event?.target;
     if (target && typeof target.matches === "function" && target.matches(":focus-visible")) handleEnter(event);
   }, [handleEnter]);

@@ -200,7 +200,8 @@ test.describe("Smart TV", () => {
     expect(onCard).toBe(true);
     const first = await page.evaluate(() => document.activeElement?.getAttribute("href"));
     await page.keyboard.press("ArrowRight");
-    const second = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    await page.waitForTimeout(400);
+    const second = await page.evaluate(() => document.activeElement?.getAttribute("href") ?? `nessun link: ${document.activeElement?.outerHTML.slice(0, 160)}`);
     expect(second).toMatch(/^\/browse\/(movie|tv)\//);
     expect(second).not.toBe(first);
     await page.keyboard.press("Enter");

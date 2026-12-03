@@ -33,6 +33,14 @@ describe("navigazione con il telecomando", () => {
     expect(pickNext(rect(240, 0), [{ el: a, rect: from }, ...items.filter((i) => i.el !== c)], "down")).toBe(e);
   });
 
+  test("destra resta nella fila anche se un elemento di un'altra fila è più vicino", () => {
+    const menu = el("menu");
+    const far = el("far");
+    const row = rect(0, 600, 240, 360);
+    const picked = pickNext(row, [{ el: menu, rect: rect(260, 20, 80, 40) }, { el: far, rect: rect(900, 600, 240, 360) }], "right");
+    expect(picked).toBe(far);
+  });
+
   test("ai bordi non si muove", () => {
     expect(pickNext(from, items, "left")).toBeNull();
     expect(pickNext(from, items, "up")).toBeNull();

@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.23.5",
+    releasedAt: "2026-12-03T20:50:00Z",
+    title: "Telecomando più preciso",
+    changes: [
+      { text: "Sulle Smart TV le frecce restano nella fila di schede: destra e sinistra non saltano più al menu in alto, e l'anteprima che sul computer si apre al passaggio non copre più le schede.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.23.4",
     releasedAt: "2026-12-03T20:25:00Z",
     title: "Ritocchi per TV e privacy",
