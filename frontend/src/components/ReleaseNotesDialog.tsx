@@ -24,6 +24,7 @@ import {
   markReleaseSeen,
 } from "src/config/release";
 import "./release-notes.css";
+import TelegramLaunchDialog from "src/components/telegram/TelegramLaunchDialog";
 import { hasSeenWelcome } from "src/components/WelcomeDialog";
 
 export default function ReleaseNotesDialog() {
@@ -66,6 +67,11 @@ export default function ReleaseNotesDialog() {
     setOpen(false);
     markReleaseSeen(release.version);
   };
+
+  // Solo la versione che annuncia Telegram ha il popup in stile Telegram.
+  if (release.special === "telegram") {
+    return <TelegramLaunchDialog open={open} onClose={close} release={release} />;
+  }
 
   return (
     <Dialog

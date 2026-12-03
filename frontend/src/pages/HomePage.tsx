@@ -6,6 +6,7 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 
 import HeroSection from "src/components/HeroSection";
+import TelegramBanner from "src/components/telegram/TelegramBanner";
 import { LocalLibraryPreview } from "src/pages/LocalLibraryPage";
 import HomepageSlider from "src/components/HomepageSlider";
 import Top10Slider from "src/components/Top10Slider";
@@ -343,6 +344,8 @@ export function Component() {
           className="sliders"
           data-testid="home-rows"
         >
+          {!filteredPage && <TelegramBanner />}
+
           {!filteredPage && continueItems.length > 0 ? (
             <HomepageSlider rowId="continua" title={continueTitle} items={continueItems} compactSpacing />
 ) : null}

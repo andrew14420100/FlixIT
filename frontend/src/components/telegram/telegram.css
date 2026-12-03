@@ -1,0 +1,90 @@
+/* ---------- Banner in home ---------- */
+.tgb { padding: 8px 4% 18px; position: relative; z-index: 13; }
+.tgb__card {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 22px;
+  padding: 22px 64px 22px 24px; border-radius: 28px;
+  background: linear-gradient(120deg, rgba(42, 171, 238, .22), rgba(34, 158, 217, .08) 45%, rgba(255, 255, 255, .04));
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 18px 50px rgba(0, 0, 0, .35);
+}
+.tgb__glow { position: absolute; inset: -40% auto auto -10%; width: 360px; height: 360px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(42, 171, 238, .45), transparent 65%); pointer-events: none; }
+.tgb__logo { position: relative; flex: none; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(160deg, #37AEE2, #1E96C8); box-shadow: 0 10px 30px rgba(34, 158, 217, .45); }
+.tgb__logo svg { transform: translateX(-2px); }
+.tgb__text { position: relative; flex: 1; min-width: 0; }
+.tgb__eyebrow { display: inline-block; font: 800 11px/1 Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase;
+  color: #7fd3ff; background: rgba(42, 171, 238, .16); padding: 6px 10px; border-radius: 99px; margin-bottom: 8px; }
+html:root body .tgb__title { margin: 0; font: 800 clamp(20px, 2.2vw, 28px)/1.15 Sora, Inter, sans-serif; color: #fff; }
+html:root body .tgb__sub { margin: 6px 0 0; font: 500 15px/1.45 Inter, sans-serif; color: rgba(255, 255, 255, .72); max-width: 640px; }
+.tgb__actions { position: relative; display: flex; gap: 10px; flex: none; }
+html:root body .tgb__btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 99px;
+  font: 700 15px/1 Inter, sans-serif; text-decoration: none; white-space: nowrap; transition: transform .2s, background .2s; }
+html:root body .tgb__btn:hover { transform: translateY(-1px); }
+html:root body .tgb__btn--main { background: #2AABEE; color: #fff; box-shadow: 0 8px 24px rgba(42, 171, 238, .4); }
+html:root body .tgb__btn--main:hover { background: #229ED9; }
+html:root body .tgb__btn--ghost { background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid rgba(255, 255, 255, .18); }
+.tgb__close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .8); display: grid; place-items: center; cursor: pointer; }
+.tgb__close:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+@media (max-width: 899px) {
+  .tgb { padding: 4px 14px 14px; }
+  .tgb__card { flex-wrap: wrap; gap: 14px; padding: 18px 18px 18px; border-radius: 24px; }
+  .tgb__logo { width: 52px; height: 52px; }
+  .tgb__logo svg { width: 26px; height: 26px; }
+  .tgb__text { flex: 1 1 calc(100% - 120px); padding-right: 30px; }
+  html:root body .tgb__sub { font-size: 14px; }
+  .tgb__actions { width: 100%; }
+  html:root body .tgb__btn { flex: 1; justify-content: center; height: 44px; padding: 0 12px; font-size: 14px; }
+  .tgb__close { top: 10px; right: 10px; width: 32px; height: 32px; }
+}
+
+/* ---------- Popup in stile Telegram ---------- */
+.tgd-backdrop { background: rgba(3, 8, 14, .72) !important; }
+.tgd-paper { margin: 16px !important; width: min(460px, calc(100vw - 32px)) !important; max-width: none !important;
+  max-height: calc(100dvh - 32px) !important; border-radius: 22px !important; overflow: hidden !important;
+  background: #0E1621 !important; box-shadow: 0 30px 90px rgba(0, 0, 0, .6) !important; }
+.tgd { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+.tgd__bar { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; background: #17212B; border-bottom: 1px solid rgba(0, 0, 0, .35); }
+.tgd__avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.tgd__who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+html:root body .tgd__who strong { font: 700 16px/1.2 Inter, sans-serif; color: #fff; }
+html:root body .tgd__who span { font: 400 13px/1.3 Inter, sans-serif; color: #6C7883; }
+.tgd__x { width: 38px; height: 38px; border: 0; border-radius: 50%; background: transparent; color: #6C7883; display: grid; place-items: center; cursor: pointer; }
+.tgd__x:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.tgd__chat { flex: 1; overflow-y: auto; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 8px;
+  background-color: #0E1621;
+  background-image: radial-gradient(circle at 20% 10%, rgba(42, 171, 238, .08), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(42, 171, 238, .06), transparent 45%); }
+.tgd__date { display: flex; justify-content: center; margin: 2px 0 4px; }
+html:root body .tgd__date span { font: 600 13px/1 Inter, sans-serif; color: #fff; background: rgba(0, 0, 0, .3); padding: 6px 10px; border-radius: 99px; }
+.tgd__bubble { position: relative; align-self: flex-start; max-width: 94%; background: #182533; border-radius: 16px 16px 16px 4px;
+  padding: 10px 12px 22px; opacity: 0; transform: translateY(8px); animation: tgd-in .4s ease forwards; }
+html:root body .tgd__bubble p { margin: 0 0 6px; font: 400 15px/1.45 Inter, sans-serif; color: #fff; }
+html:root body .tgd__bubble b { font-weight: 700; }
+html:root body .tgd__bubble .tgd__big { font-size: 17px; }
+html:root body .tgd__muted { color: #8D99A6 !important; font-size: 14px !important; }
+.tgd__list { margin: 2px 0 8px; padding: 0; list-style: none; display: grid; gap: 5px; }
+html:root body .tgd__list li { font: 400 15px/1.4 Inter, sans-serif; color: #fff; padding-left: 10px; border-left: 3px solid #2AABEE; }
+.tgd__rules { margin: 4px 0 8px; padding: 0; list-style: none; display: grid; gap: 7px; }
+.tgd__rules li { display: flex; gap: 10px; align-items: flex-start; }
+.tgd__num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #2AABEE; display: grid; place-items: center;
+  font: 800 13px/1 Inter, sans-serif; color: #fff; margin-top: 1px; }
+html:root body .tgd__rules li > span:last-child { display: flex; flex-direction: column; font: 600 15px/1.3 Inter, sans-serif; color: #fff; }
+html:root body .tgd__rules em { font: 400 13px/1.35 Inter, sans-serif; font-style: normal; color: #8D99A6; }
+html:root body .tgd__warn { background: rgba(42, 171, 238, .1); border-radius: 10px; padding: 8px 10px; font-size: 14px !important; }
+.tgd__time { position: absolute; right: 10px; bottom: 5px; display: inline-flex; align-items: center; gap: 3px; font: 400 12px/1 Inter, sans-serif; color: #6D7F8F; }
+.tgd__time svg { color: #5EB5F7; }
+.tgd__keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 94%; opacity: 0; animation: tgd-in .4s ease forwards; }
+html:root body .tgd__keys a { display: block; text-align: center; padding: 10px; border-radius: 10px; background: rgba(24, 37, 51, .85);
+  font: 600 14px/1.2 Inter, sans-serif; color: #fff; text-decoration: none; }
+html:root body .tgd__keys a:hover { background: #22364A; }
+.tgd__foot { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 14px 14px; background: #17212B; }
+html:root body .tgd__join { width: 100%; height: 48px; border-radius: 12px; background: #2AABEE; color: #fff; display: inline-flex;
+  align-items: center; justify-content: center; gap: 10px; font: 700 16px/1 Inter, sans-serif; text-decoration: none; letter-spacing: .01em; }
+html:root body .tgd__join:hover { background: #229ED9; }
+.tgd__later { border: 0; background: transparent; color: #6AB3F3; font: 600 14px/1 Inter, sans-serif; padding: 8px 14px; cursor: pointer; border-radius: 8px; }
+.tgd__later:hover { background: rgba(106, 179, 243, .08); }
+html:root body .tgd__ver { font: 400 11px/1 Inter, sans-serif; color: #4E5D6B; }
+@keyframes tgd-in { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tgd__bubble, .tgd__keys { animation: none; opacity: 1; transform: none; } }

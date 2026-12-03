@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.18.0",
+    releasedAt: "2026-12-03T11:45:00Z",
+    title: "Siamo su Telegram!",
+    special: "telegram",
+    changes: [
+      { text: "Nasce il **canale Telegram ufficiale**: ogni film e serie appena arrivati in Italia, con le piattaforme dove guardarli.", kind: "major" },
+      { text: "C'è anche una **chat della community** per consigli e opinioni, con regole e moderazione automatica.", kind: "major" },
+      { text: "In home trovi il nuovo banner con i pulsanti per **unirti al canale** ed **entrare nella chat**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.17.4",
     releasedAt: "2026-12-03T11:00:00Z",
     title: "Telegram: benvenuto più grande e pubblicazione più chiara",
