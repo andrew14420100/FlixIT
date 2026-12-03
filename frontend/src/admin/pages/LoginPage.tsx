@@ -26,6 +26,8 @@ const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [askOtp, setAskOtp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,9 +44,15 @@ const LoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(email, password, otp);
       navigate('/', { replace: true });
     } catch (err) {
+      if (err?.code === 'otp_required') {
+        // Password corretta: manca il codice della verifica in due passaggi.
+        setAskOtp(true);
+        setError('');
+        return;
+      }
       setError(err instanceof Error ? err.message : 'Credenziali non valide');
     } finally {
       setLoading(false);
@@ -92,7 +100,14 @@ const LoginPage: React.FC = () => {
                 </button>
               </div>
             </label>
-            <button type="submit" className="ap__submit" disabled={loading || !email || !password} data-testid="login-submit-btn">
+            {askOtp ? (
+              <label className="ap__field">
+                <span>Codice di verifica</span>
+                <input type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus value={otp} required onChange={(e) => setOtp(e.target.value.trim())}
+                  placeholder="6 cifre dall'app, oppure un codice di recupero" data-testid="login-otp-input" />
+              </label>
+            ) : null}
+            <button type="submit" className="ap__submit" disabled={loading || !email || !password || (askOtp && !otp)} data-testid="login-submit-btn">
               {loading ? <CircularProgress size={20} sx={{ color: '#09090c' }} /> : 'Entra'}
             </button>
           </form>

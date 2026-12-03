@@ -12,7 +12,7 @@ import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import { openWelcome } from "src/components/WelcomeDialog";
 import { premiumLabel } from "src/hooks/useCurrentUser";
-import { createAdminSessionNonce, seedAdminSession } from "src/utils/adminSession";
+import { openAdminPanel } from "src/utils/adminSession";
 import { latestVisibleVersion, openReleaseNotes } from "src/config/release";
 
 const ROWS = [
@@ -44,26 +44,7 @@ export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNa
 
   const goAdmin = () => {
     onClose();
-
-    const userToken = localStorage.getItem("user_token");
-    if (userToken) localStorage.setItem("admin_token", userToken);
-
-    const nonce = createAdminSessionNonce();
-    const target = window.location.origin + "/admin/" + nonce;
-
-    // Nessuna feature da popup: i browser lo trattano come una normale nuova scheda.
-    // Il nonce viene scritto esclusivamente nel sessionStorage della nuova tab.
-    const adminTab = window.open("about:blank", "_blank");
-    if (!adminTab) return;
-
-    try {
-      seedAdminSession(adminTab.sessionStorage, nonce);
-      adminTab.opener = null;
-      adminTab.location.replace(target);
-      adminTab.focus?.();
-    } catch {
-      try { adminTab.close(); } catch {}
-    }
+    openAdminPanel();
   };
 
   const rows = user?.is_admin

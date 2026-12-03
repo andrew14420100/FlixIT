@@ -108,6 +108,7 @@ const router = createBrowserRouter([
   // Accesso e registrazione: pagine vere, a schermo intero.
   { path: "/accedi", lazy: () => import("src/pages/AuthPage"), errorElement: <ErrorPage /> },
   { path: "/registrati", lazy: () => import("src/pages/AuthPage"), errorElement: <ErrorPage /> },
+  { path: "/invito/:token", lazy: () => import("src/pages/InvitePage"), errorElement: <ErrorPage /> },
   { path: "/admin", element: <Navigate to="/" replace /> },
   {
     path: "/admin/:adminSession",
@@ -131,6 +132,8 @@ const router = createBrowserRouter([
           { path: "telegram", lazy: adminPage("TelegramPage") },
           { path: "logs", lazy: adminPage("LogsPage") },
           { path: "users", lazy: adminPage("UsersPage") },
+          { path: "team", lazy: adminPage("TeamPage") },
+          { path: "security", lazy: adminPage("SecurityPage") },
           { path: "tickets", lazy: adminPage("TicketsPage") },
           { path: "plans", lazy: adminPage("PlansPage") },
           { path: "ads", element: <Navigate to=".." replace relative="path" /> },

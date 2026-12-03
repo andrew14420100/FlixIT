@@ -25,6 +25,10 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import { api } from '../pages/shared';
+import SecurityPage from '../pages/SecurityPage';
 import './admin-v2.css';
 
 export const ADMIN_SECTIONS = [
@@ -32,31 +36,33 @@ export const ADMIN_SECTIONS = [
     label: 'Sito',
     items: [
       { text: 'Panoramica', short: 'Home', icon: SpaceDashboardRoundedIcon, path: '', hint: 'Stato del sito e azioni rapide' },
-      { text: 'Hero', short: 'Hero', icon: ViewCarouselRoundedIcon, path: 'hero', hint: 'Il titolo in evidenza in home' },
-      { text: 'Sezioni home', short: 'Sezioni', icon: ViewAgendaRoundedIcon, path: 'sections', hint: 'Le file di titoli della home' },
-      { text: 'Menu del sito', short: 'Menu', icon: MenuOpenRoundedIcon, path: 'menu', hint: 'Le voci in alto e in basso' },
-      { text: 'Pagine speciali', short: 'Pagine', icon: AutoAwesomeRoundedIcon, path: 'premium-pages', hint: 'Prime Visioni, Cinema d\'Autore…' },
+      { text: 'Hero', short: 'Hero', icon: ViewCarouselRoundedIcon, path: 'hero', hint: 'Il titolo in evidenza in home', perm: 'home_view' },
+      { text: 'Sezioni home', short: 'Sezioni', icon: ViewAgendaRoundedIcon, path: 'sections', hint: 'Le file di titoli della home', perm: 'home_view' },
+      { text: 'Menu del sito', short: 'Menu', icon: MenuOpenRoundedIcon, path: 'menu', hint: 'Le voci in alto e in basso', perm: 'home_view' },
+      { text: 'Pagine speciali', short: 'Pagine', icon: AutoAwesomeRoundedIcon, path: 'premium-pages', hint: 'Prime Visioni, Cinema d\'Autore…', perm: 'plans_view' },
     ],
   },
   {
     label: 'Persone',
     items: [
-      { text: 'Utenti', short: 'Utenti', icon: PeopleAltRoundedIcon, path: 'users', hint: 'Account, permessi e sospensioni' },
-      { text: 'Assistenza', short: 'Ticket', icon: SupportAgentRoundedIcon, path: 'tickets', hint: 'Richieste e messaggi degli utenti' },
-      { text: 'Telegram', short: 'Telegram', icon: SendRoundedIcon, path: 'telegram', hint: 'Canale automatico delle novità' },
+      { text: 'Utenti', short: 'Utenti', icon: PeopleAltRoundedIcon, path: 'users', hint: 'Account, inviti e accessi', perm: 'users_view' },
+      { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: '__superadmin__' },
+      { text: 'Assistenza', short: 'Ticket', icon: SupportAgentRoundedIcon, path: 'tickets', hint: 'Richieste e messaggi degli utenti', perm: 'tickets_view' },
+      { text: 'Telegram', short: 'Telegram', icon: SendRoundedIcon, path: 'telegram', hint: 'Canale automatico delle novità', perm: 'telegram_view' },
     ],
   },
   {
     label: 'Altro',
     items: [
-      { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani (la pagina pubblica è ancora chiusa)' },
-      { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa' },
+      { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani (la pagina pubblica è ancora chiusa)', perm: 'plans_view' },
+      { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
+      { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro' },
     ],
   },
 ];
 
 const ALL = ADMIN_SECTIONS.flatMap((group) => group.items);
-const TABS = ['', 'hero', 'users', 'tickets'];
+const TAB_CANDIDATES = ['', 'hero', 'users', 'tickets', 'telegram', 'security'];
 
 const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -66,6 +72,21 @@ const AdminLayout: React.FC = () => {
   const isPhone = useMediaQuery('(max-width:1023px)');
   const [sheetOpen, setSheetOpen] = useState(false);
   const basePath = adminSessionBase(adminSession);
+  // Permessi del ruolo: il menu mostra solo le sezioni utilizzabili. Il server resta l'unico
+  // a decidere davvero (ogni rotta è controllata), qui si evita solo di offrire pagine vuote.
+  const [access, setAccess] = useState({ role: null, permissions: null, mfaMissing: false });
+  useEffect(() => {
+    const refresh = () => {
+      api('/api/admin/permissions/me').then((d) => setAccess((a) => ({ ...a, role: d.role, permissions: d.permissions || {} }))).catch(() => {});
+      api('/api/auth/security').then((d) => setAccess((a) => ({ ...a, mfaMissing: Boolean(d.required && !d.mfa_enabled) }))).catch(() => {});
+    };
+    refresh();
+    window.addEventListener('flixit-auth-changed', refresh);
+    return () => window.removeEventListener('flixit-auth-changed', refresh);
+  }, []);
+  const allowed = (item) => !item.perm || access.role === 'superadmin' || (item.perm !== '__superadmin__' && Boolean(access.permissions?.[item.perm]));
+  const sections = ADMIN_SECTIONS.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter((group) => group.items.length);
+  const TABS = TAB_CANDIDATES.filter((path) => allowed(ALL.find((item) => item.path === path))).slice(0, 4);
 
   const routeFor = (path: string) => (path ? `${basePath}/${path}` : basePath);
   const isActive = (path: string) => {
@@ -92,7 +113,7 @@ const AdminLayout: React.FC = () => {
 
   const navList = (
     <nav className="ax-nav" aria-label="Sezioni admin">
-      {ADMIN_SECTIONS.map((group) => (
+      {sections.map((group) => (
         <div className="ax-nav__group" key={group.label}>
           <p className="ax-nav__label">{group.label}</p>
           {group.items.map((item) => {
@@ -158,7 +179,7 @@ const AdminLayout: React.FC = () => {
         </header>
 
         <main className="ax-main">
-          <Outlet />
+          {access.mfaMissing ? <SecurityPage forced /> : <Outlet />}
         </main>
       </div>
 

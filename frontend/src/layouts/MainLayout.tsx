@@ -9,7 +9,6 @@ import PortalProvider from "src/providers/PortalProvider";
 import DetailModalProvider from "src/providers/DetailModalProvider";
 import { MAIN_PATH } from "src/constant";
 import { MainHeader } from "src/components/layouts";
-import LazyAuthModalMount from "src/components/auth/LazyAuthModalMount";
 import SessionGuards from "src/components/auth/SessionGuards";
 import ReleaseNotesDialog from "src/components/ReleaseNotesDialog";
 import WelcomeDialog from "src/components/WelcomeDialog";
@@ -108,7 +107,6 @@ export default function MainLayout() {
         {isWatch ? <WatchEpisodeAdvanceTracker /> : null}
       </Suspense>
 
-      <LazyAuthModalMount />
       <SessionGuards />
       {!isWatch ? <ReleaseNotesDialog /> : null}
       {!isWatch ? <WelcomeDialog /> : null}

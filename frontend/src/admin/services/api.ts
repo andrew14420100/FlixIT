@@ -16,9 +16,9 @@ class AdminAPIService {
   }
 
   getToken(): string | null {
-    if (!this.token) {
-      this.token = localStorage.getItem('admin_token');
-    }
+    // Sempre dal browser: dopo un cambio di sessione (password, 2FA, «esci dagli altri
+    // dispositivi») il token nuovo è già salvato e quello in memoria sarebbe revocato.
+    this.token = localStorage.getItem('admin_token') || localStorage.getItem('user_token');
     return this.token;
   }
 
@@ -39,20 +39,22 @@ class AdminAPIService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json().catch(() => ({ detail: 'Richiesta fallita' }));
-      throw new Error(error.detail || 'Richiesta fallita');
+      const error: any = await response.json().catch(() => ({ detail: 'Richiesta fallita' }));
+      const detail = error?.detail;
+      const message = typeof detail === 'string' ? detail : detail?.message || (response.status === 429 ? 'Troppi tentativi. Riprova tra 15 minuti.' : 'Richiesta fallita');
+      throw Object.assign(new Error(message), { status: response.status, code: typeof detail === 'object' ? detail?.code : undefined });
     }
 
     return response.json();
   }
 
   // Authentication
-  async login(email: string, password: string): Promise<{ token: string; email: string; expiresIn: number }> {
+  async login(email: string, password: string, otp = ''): Promise<{ token: string; email: string; expiresIn: number }> {
     const data = await this.request<{ token: string; email: string; expiresIn: number }>(
       '/admin/login',
       {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, otp }),
       }
     );
     this.setToken(data.token);

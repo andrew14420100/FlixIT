@@ -16,11 +16,14 @@ import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettin
 import LogoutIcon from "@mui/icons-material/Logout";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import TicketsPanel from "src/components/support/TicketsPanel";
+import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+import SecurityPanel from "src/components/security/SecurityPanel";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel, fmtDate } from "src/hooks/useCurrentUser";
 import { AVATARS, avatarSrc } from "src/config/avatars";
 import { MAIN_PATH } from "src/constant";
+import { openAdminPanel } from "src/utils/adminSession";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
 const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
@@ -30,6 +33,7 @@ const NAV = [
   { id: "list", label: "La mia lista", hint: "Titoli salvati", Icon: BookmarkBorderIcon },
   { id: "watching", label: "Continua a guardare", hint: "Riprendi da dove eri", Icon: PlayCircleOutlineIcon },
   { id: "settings", label: "Impostazioni account", hint: "Nome e password", Icon: SettingsOutlinedIcon },
+  { id: "security", label: "Sicurezza", hint: "Verifica in due passaggi e sessioni", Icon: ShieldOutlinedIcon },
   { id: "notifications", label: "Notifiche", hint: "Preferenze e avvisi", Icon: NotificationsNoneIcon },
   { id: "subscription", label: "Abbonamento", hint: "Stato Premium e pagamenti", Icon: WorkspacePremiumIcon },
   { id: "support", label: "Assistenza", hint: "I tuoi ticket", Icon: SupportAgentOutlinedIcon },
@@ -105,7 +109,7 @@ function SettingsSection({ user, onSaved }) {
     const res = await fetch(`${API_URL}/api/auth/profile`, { method: "PUT", headers: authHeaders(), body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!res.ok) return setMsg(["error", typeof data.detail === "string" ? data.detail : "Operazione non riuscita"]);
+    if (!res.ok) return setMsg(["error", typeof data.detail === "string" ? data.detail : data.detail?.message || "Operazione non riuscita"]);
     if (data.token) localStorage.setItem("user_token", data.token);
     setMsg(["success", okText]); onSaved();
   };
@@ -120,10 +124,12 @@ function SettingsSection({ user, onSaved }) {
       </Box>
       <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mt: 4, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Cambia password</Typography>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
-        <Box component="input" type="password" value={pwd.next} onChange={(e) => setPwd({ ...pwd, next: e.target.value })} placeholder="Nuova password (min 6)" data-testid="settings-password-input" sx={inputSx} />
-        <Box component="input" type="password" value={pwd.confirm} onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })} placeholder="Conferma nuova password" data-testid="settings-password-confirm" sx={inputSx} />
+        <Box component="input" type="password" autoComplete="current-password" aria-label="Password attuale" value={pwd.current} onChange={(e) => setPwd({ ...pwd, current: e.target.value })} placeholder="Password attuale" data-testid="settings-password-current" sx={{ ...inputSx, gridColumn: { md: "1 / -1" } }} />
+        <Box component="input" type="password" autoComplete="new-password" aria-label="Nuova password" value={pwd.next} onChange={(e) => setPwd({ ...pwd, next: e.target.value })} placeholder="Nuova password (almeno 8 caratteri)" data-testid="settings-password-input" sx={inputSx} />
+        <Box component="input" type="password" autoComplete="new-password" aria-label="Conferma la nuova password" value={pwd.confirm} onChange={(e) => setPwd({ ...pwd, confirm: e.target.value })} placeholder="Conferma nuova password" data-testid="settings-password-confirm" sx={inputSx} />
       </Box>
-      <Box component="button" type="button" disabled={saving || pwd.next.length < 6 || pwd.next !== pwd.confirm} onClick={() => submit({ password: pwd.next }, "Password aggiornata").then(() => setPwd({ current: "", next: "", confirm: "" }))} data-testid="settings-password-save" sx={{ ...btnSx, mt: 2 }}>Aggiorna password</Box>
+      {pwd.confirm && pwd.next !== pwd.confirm ? <Typography role="alert" sx={{ color: "#ff8a90", fontSize: 13, mt: 1 }}>Le due password non coincidono.</Typography> : null}
+      <Box component="button" type="button" disabled={saving || !pwd.current || pwd.next.length < 8 || pwd.next !== pwd.confirm} onClick={() => submit({ password: pwd.next, current_password: pwd.current }, "Password aggiornata: le altre sessioni sono state chiuse").then(() => setPwd({ current: "", next: "", confirm: "" }))} data-testid="settings-password-save" sx={{ ...btnSx, mt: 2 }}>Aggiorna password</Box>
       <Typography sx={{ color: "#666", fontSize: 12.5, mt: 1 }}>Email: {user.email}</Typography>
     </Box>
   );
@@ -213,7 +219,8 @@ export function Component() {
   );
 
   const logout = () => { localStorage.removeItem("user_token"); localStorage.removeItem("admin_token"); window.location.href = "/"; };
-  const goAdmin = () => { localStorage.setItem("admin_token", userToken()); navigate("/admin"); };
+  // Prima portava a /admin, che rimanda alla home: il pannello non si apriva da qui.
+  const goAdmin = () => openAdminPanel();
   const openItem = (it) => navigate(`/${MAIN_PATH.browse}/${it.media_type}/${it.media_id}`);
   const resume = (it) => navigate(`/${MAIN_PATH.watch}/${it.media_type}/${it.tmdb_id}${it.season ? `?season=${it.season}&episode=${it.episode}` : ""}`);
 
@@ -260,6 +267,7 @@ export function Component() {
           {section === "list" && <Box sx={cardSx} data-testid="account-section-list"><SectionTitle sub={`${list.length} titoli salvati`}>La mia lista</SectionTitle><PosterGrid items={list} empty="Non hai ancora salvato nessun titolo." onOpen={openItem} /></Box>}
           {section === "watching" && <Box sx={cardSx} data-testid="account-section-watching"><SectionTitle sub="Riprendi la visione da dove l'avevi lasciata.">Continua a guardare</SectionTitle><PosterGrid progress items={(watchItems || []).map((w) => ({ ...w, media_id: w.tmdb_id }))} empty="Nessuna visione in corso." onOpen={resume} /></Box>}
           {section === "settings" && <SettingsSection user={user} onSaved={refresh} />}
+          {section === "security" && <Box sx={cardSx} data-testid="account-section-security"><SectionTitle sub="Proteggi l'accesso al tuo account.">Sicurezza</SectionTitle><SecurityPanel /></Box>}
           {section === "notifications" && <NotificationsSection />}
           {section === "subscription" && <SubscriptionSection user={user} />}
           {section === "support" && <Box sx={cardSx} data-testid="account-section-support"><SectionTitle sub="Apri un ticket o segui le risposte dell'assistenza.">Assistenza</SectionTitle><TicketsPanel token={userToken()} /></Box>}

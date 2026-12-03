@@ -15,6 +15,7 @@ import PlaceRoundedIcon from "@mui/icons-material/PlaceRounded";
 import BookmarkRoundedIcon from "@mui/icons-material/BookmarkRounded";
 import NotificationsActiveRoundedIcon from "@mui/icons-material/NotificationsActiveRounded";
 import { DgGlassIcon, WordmarkText } from "src/components/Logo";
+import { authErrorMessage, needsOtp } from "src/utils/authErrors";
 import "./auth-page.css";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
@@ -78,6 +79,8 @@ export function Component() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [askOtp, setAskOtp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState(null);
@@ -109,37 +112,20 @@ export function Component() {
     setSaving(true);
     setAlert(null);
     try {
-      if (!isRegister) {
-        // Account creati dall'amministratore: al primo accesso basta l'email.
-        const firstRes = await fetch(`${API_URL}/api/auth/first-access`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        });
-        const firstData = await firstRes.json().catch(() => ({}));
-        if (firstRes.status === 403 && firstData.detail?.code === "banned") {
-          throw new Error(`Account sospeso${firstData.detail.reason ? `: ${firstData.detail.reason}` : ""}. Contatta l'assistenza.`);
-        }
-        if (firstRes.ok && firstData?.eligible && firstData?.token) {
-          storeSession(firstData, true);
-          setAlert({ type: "success", text: "Account riconosciuto: ora crea la tua password." });
-          finish();
-          return;
-        }
-        if (!password) throw new Error("Inserisci la password.");
-      }
-
       const res = await fetch(`${API_URL}/api/auth/${isRegister ? "register" : "login"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isRegister ? { email, password, name } : { email, password }),
+        body: JSON.stringify(isRegister ? { email, password, name } : { email, password, otp }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 403 && data.detail?.code === "banned") {
-        throw new Error(`Account sospeso${data.detail.reason ? `: ${data.detail.reason}` : ""}. Contatta l'assistenza.`);
+      if (!isRegister && needsOtp(res.status, data)) {
+        // Password giusta, account con verifica in due passaggi: serve il codice dell'app.
+        setAskOtp(true);
+        setAlert({ type: "info", text: "Inserisci il codice a 6 cifre dell'app di autenticazione." });
+        return;
       }
       if (!res.ok) {
-        throw new Error(typeof data.detail === "string" ? data.detail : isRegister ? "Non è stato possibile creare l'account." : "Email o password non corrette.");
+        throw new Error(authErrorMessage(res.status, data, isRegister ? "Non è stato possibile creare l'account." : "Email o password non corrette."));
       }
       storeSession(data, false);
       setAlert({ type: "success", text: isRegister ? "Account creato, benvenuto!" : "Accesso effettuato, bentornato!" });
@@ -231,10 +217,10 @@ export function Component() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   required={isRegister}
-                  minLength={isRegister ? 6 : undefined}
+                  minLength={isRegister ? 8 : undefined}
                   autoComplete={isRegister ? "new-password" : "current-password"}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isRegister ? "Almeno 6 caratteri" : "La tua password"}
+                  placeholder={isRegister ? "Almeno 8 caratteri" : "La tua password"}
                   data-testid="auth-page-password"
                 />
                 <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Nascondi password" : "Mostra password"}>
@@ -243,6 +229,13 @@ export function Component() {
               </div>
             </label>
 
+            {askOtp && !isRegister ? (
+              <label className="ap__field">
+                <span>Codice di verifica</span>
+                <input type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus value={otp} required onChange={(e) => setOtp(e.target.value.trim())}
+                  placeholder="6 cifre, oppure un codice di recupero" data-testid="auth-page-otp" />
+              </label>
+            ) : null}
             <button type="submit" className="ap__submit" disabled={saving} data-testid="auth-page-submit">
               {saving ? <CircularProgress size={20} sx={{ color: "#09090c" }} /> : isRegister ? "Crea account" : "Accedi"}
             </button>

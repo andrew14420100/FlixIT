@@ -188,6 +188,7 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
             "role": u.get("role", "user"), "banned": bool(u.get("banned")), "ban_reason": u.get("ban_reason") or "",
             "premium": premium_status(u), "is_premium": is_premium(u),
             "must_reset_password": bool(u.get("must_reset_password")), "createdAt": u.get("createdAt"),
+            "mfa_enabled": bool(u.get("mfa_enabled")), "locked": bool(u.get("login_locked")), "admin_role_id": u.get("admin_role_id"),
             "last_seen_at": u.get("last_seen_at"), "last_login_at": u.get("last_login_at"),
             "open_tickets": tickets.count_documents({"user_id": u["id"], "status": {"$ne": "closed"}}),
         }

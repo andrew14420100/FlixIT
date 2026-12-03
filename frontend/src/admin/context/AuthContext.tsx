@@ -6,7 +6,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   email: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, otp?: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -52,8 +52,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     checkAuth();
   }, [checkAuth]);
 
-  const login = async (email: string, password: string): Promise<void> => {
-    const data = await adminAPI.login(email, password);
+  const login = async (email: string, password: string, otp = ''): Promise<void> => {
+    const data = await adminAPI.login(email, password, otp);
     setEmail(data.email);
     setIsAuthenticated(true);
     // Admin token also works as user token (same users collection, role-based)

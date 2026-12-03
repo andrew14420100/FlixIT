@@ -16,9 +16,6 @@ import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
 import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
-import Switch from '@mui/material/Switch';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Divider from '@mui/material/Divider';
 import BlockIcon from '@mui/icons-material/Block';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -27,6 +24,10 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
+import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
+import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
+import PhonelinkEraseRoundedIcon from '@mui/icons-material/PhonelinkEraseRounded';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { avatarSrc } from 'src/config/avatars';
 import { RefundDialog, PaymentsTable } from './PaymentsPage';
@@ -44,50 +45,101 @@ function LockedHint({ allowed, children }) {
   return <Tooltip title="Solo Superadmin"><span>{React.cloneElement(children, { disabled: true })}</span></Tooltip>;
 }
 
-function CreateUserDialog({ open, plans, onClose, onDone }) {
+// Il link compare una sola volta: si copia e si manda all'utente (email, chat…).
+function LinkResult({ url, expires, onClose }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5 }} data-testid="invite-link-result">
+      <Typography sx={{ color: 'grey.300', fontSize: 14 }}>Copia il link e mandalo alla persona. Vale una volta sola{expires ? ` e scade il ${fmt(expires)}` : ''}; non lo mostreremo di nuovo.</Typography>
+      <TextField value={url} fullWidth InputProps={{ readOnly: true }} inputProps={{ 'aria-label': 'Link da inviare', 'data-testid': 'invite-link-value' }} sx={fieldSx} onFocus={(e) => e.target.select()} />
+      <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+        <Button onClick={() => { navigator.clipboard?.writeText(url); setCopied(true); }} sx={{ color: '#fff', textTransform: 'none' }}>{copied ? 'Copiato' : 'Copia link'}</Button>
+        <Button variant="contained" onClick={onClose} sx={redBtn}>Fatto</Button>
+      </Box>
+    </Box>
+  );
+}
+
+function InviteDialog({ open, plans, onClose, onDone }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [planId, setPlanId] = useState('');
+  const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
     if (!open) return;
-    setName(''); setEmail(''); setPlanId(''); setError(null);
+    setName(''); setEmail(''); setPlanId(''); setDays(7); setError(null); setResult(null);
   }, [open]);
 
   const submit = async () => {
-    if (!name.trim() || !email.trim()) return setError('Inserisci nome utente ed email.');
+    if (!email.trim()) return setError("Inserisci l'email.");
     setBusy(true); setError(null);
     try {
-      const data = await api('/api/admin/users/manual-create', {
+      const data = await api('/api/admin/invites', {
         method: 'POST',
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), plan_id: planId || null }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), plan_id: planId || null, days: Number(days) }),
       });
-      onDone(data?.user);
+      setResult(data);
+      onDone();
     } catch (e: any) {
-      setError(e?.message || 'Creazione utente fallita');
+      setError(e?.message || 'Invito non riuscito');
     } finally { setBusy(false); }
   };
 
   return (
     <Dialog open={open} onClose={() => !busy && onClose()} PaperProps={{ ...dialogPaper, sx: { ...(dialogPaper?.sx || {}), width: 'min(560px, calc(100% - 28px))' } }} data-testid="create-user-dialog">
-      <DialogTitle sx={{ color: '#fff', fontWeight: 800 }}>Nuovo utente</DialogTitle>
+      <DialogTitle sx={{ color: '#fff', fontWeight: 800 }}>{result ? 'Invito pronto' : 'Invita un utente'}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2, pt: '10px !important' }}>
-        <Alert severity="info" sx={{ bgcolor: 'rgba(96,165,250,.08)', color: '#bfdbfe' }}>Al primo accesso l'utente inserirà la sua email e dovrà creare la password nel popup obbligatorio.</Alert>
-        <TextField label="Nome utente" value={name} onChange={(e) => setName(e.target.value)} sx={fieldSx} fullWidth />
-        <TextField type="email" label="Email" value={email} onChange={(e) => setEmail(e.target.value)} sx={fieldSx} fullWidth />
-        <TextField select label="Piano" value={planId} onChange={(e) => setPlanId(e.target.value)} sx={fieldSx} fullWidth>
-          <MenuItem value="">Gratuito</MenuItem>
-          {plans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name} · {p.duration_days ? `${p.duration_days} gg` : 'a vita'}</MenuItem>)}
-        </TextField>
-        {error && <Alert severity="error">{error}</Alert>}
+        {result ? <LinkResult url={result.url} expires={result.invite?.expires_at} onClose={onClose} /> : <>
+          <Typography sx={{ color: 'grey.400', fontSize: 13.5 }}>L'account nasce quando la persona apre il link e sceglie la password. Puoi revocare l'invito finché non viene usato.</Typography>
+          <TextField label="Nome (facoltativo)" value={name} onChange={(e) => setName(e.target.value)} sx={fieldSx} fullWidth />
+          <TextField type="email" label="Email" value={email} onChange={(e) => setEmail(e.target.value)} sx={fieldSx} fullWidth required />
+          <TextField select label="Piano" value={planId} onChange={(e) => setPlanId(e.target.value)} sx={fieldSx} fullWidth>
+            <MenuItem value="">Gratuito</MenuItem>
+            {plans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name} · {p.duration_days ? `${p.duration_days} gg` : 'a vita'}</MenuItem>)}
+          </TextField>
+          <TextField select label="Il link scade dopo" value={days} onChange={(e) => setDays(e.target.value)} sx={fieldSx} fullWidth>
+            {[1, 3, 7, 14, 30].map((d) => <MenuItem key={d} value={d}>{d === 1 ? '1 giorno' : `${d} giorni`}</MenuItem>)}
+          </TextField>
+          {error && <Alert severity="error">{error}</Alert>}
+        </>}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      {!result && <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <Button disabled={busy} onClick={onClose} sx={{ color: 'grey.400', textTransform: 'none' }}>Annulla</Button>
-        <Button disabled={busy || !name.trim() || !email.trim()} onClick={submit} variant="contained" sx={redBtn}>{busy ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Crea utente'}</Button>
-      </DialogActions>
+        <Button disabled={busy || !email.trim()} onClick={submit} variant="contained" sx={redBtn} data-testid="invite-submit">{busy ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Crea invito'}</Button>
+      </DialogActions>}
     </Dialog>
+  );
+}
+
+const INVITE_STATUS = { attivo: ['In attesa', '#93c5fd'], usato: ['Usato', '#86efac'], revocato: ['Revocato', '#9ca3af'], scaduto: ['Scaduto', '#9ca3af'] };
+
+function InvitesPanel({ reloadKey, canManage, notify }) {
+  const [items, setItems] = useState(null);
+  const load = useCallback(() => api('/api/admin/invites').then((d) => setItems(d.items || [])).catch(() => setItems([])), []);
+  useEffect(() => { load(); }, [load, reloadKey]);
+  const pending = (items || []).filter((i) => i.status === 'attivo');
+  const revoke = (i) => api(`/api/admin/invites/${i.id}`, { method: 'DELETE' }).then(() => { notify('Invito revocato'); load(); }).catch((e) => notify(e.message, 'error'));
+  if (!items || !pending.length) return null;
+  return (
+    <Box sx={{ ...cardSx, p: 2.5, mb: 3 }} data-testid="admin-invites">
+      <Typography sx={{ color: '#fff', fontWeight: 700, mb: 1.5 }}>Inviti in attesa ({pending.length})</Typography>
+      <Box component="table" sx={tableSx}>
+        <thead><tr><th>Email</th><th>Tipo</th><th>Creato da</th><th>Scade</th><th style={{ textAlign: 'right' }}>Azioni</th></tr></thead>
+        <tbody>{pending.map((i) => (
+          <tr key={i.id}>
+            <td>{i.email}</td>
+            <td><Typography sx={{ fontSize: 13, color: INVITE_STATUS[i.status]?.[1] }}>{i.kind === 'access' ? 'Link di accesso' : i.role === 'admin' ? 'Invito admin' : 'Invito'}</Typography></td>
+            <td><Typography sx={{ fontSize: 13, color: 'grey.400' }}>{i.created_by || 'sistema'}</Typography></td>
+            <td><Typography sx={{ fontSize: 13, color: 'grey.400' }}>{fmt(i.expires_at)}</Typography></td>
+            <td style={{ textAlign: 'right' }}>{canManage && <Button size="small" onClick={() => revoke(i)} sx={{ color: '#ff8a90', textTransform: 'none' }}>Revoca</Button>}</td>
+          </tr>
+        ))}</tbody>
+      </Box>
+    </Box>
   );
 }
 
@@ -146,67 +198,6 @@ function PaymentsDialog({ user, canRefund, onClose, onRefunded }) {
   );
 }
 
-function AdminPermissionsDialog({ target, open, onClose, onDone }) {
-  const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [groups, setGroups] = useState([]);
-  const [permissions, setPermissions] = useState({});
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!open || !target) return;
-    setLoading(true); setError('');
-    api('/api/admin/admins')
-      .then((data) => {
-        const row = (data.items || []).find((x) => x.id === target.id);
-        setGroups(data.groups || []);
-        setPermissions(row?.effective_permissions || data.defaults || {});
-      })
-      .catch((e) => setError(e.message || 'Impossibile caricare i permessi'))
-      .finally(() => setLoading(false));
-  }, [open, target]);
-
-  const save = async () => {
-    setBusy(true); setError('');
-    try {
-      await api(`/api/admin/admins/${target.id}/permissions`, { method: 'PUT', body: JSON.stringify({ permissions }) });
-      onDone('Permessi Admin aggiornati');
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
-  };
-  const reset = async () => {
-    setBusy(true); setError('');
-    try {
-      const data = await api(`/api/admin/admins/${target.id}/permissions/reset`, { method: 'POST' });
-      setPermissions(data.permissions || {});
-      onDone('Permessi riportati ai limiti predefiniti');
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
-  };
-
-  return (
-    <Dialog open={open} onClose={() => !busy && onClose()} maxWidth="md" fullWidth PaperProps={dialogPaper}>
-      <DialogTitle sx={{ color: '#fff', fontWeight: 800 }}>Permessi Admin · {target?.email}</DialogTitle>
-      <DialogContent>
-        <Alert severity="info" sx={{ mb: 2, bgcolor: 'rgba(96,165,250,.08)', color: '#bfdbfe' }}>Il Superadmin ha sempre accesso completo. Questi interruttori modificano solo questo Admin. I ruoli restano sempre riservati al Superadmin.</Alert>
-        {loading ? <Box sx={{ py: 5, textAlign: 'center' }}><CircularProgress sx={{ color: '#e50914' }} /></Box> : groups.map((group) => (
-          <Box key={group.id} sx={{ mb: 2.2 }}>
-            <Typography sx={{ color: '#fff', fontWeight: 750, mb: 1 }}>{group.label}</Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: .7 }}>
-              {(group.items || []).map((item) => <FormControlLabel key={item.key} control={<Switch checked={Boolean(permissions[item.key])} onChange={(e) => setPermissions((p) => ({ ...p, [item.key]: e.target.checked }))} />} label={item.label} sx={{ m: 0, color: 'rgba(255,255,255,.78)', '& .MuiFormControlLabel-label': { fontSize: 13.5 } }} />)}
-            </Box>
-            <Divider sx={{ mt: 1.5, borderColor: 'rgba(255,255,255,.07)' }} />
-          </Box>
-        ))}
-        {error && <Alert severity="error">{error}</Alert>}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button disabled={busy} onClick={reset} sx={{ color: '#fbbf24', textTransform: 'none', mr: 'auto' }}>Ripristina limiti base</Button>
-        <Button disabled={busy} onClick={onClose} sx={{ color: 'grey.400', textTransform: 'none' }}>Chiudi</Button>
-        <Button disabled={busy || loading} onClick={save} variant="contained" sx={redBtn}>{busy ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Salva permessi'}</Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
 const UsersPage: React.FC = () => {
   const { user: me } = useAuth();
   const [data, setData] = useState<any>(null);
@@ -221,7 +212,10 @@ const UsersPage: React.FC = () => {
   const [banReason, setBanReason] = useState('');
   const [premiumTarget, setPremiumTarget] = useState<any>(null);
   const [paymentsTarget, setPaymentsTarget] = useState<any>(null);
-  const [permissionsTarget, setPermissionsTarget] = useState<any>(null);
+  const [linkResult, setLinkResult] = useState<any>(null);
+  const [inviteKey, setInviteKey] = useState(0);
+  const navigate = useNavigate();
+  const { adminSession } = useParams();
   const isSuper = me?.role === 'superadmin';
   const can = (key) => isSuper || Boolean(myPermissions?.[key]);
 
@@ -235,19 +229,22 @@ const UsersPage: React.FC = () => {
   const setStatus = async (u, banned, reason = '', okMsg = 'Stato utente aggiornato') => { try { await api(`/api/admin/users/${u.id}/status`, { method: 'PATCH', body: JSON.stringify({ banned: Boolean(banned), ban_reason: reason || '' }) }); notify(okMsg); load(); } catch (e: any) { notify(e.message, 'error'); } };
   const forceReset = (u) => { if (window.confirm(`Forzare il reset password di ${u.email}? Al prossimo accesso vedrà un popup bloccante.`)) api(`/api/admin/users/${u.id}/force-reset`, { method: 'POST' }).then(() => { notify('Reset password forzato'); load(); }).catch((e) => notify(e.message, 'error')); };
   const remove = (u) => { if (window.confirm(`Eliminare definitivamente ${u.email}?`)) api(`/api/admin/users/${u.id}`, { method: 'DELETE' }).then(() => { notify('Utente eliminato'); load(); }).catch((e) => notify(e.message, 'error')); };
-  const manageable = (u) => u.id !== me?.id && (isSuper || u.role !== 'superadmin');
+  const manageable = (u) => u.id !== me?.id && (isSuper || !['admin', 'superadmin'].includes(u.role));
+  const accessLink = (u) => api(`/api/admin/users/${u.id}/access-link`, { method: 'POST' }).then((d) => { setLinkResult({ ...d, email: u.email }); setInviteKey((k) => k + 1); }).catch((e) => notify(e.message, 'error'));
+  const revokeSessions = (u) => { if (window.confirm(`Chiudere tutte le sessioni di ${u.email}? Dovrà accedere di nuovo su ogni dispositivo.`)) api(`/api/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }).then(() => notify('Sessioni chiuse')).catch((e) => notify(e.message, 'error')); };
+  const resetMfa = (u) => { if (window.confirm(`Togliere la verifica in due passaggi a ${u.email}? Usalo solo se ha perso il telefono e hai verificato chi è.`)) api(`/api/admin/users/${u.id}/mfa-reset`, { method: 'POST' }).then(() => { notify('Verifica in due passaggi azzerata'); load(); }).catch((e) => notify(e.message, 'error')); };
 
   return (
     <Box data-testid="admin-users-page">
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
         <Box>
           <Typography sx={{ color: '#fff', fontSize: 22, fontWeight: 800, mb: 0.5 }}>Utenti</Typography>
-          <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>{isSuper ? 'Gestione completa utenti e permessi Admin.' : 'Accesso limitato: puoi consultare gli utenti e usare solo le funzioni autorizzate dal Superadmin.'}</Typography>
+          <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>{isSuper ? 'Utenti, inviti e accessi. Ruoli e permessi degli amministratori sono in «Team».' : 'Le azioni disponibili dipendono dal tuo ruolo.'}</Typography>
         </Box>
-        <LockedHint allowed={can('users_create')}><Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={redBtn}>Nuovo utente</Button></LockedHint>
+        <LockedHint allowed={can('users_create')}><Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={redBtn} data-testid="admin-users-invite">Invita utente</Button></LockedHint>
       </Box>
 
-      {!isSuper && <Alert severity="info" sx={{ mb: 2.5, bgcolor: 'rgba(96,165,250,.08)', color: '#bfdbfe' }}>Ruolo Admin limitato. Le funzioni bloccate mostrano “Solo Superadmin”; il Superadmin può modificare i tuoi permessi individualmente.</Alert>}
+      <InvitesPanel reloadKey={inviteKey} canManage={can('users_create')} notify={notify} />
 
       <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 3 }}>
         <Stat label="Totale" value={data?.stats?.total} />
@@ -272,13 +269,16 @@ const UsersPage: React.FC = () => {
                     <td><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar variant="rounded" src={avatarSrc(u.profileImage)} sx={{ width: 36, height: 36, borderRadius: 1.5 }} /><Box><Typography sx={{ fontWeight: 600, fontSize: 14 }}>{u.name || '—'}</Typography><Typography sx={{ color: 'grey.500', fontSize: 12.5 }}>{u.email}</Typography></Box></Box></td>
                     <td>{manageable(u) && isSuper ? <TextField select size="small" value={u.role} onChange={(e) => patch(u, { role: e.target.value }, 'Ruolo aggiornato')} sx={{ ...fieldSx, minWidth: 135, '& .MuiSelect-select': { py: .6, fontSize: 13 } }}><MenuItem value="user">Utente</MenuItem><MenuItem value="admin">Admin</MenuItem><MenuItem value="superadmin">Superadmin</MenuItem></TextField> : <Tooltip title={!isSuper ? 'Solo Superadmin' : ''}><Chip size="small" label={ROLE_LABEL[u.role] || u.role} sx={{ bgcolor: ROLE_COLOR[u.role], color: '#fff' }} /></Tooltip>}</td>
                     <td><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{u.role === 'superadmin' ? <Chip size="small" label="Illimitato" sx={{ bgcolor: 'rgba(229,9,20,.2)', color: '#ff8a90' }} /> : u.is_premium ? <Chip size="small" label={u.premium?.plan_name || (u.premium?.lifetime ? 'A vita' : `Premium · ${fmtDay(u.premium?.expiresAt)}`)} sx={{ bgcolor: 'rgba(74,222,128,.12)', color: '#4ade80' }} /> : <Chip size="small" label="Gratuito" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: 'grey.400' }} />}{u.role !== 'superadmin' && <LockedHint allowed={can('users_assign_plan')}><IconButton size="small" onClick={() => setPremiumTarget(u)} sx={{ color: '#ff5a63' }}><WorkspacePremiumIcon fontSize="small" /></IconButton></LockedHint>}</Box></td>
-                    <td><Box sx={{ display: 'flex', gap: .5, flexWrap: 'wrap' }}>{u.banned ? <Chip size="small" label="Sospeso" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} /> : <Chip size="small" label="Attivo" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: '#ddd' }} />}{u.must_reset_password && <Chip size="small" label={u.created_by_admin ? 'Password da creare' : 'Reset pwd'} sx={{ bgcolor: 'rgba(96,165,250,.15)', color: '#93c5fd' }} />}</Box></td>
+                    <td><Box sx={{ display: 'flex', gap: .5, flexWrap: 'wrap' }}>{u.banned ? <Chip size="small" label="Sospeso" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} /> : <Chip size="small" label="Attivo" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: '#ddd' }} />}{u.must_reset_password && <Chip size="small" label="Password da cambiare" sx={{ bgcolor: 'rgba(96,165,250,.15)', color: '#93c5fd' }} />}{u.locked && <Chip size="small" label="Bloccato" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} />}{u.mfa_enabled && <Chip size="small" label="2FA" sx={{ bgcolor: 'rgba(134,239,172,.12)', color: '#86efac' }} />}</Box></td>
                     <td><Typography sx={{ fontSize: 12.5, color: 'grey.400' }}>{fmt(u.last_seen_at || u.last_login_at)}</Typography><Typography sx={{ fontSize: 11.5, color: 'grey.600' }}>Iscritto {fmtDay(u.createdAt)}</Typography></td>
                     <td><Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: .3 }}>
                       <LockedHint allowed={can('payments_view')}><IconButton size="small" onClick={() => setPaymentsTarget(u)} sx={{ color: 'grey.300' }}><ReceiptLongIcon fontSize="small" /></IconButton></LockedHint>
-                      {isSuper && u.role === 'admin' && <Tooltip title="Permessi Admin"><IconButton size="small" onClick={() => setPermissionsTarget(u)} sx={{ color: '#a78bfa' }}><AdminPanelSettingsRoundedIcon fontSize="small" /></IconButton></Tooltip>}
+                      {isSuper && u.role === 'admin' && <Tooltip title="Ruolo e permessi (Team)"><IconButton size="small" aria-label={`Ruolo di ${u.email}`} onClick={() => navigate(`/admin/${adminSession}/team`)} sx={{ color: '#c4b5fd' }}><AdminPanelSettingsRoundedIcon fontSize="small" /></IconButton></Tooltip>}
                       {manageable(u) && <>
-                        <LockedHint allowed={can('users_reset_password')}><IconButton size="small" onClick={() => forceReset(u)} sx={{ color: '#60a5fa' }}><LockResetIcon fontSize="small" /></IconButton></LockedHint>
+                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Link di accesso (nuova password)"><IconButton size="small" aria-label={`Link di accesso per ${u.email}`} onClick={() => accessLink(u)} sx={{ color: '#93c5fd' }}><LinkRoundedIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
+                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Chiudi tutte le sessioni"><IconButton size="small" aria-label={`Chiudi le sessioni di ${u.email}`} onClick={() => revokeSessions(u)} sx={{ color: 'grey.300' }}><LogoutRoundedIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
+                        {isSuper && u.mfa_enabled && <Tooltip title="Azzera la verifica in due passaggi"><IconButton size="small" aria-label={`Azzera la verifica in due passaggi di ${u.email}`} onClick={() => resetMfa(u)} sx={{ color: '#fbbf24' }}><PhonelinkEraseRoundedIcon fontSize="small" /></IconButton></Tooltip>}
+                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Obbliga a cambiare password al prossimo accesso"><IconButton size="small" aria-label={`Obbliga ${u.email} a cambiare password`} onClick={() => forceReset(u)} sx={{ color: '#60a5fa' }}><LockResetIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
                         <LockedHint allowed={can('users_edit')}><IconButton size="small" onClick={() => (u.banned ? setStatus(u, false, '', 'Utente riattivato') : (setBanTarget(u), setBanReason('')))} sx={{ color: u.banned ? '#4ade80' : '#fbbf24' }}>{u.banned ? <CheckCircleIcon fontSize="small" /> : <BlockIcon fontSize="small" />}</IconButton></LockedHint>
                         <LockedHint allowed={can('users_delete')}><IconButton size="small" onClick={() => remove(u)} sx={{ color: '#ff5a63' }}><DeleteOutlineIcon fontSize="small" /></IconButton></LockedHint>
                       </>}
@@ -292,7 +292,11 @@ const UsersPage: React.FC = () => {
         )}
       </Box>
 
-      <CreateUserDialog open={createOpen} plans={plans} onClose={() => setCreateOpen(false)} onDone={() => { setCreateOpen(false); notify('Utente creato. Al primo accesso dovrà creare la password.'); setPage(1); load(); }} />
+      <InviteDialog open={createOpen} plans={plans} onClose={() => setCreateOpen(false)} onDone={() => setInviteKey((k) => k + 1)} />
+      <Dialog open={Boolean(linkResult)} onClose={() => setLinkResult(null)} PaperProps={{ ...dialogPaper, sx: { ...(dialogPaper?.sx || {}), width: 'min(560px, calc(100% - 28px))' } }}>
+        <DialogTitle sx={{ color: '#fff', fontWeight: 800 }}>Link di accesso · {linkResult?.email}</DialogTitle>
+        <DialogContent>{linkResult && <LinkResult url={linkResult.url} expires={null} onClose={() => setLinkResult(null)} />}<Typography sx={{ color: 'grey.500', fontSize: 12.5, mt: 1.5 }}>Valido 72 ore. Quando viene usato, tutte le sessioni dell'account si chiudono.</Typography></DialogContent>
+      </Dialog>
       <Dialog open={Boolean(banTarget)} onClose={() => setBanTarget(null)} PaperProps={dialogPaper}>
         <DialogTitle sx={{ color: '#fff', fontWeight: 700 }}>Sospendi {banTarget?.email}</DialogTitle>
         <DialogContent><TextField fullWidth multiline minRows={2} label="Motivo (mostrato all'utente)" value={banReason} onChange={(e) => setBanReason(e.target.value)} sx={fieldSx} /></DialogContent>
@@ -300,7 +304,6 @@ const UsersPage: React.FC = () => {
       </Dialog>
       {premiumTarget && <PremiumDialog user={premiumTarget} plans={plans} onClose={() => setPremiumTarget(null)} onDone={(m) => { setPremiumTarget(null); notify(m); load(); }} />}
       {paymentsTarget && <PaymentsDialog user={paymentsTarget} canRefund={can('refunds_manage')} onClose={() => setPaymentsTarget(null)} onRefunded={() => { notify('Rimborso eseguito'); load(); }} />}
-      {permissionsTarget && <AdminPermissionsDialog target={permissionsTarget} open onClose={() => setPermissionsTarget(null)} onDone={(m) => { notify(m); setPermissionsTarget(null); load(); }} />}
       <Snackbar open={Boolean(snack)} autoHideDuration={3500} onClose={() => setSnack(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>{snack && <Alert severity={snack.severity} variant="filled" onClose={() => setSnack(null)}>{snack.message}</Alert>}</Snackbar>
     </Box>
   );

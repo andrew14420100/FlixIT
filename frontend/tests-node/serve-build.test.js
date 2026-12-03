@@ -23,19 +23,29 @@ fs.writeFileSync(path.join(root, "static", "js", "app.js"), appJs);
 // File poco comprimibili per provare il tetto di memoria della cache.
 for (const n of [1, 2, 3]) fs.writeFileSync(path.join(root, `rumore${n}.txt`), crypto.randomBytes(40 * 1024).toString("hex"));
 
+// Backend finto per provare l'inoltro di /api (API_PROXY).
+const backend = http.createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    res.writeHead(201, { "Content-Type": "application/json", "X-Backend": "si" });
+    res.end(JSON.stringify({ method: req.method, url: req.url, body, auth: req.headers.authorization || null }));
+  });
+});
+
 process.env.SERVE_ROOT = root;
 process.env.GZIP_CACHE_MAX_BYTES = String(120 * 1024);
-const { resolveFile, ROOT, server, gzipCacheStats } = require("../scripts/serve-build");
+let serveBuild;
 
-function get(urlPath, headers = {}) {
+function get(urlPath, headers = {}, method = "GET", body = null) {
   return new Promise((resolve, reject) => {
-    const req = http.request({ host: "127.0.0.1", port: server.address().port, path: urlPath, headers }, (res) => {
+    const req = http.request({ host: "127.0.0.1", port: serveBuild.server.address().port, path: urlPath, headers, method }, (res) => {
       const chunks = [];
       res.on("data", (c) => chunks.push(c));
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
     });
     req.on("error", reject);
-    req.end();
+    req.end(body || undefined);
   });
 }
 
@@ -47,6 +57,10 @@ async function check(name, fn) {
 }
 
 (async () => {
+  await new Promise((r) => backend.listen(0, "127.0.0.1", r));
+  process.env.API_PROXY = `http://127.0.0.1:${backend.address().port}`;
+  serveBuild = require("../scripts/serve-build");
+  const { resolveFile, ROOT, server, gzipCacheStats } = serveBuild;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   try {
     await check("resolveFile: niente fuga verso cartelle sorelle o di sistema", () => {
@@ -106,8 +120,16 @@ async function check(name, fn) {
       assert.ok(r.body.toString().includes("<title>app</title>"));
       assert.strictEqual((await get("/static/js/manca.js")).status, 404);
     });
+    await check("API_PROXY: /api/ arriva al backend con metodo, corpo e token", async () => {
+      const r = await get("/api/auth/login?x=1", { "Content-Type": "application/json", Authorization: "Bearer t" }, "POST", '{"a":1}');
+      assert.strictEqual(r.status, 201);
+      assert.strictEqual(r.headers["x-backend"], "si");
+      const echo = JSON.parse(r.body.toString());
+      assert.deepStrictEqual(echo, { method: "POST", url: "/api/auth/login?x=1", body: '{"a":1}', auth: "Bearer t" });
+    });
   } finally {
     server.close();
+    backend.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   console.log("serve-build: " + passed + " controlli superati");

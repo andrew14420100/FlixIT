@@ -54,3 +54,25 @@ export function clearAdminSession() {
     sessionStorage.removeItem(ADMIN_SESSION_CREATED_KEY);
   } catch {}
 }
+
+/** Apre il pannello admin in una nuova scheda con il proprio codice di sessione
+ *  (scritto solo nel sessionStorage di quella scheda). Usato da menu del profilo e pagina Account. */
+export function openAdminPanel() {
+  const userToken = localStorage.getItem("user_token");
+  if (userToken) localStorage.setItem("admin_token", userToken);
+  const nonce = createAdminSessionNonce();
+  const target = window.location.origin + "/admin/" + nonce;
+  // Nessuna feature da popup: i browser lo trattano come una normale nuova scheda.
+  const adminTab = window.open("about:blank", "_blank");
+  if (!adminTab) return false;
+  try {
+    seedAdminSession(adminTab.sessionStorage, nonce);
+    adminTab.opener = null;
+    adminTab.location.replace(target);
+    adminTab.focus?.();
+    return true;
+  } catch {
+    try { adminTab.close(); } catch {}
+    return false;
+  }
+}

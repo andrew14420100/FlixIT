@@ -261,6 +261,7 @@
 .ap__alert svg { flex: none; font-size: 20px; margin-top: 1px; }
 .ap__alert.is-error { background: rgba(229, 9, 20, .14); border: 1px solid rgba(229, 9, 20, .38); color: #ffb4b9; }
 .ap__alert.is-success { background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .34); color: #a7f3d0; }
+.ap__alert.is-info { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .2); color: #f4f4f4; }
 
 .ap__form {
   display: flex;
@@ -440,3 +441,9 @@
   .ap__alert { animation: none; }
   .ap__tabs-pill { transition: none; }
 }
+
+/* Requisiti della password (pagina invito): elenco semplice, spunta quando il requisito è rispettato. */
+.ap__rules { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; gap: 4px; font-size: 13px; color: rgba(255, 255, 255, .62); }
+.ap__rules li::before { content: "–"; display: inline-block; width: 18px; color: rgba(255, 255, 255, .4); }
+.ap__rules li.is-ok { color: #bbf7d0; }
+.ap__rules li.is-ok::before { content: "✓"; color: #86efac; }

@@ -12,6 +12,21 @@
 
 export const RELEASES = [
   {
+    version: "2.23.0",
+    releasedAt: "2026-12-04T09:00:00Z",
+    title: "Account più protetti",
+    changes: [
+      { text: "**Verifica in due passaggi**: in Account → Sicurezza puoi chiedere, oltre alla password, un codice dall'app di autenticazione del telefono. Ricevi anche dei codici di recupero.", kind: "major" },
+      { text: "**Esci dagli altri dispositivi** con un tocco, e cambiando password tutte le altre sessioni si chiudono da sole.", kind: "improve" },
+      { text: "Per cambiare password o email ora serve la password attuale, e le nuove password devono avere almeno 8 caratteri.", kind: "improve" },
+      { text: "Dopo troppi tentativi di accesso sbagliati l'account si ferma per 15 minuti: protegge da chi prova le password a raffica.", kind: "improve" },
+      { text: "**Inviti** al posto della creazione utenti: il link vale una volta, scade e si può revocare. Ogni utente ha anche «Link di accesso» e «Chiudi sessioni».", kind: "major", admin: true },
+      { text: "**Team, ruoli e permessi**: il superadmin crea i ruoli e decide cosa può fare ogni amministratore. Gli admin di prima hanno il ruolo «Amministratore completo».", kind: "major", admin: true },
+      { text: "Nuova sezione **Sicurezza**: registro di accessi ed eventi, verifica in due passaggi obbligatoria per gli admin (attivabile). Per prudenza tutte le sessioni admin aperte sono state chiuse: serve un nuovo accesso.", kind: "major", admin: true },
+      { text: "Il pulsante «Pannello admin» nella pagina Account ora apre davvero il pannello.", kind: "fix", admin: true },
+    ],
+  },
+  {
     version: "2.22.2",
     releasedAt: "2026-12-03T19:30:00Z",
     title: "Un marchio solo nostro",

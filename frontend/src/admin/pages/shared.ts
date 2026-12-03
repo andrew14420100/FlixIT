@@ -1,5 +1,5 @@
 // @ts-nocheck
-export const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('admin_token')}`, 'Content-Type': 'application/json' });
+export const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('admin_token') || localStorage.getItem('user_token')}`, 'Content-Type': 'application/json' });
 export const cardSx = { bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 3 };
 export const dialogPaper = { sx: { bgcolor: '#141416', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 3, minWidth: { xs: 320, sm: 420 } } };
 export const fieldSx = { '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.04)', borderRadius: 2 } };
@@ -15,6 +15,10 @@ export const STATUS_COLOR = { paid: '#4ade80', pending: '#fbbf24', refunded: '#6
 export async function api(url, options = {}) {
   const res = await fetch(url, { headers: authHeaders(), ...options });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Operazione fallita');
+  if (!res.ok) {
+    const d = data.detail;
+    const message = typeof d === 'string' ? d : d?.message || (res.status === 429 ? 'Troppi tentativi, riprova tra 15 minuti' : 'Operazione fallita');
+    throw Object.assign(new Error(message), { status: res.status, code: typeof d === 'object' ? d?.code : undefined });
+  }
   return data;
 }

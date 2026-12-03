@@ -168,7 +168,30 @@ function send(req, res, found, status) {
   fs.createReadStream(found.file).pipe(res);
 }
 
+// Facoltativo: con API_PROXY=http://127.0.0.1:8001 le richieste /api/... vanno al backend locale,
+// come fa Cloudflare in produzione. Serve per provare il sito completo (anche nei test end-to-end).
+const API_PROXY = process.env.API_PROXY ? new URL(process.env.API_PROXY) : null;
+
+function proxyApi(req, res) {
+  const upstream = http.request({
+    hostname: API_PROXY.hostname, port: API_PROXY.port || 80, method: req.method, path: req.url,
+    headers: { ...req.headers, host: API_PROXY.host },
+  }, (answer) => {
+    res.writeHead(answer.statusCode || 502, answer.headers);
+    answer.pipe(res);
+  });
+  upstream.on("error", () => {
+    if (!res.headersSent) res.writeHead(502, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ detail: "Backend non raggiungibile" }));
+  });
+  req.pipe(upstream);
+}
+
 const server = http.createServer((req, res) => {
+  if (API_PROXY && (req.url || "").startsWith("/api/")) {
+    proxyApi(req, res);
+    return;
+  }
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { Allow: "GET, HEAD" });
     res.end();

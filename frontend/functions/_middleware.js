@@ -5,7 +5,7 @@
 // GOOGLE_SITE_VERIFICATION (il codice del meta tag di Google Search Console).
 const SITE = "https://doveguardarlo.eu";
 const DEFAULT_IMAGE = SITE + "/icon-512.png";
-const PRIVATE = /^\/(admin|account|watch|accedi|registrati)(\/|$)/;
+const PRIVATE = /^\/(admin|account|watch|accedi|registrati|invito)(\/|$)/;
 const STATIC_PAGES = {
   "/": { title: "doveguardarlo – dove guardare film e serie TV in Italia", description: "Scopri su quale piattaforma guardare film e serie TV in Italia: Netflix, Prime Video, Disney+, NOW e le altre, con prezzi di noleggio e acquisto, novità e uscite in arrivo." },
   "/archivio": { title: "Catalogo film e serie TV in streaming in Italia | doveguardarlo", description: "Tutti i film e le serie disponibili in Italia, con filtri per piattaforma, qualità 4K, anno, genere, durata e lingua." },
@@ -45,7 +45,7 @@ const KNOWN_ROUTES = [
   "my-list", "film", "serie-tv", "serie", "cinema", "archivio", "archivio-locale",
   "piattaforme", `piattaforma/${SEG}`, `p/${SEG}`, "premium", "premium/(success|paypal-return|cancel)",
   "richiedi-un-titolo", `genre/${SEG}`, "watch", `watch/${SEG}/${SEG}`, "account",
-  "accedi", "registrati", "admin", `admin/${SEG}(/.*)?`,
+  "accedi", "registrati", `invito/${SEG}`, "admin", `admin/${SEG}(/.*)?`,
 ].map((p) => new RegExp(`^/${p}$`));
 
 function isKnownRoute(path) {

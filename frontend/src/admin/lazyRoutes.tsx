@@ -44,7 +44,7 @@ export function AdminLoginShell() {
 export { AdminReadOnlyGuard };
 export {
   DashboardPage, ContentsPage, HeroPage, SectionsPage, MenuPage, LogsPage, SettingsPage, ArtworkPage, TrailersPage,
-  UsersPage, TicketsPage, PlansPage, AdsPage, PremiumPagesPage, ComingSoonAdminPage, PaymentsPage,
+  UsersPage, TeamPage, SecurityPage, TicketsPage, PlansPage, AdsPage, PremiumPagesPage, ComingSoonAdminPage, PaymentsPage,
 } from "src/admin";
 
 export { default as StudioPage } from './pages/StudioPage';
