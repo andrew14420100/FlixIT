@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -8,6 +8,8 @@ import path from "node:path";
  */
 const OUT = path.join(__dirname, "..", "video-out");
 mkdirSync(OUT, { recursive: true });
+// Versione corrente delle novità: la finestra «Novità» si chiude solo con il numero giusto.
+const RELEASE = /version:\s*"([^"]+)"/.exec(readFileSync(path.join(__dirname, "../../frontend/src/config/release.ts"), "utf8"))![1];
 const TITLES: [string, number, string][] = JSON.parse(process.env.VIDEO_TITLES || "null") || [
   ["movie", 438631, "Dune"],
   ["movie", 872585, "Oppenheimer"],
@@ -17,9 +19,9 @@ const TITLES: [string, number, string][] = JSON.parse(process.env.VIDEO_TITLES |
 ];
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    try { localStorage.setItem("dg:welcome-seen-v3", "1"); localStorage.setItem("flixit:release-seen", "9.9.9"); } catch { /* */ }
-  });
+  await page.addInitScript((version) => {
+    try { localStorage.setItem("dg:welcome-seen-v3", "1"); localStorage.setItem("flixit:release-seen", version); } catch { /* */ }
+  }, RELEASE);
 });
 
 async function shot(page: Page, info: TestInfo, name: string) {
@@ -73,7 +75,7 @@ test("player con playlist", async ({ page }, info) => {
       await shot(page, info, `${id}-playlist`);
       if (!(await page.getByTestId("dc-play").count())) { save(); continue; }
 
-      await page.getByTestId("dc-play").click();
+      await page.getByTestId("dc-play").click({ timeout: 20_000 });
       const play = await waitPlaying(page);
       row.timeToPlayingMs = play.ms;
       row.playing = play.ok;
@@ -116,7 +118,7 @@ test("player con playlist", async ({ page }, info) => {
       });
       // Secondo video della playlist.
       if ((await page.getByTestId("dc-qitem").count()) > 1) {
-        await page.getByTestId("dc-qitem").nth(1).click();
+        await page.getByTestId("dc-qitem").nth(1).click({ timeout: 20_000 });
         const second = await waitPlaying(page);
         row.secondItem = { ok: second.ok, ms: second.ms, state: await videoState(page) };
       }
@@ -136,12 +138,12 @@ test("player con playlist", async ({ page }, info) => {
     try {
       await openVideos(page, type, id);
       if (await page.getByTestId("dc-play").count()) {
-        await page.getByTestId("dc-play").click();
+        await page.getByTestId("dc-play").click({ timeout: 20_000 });
         await page.getByTestId("dc-video-error").waitFor({ timeout: 45_000 });
         row.errorShown = true;
         row.retryButton = await page.getByTestId("dc-retry").isVisible();
         row.nextButton = await page.getByTestId("dc-next").isVisible().catch(() => false);
-        await page.getByTestId("dc-retry").click();
+        await page.getByTestId("dc-retry").click({ timeout: 20_000 });
         await page.waitForTimeout(3000);
         row.pageStillUsable = await page.locator("h1").first().isVisible();
         await shot(page, info, `${id}-errore-simulato`);

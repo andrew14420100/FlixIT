@@ -12,7 +12,7 @@ const OUT = path.join(__dirname, "..", "audit-out");
 mkdirSync(OUT, { recursive: true });
 const DETAIL_WITH_TRAILER = "/browse/movie/438631"; // Dune: trailer diretto Apple verificato nel censimento
 const DETAIL_SERIES = "/browse/tv/1396"; // Breaking Bad: solo video YouTube
-const RELEASE_SEEN = process.env.RELEASE_SEEN || "9.9.9";
+let RELEASE_SEEN = process.env.RELEASE_SEEN || "";
 
 type Req = { url: string; host: string; type: string; status: number; bytes: number; cache: string; ms: number; failed?: string };
 
@@ -191,6 +191,15 @@ test("audit di produzione", async ({ page, browserName }, info) => {
     report.firstVisit.requests = summarize(w.reqs);
     report.firstVisit.console = w.consoleMsgs.slice(0, 20);
     report.firstVisit.pageErrors = w.pageErrors;
+    // Chiude le finestre come farebbe un visitatore: da qui in poi il sito ricorda la versione vista.
+    for (let i = 0; i < 3; i++) {
+      const btn = page.getByRole("button", { name: /^(Ho capito|Inizia|Chiudi|Continua|Entra)/i }).first();
+      if (!(await btn.isVisible().catch(() => false))) break;
+      await btn.click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(600);
+    }
+    RELEASE_SEEN = RELEASE_SEEN || (await page.evaluate(() => localStorage.getItem("flixit:release-seen") || "")) || "0";
+    report.firstVisit.releaseSeen = RELEASE_SEEN;
   }
   save();
 
