@@ -382,16 +382,50 @@ def install_telegram_feed(app, core):
         cfg = settings()
         if not cfg.get("channel"):
             raise HTTPException(400, "Imposta prima il canale")
+        chat_link = (cfg.get("chat_link") or "").strip()
+        has_chat = chat_link.startswith("https://t.me/") and chat_link.rstrip("/") != "https://t.me/doveguardarlo"
+        lines = [
+            "👋 <b>Benvenuto nel canale ufficiale di doveguardarlo!</b>",
+            "",
+            "Qui scopri <b>dove guardare in Italia</b> i nuovi film e le nuove serie appena arrivati sulle piattaforme: "
+            "Netflix, Prime Video, Disney+, NOW, Apple TV, RaiPlay e tutte le altre.",
+            "",
+            "📬 <b>Cosa trovi in ogni post</b>",
+            "  ➜ 🖼 la locandina con i <b>loghi delle piattaforme</b> dove c'è",
+            "  ➜ 🎭 genere, anno, durata e ⭐ voto",
+            "  ➜ 📖 la trama (tocca il riquadro per aprirla)",
+            "  ➜ 💶 se è <b>incluso nell'abbonamento</b>, <b>a noleggio</b> o <b>da acquistare</b>",
+            "",
+            "👇 <b>I pulsanti sotto ogni post</b>",
+            "  ➜ 📍 <b>Dove guardarlo</b>: apre la scheda sul sito con prezzi e qualità",
+            "  ➜ ▶️ <b>Trailer</b>: il trailer ufficiale",
+        ]
+        if has_chat:
+            lines.append("  ➜ 💬 <b>Parliamone</b>: la chat della community")
+        lines += [
+            "",
+            "⏱ I post arrivano <b>in automatico</b> appena un titolo è disponibile in Italia: "
+            "niente film solo al cinema, niente titoli non ancora usciti.",
+            "",
+            "🔔 Attiva le notifiche del canale per non perderti le novità.",
+        ]
+        if has_chat:
+            lines.append("💬 Vuoi consigli o parlarne con altri? Entra nella chat (con regole per una community rispettosa).")
+        lines += ["", f"🌐 <b>{SITE.replace('https://', '')}</b> — il catalogo completo, gratis."]
+        buttons = [[{"text": "🌐 Apri doveguardarlo", "url": SITE}]]
+        if has_chat:
+            buttons[0].append({"text": "💬 Entra nella chat", "url": chat_link})
         try:
-            chat = f"\n💬 Per chiacchierare: {html.escape(cfg['chat_link'])}" if cfg.get("chat_link") else ""
-            await tg("sendMessage", {
+            sent = await tg("sendMessage", {
                 "chat_id": cfg["channel"], "parse_mode": "HTML", "disable_web_page_preview": True,
-                "text": "👋 <b>Benvenuti nel canale di doveguardarlo!</b>\n"
-                        "Qui arrivano in automatico i nuovi film e serie disponibili sulle piattaforme italiane, "
-                        f"con dove guardarli.\n🌐 {SITE}{chat}",
+                "text": "\n".join(lines), "reply_markup": {"inline_keyboard": buttons},
             })
         except Exception as exc:
             raise HTTPException(400, str(exc))
+        try:  # fissato in cima al canale, se il bot ha il permesso
+            await tg("pinChatMessage", {"chat_id": cfg["channel"], "message_id": sent.get("message_id"), "disable_notification": True})
+        except Exception:
+            pass
         return {"ok": True}
 
     @app.post("/api/admin/telegram/run")

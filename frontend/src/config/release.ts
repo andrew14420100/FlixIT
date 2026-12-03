@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.16.3",
+    releasedAt: "2026-12-03T09:20:00Z",
+    title: "Benvenuto del canale più chiaro",
+    admin: true,
+    changes: [
+      { text: "Il **messaggio di benvenuto** del canale Telegram ora spiega tutto: cosa trovi in ogni post, a cosa servono i pulsanti, quando arrivano i post e come entrare nella chat.", kind: "improve" },
+      { text: "Ha i pulsanti **Apri doveguardarlo** ed **Entra nella chat** e viene **fissato in cima al canale**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.16.2",
     releasedAt: "2026-12-03T09:15:00Z",
     title: "Post Telegram con i loghi ufficiali",
