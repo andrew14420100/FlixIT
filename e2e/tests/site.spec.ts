@@ -201,7 +201,7 @@ test.describe("SEO e codici HTTP", () => {
 
 test.describe("Accessibilità", () => {
   for (const path of ["/", "/browse/movie/438631", "/archivio"]) {
-    test(`nessuna violazione critica su ${path}`, async ({ page }, info) => {
+    test(`nessuna violazione grave o critica su ${path}`, async ({ page }, info) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
       await page.waitForTimeout(1500);
@@ -209,7 +209,7 @@ test.describe("Accessibilità", () => {
       const summary = result.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, help: v.help, sample: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
       await info.attach("axe.json", { body: JSON.stringify(summary, null, 2), contentType: "application/json" });
       console.log(`[axe] ${info.project.name} ${path}: ${JSON.stringify(summary)}`);
-      expect(summary.filter((v) => v.impact === "critical")).toEqual([]);
+      expect(summary.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
     });
   }
 });

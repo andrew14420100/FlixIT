@@ -238,7 +238,7 @@ const adminTheme = createTheme({
       styleOverrides: { root: { borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)' }, bar: { borderRadius: 999, backgroundColor: red } },
     },
     MuiCircularProgress: {
-      defaultProps: { color: 'primary' },
+      defaultProps: { color: 'primary', 'aria-label': 'Caricamento' },
     },
     MuiDivider: {
       styleOverrides: { root: { borderColor: 'rgba(255,255,255,.08)' } },

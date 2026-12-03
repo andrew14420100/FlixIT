@@ -21,7 +21,7 @@ function ResultsHeader({ total, loaded, sort, sorts, onSort, isFetching }) {
           "& option": { bgcolor: "#09090c", color: "#fff", fontWeight: 500 } }}>
         {sorts.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </Box>
-      {isFetching && <CircularProgress size={16} sx={{ color: "#E50914", ml: 1 }} />}
+      {isFetching && <CircularProgress size={16} sx={{ color: "#E50914", ml: 1 }} aria-label="Aggiornamento dei risultati" />}
     </Box>
   );
 }
@@ -78,7 +78,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
 
       <Box ref={sentinel} data-testid="archive-sentinel" sx={{ display: "flex", justifyContent: "center", py: 4, minHeight: 56 }}>
         {hasMore && !isPending && (autoLoad || isFetching ? (
-          <CircularProgress size={28} sx={{ color: "#E50914" }} data-testid="archive-loading-more" />
+          <CircularProgress size={28} sx={{ color: "#E50914" }} data-testid="archive-loading-more" aria-label="Caricamento di altri titoli" />
         ) : (
           <Box component="button" type="button" onClick={onMore} data-testid="archive-load-more-button"
             sx={{ px: 3, py: 1.2, borderRadius: "10px", border: "1px solid rgba(255,255,255,0.2)", bgcolor: "rgba(255,255,255,0.05)", color: "#fff", cursor: "pointer", fontFamily: "'Inter', sans-serif", fontSize: 14, fontWeight: 600,

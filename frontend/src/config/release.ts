@@ -18,6 +18,7 @@ export const RELEASES = [
     changes: [
       { text: "Dalla copertina della home è sparita la «F» rossa del vecchio nome: i titoli in evidenza non sono nostre produzioni, e il marchio del sito è uno solo.", kind: "improve" },
       { text: "La home ha un titolo di pagina vero, utile a chi naviga con un lettore di schermo e ai motori di ricerca.", kind: "fix" },
+      { text: "Il pulsante di Telegram ha un blu più scuro e si legge meglio, e i segni di caricamento vengono annunciati ai lettori di schermo.", kind: "fix" },
     ],
   },
   {

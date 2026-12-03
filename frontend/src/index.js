@@ -19,6 +19,16 @@ import router from "./routes";
 import MainLoadingScreen from "./components/MainLoadingScreen";
 import GlobalErrorBoundary from "./components/GlobalErrorBoundary";
 
+// Tema dell'app. Gli indicatori di caricamento hanno un nome predefinito: senza, un lettore
+// di schermo annuncia una «barra di avanzamento» senza dire cosa (violazione WCAG segnalata da axe).
+const appTheme = createTheme({
+  palette,
+  components: {
+    MuiCircularProgress: { defaultProps: { "aria-label": "Caricamento" } },
+    MuiLinearProgress: { defaultProps: { "aria-label": "Caricamento" } },
+  },
+});
+
 function installPublicCatalogueRequestBudget() {
   if (typeof window === "undefined" || window.__flixitCatalogueBudgetInstalled) return;
   window.__flixitCatalogueBudgetInstalled = true;
@@ -285,7 +295,7 @@ root.render(
   <GlobalErrorBoundary>
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider theme={createTheme({ palette })}>
+        <ThemeProvider theme={appTheme}>
           <RouterProvider
             router={router}
             fallbackElement={<MainLoadingScreen />}
