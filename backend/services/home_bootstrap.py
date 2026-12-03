@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter
 
 SNAPSHOT_KEY = "public-home-v1"
-SNAPSHOT_VERSION = "instant-home-v10-uscite-confermate"
+SNAPSHOT_VERSION = "instant-home-v11-tendenze"
 FRESH_FOR = timedelta(minutes=10)
 MAX_STALE_AGE = timedelta(days=3)
 MAX_ITEMS_PER_ROW = 50
@@ -160,13 +160,8 @@ async def _genre_payload(app, section: dict) -> dict:
 
 
 async def _trending_payload(app) -> dict:
-    pages = await asyncio.gather(
-        *(
-            _call_public(app, "/api/public/homepage/trending", page=page)
-            for page in range(1, 3)
-        )
-    )
-    return {"items": [item for payload in pages for item in _payload_items(payload)]}
+    # L'elenco delle tendenze legge già 3 pagine TMDB e non accetta il parametro «page».
+    return {"items": _payload_items(await _call_public(app, "/api/public/homepage/trending"))}
 
 
 async def _upcoming_payload(app) -> dict:

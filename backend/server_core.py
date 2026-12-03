@@ -3648,7 +3648,7 @@ async def _archive_uhd(types: list, page: int, genre, country, year, rating, pro
     """Solo titoli con un'offerta 4K reale in Italia, nell'ordine di popolarità di JustWatch."""
     doc = db["uhd_titles"].find_one({"_id": "it"}) or {}
     keys = [k for k in doc.get("keys") or [] if k.split(":")[0] in types]
-    batch = ARCHIVE_PAGE_SIZE * (2 if any([genre, country, year, rating, provider]) else 1)
+    batch = ARCHIVE_PAGE_SIZE * (5 if any([genre, country, year, rating, provider]) else 1)
     chunk = keys[(page - 1) * batch: page * batch]
     docs = [{"type": k.split(":")[0], "tmdbId": int(k.split(":")[1])} for k in chunk]
     return await _archive_from_ids(docs, len(keys), page, batch, genre, country, year, rating, provider)
