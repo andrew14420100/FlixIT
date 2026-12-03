@@ -90,7 +90,6 @@
     object-fit: cover;
     object-position: center 30%;
     z-index: -2;
-    animation: dgh-in .7s ease both;
   }
 
   .dgh__image.is-poster {
@@ -119,8 +118,6 @@
     color: #fff;
     background: rgba(9, 9, 12, .55);
     border: 1px solid rgba(255, 255, 255, .18);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    backdrop-filter: blur(14px) saturate(160%);
   }
 
   .dgh__body {
@@ -229,8 +226,6 @@
     color: #fff;
     background: rgba(255, 255, 255, .16);
     border: 1px solid rgba(255, 255, 255, .22);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    backdrop-filter: blur(14px) saturate(160%);
   }
 
   .dgh__btn:focus-visible {
@@ -293,8 +288,6 @@
     overflow-y: hidden;
     padding: 2px var(--dgm-gutter) 6px;
     scroll-padding: 0 var(--dgm-gutter);
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
@@ -307,7 +300,6 @@
     flex: 0 0 var(--dgm-card);
     max-width: 150px;
     min-width: 104px;
-    scroll-snap-align: start;
   }
 
   .dgr__item--ghost {
@@ -315,7 +307,7 @@
     border-radius: 12px;
     background: linear-gradient(110deg, #1b1b20 30%, #26262c 50%, #1b1b20 70%);
     background-size: 220% 100%;
-    animation: dgr-ghost 1.3s linear infinite;
+    background: #1b1b20;
   }
 
   @keyframes dgr-ghost {
@@ -329,10 +321,28 @@
     height: auto !important;
     border-radius: 12px !important;
     overflow: hidden !important;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, .45) !important;
+    box-shadow: none !important;
     border: 1px solid rgba(255, 255, 255, .07) !important;
     transform: none !important;
     opacity: 1 !important;
+    contain: none !important;
+    will-change: auto !important;
+  }
+
+  /* Locandine leggere: niente livelli grafici extra (sfocature, 3D) per ogni
+     titolo, che su iPhone esaurivano la memoria della pagina. */
+  html body .dgr__item .netflix-standard-card-blur {
+    display: none !important;
+  }
+
+  html body .dgr__item .netflix-standard-card-root *,
+  html body .dgr__item .netflix-standard-card-root .netflix-standard-card-image {
+    transform: none !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    will-change: auto !important;
+    filter: none !important;
+    transition: opacity .3s ease !important;
   }
 
   html body .dgr__item .netflix-standard-card-root .netflix-standard-card-link,

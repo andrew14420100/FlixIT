@@ -615,7 +615,7 @@ const handlePlay = () => {
   if (isPhone) {
     const posterSrc = tmdbImageUrl(
       heroSettings?.hero_poster_path || assets?.poster_path || detailData?.poster_path,
-      "w780"
+      "w500"
     );
     const mobileImage = posterSrc || heroImageSrc || backdropUrl;
     const chips = attributes.filter((attribute: any) => !attribute.age).slice(0, 4);

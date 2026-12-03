@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.11.2",
+    releasedAt: "2026-12-03T07:25:00Z",
+    title: "Home ancora più leggera su iPhone",
+    changes: [
+      { text: "Le **file di titoli si caricano solo quando arrivi vicino** scorrendo la pagina, non tutte insieme all'apertura.", kind: "fix" },
+      { text: "Locandine più leggere sul telefono: **niente sfocature ed effetti 3D** per ogni titolo, che su iPhone pesavano troppo.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.11.1",
     releasedAt: "2026-12-03T07:10:00Z",
     title: "Home più leggera sul telefono",

@@ -117,6 +117,24 @@ export default function HomepageSlider({
   const [renderLimit, setRenderLimit] = useState(initialRenderCount);
   // Telefono: poche locandine per fila all'inizio, le altre arrivano scorrendo.
   const [mobileLimit, setMobileLimit] = useState(MOBILE_FIRST_ITEMS);
+  // Telefono: la fila si riempie solo quando sta per entrare nello schermo.
+  const [mobileNear, setMobileNear] = useState(false);
+  useEffect(() => {
+    if (!isMobile || mobileNear) return undefined;
+    const node = rowRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setMobileNear(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setMobileNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "500px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isMobile, mobileNear, visibleItems.length]);
 
   useEffect(() => {
     setRenderLimit(initialRenderCount);
@@ -276,7 +294,7 @@ export default function HomepageSlider({
           ) : null}
         </div>
         <div className="dgr__track" role="list" onScroll={onTrackScroll}>
-          {waitingForFirstCards
+          {waitingForFirstCards || !mobileNear
             ? Array.from({ length: 4 }).map((_, index) => (
                 <div className="dgr__item dgr__item--ghost" key={index} aria-hidden="true" />
               ))
