@@ -10,8 +10,10 @@ variabile d'ambiente TELEGRAM_BOT_TOKEN (impostata su Render).
 """
 import asyncio
 import html
+import json
 import logging
 import os
+from io import BytesIO
 from datetime import datetime, timezone
 
 import httpx
@@ -37,6 +39,13 @@ OFFER_LABEL = {
     "buy": "da acquistare",
 }
 OFFER_ORDER = ("flatrate", "free", "ads", "rent", "buy")
+CARD_LABEL = {
+    "flatrate": "Incluso nell'abbonamento",
+    "free": "Gratis",
+    "ads": "Gratis con pubblicità",
+    "rent": "A noleggio",
+    "buy": "Da acquistare",
+}
 # Icona accanto a ogni piattaforma (Telegram non permette immagini nel testo).
 PLATFORM_ICON = [
     ("netflix", "🔴"), ("prime video", "🔵"), ("amazon", "🔵"), ("disney", "✨"), ("apple", "🍎"),
@@ -89,6 +98,51 @@ def install_telegram_feed(app, core):
             raise RuntimeError(data.get("description") or f"Telegram ha risposto {res.status_code}")
         return data.get("result") or {}
 
+    async def tg_upload(method: str, data: dict, photo: bytes) -> dict:
+        token = _token()
+        if not token:
+            raise RuntimeError("Manca TELEGRAM_BOT_TOKEN su Render")
+        async with httpx.AsyncClient(timeout=40) as client:
+            res = await client.post(f"https://api.telegram.org/bot{token}/{method}", data=data,
+                                    files={"photo": ("doveguardarlo.jpg", photo, "image/jpeg")})
+        body = res.json() if res.headers.get("content-type", "").startswith("application/json") else {}
+        if not body.get("ok"):
+            raise RuntimeError(body.get("description") or f"Telegram ha risposto {res.status_code}")
+        return body.get("result") or {}
+
+    async def fetch_image(url: str):
+        from PIL import Image
+        async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+            res = await client.get(url)
+        res.raise_for_status()
+        return Image.open(BytesIO(res.content))
+
+    async def make_card(item: dict, info: dict):
+        from services.telegram_card import render_card
+        poster = await fetch_image(f"https://image.tmdb.org/t/p/w780{item['poster_path']}")
+        rows = [(name, CARD_LABEL[offer]) for name, offer in (info.get("offers") or [])[:4]]
+        logos = {}
+        for name, _label in rows:
+            path = (info.get("logo_paths") or {}).get(name)
+            if path:
+                try:
+                    logos[name] = await fetch_image(f"https://image.tmdb.org/t/p/w154{path}")
+                except Exception:
+                    pass
+        is_tv = item["type"] == "tv"
+        facts = ["Serie TV" if is_tv else "Film"]
+        year = (item.get("release_date") or "")[:4]
+        if year:
+            facts.append(year)
+        if is_tv and info.get("seasons"):
+            facts.append(f"{info['seasons']} {'stagione' if info['seasons'] == 1 else 'stagioni'}")
+        elif not is_tv and _duration(info.get("runtime")):
+            facts.append(_duration(info.get("runtime")))
+        genres = info.get("genres") or []
+        meta = " · ".join(facts) + (" · " + ", ".join(genres) if genres else "")
+        return await asyncio.to_thread(render_card, poster, item["title"] or "", meta, rows, logos,
+                                       float(item.get("vote_average") or 0))
+
     async def candidates() -> list:
         """Titoli appena arrivati sul sito, già filtrati come la home."""
         movies, shows = await asyncio.gather(
@@ -123,7 +177,7 @@ def install_telegram_feed(app, core):
             "include_video_language": "it,en,null",
         }) or {}
         italy = ((data.get("watch/providers") or {}).get("results") or {}).get("IT") or {}
-        offers, included = [], set()
+        offers, included, logo_paths = [], set(), {}
         for offer in OFFER_ORDER:
             for prov in italy.get(offer) or []:
                 name = prov.get("provider_name")
@@ -133,6 +187,8 @@ def install_telegram_feed(app, core):
                 if offer in ("flatrate", "free", "ads"):
                     included.add(name)
                 offers.append((name, offer))
+                if prov.get("logo_path"):
+                    logo_paths[name] = prov["logo_path"]
         trailer = None
         for video in (data.get("videos") or {}).get("results") or []:
             if video.get("site") == "YouTube" and video.get("type") in ("Trailer", "Teaser"):
@@ -141,6 +197,7 @@ def install_telegram_feed(app, core):
                     break
         return {
             "offers": offers[:8],
+            "logo_paths": logo_paths,
             "genres": [g.get("name") for g in data.get("genres") or [] if g.get("name")][:3],
             "runtime": data.get("runtime") or ((data.get("episode_run_time") or [None])[0]),
             "seasons": data.get("number_of_seasons"),
@@ -176,7 +233,7 @@ def install_telegram_feed(app, core):
         offers = info.get("offers") or []
         if offers:
             for name, offer in offers:
-                tail.append(f"  ➜ {_icon(name)} <b>{html.escape(name)}</b> — {OFFER_LABEL[offer]}")
+                tail.append(f"  ➜ <b>{html.escape(name)}</b> — {OFFER_LABEL[offer]}")
         else:
             tail.append("  ➜ trovi le piattaforme aggiornate sul sito")
         tail += ["", "👇 <i>Tocca «Dove guardarlo» per prezzi, qualità e tutti i dettagli</i>"]
@@ -208,13 +265,23 @@ def install_telegram_feed(app, core):
             second.append({"text": "💬 Parliamone", "url": chat})
         if second:
             buttons.append(second)
-        result = await tg("sendPhoto", {
-            "chat_id": channel,
-            "photo": photo,
-            "caption": caption(item, info),
-            "parse_mode": "HTML",
-            "reply_markup": {"inline_keyboard": buttons},
-        })
+        caption_text = caption(item, info)
+        markup = {"inline_keyboard": buttons}
+        card = None
+        try:
+            card = await make_card(item, info)
+        except Exception as exc:  # se l'immagine non si genera, si usa la locandina
+            log.warning("telegram card: %s", exc)
+        if card:
+            result = await tg_upload("sendPhoto", {
+                "chat_id": channel, "caption": caption_text, "parse_mode": "HTML",
+                "reply_markup": json.dumps(markup),
+            }, card)
+        else:
+            result = await tg("sendPhoto", {
+                "chat_id": channel, "photo": photo, "caption": caption_text,
+                "parse_mode": "HTML", "reply_markup": markup,
+            })
         return {"message_id": result.get("message_id"), "link": link}
 
     async def run_once(force_send: bool = False) -> dict:

@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.16.2",
+    releasedAt: "2026-12-03T09:15:00Z",
+    title: "Post Telegram con i loghi ufficiali",
+    admin: true,
+    changes: [
+      { text: "Ogni post ha ora un'**immagine creata apposta**: locandina, titolo, voto e **i loghi ufficiali delle piattaforme** (Netflix, Prime Video, Disney+…) con scritto se è incluso, a noleggio o da acquistare.", kind: "major" },
+      { text: "Tolti i pallini colorati dal testo del post.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.16.1",
     releasedAt: "2026-12-03T09:05:00Z",
     title: "Post Telegram più chiari",
