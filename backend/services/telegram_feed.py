@@ -150,7 +150,11 @@ def install_telegram_feed(app, core):
                 return {"ok": False, "error": "Imposta il canale (es. @doveguardarlo)"}
             items = await candidates()
             first_time = posts_col.count_documents({}) == 0
-            new_items = [i for i in items if not posts_col.find_one({"_id": f"{i['type']}:{i['tmdbId']}"})]
+            def eligible(i):
+                doc = posts_col.find_one({"_id": f"{i['type']}:{i['tmdbId']}"})
+                # «Pubblica anche i titoli attuali» include quelli solo segnati alla prima attivazione.
+                return doc is None or (force_send and doc.get("baseline"))
+            new_items = [i for i in items if eligible(i)]
             now = datetime.now(timezone.utc).isoformat()
             if first_time and not force_send:
                 # Prima attivazione: si segnano i titoli già presenti senza inondare il canale.
@@ -163,7 +167,8 @@ def install_telegram_feed(app, core):
                 try:
                     info = await publish(item, cfg["channel"])
                     posts_col.update_one({"_id": f"{item['type']}:{item['tmdbId']}"},
-                                         {"$set": {"title": item["title"], "at": now, **info}}, upsert=True)
+                                         {"$set": {"title": item["title"], "at": now, **info},
+                                          "$unset": {"baseline": ""}}, upsert=True)
                     sent.append(item["title"])
                     await asyncio.sleep(3)
                 except Exception as exc:  # un titolo andato male non ferma gli altri
