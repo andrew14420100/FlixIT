@@ -146,6 +146,15 @@ export function Component() {
     };
   }, [mediaId, typeSlug, validType]);
 
+  // Titolo della scheda del browser (la versione per Google la scrive la funzione Cloudflare).
+  useEffect(() => {
+    if (!data.title) return undefined;
+    const year = String(data.detail?.release_date || data.detail?.first_air_date || "").slice(0, 4);
+    const before = document.title;
+    document.title = `Dove guardare ${data.title}${year ? ` (${year})` : ""} in streaming in Italia | doveguardarlo`;
+    return () => { document.title = before; };
+  }, [data.title, data.detail]);
+
   const similar = useSimilarTitles({
     typeSlug,
     mediaId: validType ? mediaId : 0,
@@ -272,7 +281,7 @@ export function Component() {
         paused={videoActive}
       />
 
-      <DetailComing typeSlug={typeSlug} mediaId={mediaId} />
+      <DetailComing typeSlug={typeSlug} mediaId={mediaId} title={data.title} />
 
       <div className="dc-body">
         {data.isTV ? (

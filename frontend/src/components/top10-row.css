@@ -8,7 +8,7 @@
   overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 var(--t10-gutter);
   overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .t10__track::-webkit-scrollbar { display: none; }
-.t10__item { flex: none; display: flex; align-items: flex-end; scroll-snap-align: start; }
+.t10__item { position: relative; flex: none; display: flex; align-items: flex-end; scroll-snap-align: start; }
 .t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.2); margin-bottom: .035em;
   font-family: "Inter", "Netflix Sans", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
   font-size: calc(var(--t10-poster) * 1.42); line-height: .72; letter-spacing: -.07em;
@@ -50,3 +50,14 @@ html body .t10__poster .netflix-standard-card-image { width: 100% !important; he
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-image-wrap { border-radius: 10px !important; }
   html body .t10__poster .netflix-standard-card-blur { display: none !important; }
 }
+
+/* Rispetto a ieri */
+.t10__trend { position: absolute; top: 4px; left: 2px; z-index: 3; display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px;
+  border-radius: 999px; font: 800 11.5px/1 Inter, sans-serif; color: #fff; background: rgba(9, 9, 12, .58); border: 1px solid rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: auto; }
+.t10__trend svg { width: 10px; height: 10px; fill: currentColor; }
+.t10__trend.is-up { color: #46d369; }
+.t10__trend.is-down { color: #ff5a63; }
+.t10__trend.is-same { color: rgba(255, 255, 255, .7); }
+.t10__trend.is-new { color: #fff; background: #e50914; border-color: #e50914; letter-spacing: .02em; }
+@media (max-width: 899px) { .t10__trend { height: 19px; padding: 0 6px; font-size: 10px; } }

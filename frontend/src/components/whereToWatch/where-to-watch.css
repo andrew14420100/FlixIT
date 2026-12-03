@@ -192,3 +192,12 @@
 
 /* 4K negli abbonamenti: serve il piano che lo include (es. Netflix Premium) */
 .wtw__plan { flex-basis: 100%; font-size: 11.5px; line-height: 1.3; color: rgba(255, 255, 255, .55); margin-top: 2px; }
+
+/* Prezzo più basso e avviso calo prezzo */
+.wtw__alert { display: inline-flex; align-items: center; gap: 8px; height: 38px; margin: 0 0 12px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .08); color: #fff; font: 600 13.5px/1 Inter, sans-serif; }
+.wtw__alert.is-on { background: #fff; color: #0a0a0a; border-color: #fff; }
+.wtw__item.is-cheapest { box-shadow: inset 0 0 0 1.5px rgba(70, 211, 105, .7); }
+.wtw__best { display: inline-flex; align-items: center; height: 20px; margin-left: 8px; padding: 0 8px; border-radius: 999px; vertical-align: 2px;
+  background: #46d369; color: #062b12; font: 800 10.5px/1 Inter, sans-serif; letter-spacing: .02em; }
+.wtw__price.is-best { background: rgba(70, 211, 105, .18) !important; border-color: rgba(70, 211, 105, .55) !important; }

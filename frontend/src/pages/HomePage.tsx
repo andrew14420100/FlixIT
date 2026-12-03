@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
@@ -7,6 +7,8 @@ import Stack from "@mui/material/Stack";
 
 import HeroSection from "src/components/HeroSection";
 import TelegramBanner from "src/components/telegram/TelegramBanner";
+import { MyPlatformsBar } from "src/components/myPlatforms/MyPlatforms";
+import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
 import { LocalLibraryPreview } from "src/pages/LocalLibraryPage";
 import HomepageSlider from "src/components/HomepageSlider";
 import Top10Row from "src/components/Top10Row";
@@ -299,6 +301,26 @@ export function Component() {
   const hasReadyHome = hasHero || hasReadyRows;
   const continueTitle = username ? `${username}, continua a guardare` : "Continua a guardare";
 
+  // «Solo le mie piattaforme»: nelle file restano i titoli che sono sui miei abbonamenti.
+  const myPlatforms = useUserFeatures((st) => st.platforms);
+  const onlyMine = useUserFeatures((st) => st.onlyMine) && myPlatforms.length > 0;
+  const [, providersTick] = useState(0);
+  useEffect(() => {
+    if (!onlyMine) return undefined;
+    requestProviders(rows.flatMap((row) => (row.items || []).map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId))));
+    return onProviders(() => providersTick((n) => n + 1));
+  }, [onlyMine, rows]);
+  const shownRows = !onlyMine ? rows : rows
+    .map((row) => ({
+      ...row,
+      items: (row.items || []).filter((item) => {
+        if (item?.coming?.platform) return myPlatforms.includes(item.coming.platform);
+        const names = providersOf(platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId));
+        return !!names && names.some((name) => myPlatforms.includes(name));
+      }),
+    }))
+    .filter((row) => row.items.length >= (row.section_type === "top10" ? 1 : 4));
+
   return (
     <Box
       data-testid="home-page"
@@ -346,13 +368,15 @@ export function Component() {
         >
           {!filteredPage && <TelegramBanner />}
 
+          {!filteredPage && <MyPlatformsBar />}
+
           {!filteredPage && continueItems.length > 0 ? (
             <HomepageSlider rowId="continua" title={continueTitle} items={continueItems} compactSpacing />
 ) : null}
 
 {!filteredPage && <LocalLibraryPreview />}
 
-          {rows.map((row) =>
+          {shownRows.map((row) =>
             row.section_type === "top10" ? (
               <Top10Row key={row.key} title={row.name} items={row.items} />
             ) : (

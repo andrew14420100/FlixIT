@@ -17,6 +17,25 @@ function keyOf(item) {
   return (item?.type === "tv" || item?.media_type === "tv" ? "tv" : "movie") + "-" + id;
 }
 
+/** Rispetto a ieri: ▲ salito, ▼ sceso, = stessa posizione, «Nuovo» se ieri non c'era. */
+function Trend({ trend }) {
+  if (!trend?.dir) return null;
+  const label = {
+    up: `Salito di ${trend.by} ${trend.by === 1 ? "posizione" : "posizioni"} rispetto a ieri`,
+    down: `Sceso di ${trend.by} ${trend.by === 1 ? "posizione" : "posizioni"} rispetto a ieri`,
+    same: "Stessa posizione di ieri",
+    new: "Nuovo in classifica oggi",
+  }[trend.dir];
+  return (
+    <span className={"t10__trend is-" + trend.dir} title={label} aria-label={label}>
+      {trend.dir === "up" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2l4.5 6h-9z" /></svg>{trend.by}</> : null}
+      {trend.dir === "down" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10L1.5 4h9z" /></svg>{trend.by}</> : null}
+      {trend.dir === "same" ? "=" : null}
+      {trend.dir === "new" ? "Nuovo" : null}
+    </span>
+  );
+}
+
 export default function Top10Row({ title, items }) {
   const trackRef = useRef(null);
   const phone = useMediaQuery("(max-width:899px)");
@@ -76,6 +95,7 @@ export default function Top10Row({ title, items }) {
             return (
               <li className={"t10__item" + (index === 9 ? " is-ten" : "")} key={keyOf(item)}>
                 <span className="t10__num" aria-hidden="true">{index + 1}</span>
+                <Trend trend={item?.trend} />
                 <div className="t10__poster">
                   <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover={phone || scrolling} />
                 </div>

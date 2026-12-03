@@ -87,6 +87,8 @@ const router = createBrowserRouter([
       { path: "film", lazy: () => import("src/pages/FilmPage") },
       { path: "serie-tv", lazy: () => import("src/pages/SeriePage") },
       { path: "archivio", lazy: () => import("src/pages/ArchivePage") },
+      { path: "piattaforma/:slug", lazy: () => import("src/pages/PlatformPage") },
+      { path: "piattaforme", lazy: () => import("src/pages/PlatformPage").then((m) => ({ Component: m.PlatformsIndex })) },
       { path: "archivio-locale", lazy: () => import("src/pages/LocalLibraryPage") },
       { path: "cinema", lazy: () => import("src/pages/CinemaHubPage") },
       { path: "serie", lazy: () => import("src/pages/SeriePage") },

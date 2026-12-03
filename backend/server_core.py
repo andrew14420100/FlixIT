@@ -3658,7 +3658,8 @@ async def _archive_from_ids(docs: list, total: int, page: int, batch: int, genre
         if provider:
             offers = ((data.get("watch/providers") or {}).get("results") or {}).get("IT") or {}
             ids = {o.get("provider_id") for k in ("flatrate", "ads", "free") for o in offers.get(k) or []}
-            if provider not in ids:
+            wanted_ids = {int(x) for x in str(provider).split("|") if x.strip().isdigit()}
+            if not ids & wanted_ids:
                 return None
         if "views" in doc:
             item["views"] = doc["views"]
@@ -3697,9 +3698,9 @@ async def _archive_by_views(types: list, min_views: int, page: int, genre, count
 
 
 @app.get("/api/public/archive")
-async def get_archive(
+async def get_archive(  # provider: un id o più id separati da «|» (le mie piattaforme)
     q: Optional[str] = None, type: str = "all", genre: Optional[int] = None, country: Optional[str] = None,
-    year: Optional[str] = None, rating: Optional[int] = None, views: Optional[int] = None, provider: Optional[int] = None,
+    year: Optional[str] = None, rating: Optional[int] = None, views: Optional[int] = None, provider: Optional[str] = None,
     age: Optional[str] = None, quality: Optional[str] = None, sort: str = "popularity", page: int = 1,
     offer: Optional[str] = None, runtime: Optional[str] = None, lang: Optional[str] = None, status: Optional[str] = None,
 ):

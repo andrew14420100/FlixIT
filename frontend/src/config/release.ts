@@ -12,6 +12,20 @@
 
 export const RELEASES = [
   {
+    version: "2.22.0",
+    releasedAt: "2026-12-03T14:45:00Z",
+    title: "Le mie piattaforme, avvisi e pagine per piattaforma",
+    changes: [
+      { text: "**Le mie piattaforme**: scegli gli abbonamenti che hai (dal menu del profilo o dalla home). I titoli che sono lì hanno il logo sulla copertina, in ricerca compaiono per primi e con «Solo le mie» la home mostra solo quelli. Nel catalogo c'è il filtro «Le mie piattaforme».", kind: "major" },
+      { text: "**Avvisami quando esce**: sui titoli di «In arrivo!» tocca la campanella e ricevi una notifica sul sito appena esce davvero. Puoi riceverla anche su **Telegram** collegando l'account.", kind: "major" },
+      { text: "**Avvisi di calo prezzo**: in «Dove guardarlo», su noleggio e acquisto, tocca «Avvisami se il prezzo scende». Il sito controlla i prezzi ogni 6 ore.", kind: "major" },
+      { text: "Nuove **pagine per piattaforma** (es. «Novità su Netflix»): ultime uscite, in arrivo, i più visti e i più votati. Le trovi dal catalogo.", kind: "major" },
+      { text: "In «Dove guardarlo» il **prezzo più basso** tra noleggio e acquisto è evidenziato.", kind: "improve" },
+      { text: "Nella **Top 10** una freccia mostra se un titolo è salito o sceso rispetto a ieri (da domani, quando c'è la classifica del giorno prima).", kind: "improve" },
+      { text: "Ogni pagina ha **titolo, descrizione e anteprima** propri: su Google e nei link condivisi su WhatsApp e Telegram compaiono immagine e piattaforme. Aggiunte la mappa del sito e le regole per i motori di ricerca.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.21.1",
     releasedAt: "2026-12-03T14:00:00Z",
     title: "Top 10, etichette e filtri sistemati",

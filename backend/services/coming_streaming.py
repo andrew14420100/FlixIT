@@ -367,9 +367,16 @@ def install_coming_streaming(app, core):
             if stale or await confirmed(item):
                 done.append(key)
                 if not stale:
-                    recent.insert(0, {**{k: v for k, v in item.items() if k != "coming"},
-                                      "added_at": now.isoformat(), "platform": coming.get("platform")})
+                    entry = {**{k: v for k, v in item.items() if k != "coming"},
+                             "added_at": now.isoformat(), "platform": coming.get("platform")}
+                    recent.insert(0, entry)
                     moved += 1
+                    hook = getattr(core, "on_title_released", None)
+                    if hook:
+                        try:
+                            await hook(entry)
+                        except Exception as exc:
+                            log.info("avvisi uscita: %s", exc)
         cutoff = (now - timedelta(days=7)).isoformat()
         recent = [r for r in recent if (r.get("added_at") or "") >= cutoff][:30]
         col.update_one({"_id": "released"}, {"$set": {"keys": done[-500:], "items": recent}}, upsert=True)

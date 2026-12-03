@@ -17,6 +17,35 @@ REFRESH = timedelta(hours=1)
 
 def install_top10_italia(app, core):
     state = {"at": None, "items": [], "sources": []}
+    history = core.db["top10_history"]
+
+    def rome_day(offset: int = 0) -> str:
+        try:
+            from zoneinfo import ZoneInfo
+            now = datetime.now(ZoneInfo("Europe/Rome"))
+        except Exception:
+            now = datetime.now(timezone.utc) + timedelta(hours=1)
+        return (now.date() + timedelta(days=offset)).isoformat()
+
+    def add_trend(items: list) -> list:
+        """Freccia rispetto a ieri: posizione di ieri salvata nella cronologia della Top 10."""
+        today, yesterday = rome_day(), rome_day(-1)
+        ranks = {f"{i['type']}:{i['tmdbId']}": i["rank"] for i in items}
+        history.update_one({"_id": today}, {"$set": {"ranks": ranks, "at": datetime.now(timezone.utc)}}, upsert=True)
+        before = (history.find_one({"_id": yesterday}) or {}).get("ranks") or {}
+        for item in items:
+            old = before.get(f"{item['type']}:{item['tmdbId']}")
+            if not before:
+                item["trend"] = None
+            elif old is None:
+                item["trend"] = {"dir": "new"}
+            elif old > item["rank"]:
+                item["trend"] = {"dir": "up", "by": old - item["rank"]}
+            elif old < item["rank"]:
+                item["trend"] = {"dir": "down", "by": item["rank"] - old}
+            else:
+                item["trend"] = {"dir": "same"}
+        return items
     lock = asyncio.Lock()
 
     async def tmdb(endpoint, params=None):
@@ -87,7 +116,7 @@ def install_top10_italia(app, core):
             try:
                 found = await build()
                 if len(found) >= 5:
-                    state["items"], state["at"] = found, datetime.now(timezone.utc)
+                    state["items"], state["at"] = add_trend(found), datetime.now(timezone.utc)
             except Exception as exc:
                 log.warning("top10: %s", exc)
         return state["items"]

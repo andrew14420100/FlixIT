@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
 import { API_URL } from "src/pages/detail/detailUtils";
 import "./where-to-watch.css";
+import { useUserFeatures, keyOf as alertKey } from "src/store/userFeatures";
 
 export const WTW_OPEN_EVENT = "flixit:where-to-watch";
 
@@ -92,7 +93,7 @@ async function fetchProviders(mediaType, id, fallbackTitle) {
       }));
   });
 
-  const data = { groups, detailed: !!offers };
+  const data = { groups, detailed: !!offers, title, original, year };
   cache.set(key, { at: Date.now(), data });
   return data;
 }
@@ -185,6 +186,8 @@ function reducedMotion() {
 }
 
 export default function WhereToWatchHost() {
+  const priceAlerts = useUserFeatures((st) => st.price);
+  const togglePrice = useUserFeatures((st) => st.togglePrice);
   const [target, setTarget] = useState(null);
   const [phase, setPhase] = useState("closed"); // closed | open | closing
   const [state, setState] = useState({ status: "idle", data: null });
@@ -290,6 +293,13 @@ export default function WhereToWatchHost() {
   const active = tabs[activeIndex];
   const list = active ? groups[active.key] : [];
   const isTV = target.mediaType === "tv";
+  const priced = active && (active.key === "rent" || active.key === "buy");
+  // Prezzo più basso tra le piattaforme della scheda attiva (noleggio o acquisto).
+  const lowest = priced
+    ? Math.min(...list.flatMap((p) => (p.options || []).map((o) => o.price).filter(Boolean)), Infinity)
+    : Infinity;
+  const hasPrices = Number.isFinite(lowest);
+  const followingPrice = priceAlerts.some((p) => p.key === alertKey(target.mediaType, target.id));
 
   return createPortal(
     <div
@@ -375,15 +385,23 @@ export default function WhereToWatchHost() {
                 <p className="wtw__single">{active.label}</p>
               )}
 
+              {hasPrices ? (
+                <button type="button" className={"wtw__alert" + (followingPrice ? " is-on" : "")} aria-pressed={followingPrice} data-testid="where-to-watch-price-alert"
+                  onClick={() => togglePrice({ type: isTV ? "tv" : "movie", id: target.id, title: state.data?.title || target.title, original_title: state.data?.original, year: state.data?.year })}>
+                  <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor" /></svg>
+                  {followingPrice ? "Ti avviseremo se il prezzo scende" : "Avvisami se il prezzo scende"}
+                </button>
+              ) : null}
+
               <ul key={active.key} className="wtw__list" role="tabpanel">
                 {list.map((p, i) => {
                   const chips = chipsFor(p.options);
-                  const priced = active.key === "rent" || active.key === "buy";
+                  const cheapest = hasPrices && (p.options || []).some((o) => o.price && Math.abs(o.price - lowest) < 0.005);
                   const uhdPlan = (p.options || []).some((o) => o.plan && o.quality === "4K");
                   return (
                     <li key={p.id} style={{ "--i": i }}>
                       <a
-                        className="wtw__item"
+                        className={"wtw__item" + (cheapest ? " is-cheapest" : "")}
                         href={p.url}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -393,11 +411,11 @@ export default function WhereToWatchHost() {
                           {p.logo ? <img src={p.logo} alt="" loading="lazy" decoding="async" /> : p.name?.charAt(0)}
                         </span>
                         <span className="wtw__info">
-                          <span className="wtw__name">{p.name}</span>
+                          <span className="wtw__name">{p.name}{cheapest ? <span className="wtw__best">Prezzo più basso</span> : null}</span>
                           {chips.length ? (
                             <span className="wtw__prices">
                               {chips.map((c) => (
-                                <span key={c.qualities.join("-")} className={"wtw__price" + (c.price ? "" : " is-plain")}>
+                                <span key={c.qualities.join("-")} className={"wtw__price" + (c.price ? "" : " is-plain") + (cheapest && c.price === euro.format(lowest) ? " is-best" : "")}>
                                   {c.qualities.map((q) => <span key={q} className="wtw__q">{q}</span>)}
                                   {c.price ? <span className="wtw__amount">{c.price}</span> : null}
                                 </span>
