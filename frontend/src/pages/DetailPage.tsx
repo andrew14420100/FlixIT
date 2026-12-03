@@ -296,6 +296,8 @@ export function Component() {
         ) : null}
 
         <CinematicVideos
+          mediaType={typeSlug}
+          mediaId={mediaId}
           directItems={data.trailerItems}
           videos={extras.videos}
           backdropUrl={data.backdropUrl}

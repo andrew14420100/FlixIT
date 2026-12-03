@@ -450,3 +450,60 @@
 .dc-episode.dc-episode--static { text-align: left; color: inherit; font: inherit; border: 0; width: 100%; }
 .dc-episode.dc-episode--static:hover { background: transparent; }
 .dc-episode.dc-episode--static:hover .dc-episode__thumb img { transform: none; }
+
+/* Player della playlist: video con i controlli del browser, una barra discreta in alto per qualità e
+   sottotitoli, stato di caricamento ed errore che restano dentro il riquadro. */
+.dc-stream { position: absolute; inset: 0; background: #000; }
+.dc-stream video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
+.dc-stream__bar {
+  position: absolute; top: 12px; right: 12px; left: 12px; display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+  pointer-events: none;
+}
+.dc-stream__bar > * { pointer-events: auto; }
+.dc-stream__source { order: -1; margin-right: auto; padding: 4px 8px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: rgba(255, 255, 255, .8); font-size: 11.5px; font-weight: 600; }
+.dc-select { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 9px; border-radius: 8px; background: rgba(0, 0, 0, .62); color: rgba(255, 255, 255, .7); font-size: 12px; font-weight: 600; }
+.dc-select select, .dc-select em {
+  min-height: 28px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 6px;
+  background: #141418; color: #fff; font: inherit; font-style: normal; display: inline-flex; align-items: center;
+}
+.dc-select select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dc-stream__spinner {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .22); border-top-color: #fff; animation: dc-spin .9s linear infinite; pointer-events: none;
+}
+@keyframes dc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dc-stream__spinner { animation-duration: 2.4s; } }
+.dc-stream__error {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px; background: rgba(9, 9, 12, .92); color: rgba(255, 255, 255, .75); text-align: center; font-size: 14px;
+}
+.dc-stream__error strong { color: #fff; font-size: 17px; }
+.dc-stream__actions { display: flex; gap: 10px; margin-top: 6px; }
+.dc-stream__actions button {
+  min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25);
+  background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.dc-stream__actions button:first-child { background: #fff; color: #09090c; border-color: #fff; }
+.dc-stream__actions button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Video solo su YouTube o Vimeo: collegamenti alla fonte, non incorporati. */
+.dc-links { margin-top: 26px; }
+.dc-links__title { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+.dc-links__note { margin: 0 0 12px; font-size: 13px; color: rgba(255, 255, 255, .55); }
+.dc-links__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.dc-link {
+  display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); color: #fff; text-decoration: none;
+}
+.dc-link:hover { background: rgba(255, 255, 255, .07); }
+.dc-link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.dc-link__icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1); }
+.dc-link__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-link__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }
+.dc-link__meta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: rgba(255, 255, 255, .55); }
+
+@media (max-width: 599px) {
+  .dc-stream__bar { top: 8px; left: 8px; right: 8px; gap: 6px; }
+  .dc-stream__source { display: none; }
+  .dc-select > span { display: none; }
+}

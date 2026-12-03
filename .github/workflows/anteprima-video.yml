@@ -1,0 +1,71 @@
+# Anteprima del player con playlist: stack locale (backend + sito) con le fonti vere, provato su
+# desktop, Android, tablet, TV simulata e WebKit. Non pubblica nulla in produzione: risultati e
+# schermate vanno sul ramo `dati-anteprima`.
+name: Anteprima player video
+
+on:
+  push:
+    branches: [lavoro-video]
+    paths: ['frontend/**', 'backend/**', 'e2e/video/**', 'e2e/playwright.video.config.ts', '.github/workflows/anteprima-video.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: dg_ci_video
+      JWT_SECRET: solo-per-i-test-ci
+      FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
+      PUBLIC_SITE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip, cache-dependency-path: backend/requirements-render.txt }
+      - run: python -m pip install -q -r backend/requirements-render.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: yarn, cache-dependency-path: frontend/yarn.lock }
+      - run: corepack enable
+      - name: Build del sito
+        working-directory: frontend
+        env: { CI: 'false', GENERATE_SOURCEMAP: 'false' }
+        run: yarn install --frozen-lockfile --non-interactive && yarn build
+      - name: Avvio di backend e sito
+        run: |
+          (cd backend && nohup python -m uvicorn server:app --host 127.0.0.1 --port 8001 > ../backend.log 2>&1 &)
+          (cd frontend && API_PROXY=http://127.0.0.1:8001 HOST=127.0.0.1 PORT=3000 nohup node scripts/serve-build.js > ../site.log 2>&1 &)
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:3000/api/public/platforms/pages > /dev/null && curl -sf http://127.0.0.1:3000/ > /dev/null; then echo pronto; break; fi
+            sleep 2
+          done
+          curl -s "http://127.0.0.1:8001/api/public/videos/movie/438631?wait=25" | head -c 1500; echo
+      - name: Test del player
+        working-directory: e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium webkit
+          npx playwright test -c playwright.video.config.ts || true
+          cp ../backend.log video-out/backend.log || true
+      - name: Pubblica sul ramo dati-anteprima
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp -r e2e/video-out/* /tmp/out/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dati-anteprima
+          git rm -rq --cached . && git clean -fdxq
+          mkdir -p anteprima && cp -r /tmp/out/* anteprima/ 2>/dev/null || true
+          git add anteprima
+          git commit -qm "Anteprima player $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})" || exit 0
+          git push -f origin dati-anteprima

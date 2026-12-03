@@ -51,6 +51,14 @@ def _install_trailer_registration_hook():
             pass
 
         try:
+            import logging as _logging
+            from types import SimpleNamespace
+            from services.video_playlist import register_video_playlist
+            register_video_playlist(app, SimpleNamespace(db=db, fetch_tmdb_data=fetch_tmdb_data, logger=_logging.getLogger("video_playlist")), trailer_resolver)
+        except Exception as exc:
+            print(f"[video-playlist] registration skipped: {exc}")
+
+        try:
             from services.performance_api import install_performance_api
             install_performance_api(app)
         except Exception as exc:
