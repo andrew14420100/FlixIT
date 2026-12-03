@@ -12,8 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.11.1",
+    releasedAt: "2026-12-03T07:10:00Z",
+    title: "Home più leggera sul telefono",
+    changes: [
+      { text: "Corretto il blocco della home su **iPhone** («Impossibile aprire questa pagina»): ogni fila carica prima **8 titoli** e gli altri arrivano mentre scorri.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.11.0",
-    releasedAt: "2026-12-03T07:20:00Z",
+    releasedAt: "2026-12-03T06:55:00Z",
     title: "Il sito sul telefono, rifatto",
     changes: [
       { text: "Nuova **copertina in evidenza** in home: locandina grande, titolo leggibile e due pulsanti chiari, **Dove guardarlo** e **Info**.", kind: "major" },

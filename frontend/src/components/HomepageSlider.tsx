@@ -58,6 +58,8 @@ interface HomepageSliderProps {
   rowId?: string;
 }
 
+const MOBILE_FIRST_ITEMS = 8;
+
 function itemKey(item: any) {
   const id = item?.tmdbId || item?.tmdb_id || item?.id;
   if (!id) return "";
@@ -113,6 +115,8 @@ export default function HomepageSlider({
     [isMobile, visibleTiles]
   );
   const [renderLimit, setRenderLimit] = useState(initialRenderCount);
+  // Telefono: poche locandine per fila all'inizio, le altre arrivano scorrendo.
+  const [mobileLimit, setMobileLimit] = useState(MOBILE_FIRST_ITEMS);
 
   useEffect(() => {
     setRenderLimit(initialRenderCount);
@@ -251,7 +255,16 @@ export default function HomepageSlider({
   // e «Tutti» per aprire la sezione intera.
   if (isMobile) {
     const testId = `homepage-slider-${title.toLowerCase().replace(/\s+/g, "-")}`;
-    const mobileItems = readyItems.slice(0, TARGET_ROW_ITEMS);
+    const mobileItems = readyItems.slice(0, Math.min(mobileLimit, TARGET_ROW_ITEMS));
+    const canGrow = mobileItems.length < Math.min(readyItems.length, TARGET_ROW_ITEMS);
+    const onTrackScroll = canGrow
+      ? (event) => {
+          const el = event.currentTarget;
+          if (el.scrollLeft + el.clientWidth > el.scrollWidth - el.clientWidth * 0.6) {
+            setMobileLimit((value) => value + MOBILE_FIRST_ITEMS);
+          }
+        }
+      : undefined;
     return (
       <section ref={rowRef as any} id={rowId} className="dgr" data-testid={testId}>
         <div className="dgr__head">
@@ -262,7 +275,7 @@ export default function HomepageSlider({
             </NetflixNavigationLink>
           ) : null}
         </div>
-        <div className="dgr__track" role="list">
+        <div className="dgr__track" role="list" onScroll={onTrackScroll}>
           {waitingForFirstCards
             ? Array.from({ length: 4 }).map((_, index) => (
                 <div className="dgr__item dgr__item--ghost" key={index} aria-hidden="true" />

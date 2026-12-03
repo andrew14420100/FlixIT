@@ -399,11 +399,7 @@
   /* ---------- Barra in basso e finestre ---------- */
   /* Con una finestra aperta (novità, benvenuto, dove guardarlo, menu) la barra
      non deve coprire i pulsanti. */
-  html body:has(.MuiDialog-root) #global-mobile-bottom-nav,
-  html body:has(.MuiDrawer-root) #global-mobile-bottom-nav,
-  html body:has([data-testid="mobile-navigation-drawer"]) #global-mobile-bottom-nav,
-  html body:has(.MuiDialog-root) [data-testid="global-mobile-bottom-nav"],
-  html body:has(.MuiDrawer-root) [data-testid="global-mobile-bottom-nav"] {
+  html body[style*="overflow: hidden"] [data-testid="global-mobile-bottom-nav"] {
     opacity: 0 !important;
     pointer-events: none !important;
     transform: translateY(24px) !important;
