@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.15.1",
+    releasedAt: "2026-12-03T08:45:00Z",
+    title: "Admin con lo stile del sito",
+    admin: true,
+    changes: [
+      { text: "Il pannello admin ha **lo stesso stile del sito**: logo doveguardarlo, isole di vetro, menu a pillola bianca e barra in basso uguale a quella del sito sul telefono.", kind: "major" },
+      { text: "**Pulsanti** come sul sito: pillola bianca per l'azione principale, vetro per le altre. **Campi di scrittura** arrotondati con l'anello rosso quando scrivi, come nella pagina Accedi.", kind: "improve" },
+      { text: "Anche la **pagina di accesso all'admin** è rifatta come la pagina Accedi del sito.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.15.0",
     releasedAt: "2026-12-03T08:35:00Z",
     title: "Pannello admin rifatto",

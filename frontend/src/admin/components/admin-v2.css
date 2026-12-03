@@ -28,13 +28,19 @@ html.ax-html body {
 /* ---------- Barra laterale (computer) ---------- */
 .ax-side {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: var(--ax-side);
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: calc(var(--ax-side) - 14px);
   display: flex;
   flex-direction: column;
-  padding: 20px 14px 16px;
-  border-right: 1px solid var(--ax-line);
-  background: rgba(14, 14, 18, .92);
+  padding: 16px 12px 14px;
+  border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(18, 18, 22, .86);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 30px 80px rgba(0, 0, 0, .5);
   overflow-y: auto;
   z-index: 20;
 }
@@ -42,22 +48,36 @@ html.ax-html body {
 .ax-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 8px 18px;
+  gap: 8px;
+  padding: 0 2px 18px;
 }
 
-.ax-brand strong {
-  display: block;
-  font-family: "Sora", "Inter", sans-serif;
-  font-size: 17px;
-  letter-spacing: -.03em;
+/* Isola di vetro: la stessa dell'intestazione del sito */
+.ax-island {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 18px 44px rgba(0, 0, 0, .42);
 }
 
-.ax-brand span {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--ax-soft);
+.ax-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, #FF3D4F, #E50914 55%, #A8127F);
+  box-shadow: 0 6px 18px rgba(229, 9, 20, .35);
 }
 
 .ax-nav {
@@ -83,9 +103,9 @@ html.ax-html body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: transparent;
   color: rgba(255, 255, 255, .74);
   font: inherit;
@@ -109,6 +129,7 @@ html.ax-html body {
 .ax-nav__item.is-active {
   background: #fff;
   color: #09090c;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35), inset 0 -2px 5px rgba(0, 0, 0, .08);
 }
 
 .ax-nav__item.is-active svg {
@@ -158,9 +179,9 @@ html.ax-html body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: transparent;
   color: rgba(255, 255, 255, .74);
   font: inherit;
@@ -193,34 +214,40 @@ html.ax-html body {
   z-index: 15;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 18px 32px;
-  border-bottom: 1px solid var(--ax-line);
-  background: rgba(9, 9, 12, .9);
+  gap: 14px;
+  padding: 22px 36px 18px;
+  background: linear-gradient(180deg, rgba(9, 9, 12, .96) 60%, rgba(9, 9, 12, 0));
+}
+
+.ax-top__title {
+  min-width: 0;
+  flex: 1;
+}
+
+.ax-top__title h1 {
+  margin: 0;
+  font-family: "Sora", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1.1;
 }
 
 .ax-top__title span {
   display: block;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 14px;
   color: var(--ax-soft);
 }
 
-.ax-top__title h1 {
-  margin: 2px 0 0;
-  font-family: "Sora", "Inter", sans-serif;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -.02em;
-}
-
-.ax-top__hint {
-  margin: 0 0 0 auto;
-  font-size: 13.5px;
-  color: var(--ax-soft);
+.ax-top__logo {
+  height: 44px;
+  padding: 0 14px;
+  flex: none;
 }
 
 .ax-main {
-  padding: 28px 32px 48px;
+  padding: 8px 36px 48px;
   max-width: 1400px;
 }
 
@@ -243,61 +270,75 @@ html.ax-html body {
 }
 
 .ax--phone .ax-top {
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
-  gap: 12px;
+  flex-wrap: wrap;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
+  gap: 10px;
+}
+
+.ax--phone .ax-top__title {
+  order: 3;
+  flex-basis: 100%;
+  padding: 6px 2px 0;
 }
 
 .ax--phone .ax-top__title h1 {
-  font-size: 19px;
+  font-size: 24px;
+}
+
+.ax--phone .ax-top__title span {
+  font-size: 13px;
+}
+
+.ax--phone .ax-top .ax-badge {
+  margin-left: auto;
 }
 
 .ax--phone .ax-main {
   padding: 16px 14px calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Barra delle schede in basso */
+/* Barra delle schede in basso: come il menu in basso del sito */
 .ax-tabs {
   position: fixed;
-  left: 10px;
-  right: 10px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   z-index: 1250;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 6px;
-  border-radius: 22px;
-  background: rgba(24, 24, 28, .97);
-  border: 1px solid rgba(255, 255, 255, .12);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+  display: flex;
+  justify-content: center;
+  padding: 0 8px;
+  pointer-events: none;
 }
 
-.ax-tabs button {
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
+.ax-tabs__bar {
+  pointer-events: auto;
+  height: 52px;
+  padding: 5px;
+  gap: 0;
+  background: rgba(28, 28, 33, .96);
+}
+
+.ax-tabs__bar button {
+  height: 100%;
+  padding: 0 clamp(10px, 3.2vw, 16px);
   border: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   background: transparent;
-  color: rgba(255, 255, 255, .62);
+  color: rgba(255, 255, 255, .8);
   font: inherit;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: clamp(13px, 3.6vw, 14.5px);
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color .2s ease, color .2s ease;
+  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease;
 }
 
-.ax-tabs button svg { font-size: 23px; }
-
-.ax-tabs button.is-active {
+.ax-tabs__bar button.is-active {
   background: #fff;
-  color: #09090c;
+  color: #0a0a0a;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35), inset 0 -2px 5px rgba(0, 0, 0, .08);
 }
-
-.ax-tabs button.is-active svg { color: #e50914; }
 
 /* Foglio «Altro» */
 .ax-sheet {
@@ -314,10 +355,12 @@ html.ax-html body {
   width: 100%;
   max-height: 88dvh;
   overflow-y: auto;
-  padding: 10px 14px calc(18px + env(safe-area-inset-bottom, 0px));
-  border-radius: 26px 26px 0 0;
-  background: #141418;
-  border-top: 1px solid rgba(255, 255, 255, .12);
+  padding: 10px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 30px 30px 0 0;
+  background: rgba(20, 20, 24, .98);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-bottom: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 -20px 60px rgba(0, 0, 0, .5);
   animation: ax-up .3s cubic-bezier(.22, 1, .36, 1) both;
 }
 
@@ -345,7 +388,8 @@ html.ax-html body {
 }
 
 .ax-sheet .ax-nav__item {
-  min-height: 58px;
+  min-height: 60px;
+  border-radius: 20px;
 }
 
 @keyframes ax-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -410,4 +454,55 @@ html.ax-html body {
 
 @media (prefers-reduced-motion: reduce) {
   .ax-sheet, .ax-sheet__panel { animation: none; }
+}
+
+/* Caratteri del sito anche se arrivi dall'area pubblica (che ne forza altri) */
+html.ax-html #root .ax,
+html.ax-html #root .ax *:not(.dg-wordmark__text):not(.dg-wordmark__text *):not(svg):not(svg *),
+html.ax-html .MuiPopover-root *,
+html.ax-html .MuiDialog-root * {
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+}
+
+html.ax-html #root .ax :is(h1, h2, h3, h4, h5, h6, .MuiTypography-h4, .MuiTypography-h5, .MuiTypography-h6, .ax-sheet__head strong),
+html.ax-html .MuiDialogTitle-root,
+html.ax-html #root .ax .dg-wordmark__text {
+  font-family: "Sora", "Inter", sans-serif !important;
+}
+
+/* Riquadri delle pagine: stesso vetro scuro delle schede del sito */
+.ax-main .MuiPaper-root:not(.MuiAlert-root):not(.MuiSnackbarContent-root) {
+  background-color: #141418 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .08) !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+}
+
+/* Pulsanti rossi pieni scritti a mano nelle pagine: diventano pillole bianche come sul sito */
+.ax-main .MuiButton-contained:not(.MuiButton-containedError) {
+  background: #fff !important;
+  color: #09090c !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.ax-main .MuiButton-contained:not(.MuiButton-containedError):hover {
+  background: #e8e8e8 !important;
+}
+
+.ax-main .MuiButton-contained.Mui-disabled {
+  background: rgba(255, 255, 255, .18) !important;
+  color: rgba(255, 255, 255, .5) !important;
+}
+
+.ax-main .MuiButton-outlined {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .07) !important;
+  border-color: rgba(255, 255, 255, .14) !important;
+  color: #fff !important;
+}
+
+.ax-main .MuiOutlinedInput-root {
+  border-radius: 16px !important;
 }

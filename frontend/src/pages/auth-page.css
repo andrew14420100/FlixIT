@@ -371,6 +371,27 @@
   to { opacity: 1; transform: none; }
 }
 
+/* Variante a colonna singola (accesso admin) */
+.ap__layout--single {
+  grid-template-columns: minmax(0, 460px);
+  justify-content: center;
+}
+
+.ap__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, #FF3D4F, #E50914 55%, #A8127F);
+}
+
 /* ---------- Telefono e tablet ---------- */
 @media (max-width: 899px) {
   .ap__layout {

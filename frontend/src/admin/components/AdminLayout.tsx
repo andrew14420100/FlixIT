@@ -9,7 +9,7 @@ import { useNavigate, useLocation, useParams, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { adminSessionBase, clearAdminSession } from 'src/utils/adminSession';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { DgGlassIcon } from 'src/components/Logo';
+import { Wordmark } from 'src/components/Logo';
 
 import SpaceDashboardRoundedIcon from '@mui/icons-material/SpaceDashboardRounded';
 import ViewCarouselRoundedIcon from '@mui/icons-material/ViewCarouselRounded';
@@ -21,7 +21,6 @@ import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
-import AppsRoundedIcon from '@mui/icons-material/AppsRounded';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -138,11 +137,8 @@ const AdminLayout: React.FC = () => {
       {!isPhone ? (
         <aside className="ax-side">
           <div className="ax-brand">
-            <DgGlassIcon size={40} />
-            <div>
-              <strong>doveguardarlo</strong>
-              <span>Pannello admin</span>
-            </div>
+            <div className="ax-island ax-brand__logo"><Wordmark height={24} testId="admin-logo" /></div>
+            <span className="ax-badge">Admin</span>
           </div>
           {navList}
           {footer}
@@ -151,12 +147,14 @@ const AdminLayout: React.FC = () => {
 
       <div className="ax-body">
         <header className="ax-top">
-          {isPhone ? <DgGlassIcon size={34} /> : null}
+          {isPhone ? (
+            <div className="ax-island ax-top__logo"><Wordmark height={20} testId="admin-logo-phone" /></div>
+          ) : null}
           <div className="ax-top__title">
-            <span>{isPhone ? 'Admin' : 'Pannello admin'}</span>
             <h1>{current.text}</h1>
+            <span>{current.hint}</span>
           </div>
-          {!isPhone ? <p className="ax-top__hint">{current.hint}</p> : null}
+          {isPhone ? <span className="ax-badge">Admin</span> : null}
         </header>
 
         <main className="ax-main">
@@ -167,20 +165,19 @@ const AdminLayout: React.FC = () => {
       {isPhone ? (
         <>
           <nav className="ax-tabs" aria-label="Sezioni principali">
-            {TABS.map((path) => {
-              const item = ALL.find((entry) => entry.path === path);
-              const Icon = item.icon;
-              return (
-                <button type="button" key={path || 'home'} className={isActive(path) && !sheetOpen ? 'is-active' : ''} onClick={() => go(path)}>
-                  <Icon />
-                  <span>{item.short}</span>
-                </button>
-              );
-            })}
-            <button type="button" className={sheetOpen || !TABS.some((p) => isActive(p)) ? 'is-active' : ''} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">
-              <AppsRoundedIcon />
-              <span>Altro</span>
-            </button>
+            <div className="ax-island ax-tabs__bar">
+              {TABS.map((path) => {
+                const item = ALL.find((entry) => entry.path === path);
+                return (
+                  <button type="button" key={path || 'home'} className={isActive(path) && !sheetOpen ? 'is-active' : ''} onClick={() => go(path)}>
+                    {item.short}
+                  </button>
+                );
+              })}
+              <button type="button" className={sheetOpen || !TABS.some((p) => isActive(p)) ? 'is-active' : ''} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">
+                Altro
+              </button>
+            </div>
           </nav>
 
           {sheetOpen ? (

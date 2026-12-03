@@ -15,6 +15,10 @@ import EmailIcon from '@mui/icons-material/Email';
 import LockIcon from '@mui/icons-material/Lock';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import { DgGlassIcon, WordmarkText } from 'src/components/Logo';
+import 'src/pages/auth-page.css';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -48,91 +52,53 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        bgcolor: '#0a0a0a',
-        backgroundImage: 'radial-gradient(ellipse at top, rgba(229, 9, 20, 0.1) 0%, transparent 50%)',
-        p: 2,
-      }}
-      data-testid="admin-login-page"
-    >
-      <Paper
-        elevation={0}
-        sx={{
-          width: '100%',
-          maxWidth: 440,
-          p: { xs: 4, md: 5 },
-          bgcolor: 'rgba(20, 20, 20, 0.9)',
-          borderRadius: 3,
-          border: '1px solid rgba(255,255,255,0.08)',
-          backdropFilter: 'blur(20px)',
-        }}
-      >
-        <Box sx={{ textAlign: 'center', mb: 4 }}>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#e50914', letterSpacing: '3px', mb: 1 }}>ADMIN</Typography>
-          <Typography variant="body2" sx={{ color: 'grey.500' }}>Accesso amministrativo</Typography>
-        </Box>
-
-        {error && (
-          <Alert severity="error" sx={{ mb: 3, bgcolor: 'rgba(211, 47, 47, 0.1)', border: '1px solid rgba(211, 47, 47, 0.3)' }} data-testid="login-error">
-            {error}
-          </Alert>
-        )}
-
-        <Box component="form" onSubmit={handleSubmit}>
-          <TextField
-            fullWidth
-            label="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            autoComplete="email"
-            autoFocus
-            inputProps={{ 'data-testid': 'login-email-input' }}
-            sx={{ mb: 3, '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.03)' } }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><EmailIcon sx={{ color: 'grey.600' }} /></InputAdornment> }}
-          />
-
-          <TextField
-            fullWidth
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-            inputProps={{ 'data-testid': 'login-password-input' }}
-            sx={{ mb: 4, '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.03)' } }}
-            InputProps={{
-              startAdornment: <InputAdornment position="start"><LockIcon sx={{ color: 'grey.600' }} /></InputAdornment>,
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton onClick={() => setShowPassword(!showPassword)} edge="end" size="small" data-testid="toggle-password-visibility">
-                    {showPassword ? <VisibilityOffIcon sx={{ color: 'grey.500' }} /> : <VisibilityIcon sx={{ color: 'grey.500' }} />}
-                  </IconButton>
-                </InputAdornment>
-              ),
-            }}
-          />
-
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            disabled={loading || !email || !password}
-            data-testid="login-submit-btn"
-            sx={{ py: 1.75, bgcolor: '#e50914', fontSize: 16, fontWeight: 600, textTransform: 'none', borderRadius: 2, '&:hover': { bgcolor: '#b20710' }, '&:disabled': { bgcolor: 'rgba(229, 9, 20, 0.4)', color: 'rgba(255,255,255,0.5)' } }}
-          >
-            {loading ? <CircularProgress size={26} sx={{ color: '#fff' }} /> : 'Accedi'}
-          </Button>
-        </Box>
-      </Paper>
-    </Box>
+    <main className="ap" data-testid="admin-login-page">
+      <div className="ap__wall" aria-hidden="true">
+        <div className="ap__wall-shade" />
+        <div className="ap__glow" />
+      </div>
+      <header className="ap__top">
+        <a href="/" className="ap__back" aria-label="Torna al sito">
+          <ArrowBackRoundedIcon sx={{ fontSize: 20 }} />
+          <span>Torna al sito</span>
+        </a>
+        <span className="ap__brand">
+          <DgGlassIcon size={38} />
+          <WordmarkText size={20} />
+        </span>
+      </header>
+      <div className="ap__layout ap__layout--single">
+        <section className="ap__card" aria-labelledby="admin-login-title">
+          <span className="ap__badge">Admin</span>
+          <h2 id="admin-login-title" className="ap__title">Pannello di gestione</h2>
+          <p className="ap__sub">Accesso riservato all'amministratore.</p>
+          {error ? (
+            <div className="ap__alert is-error" role="alert" data-testid="login-error">
+              <ErrorOutlineRoundedIcon />
+              <span>{error}</span>
+            </div>
+          ) : null}
+          <form className="ap__form" onSubmit={handleSubmit}>
+            <label className="ap__field">
+              <span>Email</span>
+              <input type="email" value={email} required autoComplete="email" autoFocus inputMode="email" onChange={(e) => setEmail(e.target.value)} placeholder="admin@esempio.it" data-testid="login-email-input" />
+            </label>
+            <label className="ap__field">
+              <span>Password</span>
+              <div className="ap__password">
+                <input type={showPassword ? 'text' : 'password'} value={password} required autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} placeholder="La tua password" data-testid="login-password-input" />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Nascondi password' : 'Mostra password'} data-testid="toggle-password-visibility">
+                  {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                </button>
+              </div>
+            </label>
+            <button type="submit" className="ap__submit" disabled={loading || !email || !password} data-testid="login-submit-btn">
+              {loading ? <CircularProgress size={20} sx={{ color: '#09090c' }} /> : 'Entra'}
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
   );
 };
 
