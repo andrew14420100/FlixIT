@@ -288,13 +288,16 @@ def candidate_sort_key(candidate: TrailerCandidate, *, hdr_supported: bool = Fal
     hdr_score = 1 if (hdr_supported and is_hdr) else 0
     if not hdr_supported and is_hdr:
         hdr_score = -1
+    # La compatibilità HDR viene subito dopo la risoluzione: su uno schermo senza HDR un video
+    # HDR appare con colori sbiaditi, quindi a parità di risoluzione non deve vincere solo
+    # perché ha un bitrate più alto.
     return (
         height,
+        hdr_score,
         bitrate,
         1 if candidate.official else 0,
         source_rank(candidate.source),
         duration_rank(candidate),
-        hdr_score,
         codec_rank(candidate.codec),
         round(float(candidate.confidence or 0), 4),
         int(candidate.audio_bitrate or 0),

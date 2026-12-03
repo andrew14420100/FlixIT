@@ -26,21 +26,27 @@ def c(height, lang="en", bitrate=5_000_000, hdr=False, url=None):
     )
 
 
-def test_native_4k_beats_italian_1080():
+# Regola attuale (commit «prioritize Italian…»): l'audio italiano viene prima della risoluzione
+# e del bitrate. Questi test sostituiscono quelli della vecchia regola «4K prima di tutto».
+def test_italiano_1080_batte_inglese_4k():
     best = pick_best([c(2160, "en"), c(1080, "it")])
-    assert best.height == 2160
-    assert best.audio_language == "en"
+    assert best.audio_language == "it"
+    assert best.height == 1080
 
 
-def test_native_2k_beats_italian_1080():
+def test_italiano_1080_batte_inglese_2k():
     best = pick_best([c(1440, "en"), c(1080, "it")])
-    assert best.height == 1440
+    assert best.audio_language == "it"
 
 
-def test_bitrate_wins_at_same_resolution_when_display_compatibility_matches():
-    best = pick_best([c(1080, "en", 12_000_000), c(1080, "it", 5_000_000)])
-    assert best.audio_language == "en"
+def test_a_parita_di_lingua_vince_la_risoluzione_poi_il_bitrate():
+    assert pick_best([c(2160, "it", 5_000_000), c(1080, "it", 20_000_000)]).height == 2160
+    best = pick_best([c(1080, "it", 5_000_000, url="https://cdn.example.com/a.mp4"), c(1080, "it", 12_000_000, url="https://cdn.example.com/b.mp4")])
     assert best.bitrate == 12_000_000
+
+
+def test_inglese_solo_se_manca_l_italiano():
+    assert pick_best([c(1080, "en", 12_000_000)]).audio_language == "en"
 
 
 def test_sdr_default_and_hdr_when_supported():
