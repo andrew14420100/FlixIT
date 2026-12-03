@@ -52,35 +52,79 @@
   }
 
   /* ---------- Ricerca: la stessa isola di vetro del sito su computer ---------- */
+  /* Il campo resta al suo posto e si allarga verso sinistra; logo e «Accedi»
+     si fanno da parte con una dissolvenza. */
   html:root body .lh-search--phone .lh-search__field {
     width: 44px;
     height: 44px;
-  }
-
-  html:root body .lh-search--phone.is-open {
-    position: fixed;
-    z-index: 1300;
-    top: calc(env(safe-area-inset-top, 0px) + 8px);
-    left: 12px;
-    right: 12px;
+    transition: width .42s cubic-bezier(.22, 1, .36, 1), background-color .3s ease;
+    will-change: width;
   }
 
   html:root body .lh-search--phone.is-open .lh-search__field {
-    width: 100%;
-    height: 48px;
+    width: calc(100vw - 24px);
     background: rgba(20, 20, 24, .92);
+  }
+
+  html:root body .lh-search--phone .lh-search__icon {
+    width: 42px;
+    transition: none;
   }
 
   html:root body .lh-search--phone .lh-search__input {
     font-size: 16px; /* evita lo zoom automatico di iPhone */
+    transition: opacity .2s ease;
+  }
+
+  html:root body .lh-search--phone.is-open .lh-search__input {
+    transition-delay: .18s;
   }
 
   html:root body .lh-search--phone .lh-search__results {
-    left: 0;
     right: 0;
-    width: auto;
+    left: auto;
+    width: calc(100vw - 24px);
     max-height: calc(100dvh - 180px);
     border-radius: 22px;
+  }
+
+  html:root body [data-testid="main-header"] .lh-left {
+    transition: opacity .2s ease;
+  }
+
+  html:root body [data-testid="main-header"] .lh-login,
+  html:root body [data-testid="main-header"] .lh-bellwrap,
+  html:root body [data-testid="main-header"] .lh-avatar {
+    max-width: 140px;
+    transition: opacity .2s ease, max-width .42s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  html.dg-search-open:root body [data-testid="main-header"] {
+    gap: 0 !important;
+  }
+
+  html.dg-search-open:root body [data-testid="main-header"] .lh-left {
+    position: absolute;
+    left: 12px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html.dg-search-open:root body [data-testid="main-header"] .lh-right {
+    gap: 0 !important;
+  }
+
+  html.dg-search-open:root body [data-testid="main-header"] .lh-login,
+  html.dg-search-open:root body [data-testid="main-header"] .lh-bellwrap,
+  html.dg-search-open:root body [data-testid="main-header"] .lh-avatar {
+    max-width: 0 !important;
+    min-width: 0 !important;
+    opacity: 0;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-width: 0 !important;
+    overflow: hidden;
+    pointer-events: none;
   }
 
   /* ---------- Barra in basso: lo stesso menu del sito su computer ---------- */

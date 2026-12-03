@@ -100,6 +100,13 @@ export default function SearchBox() {
     return () => window.removeEventListener("flixit-open-search", handler);
   }, [isMobile]);
 
+  // Telefono: con la ricerca aperta l'intestazione lascia spazio al campo.
+  useEffect(() => {
+    if (!isMobile) return undefined;
+    document.documentElement.classList.toggle("dg-search-open", open);
+    return () => document.documentElement.classList.remove("dg-search-open");
+  }, [isMobile, open]);
+
   useEffect(() => {
     if (!open) return;
     const timer = window.setTimeout(() => inputRef.current?.focus(), 50);

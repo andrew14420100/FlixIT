@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.12.1",
+    releasedAt: "2026-12-03T07:45:00Z",
+    title: "Ricerca più fluida sul telefono",
+    changes: [
+      { text: "La **lente di ricerca si allarga in modo fluido** restando al suo posto: logo e «Accedi» si fanno da parte con una dissolvenza, senza scatti.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.12.0",
     releasedAt: "2026-12-03T07:35:00Z",
     title: "Sul telefono lo stesso menu del computer",
