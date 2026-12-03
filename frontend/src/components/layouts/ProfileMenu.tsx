@@ -1,4 +1,6 @@
 // @ts-nocheck
+import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import { openMyPlatforms } from "src/components/myPlatforms/MyPlatforms";
 import Popover from "@mui/material/Popover";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import BookmarkRoundedIcon from "@mui/icons-material/BookmarkRounded";
@@ -18,6 +20,7 @@ const ROWS = [
   { id: "my-list", label: "La mia lista", hint: "Titoli salvati", Icon: BookmarkRoundedIcon, color: "#ff375f", to: "/account?section=list" },
   { id: "continue", label: "Continua a guardare", hint: "Riprendi da dove eri", Icon: PlayArrowRoundedIcon, color: "#ff9f0a", to: "/account?section=watching" },
   { id: "subscription", label: "Abbonamento", hint: "Stato Premium e pagamenti", Icon: WorkspacePremiumRoundedIcon, color: "#c9932e", to: "/account?section=subscription" },
+  { id: "platforms", label: "Le mie piattaforme", hint: "Abbonamenti e avvisi su Telegram", Icon: TuneRoundedIcon, color: "#30d158", platforms: true },
   { id: "guide", label: "Guida al sito", hint: "Funzioni, pagine e account", Icon: MenuBookRoundedIcon, color: "#e5193f", guide: true },
 ];
 
@@ -105,7 +108,7 @@ export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNa
 
       <div className="lh-acc__group lh-mi" style={{ animationDelay: ".12s" }}>
         {rows.map((row) => (
-          <Row key={row.id} {...row} onClick={() => (row.admin ? goAdmin() : row.guide ? (onClose(), openWelcome()) : onNavigate(row.to))} />
+          <Row key={row.id} {...row} onClick={() => (row.admin ? goAdmin() : row.guide ? (onClose(), openWelcome()) : row.platforms ? (onClose(), openMyPlatforms()) : onNavigate(row.to))} />
         ))}
       </div>
 

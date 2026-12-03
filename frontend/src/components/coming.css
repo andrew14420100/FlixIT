@@ -51,7 +51,8 @@ html body .dc-coming__tg { border: 0; background: none; padding: 2px 6px; color:
 @media (max-width: 899px) {
   html body .dc-coming { flex-wrap: wrap; }
   html body .dc-coming__actions { width: 100%; margin: 4px 0 0; }
-  html body .dc-coming__bell { width: 100%; justify-content: center; } margin: 0 14px 20px; max-width: calc(100% - 28px); padding: 10px 16px 10px 10px; border-radius: 26px; }
+  html body .dc-coming__bell { width: 100%; justify-content: center; }
+  html body .dc-coming { margin: 0 14px 20px; max-width: calc(100% - 28px); padding: 10px 16px 10px 10px; border-radius: 26px; }
   html body .dc-coming__logo, html body .dc-coming__cal { width: 42px; height: 42px; }
   html body .dg-coming-badge, html body .dg-uhd { height: 21px; top: 6px; font-size: 10px; }
   html body .dg-coming-badge { left: 6px; padding-right: 8px; }

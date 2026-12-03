@@ -14,6 +14,7 @@ import SessionGuards from "src/components/auth/SessionGuards";
 import ReleaseNotesDialog from "src/components/ReleaseNotesDialog";
 import WelcomeDialog from "src/components/WelcomeDialog";
 import WhereToWatchHost from "src/components/whereToWatch/WhereToWatch";
+import { MyPlatformsHost } from "src/components/myPlatforms/MyPlatforms";
 import MobileGlobalBottomNav from "src/components/mobile/MobileGlobalBottomNav";
 import HomeHeroRuntimeFixes from "src/components/HomeHeroRuntimeFixes";
 import NetflixHomeAmbientExact from "src/components/NetflixHomeAmbientExact";
@@ -112,6 +113,7 @@ export default function MainLayout() {
       {!isWatch ? <ReleaseNotesDialog /> : null}
       {!isWatch ? <WelcomeDialog /> : null}
       {!isWatch ? <WhereToWatchHost /> : null}
+      {!isWatch ? <MyPlatformsHost /> : null}
       <DetailModalProvider>
         <PortalProvider>
           <Box className="flixit-route-stage">
