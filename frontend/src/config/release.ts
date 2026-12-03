@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.16.0",
+    releasedAt: "2026-12-03T08:55:00Z",
+    title: "Moderazione del gruppo Telegram",
+    admin: true,
+    changes: [
+      { text: "Nuovo **bot della community** per il gruppo: cancella i messaggi che infrangono le regole e **ammonisce**; alla **3ª ammonizione** banna in automatico.", kind: "major" },
+      { text: "Controlli automatici su **pirateria, insulti, spam e link, inoltri da altri canali e flood**, attivabili uno per uno; gli amministratori hanno **/ammonisci, /perdona, /ammonizioni** e tutti **/regole**.", kind: "major" },
+      { text: "**Regole della community** modificabili dall'admin, mostrate ai nuovi iscritti e pubblicabili fissate in cima al gruppo; elenco degli ammoniti con **Azzera** e **Sblocca**.", kind: "improve" },
+      { text: "I **post dei titoli restano solo nel canale**: le copie che Telegram mette nel gruppo vengono tolte.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.15.1",
     releasedAt: "2026-12-03T08:45:00Z",
     title: "Admin con lo stile del sito",

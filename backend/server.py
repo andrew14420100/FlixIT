@@ -440,6 +440,9 @@ install_studio_dashboard(app, _core)
 from services.telegram_feed import install_telegram_feed
 _telegram_loop = install_telegram_feed(app, _core)
 
+from services.telegram_mod import install_telegram_mod
+install_telegram_mod(app, _core)
+
 from local_video_bridge import install_local_video_bridge
 install_local_video_bridge(app, _core.get_current_user)
 
