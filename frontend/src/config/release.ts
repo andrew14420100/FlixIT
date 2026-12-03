@@ -17,6 +17,7 @@ export const RELEASES = [
     title: "Correzioni dopo il controllo di qualità",
     changes: [
       { text: "Pannello admin: **Crea utente** funziona di nuovo, e anche il primo accesso degli utenti creati da te.", kind: "fix", admin: true },
+      { text: "Sicurezza del pannello: non si crea più l'account admin@admin.com con password predefinita, e chi ha una password provvisoria deve cambiarla prima di usare il pannello.", kind: "fix", admin: true },
       { text: "La **ricerca** e gli elenchi mostrano solo titoli già usciti: quelli di «In arrivo!» si trovano nella loro fila finché non escono davvero.", kind: "fix" },
       { text: "Gli indirizzi sbagliati mostrano la pagina «Pagina non trovata» e non finiscono più su Google come pagine vere.", kind: "fix" },
     ],

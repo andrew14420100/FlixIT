@@ -15,7 +15,8 @@ const path = require("path");
 const zlib = require("zlib");
 const { execSync } = require("child_process");
 
-const ROOT = path.join(__dirname, "..", "build");
+// SERVE_ROOT serve solo ai test, per servire una cartella temporanea.
+const ROOT = path.resolve(process.env.SERVE_ROOT || path.join(__dirname, "..", "build"));
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 
@@ -43,7 +44,54 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 const COMPRESSIBLE = new Set([".html", ".js", ".mjs", ".css", ".json", ".map", ".txt", ".svg", ".webmanifest"]);
-const gzipCache = new Map();
+// Cache dei file compressi: una voce per file (sostituita quando il file cambia) e un tetto
+// sulla memoria totale, con le voci usate meno di recente eliminate per prime. Prima la chiave
+// includeva la data di modifica: ogni nuova build aggiungeva copie che non venivano mai tolte.
+const GZIP_CACHE_MAX_BYTES = Number(process.env.GZIP_CACHE_MAX_BYTES || 64 * 1024 * 1024);
+const gzipCache = new Map(); // file -> { mtimeMs, size, body }
+const gzipPending = new Map(); // file:mtime -> Promise<Buffer> (una sola compressione per volta)
+let gzipCacheBytes = 0;
+
+function rememberGzip(file, entry) {
+  const old = gzipCache.get(file);
+  if (old) {
+    gzipCacheBytes -= old.body.length;
+    gzipCache.delete(file);
+  }
+  if (entry.body.length > GZIP_CACHE_MAX_BYTES) return;
+  gzipCache.set(file, entry);
+  gzipCacheBytes += entry.body.length;
+  for (const [key, value] of gzipCache) {
+    if (gzipCacheBytes <= GZIP_CACHE_MAX_BYTES) break;
+    gzipCache.delete(key);
+    gzipCacheBytes -= value.body.length;
+  }
+}
+
+// Compressione asincrona (thread pool di zlib): non blocca le altre richieste.
+function gzipFor(found) {
+  const hit = gzipCache.get(found.file);
+  if (hit && hit.mtimeMs === found.stat.mtimeMs && hit.size === found.stat.size) {
+    gzipCache.delete(found.file); // in fondo alla coda: usata di recente
+    gzipCache.set(found.file, hit);
+    return Promise.resolve(hit.body);
+  }
+  const key = found.file + ":" + found.stat.mtimeMs;
+  if (gzipPending.has(key)) return gzipPending.get(key);
+  const job = fs.promises.readFile(found.file)
+    .then((data) => new Promise((resolve, reject) => zlib.gzip(data, { level: 9 }, (err, out) => (err ? reject(err) : resolve(out)))))
+    .then((body) => {
+      rememberGzip(found.file, { mtimeMs: found.stat.mtimeMs, size: found.stat.size, body });
+      return body;
+    })
+    .finally(() => gzipPending.delete(key));
+  gzipPending.set(key, job);
+  return job;
+}
+
+function gzipCacheStats() {
+  return { entries: gzipCache.size, bytes: gzipCacheBytes, max: GZIP_CACHE_MAX_BYTES };
+}
 
 // Se manca la build (primo avvio), la crea prima di partire.
 // Solo in esecuzione diretta: un import di test non deve lanciare una build.
@@ -86,7 +134,10 @@ function send(req, res, found, status) {
     "X-Content-Type-Options": "nosniff",
     Vary: "Accept-Encoding",
   };
-  const etag = '"' + found.stat.size.toString(16) + "-" + Math.floor(found.stat.mtimeMs).toString(16) + '"';
+  const acceptsGzip = /gzip/.test(String(req.headers["accept-encoding"] || ""));
+  const gzip = acceptsGzip && COMPRESSIBLE.has(ext) && found.stat.size > 1024;
+  // Varianti diverse (compressa o no) devono avere ETag diversi.
+  const etag = '"' + found.stat.size.toString(16) + "-" + Math.floor(found.stat.mtimeMs).toString(16) + (gzip ? "-gz" : "") + '"';
   headers.ETag = etag;
   // Service worker di WebTorrent: sta in /webtorrent-lib/ ma deve controllare tutto il sito.
   if (found.file.includes(path.join("webtorrent-lib", "")) && /sw(\.min)?\.js$/.test(found.file)) headers["Service-Worker-Allowed"] = "/";
@@ -95,18 +146,17 @@ function send(req, res, found, status) {
     res.end();
     return;
   }
-  const acceptsGzip = /gzip/.test(String(req.headers["accept-encoding"] || ""));
-  if (acceptsGzip && COMPRESSIBLE.has(ext) && found.stat.size > 1024) {
-    const key = found.file + ":" + found.stat.mtimeMs;
-    let body = gzipCache.get(key);
-    if (!body) {
-      body = zlib.gzipSync(fs.readFileSync(found.file), { level: 9 });
-      gzipCache.set(key, body);
-    }
-    headers["Content-Encoding"] = "gzip";
-    headers["Content-Length"] = body.length;
-    res.writeHead(status, headers);
-    res.end(req.method === "HEAD" ? undefined : body);
+  if (gzip) {
+    gzipFor(found).then((body) => {
+      headers["Content-Encoding"] = "gzip";
+      headers["Content-Length"] = body.length;
+      res.writeHead(status, headers);
+      res.end(req.method === "HEAD" ? undefined : body);
+    }).catch(() => {
+      if (res.headersSent) return res.destroy();
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Errore del server");
+    });
     return;
   }
   headers["Content-Length"] = found.stat.size;
@@ -152,4 +202,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { resolveFile, ROOT };
+module.exports = { resolveFile, ROOT, server, gzipCacheStats };

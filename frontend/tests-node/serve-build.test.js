@@ -1,44 +1,118 @@
 /*
- * Test del server locale (scripts/serve-build.js): si concentra sulla risoluzione
- * sicura dei percorsi. Nessuna dipendenza esterna: si avvia con "node tests-node/serve-build.test.js".
- * Esce con codice 1 al primo controllo fallito, così blocca la CI.
+ * Test del server locale (scripts/serve-build.js), avviato davvero su una cartella temporanea.
+ * Nessuna dipendenza esterna: "node tests-node/serve-build.test.js". Esce con codice 1 al
+ * primo controllo fallito, così blocca la CI.
  */
 const assert = require("assert");
+const crypto = require("crypto");
+const fs = require("fs");
+const http = require("http");
+const os = require("os");
 const path = require("path");
-const { resolveFile, ROOT } = require("../scripts/serve-build");
+const zlib = require("zlib");
+
+// Cartella servita e, accanto, una cartella "sorella" con lo stesso prefisso e un segreto.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "serve-build-"));
+const root = path.join(tmp, "build");
+fs.mkdirSync(path.join(root, "static", "js"), { recursive: true });
+fs.mkdirSync(path.join(tmp, "build-altro"));
+fs.writeFileSync(path.join(tmp, "build-altro", "segreto.txt"), "NON-DEVE-USCIRE");
+fs.writeFileSync(path.join(root, "index.html"), "<!doctype html><title>app</title>" + "x".repeat(2000));
+const appJs = "console.log('app');\n".repeat(20000);
+fs.writeFileSync(path.join(root, "static", "js", "app.js"), appJs);
+// File poco comprimibili per provare il tetto di memoria della cache.
+for (const n of [1, 2, 3]) fs.writeFileSync(path.join(root, `rumore${n}.txt`), crypto.randomBytes(40 * 1024).toString("hex"));
+
+process.env.SERVE_ROOT = root;
+process.env.GZIP_CACHE_MAX_BYTES = String(120 * 1024);
+const { resolveFile, ROOT, server, gzipCacheStats } = require("../scripts/serve-build");
+
+function get(urlPath, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port: server.address().port, path: urlPath, headers }, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 let passed = 0;
-function check(name, fn) {
-  fn();
+async function check(name, fn) {
+  await fn();
   passed += 1;
   console.log("  ok  " + name);
 }
 
-// Un percorso con ".." che punta a una cartella sorella di build/ non deve essere servito.
-check("blocca la fuga verso una cartella sorella (../build-altro)", () => {
-  assert.strictEqual(resolveFile("/../build-altro/.env"), null);
-});
+(async () => {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    await check("resolveFile: niente fuga verso cartelle sorelle o di sistema", () => {
+      assert.strictEqual(ROOT, root);
+      assert.strictEqual(resolveFile("/../build-altro/segreto.txt"), null);
+      assert.strictEqual(resolveFile("/../../etc/passwd"), null);
+      assert.strictEqual(resolveFile("/%2e%2e/build-altro/segreto.txt"), null);
+      assert.strictEqual(resolveFile("/%E0%A4%A"), null);
+      assert.strictEqual(resolveFile("/static/js/app.js").file, path.join(root, "static", "js", "app.js"));
+    });
 
-check("blocca ../../etc/passwd", () => {
-  assert.strictEqual(resolveFile("/../../etc/passwd"), null);
-});
+    await check("HTTP: la richiesta con ../ non legge il segreto", async () => {
+      for (const p of ["/../build-altro/segreto.txt", "/%2e%2e/build-altro/segreto.txt", "/..%2fbuild-altro/segreto.txt"]) {
+        const r = await get(p);
+        assert.ok(!r.body.toString().includes("NON-DEVE-USCIRE"), "segreto esposto da " + p);
+      }
+    });
 
-check("blocca il traversal con %2e%2e", () => {
-  assert.strictEqual(resolveFile("/%2e%2e/%2e%2e/etc/passwd"), null);
-});
+    await check("gzip: contenuto identico, ETag distinti per le due varianti, 304", async () => {
+      const gz = await get("/static/js/app.js", { "Accept-Encoding": "gzip" });
+      assert.strictEqual(gz.status, 200);
+      assert.strictEqual(gz.headers["content-encoding"], "gzip");
+      assert.strictEqual(zlib.gunzipSync(gz.body).toString(), appJs);
+      const plain = await get("/static/js/app.js");
+      assert.strictEqual(plain.headers["content-encoding"], undefined);
+      assert.strictEqual(plain.body.toString(), appJs);
+      assert.notStrictEqual(gz.headers.etag, plain.headers.etag);
+      const again = await get("/static/js/app.js", { "Accept-Encoding": "gzip", "If-None-Match": gz.headers.etag });
+      assert.strictEqual(again.status, 304);
+    });
 
-check("resta dentro ROOT per un percorso normale", () => {
-  const r = resolveFile("/static/js/app.js");
-  // Il file non esiste nei test (nessuna build), quindi resolveFile torna null,
-  // ma la verifica di confine non deve scartarlo come traversal: lo distinguiamo
-  // ricostruendo il percorso e controllando che sia dentro ROOT.
-  const full = path.normalize(path.join(ROOT, "/static/js/app.js"));
-  assert.ok(full === ROOT || full.startsWith(ROOT + path.sep));
-  assert.ok(r === null || r.file.startsWith(ROOT + path.sep));
-});
+    await check("richieste simultanee sullo stesso file: tutte corrette", async () => {
+      fs.writeFileSync(path.join(root, "static", "js", "parallelo.js"), appJs + "//p");
+      const all = await Promise.all(Array.from({ length: 12 }, () => get("/static/js/parallelo.js", { "Accept-Encoding": "gzip" })));
+      for (const r of all) assert.strictEqual(zlib.gunzipSync(r.body).toString(), appJs + "//p");
+    });
 
-check("un URL malformato non lancia eccezioni", () => {
-  assert.strictEqual(resolveFile("/%E0%A4%A"), null);
-});
+    await check("file aggiornato: si serve la nuova versione e la cache non si duplica", async () => {
+      const before = gzipCacheStats().entries;
+      const file = path.join(root, "static", "js", "app.js");
+      fs.writeFileSync(file, appJs + "// v2");
+      fs.utimesSync(file, new Date(), new Date(Date.now() + 5000));
+      const r = await get("/static/js/app.js", { "Accept-Encoding": "gzip" });
+      assert.ok(zlib.gunzipSync(r.body).toString().endsWith("// v2"));
+      assert.strictEqual(gzipCacheStats().entries, before);
+    });
 
-console.log("serve-build: " + passed + " controlli superati");
+    await check("la cache rispetta il tetto di memoria", async () => {
+      for (const n of [1, 2, 3]) await get(`/rumore${n}.txt`, { "Accept-Encoding": "gzip" });
+      const stats = gzipCacheStats();
+      assert.ok(stats.bytes <= stats.max, `cache ${stats.bytes} byte oltre il tetto ${stats.max}`);
+    });
+
+    await check("rotta dell'app senza estensione: risponde index.html", async () => {
+      const r = await get("/browse/movie/1");
+      assert.strictEqual(r.status, 200);
+      assert.ok(r.body.toString().includes("<title>app</title>"));
+      assert.strictEqual((await get("/static/js/manca.js")).status, 404);
+    });
+  } finally {
+    server.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log("serve-build: " + passed + " controlli superati");
+})().catch((err) => {
+  console.error(err);
+  server.close();
+  process.exit(1);
+});
