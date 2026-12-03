@@ -2818,14 +2818,23 @@ class ViewRecord(BaseModel):
     tmdb_id: int
     media_type: str  # "movie" or "tv"
 
+# Le visualizzazioni alimentano classifiche e archivio: un limite per IP (tenuto solo in memoria)
+# impedisce di gonfiarle con richieste a raffica.
+from services.site_stats import RateLimit as _RateLimit  # noqa: E402
+from services.security import client_ip as _client_ip  # noqa: E402
+_view_limit = _RateLimit(limit=30, window=600.0)
+
+
 @app.post("/api/public/record-view")
-async def record_view(data: ViewRecord):
+async def record_view(data: ViewRecord, request: Request):
     """
     Record a view for a piece of content.
     Upserts the view count in the content_views collection.
     """
     if data.media_type not in ("movie", "tv"):
         raise HTTPException(status_code=400, detail="media_type must be 'movie' or 'tv'")
+    if not _view_limit.allow(_client_ip(request)):
+        return {"success": False, "limited": True}
 
     now = datetime.now(timezone.utc).isoformat()
     content_views.update_one(
@@ -3459,8 +3468,12 @@ def get_user_likes(user_id: str, request: Request):
 # =====================
 
 @app.post("/api/content/view/{media_type}/{tmdb_id}")
-async def track_content_view(media_type: str, tmdb_id: int):
+async def track_content_view(media_type: str, tmdb_id: int, request: Request):
     """Track a view for content - used to calculate Top 10"""
+    if media_type not in ("movie", "tv") or tmdb_id <= 0:
+        raise HTTPException(status_code=400, detail="media_type must be 'movie' or 'tv'")
+    if not _view_limit.allow(_client_ip(request)):
+        return {"success": False, "limited": True}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
     # Increment view count for today

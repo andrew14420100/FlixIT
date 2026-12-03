@@ -54,3 +54,14 @@ def test_conta_visite_senza_dati_personali(api, core, make_user):
             assert set(doc) <= allowed, (name, doc)
 
     assert api.get("/api/admin/visits").status_code in (401, 403)
+
+
+def test_le_visualizzazioni_non_si_gonfiano_a_raffica(api, core):
+    tmdb_id = 990000 + __import__("random").randint(0, 9999)
+    ip = {"cf-connecting-ip": "203.0.113.77"}
+    results = [api.post("/api/public/record-view", json={"tmdb_id": tmdb_id, "media_type": "movie"}, headers=ip).json() for _ in range(35)]
+    assert sum(1 for r in results if r.get("success")) <= 30
+    assert results[-1].get("limited") is True
+    views = core.db["content_views"].find_one({"tmdbId": tmdb_id, "type": "movie"})["views"]
+    assert views <= 30
+    assert api.post(f"/api/content/view/film/{tmdb_id}").status_code == 400
