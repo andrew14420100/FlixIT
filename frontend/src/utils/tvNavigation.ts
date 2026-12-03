@@ -48,7 +48,7 @@ export function pickNext(from: DOMRect, candidates: { el: HTMLElement; rect: DOM
 function move(dir: Dir): boolean {
   const current = document.activeElement as HTMLElement | null;
   const root = (document.querySelector("[role='dialog'][aria-modal='true']") as HTMLElement) || document.body;
-  const all = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el !== current && visible(el));
+  const all = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el !== current && visible(el));
   if (!all.length) return false;
   if (!current || current === document.body || !root.contains(current)) {
     all[0].focus();
