@@ -24,6 +24,11 @@ MAX_ITEMS = 30
 NETWORKS = {213: "Netflix", 1024: "Prime Video", 2739: "Disney+", 2552: "Apple TV", 3186: "HBO Max", 4330: "Paramount+"}
 # Piattaforme italiane in abbonamento (id dei provider TMDB) per le nuove stagioni.
 IT_PROVIDERS = [8, 119, 337, 39, 350, 531, 1899, 222, 359, 109, 2]
+# Ordine di preferenza quando un titolo è su più piattaforme.
+PREFERRED = ["Netflix", "Prime Video", "Disney+", "Apple TV", "HBO Max", "NOW", "Sky Go", "Paramount+",
+             "RaiPlay", "Mediaset Infinity", "Timvision"]
+# Talk show, telegiornali e soap: non sono «uscite» da segnalare.
+SKIP_GENRES = {10763, 10766, 10767}
 COMPANY_PLATFORM = [("netflix", "Netflix"), ("amazon", "Prime Video"), ("apple", "Apple TV"),
                     ("disney+", "Disney+"), ("hbo max", "HBO Max"), ("paramount+", "Paramount+")]
 
@@ -86,11 +91,27 @@ def install_coming_streaming(app, core):
     def it_flatrate(data: dict) -> str:
         italy = ((data.get("watch/providers") or {}).get("results") or {}).get("IT") or {}
         offers = sorted(italy.get("flatrate") or [], key=lambda p: p.get("display_priority") or 99)
-        for prov in offers:
-            name = _clean_platform(prov.get("provider_name"))
-            if name:
+        names = [n for n in (_clean_platform(p.get("provider_name")) for p in offers) if n]
+        if not names:
+            return ""
+        # La piattaforma che produce la serie, se in Italia c'è anche lì.
+        own = network_platform(data)
+        if own and own in names:
+            return own
+        for name in PREFERRED:
+            if name in names:
                 return name
-        return ""
+        return names[0]
+
+    def worth_it(data: dict, coming: dict) -> bool:
+        """Solo titoli che interessano in Italia: niente talk show e niente schede vuote."""
+        genres = {g.get("id") for g in data.get("genres") or []} | set(data.get("genre_ids") or [])
+        if genres & SKIP_GENRES:
+            return False
+        has_overview = bool((data.get("overview") or "").strip())
+        if coming.get("what") == "stagione":
+            return has_overview and int(data.get("vote_count") or 0) >= 30
+        return has_overview or float(data.get("popularity") or 0) >= 8
 
     def network_platform(data: dict) -> str:
         for net in data.get("networks") or []:
@@ -205,7 +226,7 @@ def install_coming_streaming(app, core):
                 else:
                     data = await tmdb(f"/movie/{raw['id']}", {"append_to_response": "release_dates,watch/providers"})
                     coming = await movie_coming(raw["id"], data)
-                if not coming or not coming.get("platform"):
+                if not coming or not coming.get("platform") or not worth_it(data or raw, coming):
                     return None
                 item = base_item(kind, data or raw)
                 if not item.get("poster_path") or not item.get("backdrop_path"):
@@ -221,7 +242,7 @@ def install_coming_streaming(app, core):
         return found
 
     async def items(force: bool = False) -> list:
-        doc = col.find_one({"_id": "list"}) or {}
+        doc = col.find_one({"_id": "list-v2"}) or {}
         at = doc.get("at")
         if isinstance(at, datetime) and at.tzinfo is None:
             at = at.replace(tzinfo=timezone.utc)
@@ -232,7 +253,7 @@ def install_coming_streaming(app, core):
             async def run():
                 try:
                     found = await build()
-                    col.update_one({"_id": "list"}, {"$set": {"items": found, "at": datetime.now(timezone.utc)}}, upsert=True)
+                    col.update_one({"_id": "list-v2"}, {"$set": {"items": found, "at": datetime.now(timezone.utc)}}, upsert=True)
                     return found
                 finally:
                     state["building"] = None
