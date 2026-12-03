@@ -1,0 +1,46 @@
+# Copia nel repository i caratteri del sito (Inter e Sora, licenza OFL) presi dai pacchetti
+# Fontsource su npm, così il sito non li chiede più a Google Fonts: nessun indirizzo IP dei
+# visitatori passa a Google senza consenso. Si avvia a mano e fa un commit solo se i file cambiano.
+name: Caratteri locali
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Scarica i pacchetti
+        run: |
+          mkdir -p /tmp/fonts && cd /tmp/fonts
+          npm pack --silent @fontsource-variable/inter@5 @fontsource/sora@5
+          for f in *.tgz; do mkdir "${f%.tgz}" && tar -xzf "$f" -C "${f%.tgz}"; done
+          ls -R | grep -E "latin(-ext)?-(wght|700)-normal\.woff2$"
+      - name: Copia i file usati dal sito
+        run: |
+          dest=frontend/public/fonts
+          mkdir -p "$dest"
+          inter=$(ls -d /tmp/fonts/fontsource-variable-inter-*/package)
+          sora=$(ls -d /tmp/fonts/fontsource-sora-*/package)
+          cp "$inter/files/inter-latin-wght-normal.woff2" "$dest/inter-latin.woff2"
+          cp "$inter/files/inter-latin-ext-wght-normal.woff2" "$dest/inter-latin-ext.woff2"
+          cp "$sora/files/sora-latin-700-normal.woff2" "$dest/sora-700-latin.woff2"
+          cp "$sora/files/sora-latin-ext-700-normal.woff2" "$dest/sora-700-latin-ext.woff2"
+          cp "$inter/LICENSE" "$dest/LICENSE-Inter.txt"
+          cp "$sora/LICENSE" "$dest/LICENSE-Sora.txt"
+          ls -la "$dest"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/fonts
+          if git diff --cached --quiet; then echo "Nessuna modifica"; exit 0; fi
+          git commit -m "Caratteri Inter e Sora serviti dal sito (OFL)"
+          git push
