@@ -16,6 +16,7 @@ import store from "./store";
 import { extendedApi } from "./store/slices/configuration";
 import palette from "./theme/palette";
 import router from "./routes";
+import { installTvNavigation } from "./utils/tvNavigation";
 import MainLoadingScreen from "./components/MainLoadingScreen";
 import GlobalErrorBoundary from "./components/GlobalErrorBoundary";
 
@@ -290,6 +291,7 @@ const queryClient = new QueryClient({
   },
 });
 
+installTvNavigation();
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <GlobalErrorBoundary>

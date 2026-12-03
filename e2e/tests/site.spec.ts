@@ -177,6 +177,38 @@ test.describe("Catalogo e piattaforme", () => {
   });
 });
 
+test.describe("Smart TV", () => {
+  test.use({
+    viewport: { width: 1920, height: 1080 },
+    userAgent: "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36",
+    hasTouch: false,
+    isMobile: false,
+  });
+
+  test("si naviga con le frecce del telecomando e OK apre il titolo", async ({ page }) => {
+    const errors = trackErrors(page);
+    await openHome(page);
+    expect(await page.evaluate(() => document.documentElement.classList.contains("is-tv"))).toBe(true);
+    // Nessuna sfocatura in tempo reale sulla TV.
+    expect(await page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => getComputedStyle(el).backdropFilter !== "none").length)).toBe(0);
+    // Dall'inizio della pagina, giù porta in fretta su una scheda; destra si muove lungo la riga.
+    let onCard = false;
+    for (let i = 0; i < 12 && !onCard; i++) {
+      await page.keyboard.press("ArrowDown");
+      onCard = await page.evaluate(() => /^\/browse\/(movie|tv)\//.test(document.activeElement?.getAttribute("href") || ""));
+    }
+    expect(onCard).toBe(true);
+    const first = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    await page.keyboard.press("ArrowRight");
+    const second = await page.evaluate(() => document.activeElement?.getAttribute("href"));
+    expect(second).toMatch(/^\/browse\/(movie|tv)\//);
+    expect(second).not.toBe(first);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/browse\/(movie|tv)\/\d+/);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe("Privacy", () => {
   test("nessuna richiesta a Google Fonts o a servizi di profilazione, caratteri caricati dal sito", async ({ page }) => {
     const external: string[] = [];

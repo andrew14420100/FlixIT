@@ -14,8 +14,9 @@ export const RELEASES = [
   {
     version: "2.23.3",
     releasedAt: "2026-12-03T21:30:00Z",
-    title: "Solo il nostro marchio",
+    title: "Pronto per la TV",
     changes: [
+      { text: "**Smart TV**: ora ci si muove con le frecce del telecomando, OK apre il titolo e «Indietro» torna alla pagina prima. Il riquadro attivo si vede bene anche da lontano, e senza le sfocature lo scorrimento è più fluido.", kind: "major" },
       { text: "Tolti dal codice della pagina gli ultimi riferimenti al marchio e al carattere tipografico di un'altra piattaforma: il sito usa solo i suoi.", kind: "improve" },
       { text: "Nel catalogo admin i titoli senza immagine mostrano di nuovo un riquadro: il servizio esterno usato prima non esiste più.", kind: "fix", admin: true },
     ],
