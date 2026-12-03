@@ -3273,9 +3273,45 @@ async def search_contents(q: str, page: int = 1, limit: int = 20, verify_vixsrc:
 # USER LIST ENDPOINTS
 # =====================
 
+
+# =====================
+# PROPRIETARIO DI LISTA, VOTI E "MI PIACE"
+# =====================
+# Chi non ha un account usa un identificativo casuale del browser ("user_xxxxxxxxx"); chi ha
+# fatto l'accesso usa sempre il proprio account, qualunque id arrivi nella richiesta. Così nessuno
+# può leggere o modificare la lista di un altro account conoscendone l'id. Al primo uso con
+# l'account, i titoli salvati dal browser prima dell'accesso passano all'account.
+GUEST_ID_RE = re.compile(r"^(user_[a-z0-9]{4,24}|guest)$")
+_GUEST_COLLECTIONS = ("user_lists", "user_ratings", "user_likes")
+
+
+def _adopt_guest_data(guest_id: str, account_id: str) -> None:
+    if not GUEST_ID_RE.match(guest_id or "") or guest_id == "guest":
+        return
+    for name in _GUEST_COLLECTIONS:
+        col = db[name]
+        for doc in col.find({"user_id": guest_id}):
+            key = {"user_id": account_id, "media_id": doc.get("media_id"), "media_type": doc.get("media_type")}
+            if not col.find_one(key, {"_id": 1}):
+                col.insert_one({**{k: v for k, v in doc.items() if k != "_id"}, **key})
+        col.delete_many({"user_id": guest_id})
+
+
+def owner_id(request: Request, claimed: str) -> str:
+    auth = request.headers.get("authorization", "")
+    if auth.startswith("Bearer ") and len(auth) > 7:
+        user = _decode_token_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=auth[7:]))
+        if claimed and claimed != user["id"]:
+            _adopt_guest_data(claimed, user["id"])
+        return user["id"]
+    if GUEST_ID_RE.match(claimed or ""):
+        return claimed
+    raise HTTPException(status_code=401, detail="Accedi per vedere questa lista")
+
 @app.post("/api/user/list/add")
-def add_to_list(item: ListItem):
+def add_to_list(item: ListItem, request: Request):
     """Add item to user's list"""
+    item.user_id = owner_id(request, item.user_id)
     existing = user_lists.find_one({
         "user_id": item.user_id,
         "media_id": item.media_id,
@@ -3298,8 +3334,9 @@ def add_to_list(item: ListItem):
     return {"success": True, "in_list": True, "message": "Added to list"}
 
 @app.post("/api/user/list/remove")
-def remove_from_list(item: ListItem):
+def remove_from_list(item: ListItem, request: Request):
     """Remove item from user's list"""
+    item.user_id = owner_id(request, item.user_id)
     result = user_lists.delete_one({
         "user_id": item.user_id,
         "media_id": item.media_id,
@@ -3309,8 +3346,9 @@ def remove_from_list(item: ListItem):
     return {"success": True, "in_list": False, "deleted": result.deleted_count > 0}
 
 @app.get("/api/user/list/check/{user_id}/{media_type}/{media_id}")
-def check_in_list(user_id: str, media_type: str, media_id: int):
+def check_in_list(user_id: str, media_type: str, media_id: int, request: Request):
     """Check if item is in user's list"""
+    user_id = owner_id(request, user_id)
     existing = user_lists.find_one({
         "user_id": user_id,
         "media_id": media_id,
@@ -3320,8 +3358,9 @@ def check_in_list(user_id: str, media_type: str, media_id: int):
     return {"in_list": existing is not None}
 
 @app.get("/api/user/list/{user_id}")
-def get_user_list(user_id: str):
+def get_user_list(user_id: str, request: Request):
     """Get all items in user's list"""
+    user_id = owner_id(request, user_id)
     items = list(user_lists.find({"user_id": user_id}, {"_id": 0}))
     return {"items": items, "count": len(items)}
 
@@ -3330,8 +3369,9 @@ def get_user_list(user_id: str):
 # =====================
 
 @app.post("/api/user/rating")
-def set_rating(item: RatingItem):
+def set_rating(item: RatingItem, request: Request):
     """Set or update user rating for a media item"""
+    item.user_id = owner_id(request, item.user_id)
     if item.rating < 1 or item.rating > 5:
         raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
     
@@ -3353,8 +3393,9 @@ def set_rating(item: RatingItem):
     return {"success": True, "rating": item.rating}
 
 @app.get("/api/user/rating/{user_id}/{media_type}/{media_id}")
-def get_rating(user_id: str, media_type: str, media_id: int):
+def get_rating(user_id: str, media_type: str, media_id: int, request: Request):
     """Get user rating for a media item"""
+    user_id = owner_id(request, user_id)
     rating = user_ratings.find_one({
         "user_id": user_id,
         "media_id": media_id,
@@ -3368,8 +3409,9 @@ def get_rating(user_id: str, media_type: str, media_id: int):
 # =====================
 
 @app.post("/api/user/like/toggle")
-def toggle_like(item: LikeItem):
+def toggle_like(item: LikeItem, request: Request):
     """Toggle like status for an item"""
+    item.user_id = owner_id(request, item.user_id)
     existing = user_likes.find_one({
         "user_id": item.user_id,
         "media_id": item.media_id,
@@ -3394,8 +3436,9 @@ def toggle_like(item: LikeItem):
     return {"success": True, "liked": True, "message": "Liked"}
 
 @app.get("/api/user/like/check/{user_id}/{media_type}/{media_id}")
-def check_like(user_id: str, media_type: str, media_id: int):
+def check_like(user_id: str, media_type: str, media_id: int, request: Request):
     """Check if item is liked by user"""
+    user_id = owner_id(request, user_id)
     existing = user_likes.find_one({
         "user_id": user_id,
         "media_id": media_id,
@@ -3405,8 +3448,9 @@ def check_like(user_id: str, media_type: str, media_id: int):
     return {"liked": existing is not None}
 
 @app.get("/api/user/likes/{user_id}")
-def get_user_likes(user_id: str):
+def get_user_likes(user_id: str, request: Request):
     """Get all liked items for user"""
+    user_id = owner_id(request, user_id)
     items = list(user_likes.find({"user_id": user_id}, {"_id": 0}))
     return {"items": items, "count": len(items)}
 

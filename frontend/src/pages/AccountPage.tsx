@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useEffect, useState } from "react";
+import { fetchMyList } from "src/utils/userLibrary";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -204,7 +205,7 @@ export function Component() {
   useEffect(() => { if (params.get("ticket")) setSection("support"); }, [params]);
   useEffect(() => {
     if (!user?.id) return;
-    fetch(`${API_URL}/api/user/list/${user.id}`).then((r) => (r.ok ? r.json() : { items: [] })).then((d) => setList(d.items || [])).catch(() => {});
+    fetchMyList().then((items) => setList(items.map((x) => ({ ...x, media_id: x.tmdbId, media_type: x.type })))).catch(() => {});
   }, [user?.id]);
 
   if (user === undefined) return <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><CircularProgress sx={{ color: "#E50914" }} /></Box>;

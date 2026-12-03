@@ -15,6 +15,8 @@ BY_FIELD = (
     ("user_lists", "user_id"),
     ("watch_progress", "user_id"),
     ("user_favorites", "user_id"),
+    ("user_ratings", "user_id"),
+    ("user_likes", "user_id"),
     ("notifications", "user_id"),
     ("release_alerts", "user_id"),
     ("price_alerts", "user_id"),

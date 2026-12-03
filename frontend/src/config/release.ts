@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.23.2",
+    releasedAt: "2026-12-03T21:00:00Z",
+    title: "La mia lista funziona davvero",
+    changes: [
+      { text: "**La mia lista** si carica di nuovo: la pagina chiedeva i titoli a un indirizzo sbagliato e restava sempre vuota.", kind: "fix" },
+      { text: "Con l'accesso fatto, la lista e i «Mi piace» sono legati al tuo account e li ritrovi su ogni dispositivo. I titoli salvati prima di accedere passano all'account da soli.", kind: "improve" },
+      { text: "La lista di un account non si può più leggere o modificare da fuori conoscendone l'identificativo.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.23.1",
     releasedAt: "2026-12-03T20:15:00Z",
     title: "Privacy più semplice",

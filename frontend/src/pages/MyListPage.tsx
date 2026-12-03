@@ -10,13 +10,7 @@ import HorizontalCard from "src/components/HorizontalCard";
 import useAutomaticMediaAssets from "src/hooks/useAutomaticMediaAssets";
 import { MEDIA_TYPE } from "src/types/Common";
 
-const API_URL = process.env.REACT_APP_BACKEND_URL || "";
-
-const getUserId = () => {
-  let userId = localStorage.getItem("netflix_user_id");
-  if (!userId) { userId = `user_${Math.random().toString(36).substr(2, 9)}`; localStorage.setItem("netflix_user_id", userId); }
-  return userId;
-};
+import { fetchMyList } from "src/utils/userLibrary";
 
 function MobileListRow({ content }) {
   const navigate = useNavigate();
@@ -43,17 +37,17 @@ export async function loader() { return null; }
 export function Component() {
   const [myList, setMyList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState("all");
   const isMobile = useMediaQuery("(max-width:899px)");
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch(`${API_URL}/user/list/${getUserId()}`);
-        if (res.ok) { const data = await res.json(); setMyList(data.items || []); }
-      } finally { setIsLoading(false); }
-    };
-    load();
+    let alive = true;
+    fetchMyList()
+      .then((items) => { if (alive) setMyList(items); })
+      .catch(() => { if (alive) setLoadError(true); })
+      .finally(() => { if (alive) setIsLoading(false); });
+    return () => { alive = false; };
   }, []);
 
   const filtered = myList.filter((x) => tab === "all" || x.type === tab);
@@ -67,7 +61,7 @@ export function Component() {
             <Box key={key} component="button" onClick={() => setTab(key)} sx={{ position:"relative", border:0, bgcolor:"transparent", color:tab===key?'#fff':'rgba(255,255,255,.58)', px:0, pb:1, fontSize:12.5, fontWeight:600, cursor:"pointer", '&::after': tab===key ? { content:'""', position:'absolute', left:0, right:0, bottom:0, height:'2px', bgcolor:'#e50914' } : {} }}>{label}</Box>
           ))}
         </Box>
-        {isLoading ? <Box sx={{ py:8, display:"grid", placeItems:"center" }}><CircularProgress size={28} sx={{ color:'#e50914' }} /></Box> : filtered.length === 0 ? <Typography sx={{ py:6, color:'rgba(255,255,255,.5)', fontSize:13 }}>La tua lista è vuota</Typography> : filtered.map((content) => <MobileListRow key={`${content.type}-${content.tmdbId}`} content={content} />)}
+        {isLoading ? <Box sx={{ py:8, display:"grid", placeItems:"center" }}><CircularProgress size={28} sx={{ color:'#e50914' }} /></Box> : filtered.length === 0 ? <Typography data-testid="my-list-empty" sx={{ py:6, color:'rgba(255,255,255,.5)', fontSize:13 }}>{loadError ? "Non riusciamo a caricare la lista. Riprova tra poco." : "La tua lista è vuota: salva un titolo con il segno + nella sua pagina."}</Typography> : filtered.map((content) => <MobileListRow key={`${content.type}-${content.tmdbId}`} content={content} />)}
       </Box>
     );
   }
@@ -75,7 +69,7 @@ export function Component() {
   return (
     <Box data-testid="my-list-desktop" sx={{ pt: "112px", px: { xs: 2.5, md: 5 }, pb: 10, minHeight: "100vh", bgcolor: "transparent" }}>
       <Typography component="h1" sx={{ color: "#fff", fontWeight: 800, letterSpacing: "-0.025em", fontSize: { xs: 26, md: 32 }, mb: 4 }}>La mia lista</Typography>
-      {isLoading ? <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress sx={{ color: "#e50914" }} /></Box> : myList.length === 0 ? <Box className="fx-empty"><Typography sx={{ color: "rgba(235,235,245,.64)", fontSize: 16, fontWeight: 600 }}>La tua lista è vuota</Typography></Box> : <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>{myList.map((content, index) => <HorizontalCard key={content.tmdbId} content={content} index={index} totalCards={myList.length} />)}</Box>}
+      {isLoading ? <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress sx={{ color: "#e50914" }} /></Box> : myList.length === 0 ? <Box className="fx-empty"><Typography data-testid="my-list-empty" sx={{ color: "rgba(235,235,245,.64)", fontSize: 16, fontWeight: 600 }}>{loadError ? "Non riusciamo a caricare la lista. Riprova tra poco." : "La tua lista è vuota: salva un titolo con il segno + nella sua pagina."}</Typography></Box> : <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>{myList.map((content, index) => <HorizontalCard key={`${content.type}-${content.tmdbId}`} content={content} index={index} totalCards={myList.length} />)}</Box>}
     </Box>
   );
 }

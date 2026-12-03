@@ -3,21 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_URL } from "./detailUtils";
 
-export function getUserId() {
-  try {
-    let id = localStorage.getItem("netflix_user_id");
-    if (!id) {
-      id = "user_" + Math.random().toString(36).slice(2, 11);
-      localStorage.setItem("netflix_user_id", id);
-    }
-    return id;
-  } catch {
-    return "user_anon";
-  }
-}
+import { guestId, libraryHeaders } from "src/utils/userLibrary";
+
+export const getUserId = guestId;
 
 async function getJson(url) {
-  const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
+  const response = await fetch(url, { cache: "no-store", headers: libraryHeaders() });
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
 }
@@ -25,7 +16,7 @@ async function getJson(url) {
 async function postJson(url, body) {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: libraryHeaders(true),
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(String(response.status));

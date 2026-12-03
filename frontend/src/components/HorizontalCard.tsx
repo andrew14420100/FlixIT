@@ -33,16 +33,7 @@ interface HorizontalCardProps {
   totalCards: number;
 }
 
-const API_URL = process.env.REACT_APP_BACKEND_URL || "";
-
-const getUserId = () => {
-  let userId = localStorage.getItem("netflix_user_id");
-  if (!userId) {
-    userId = `user_${Math.random().toString(36).substr(2, 9)}`;
-    localStorage.setItem("netflix_user_id", userId);
-  }
-  return userId;
-};
+import { isInMyList, setInMyList as saveInMyList } from "src/utils/userLibrary";
 
 export default function HorizontalCard({ content, index, totalCards }: HorizontalCardProps) {
   const navigate = useNavigate();
@@ -93,46 +84,19 @@ export default function HorizontalCard({ content, index, totalCards }: Horizonta
 
   // Check if in list on mount
   useEffect(() => {
-    const checkInList = async () => {
-      try {
-        const userId = getUserId();
-        const res = await fetch(`${API_URL}/user/list/check/${userId}/${content.type}/${content.tmdbId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setInMyList(data.in_list);
-        }
-      } catch {
-        // Ignore errors
-      }
-    };
-    checkInList();
+    let alive = true;
+    isInMyList(content.type, content.tmdbId).then((v) => { if (alive) setInMyList(v); }).catch(() => {});
+    return () => { alive = false; };
   }, [content.tmdbId, content.type]);
 
   const handleToggleList = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const userId = getUserId();
-    
+    const next = !inMyList;
+    setInMyList(next);
     try {
-      const endpoint = inMyList ? "/user/list/remove" : "/user/list/add";
-      const res = await fetch(`${API_URL}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: userId,
-          media_id: content.tmdbId,
-          media_type: content.type,
-          title: content.title,
-          poster_path: content.poster_path,
-          backdrop_path: content.backdrop_path
-        })
-      });
-      
-      if (res.ok) {
-        const data = await res.json();
-        setInMyList(data.in_list);
-      }
+      setInMyList(await saveInMyList(next, content));
     } catch {
-      setInMyList(!inMyList);
+      setInMyList(!next);
     }
   };
 
