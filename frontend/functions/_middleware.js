@@ -16,6 +16,8 @@ const STATIC_PAGES = {
 
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+const MISSING = Object.freeze({ missing: true });
+
 async function fromBackend(env, path) {
   const origin = String(env.BACKEND_ORIGIN || "").replace(/\/+$/, "");
   if (!origin) return null;
@@ -24,10 +26,31 @@ async function fromBackend(env, path) {
     const timer = setTimeout(() => controller.abort(), 3500);
     const res = await fetch(origin + path, { signal: controller.signal, cf: { cacheTtl: 3600, cacheEverything: true } });
     clearTimeout(timer);
+    // 404 esplicito del backend = il contenuto non esiste. Qualsiasi altro errore (timeout,
+    // 5xx) resta "sconosciuto": la pagina non va marcata 404 per un problema temporaneo.
+    if (res.status === 404) return MISSING;
     return res.ok ? await res.json() : null;
   } catch {
     return null;
   }
+}
+
+// Le rotte che l'app React riconosce (specchio di src/routes/index.tsx). Servono a distinguere
+// un indirizzo reale senza meta dedicati (es. /my-list) da uno inventato, che deve rispondere
+// 404 e non essere indicizzato. Un test (frontend/tests-node/middleware.test.mjs) confronta
+// questa lista con il file delle rotte: se si aggiunge una pagina all'app va aggiunta anche qui.
+const SEG = "[^/]+";
+const KNOWN_ROUTES = [
+  "", "browse", "browse/genre/(movie|tv)", "browse/(latest|trending)", `browse/${SEG}/${SEG}`,
+  "my-list", "film", "serie-tv", "serie", "cinema", "archivio", "archivio-locale",
+  "piattaforme", `piattaforma/${SEG}`, `p/${SEG}`, "premium", "premium/(success|paypal-return|cancel)",
+  "richiedi-un-titolo", `genre/${SEG}`, "watch", `watch/${SEG}/${SEG}`, "account",
+  "accedi", "registrati", "admin", `admin/${SEG}(/.*)?`,
+].map((p) => new RegExp(`^/${p}$`));
+
+function isKnownRoute(path) {
+  const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  return KNOWN_ROUTES.some((re) => re.test(clean));
 }
 
 async function metaFor(env, path) {
@@ -56,10 +79,19 @@ export async function onRequest(context) {
   if (!(response.headers.get("content-type") || "").includes("text/html")) return response;
 
   const isPrivate = PRIVATE.test(path);
-  const meta = isPrivate ? null : await metaFor(env, path);
+  const found = isPrivate ? null : await metaFor(env, path);
+  const missing = found === MISSING;
+  const meta = missing ? null : found;
+
+  // Soft 404: un indirizzo inventato, o una pagina di dettaglio/piattaforma il cui
+  // contenuto non esiste, deve rispondere 404 e non essere indicizzato. Le rotte reali
+  // dell'app (anche senza meta dedicati) restano 200.
+  const isContentRoute = /^\/browse\/(movie|tv)\/\d+/.test(path) || /^\/piattaforma\/[a-z0-9-]+/.test(path);
+  const notFound = !isPrivate && ((isContentRoute && missing) || (!isContentRoute && !isKnownRoute(path)));
+
   const canonical = meta?.url || SITE + path;
   const extra = [];
-  if (isPrivate) extra.push('<meta name="robots" content="noindex, nofollow" />');
+  if (isPrivate || notFound) extra.push('<meta name="robots" content="noindex, nofollow" />');
   if (env.GOOGLE_SITE_VERIFICATION) extra.push(`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}" />`);
   if (meta) {
     extra.push(
@@ -88,5 +120,8 @@ export async function onRequest(context) {
   const out = rewriter.transform(response);
   const headers = new Headers(out.headers);
   headers.set("Cache-Control", "no-cache");
-  return new Response(out.body, { status: out.status, headers });
+  // La pagina 404 dell'app viene servita da Cloudflare con stato 200: qui lo correggiamo
+  // a 404 così Google non la indicizza come pagina valida (soft 404).
+  const status = notFound && out.status === 200 ? 404 : out.status;
+  return new Response(out.body, { status, headers });
 }

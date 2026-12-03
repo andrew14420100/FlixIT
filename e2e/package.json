@@ -1,0 +1,12 @@
+{
+  "name": "dove-guardarlo-e2e",
+  "private": true,
+  "description": "Test end-to-end del sito pubblicato (desktop, Android, iPhone)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.1",
+    "@playwright/test": "1.49.1"
+  }
+}

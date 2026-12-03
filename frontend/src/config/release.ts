@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.22.1",
+    releasedAt: "2026-12-03T18:30:00Z",
+    title: "Correzioni dopo il controllo di qualità",
+    changes: [
+      { text: "Pannello admin: **Crea utente** funziona di nuovo, e anche il primo accesso degli utenti creati da te.", kind: "fix", admin: true },
+      { text: "La **ricerca** e gli elenchi mostrano solo titoli già usciti: quelli di «In arrivo!» si trovano nella loro fila finché non escono davvero.", kind: "fix" },
+      { text: "Gli indirizzi sbagliati mostrano la pagina «Pagina non trovata» e non finiscono più su Google come pagine vere.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.22.0",
     releasedAt: "2026-12-03T14:45:00Z",
     title: "Le mie piattaforme, avvisi e pagine per piattaforma",

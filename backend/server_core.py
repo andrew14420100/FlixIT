@@ -641,8 +641,9 @@ class AvailabilityRequest(BaseModel):
 
 @app.post("/api/public/availability")
 async def check_availability(req: AvailabilityRequest):
-    """Quali titoli mostrare negli elenchi (ricerca, simili...): solo quelli già usciti su una
-    piattaforma ufficiale in Italia, più quelli della fila «In arrivo!»."""
+    """Quali titoli mostrare negli elenchi (ricerca, griglie, simili): solo quelli già usciti su
+    una piattaforma ufficiale in Italia. I titoli «In arrivo!» non usciti restano fuori: si aprono
+    dalla loro fila, la cui pagina di dettaglio usa l'endpoint singolo qui sotto."""
     wanted = []
     for it in req.items[:200]:
         try:
@@ -651,14 +652,8 @@ async def check_availability(req: AvailabilityRequest):
             continue
         wanted.append(("tv" if it.get("type") == "tv" else "movie", tid))
     index = globals().get("italian_index")
-    try:
-        coming = set(globals().get("coming_keys", lambda: set())())
-    except Exception:
-        coming = set()
 
     async def verdict(kind, tid):
-        if f"{kind}:{tid}" in coming:
-            return True
         if index is None:
             return True
         try:

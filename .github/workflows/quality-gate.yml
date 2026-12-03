@@ -1,9 +1,14 @@
-name: FLIXIT Quality Gate
+name: Dove Guardarlo — Quality Gate
+
+# Ogni modifica a frontend o backend deve superare test reali prima di essere considerata buona:
+# - backend: test puri + test d'integrazione dell'app FastAPI contro un MongoDB vero;
+# - frontend: test Jest della logica (ricerca, piattaforme, «In arrivo!»), test del middleware
+#   Cloudflare (SEO, 404) e del server locale (percorsi), poi la build di produzione.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, integrazione-webtorrent]
     paths:
       - 'frontend/**'
       - 'backend/**'
@@ -15,13 +20,46 @@ on:
       - '.github/workflows/quality-gate.yml'
 
 concurrency:
-  group: flixit-quality-${{ github.ref }}
+  group: dg-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  frontend-build:
+  backend-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: dg_ci_test
+      DG_TEST_MONGO: '1'
+      JWT_SECRET: solo-per-i-test-ci
+      FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+          cache: pip
+          cache-dependency-path: backend/requirements-render.txt
+      - name: Dipendenze di produzione (le stesse di Render)
+        run: python -m pip install -q -r requirements-render.txt
+      - name: Sintassi di tutto il backend
+        run: python -m compileall -q .
+      - name: Test
+        run: python -m pytest tests -q -rs
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -34,27 +72,17 @@ jobs:
           cache-dependency-path: frontend/yarn.lock
       - run: corepack enable
       - run: yarn install --frozen-lockfile --non-interactive
-      - name: Production build
+      - name: Test Jest (logica dell'app)
+        env:
+          CI: 'true'
+          TZ: Europe/Rome
+        run: yarn test --watchAll=false
+      - name: Middleware Cloudflare (SEO, canonical, 404)
+        run: node tests-node/middleware.test.mjs
+      - name: Server locale (risoluzione sicura dei percorsi)
+        run: node tests-node/serve-build.test.js
+      - name: Build di produzione
         env:
           CI: 'false'
           GENERATE_SOURCEMAP: 'false'
         run: yarn build
-
-  backend-syntax:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Compile backend Python
-        run: python -m compileall -q backend
-      - name: Install minimal test dependencies
-        run: python -m pip install -q httpx fastapi pymongo
-      - name: Verify legacy parser helpers remain valid
-        run: python backend/tests/test_strict_audio_evidence_v10.py
-      - name: Verify StreamingCommunity-native catalogue v17
-        run: python backend/tests/test_sc_native_catalog_v17.py
-      - name: Verify SC direct Detail flow v18
-        run: python backend/tests/test_sc_direct_detail_v18.py

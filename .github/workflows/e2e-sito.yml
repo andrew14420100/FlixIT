@@ -1,0 +1,42 @@
+name: Dove Guardarlo — Test del sito pubblicato
+
+# Test end-to-end nel browser sul sito online, come lo vede un visitatore:
+# Chromium desktop, Chromium Android (Pixel 7) e WebKit iPhone (iPhone 14).
+# Si avvia a mano dopo una pubblicazione e ogni mattina; schermate e report restano negli artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Indirizzo da provare
+        required: false
+        default: https://doveguardarlo.eu
+  schedule:
+    - cron: '17 6 * * *'
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: e2e
+    env:
+      BASE_URL: ${{ inputs.base_url || 'https://doveguardarlo.eu' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-e2e
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            e2e/results.json
+          retention-days: 14

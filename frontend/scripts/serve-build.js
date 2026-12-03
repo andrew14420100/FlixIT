@@ -46,7 +46,8 @@ const COMPRESSIBLE = new Set([".html", ".js", ".mjs", ".css", ".json", ".map", "
 const gzipCache = new Map();
 
 // Se manca la build (primo avvio), la crea prima di partire.
-if (!fs.existsSync(path.join(ROOT, "index.html"))) {
+// Solo in esecuzione diretta: un import di test non deve lanciare una build.
+if (require.main === module && !fs.existsSync(path.join(ROOT, "index.html"))) {
   console.log("[serve-build] build/ mancante: eseguo la build...");
   execSync("npx craco build", { cwd: path.join(__dirname, ".."), stdio: "inherit", env: { ...process.env, GENERATE_SOURCEMAP: "false" } });
 }
@@ -59,7 +60,10 @@ function resolveFile(urlPath) {
     return null;
   }
   const full = path.normalize(path.join(ROOT, clean));
-  if (!full.startsWith(ROOT)) return null;
+  // Il confine va verificato con il separatore finale: senza, "/../build-altro/x"
+  // diventa un percorso che inizia comunque con ROOT ("build-altro" vs "build") e
+  // sfuggirebbe alla cartella servita. Accetta solo ROOT stessa o ciò che vi sta dentro.
+  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) return null;
   try {
     const stat = fs.statSync(full);
     if (stat.isFile()) return { file: full, stat };
@@ -140,6 +144,12 @@ const server = http.createServer((req, res) => {
   send(req, res, index, 200);
 });
 
-server.listen(PORT, HOST, () => {
-  console.log("[serve-build] FlixIT (versione ottimizzata) su http://" + HOST + ":" + PORT);
-});
+// Avvia il server solo quando il file viene eseguito direttamente (node serve-build.js),
+// non quando viene importato da un test che verifica resolveFile.
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log("[serve-build] Dove Guardarlo (versione ottimizzata) su http://" + HOST + ":" + PORT);
+  });
+}
+
+module.exports = { resolveFile, ROOT };
