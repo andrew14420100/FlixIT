@@ -5,6 +5,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { AuthProvider, ProtectedRoute, AdminLayout, LoginPage } from "src/admin";
 import AdminReadOnlyGuard from "src/admin/components/AdminReadOnlyGuard";
 import adminTheme from "src/admin/adminTheme";
+import SessionGuards from "src/components/auth/SessionGuards";
 
 function AdminTheme({ children }) {
   return (
@@ -22,6 +23,9 @@ export function AdminShell() {
         <ProtectedRoute>
           <AdminLayout />
         </ProtectedRoute>
+        {/* Password da cambiare: la finestra obbligatoria compare anche nel pannello,
+            che finché non la si cambia riceve 403 dalle API admin. */}
+        <SessionGuards />
       </AuthProvider>
     </AdminTheme>
   );

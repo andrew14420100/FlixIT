@@ -260,12 +260,17 @@ def _decode_token_user(credentials: HTTPAuthorizationCredentials) -> dict:
     return user
 
 
-def require_role(*roles):
+def require_role(*roles, allow_password_reset: bool = False):
     """Single authorization middleware: allows only users whose `role` is in `roles`."""
     def dep(credentials: HTTPAuthorizationCredentials = Depends(security)):
         user = _decode_token_user(credentials)
         if user.get("role", "user") not in roles:
             raise HTTPException(status_code=403, detail="Permessi insufficienti")
+        # Un amministratore con la password da cambiare (account creati con una password
+        # provvisoria o reimpostati) non usa il pannello finché non ne sceglie una sua:
+        # il cambio passa da /api/auth/profile, che resta accessibile.
+        if user.get("must_reset_password") and not allow_password_reset:
+            raise HTTPException(status_code=403, detail={"code": "password_reset_required", "message": "Cambia la password prima di usare il pannello admin"})
         return user
     return dep
 
@@ -955,8 +960,10 @@ def admin_login(data: AdminLogin):
         "expiresIn": JWT_EXPIRATION_HOURS * 7 * 3600
     }
 
+# Il profilo resta leggibile anche con la password da cambiare: il pannello lo usa per sapere
+# chi è entrato e mostrare la finestra di cambio password, senza concedere altre azioni.
 @app.get("/api/admin/me")
-def get_admin_profile(admin = Depends(get_current_admin)):
+def get_admin_profile(admin = Depends(require_role("admin", "superadmin", allow_password_reset=True))):
     """Get current admin profile"""
     return _premium.attach_status(dict(admin))
 

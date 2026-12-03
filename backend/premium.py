@@ -21,8 +21,12 @@ ctx = {}
 
 ADMIN_ROLES = ("admin", "superadmin")
 ROLES = ("user", "admin", "superadmin")
-SUPERADMIN_EMAILS = ("admin@admin.com", "andcolaz@gmail.com")
-DEFAULT_SUPERADMIN_PASSWORD = "Admin123!"
+# Account del proprietario promosso a superadmin all'avvio, solo se esiste già.
+# Non si crea più nessun account con una password predefinita: era scritta in questo
+# repository pubblico ("Admin123!") e dava accesso da superadmin a chiunque la leggesse.
+# admin@admin.com è stato tolto: senza verifica dell'email chiunque avrebbe potuto
+# registrarlo e diventare superadmin al riavvio successivo.
+SUPERADMIN_EMAILS = ("andcolaz@gmail.com",)
 PREMIUM_CHECK_SECONDS = 600
 
 stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or "sk_test_emergent"
@@ -135,14 +139,8 @@ def migrate(users, admin_users, menu_items, bcrypt_mod):
             users.update_one({"id": u["id"]}, {"$set": {"role": "admin", "updatedAt": ts}})
     for email in SUPERADMIN_EMAILS:
         u = users.find_one({"email": email})
-        if u:
-            if u.get("role") != "superadmin":
-                users.update_one({"id": u["id"]}, {"$set": {"role": "superadmin", "updatedAt": ts}})
-        else:
-            hashed = bcrypt_mod.hashpw(DEFAULT_SUPERADMIN_PASSWORD.encode(), bcrypt_mod.gensalt()).decode()
-            users.insert_one({"id": str(uuid.uuid4()), "email": email, "password": hashed, "name": email.split("@")[0], "profileImage": None,
-                              "role": "superadmin", "banned": False, "must_reset_password": True, "createdAt": ts, "updatedAt": ts})
-            logger.info(f"superadmin seeded: {email} (forced password reset)")
+        if u and u.get("role") != "superadmin":
+            users.update_one({"id": u["id"]}, {"$set": {"role": "superadmin", "updatedAt": ts}})
     for u in users.find({"role": "premium"}, {"id": 1}):
         users.update_one({"id": u["id"]}, {"$set": {"role": "user", "premium": {"active": True, "expiresAt": None, "source": "migration", "activated_at": ts}}})
     users.update_many({"role": {"$exists": False}}, {"$set": {"role": "user"}})

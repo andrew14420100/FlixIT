@@ -72,3 +72,30 @@ def test_primo_accesso_solo_per_utenti_creati_dall_admin(api, core, make_user):
     assert api.post("/api/auth/first-access-complete", token=r.json()["token"]).status_code == 200
     assert api.post("/api/auth/first-access", json={"email": email}).json() == {"eligible": False}
     core.users.delete_one({"email": email})
+
+
+def test_nessun_account_con_password_predefinita(core):
+    # All'avvio non si crea più admin@admin.com con la password scritta nel repository.
+    import premium
+
+    assert core.users.find_one({"email": "admin@admin.com"}) is None
+    assert not hasattr(premium, "DEFAULT_SUPERADMIN_PASSWORD")
+    assert "admin@admin.com" not in premium.SUPERADMIN_EMAILS
+
+
+def test_admin_con_password_da_cambiare_non_usa_il_pannello(api, core, make_user):
+    admin, token = make_user(role="superadmin", must_reset_password=True)
+    email = unique_email("bloccato")
+    r = api.post("/api/admin/users/manual-create", token=token, json={"name": "X", "email": email})
+    assert r.status_code == 403
+    assert r.json()["detail"]["code"] == "password_reset_required"
+    assert core.users.find_one({"email": email}) is None
+    # Il profilo resta leggibile, così il pannello può chiedere il cambio password.
+    assert api.get("/api/admin/me", token=token).status_code == 200
+
+    # Dopo il cambio password il pannello torna utilizzabile con il nuovo token.
+    changed = api.request("PUT", "/api/auth/profile", token=token, json={"password": "una-password-nuova"})
+    assert changed.status_code == 200, changed.text
+    new_token = changed.json()["token"]
+    assert api.post("/api/admin/users/manual-create", token=new_token, json={"name": "X", "email": email}).status_code == 200
+    core.users.delete_one({"email": email})
