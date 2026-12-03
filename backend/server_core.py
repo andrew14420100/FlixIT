@@ -3767,6 +3767,13 @@ import support as _support  # noqa: E402
 import coming_soon as _coming_soon  # noqa: E402
 _support.register(app, db, get_current_user, get_current_admin, JWT_SECRET, log_admin_action, issue_user_token)
 _premium.register(app, db, get_current_user, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
+# Utenti creati dall'admin e primo accesso: registrazione esplicita. Prima dipendeva da
+# sitecustomize.py (che Python carica solo se backend/ è nel sys.path all'avvio, non il
+# caso di "uvicorn server:app" su Render) e da manual_users_bootstrap.py, che nessun modulo
+# importava più: in produzione /api/admin/users/manual-create e /api/auth/first-access
+# non esistevano. La funzione è idempotente, quindi resta sicura anche se l'hook viene caricato.
+from services.manual_users import register_manual_user_service  # noqa: E402
+register_manual_user_service(app, db, get_current_user, get_current_admin, log_admin_action)
 _coming_soon.register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
 _player.init_player(db, get_setting, set_setting)
 import torrent_sources as _torrent_sources  # noqa: E402  (WebTorrent: modulo separato e disattivabile)
