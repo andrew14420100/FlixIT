@@ -204,11 +204,14 @@ test("audit di produzione", async ({ page, browserName }, info) => {
       status = res?.status() ?? 0;
       await settle(page);
       const entry: any = { url, status, wallMs: Date.now() - t0, vitals: await vitals(page), images: await images(page), motion: await motion(page) };
-      entry.axe = await axe(page);
+      entry.axe = await Promise.race([axe(page), new Promise<any[]>((r) => setTimeout(() => r([{ id: "axe-timeout", impact: "n/a", nodes: 0, help: "oltre 60 s" }]), 60_000))]);
       entry.overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       entry.robots = await page.locator('meta[name="robots"]').getAttribute("content").catch(() => null);
       entry.title = await page.title();
-      if (extra) entry.extra = await extra(page).catch((e) => ({ error: String(e).slice(0, 200) }));
+      if (extra) entry.extra = await Promise.race([
+        extra(page).catch((e) => ({ error: String(e).slice(0, 200) })),
+        new Promise((r) => setTimeout(() => r({ error: "passaggio oltre 90 s" }), 90_000)),
+      ]);
       await shot(page, info, key);
       entry.requests = summarize(w.reqs);
       entry.console = w.consoleMsgs.slice(0, 20);

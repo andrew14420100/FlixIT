@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   lighthouse:
+    if: ${{ !contains(github.event.head_commit.message, '[solo-browser]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -38,17 +39,17 @@ jobs:
         with: { name: lighthouse, path: e2e/audit-out/ }
 
   browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    container:
-      image: mcr.microsoft.com/playwright:v1.49.1-noble
-      options: --user 1001
+    # Runner con Google Chrome installato: serve per riprodurre i trailer H.264 nel giro di prova.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: e2e
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-audit --no-fund
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium webkit
       - run: npx playwright test -c playwright.audit.config.ts || true
       - uses: actions/upload-artifact@v4
         with: { name: browser, path: e2e/audit-out/ }
@@ -63,8 +64,11 @@ jobs:
         with: { path: /tmp/art, merge-multiple: true }
       - name: Pubblica sul ramo dati-audit
         run: |
-          rm -rf /tmp/art/lh/*-2.json /tmp/art/lh/*-3.json
-          for f in /tmp/art/lh/*.json; do gzip -9 "$f"; done
+          if [ -d /tmp/art/lh ]; then rm -f /tmp/art/lh/*-2.json /tmp/art/lh/*-3.json; for f in /tmp/art/lh/*.json; do gzip -9 "$f"; done; fi
+          git fetch -q origin dati-audit || true
+          if git rev-parse -q --verify origin/dati-audit >/dev/null && [ ! -f /tmp/art/lighthouse.json ]; then
+            git archive origin/dati-audit audit/lighthouse.json audit/lh | tar -x -C /tmp && cp -rn /tmp/audit/* /tmp/art/ 2>/dev/null || true
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan dati-audit

@@ -8,17 +8,18 @@ const TIZEN = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTM
 
 export default defineConfig({
   testDir: "./audit",
-  timeout: 240_000,
+  timeout: 1_200_000,
   expect: { timeout: 20_000 },
   retries: 0,
   workers: 3,
   reporter: [["list"]],
   use: { baseURL, locale: "it-IT", timezoneId: "Europe/Rome", screenshot: "off", trace: "off" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-    { name: "android", use: { ...devices["Pixel 7"] } },
+    // Google Chrome (canale "chrome"): a differenza del Chromium di Playwright ha i codec H.264/AAC dei trailer.
+    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1440, height: 900 } } },
+    { name: "android", use: { ...devices["Pixel 7"], channel: "chrome" } },
     { name: "iphone", use: { ...devices["iPhone 14"] } },
     { name: "tablet", use: { ...devices["iPad (gen 7) landscape"] } },
-    { name: "tv", use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 }, userAgent: TIZEN } },
+    { name: "tv", use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1920, height: 1080 }, userAgent: TIZEN } },
   ],
 });
