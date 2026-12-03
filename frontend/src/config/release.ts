@@ -12,13 +12,23 @@
 
 export const RELEASES = [
   {
+    version: "2.17.1",
+    releasedAt: "2026-12-03T10:25:00Z",
+    title: "Post Telegram: locandina e scritte grandi",
+    admin: true,
+    changes: [
+      { text: "L'immagine di ogni post è la **locandina intera** del titolo, con sotto le piattaforme **scritte in grande** (logo, nome e se è incluso o a noleggio).", kind: "improve" },
+      { text: "Tolte le icone accanto alle piattaforme nel testo; ogni post si apre con **«Appena uscito»**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.17.0",
     releasedAt: "2026-12-03T10:15:00Z",
     title: "Telegram più bello: post, regole e benvenuto",
     admin: true,
     changes: [
-      { text: "L'immagine di ogni post ora è **l'immagine vera del titolo** (la scena ufficiale, o la locandina), con in basso i **loghi ufficiali** delle piattaforme.", kind: "major" },
-      { text: "Didascalia dei post riordinata: titolo, voto e genere in alto, trama da aprire, piattaforme raccolte in un **riquadro** con icone.", kind: "improve" },
+      { text: "L'immagine di ogni post ora è **l'immagine vera del titolo**, con i **loghi ufficiali** delle piattaforme.", kind: "major" },
+      { text: "Didascalia dei post riordinata: titolo, voto e genere in alto, trama da aprire, piattaforme raccolte in un **riquadro**.", kind: "improve" },
       { text: "Le **regole** della chat escono con un'immagine grafica numerata e una spiegazione chiara di come funzionano le ammonizioni.", kind: "improve" },
       { text: "**Benvenuto del canale** con immagine grafica, sezioni ordinate e pulsanti; quando lo ripubblichi sostituisce quello fissato prima.", kind: "improve" },
       { text: "Messaggi di **ammonizione e ban** più chiari, con la barra 🟥⬜⬜ delle ammonizioni. I nuovi iscritti ricevono un benvenuto con le regole in breve e il pulsante **Regole complete**.", kind: "improve" },

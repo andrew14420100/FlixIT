@@ -122,24 +122,18 @@ def install_telegram_feed(app, core):
     async def make_card(item: dict, info: dict):
         """Immagine del post: quella del titolo (scena ufficiale o locandina) con i loghi delle piattaforme."""
         from services.telegram_card import render_post
-        backdrop = info.get("backdrop_path") or item.get("backdrop_path")
-        image = None
-        if backdrop:
-            try:
-                image = await fetch_image(f"https://image.tmdb.org/t/p/w1280{backdrop}")
-            except Exception:
-                image = None
-        if image is None:
-            image = await fetch_image(f"https://image.tmdb.org/t/p/w780{item['poster_path']}")
-        logos = []
-        for name, _offer in (info.get("offers") or [])[:5]:
+        poster = await fetch_image(f"https://image.tmdb.org/t/p/w780{item['poster_path']}")
+        rows = []
+        for name, offer in (info.get("offers") or []):
+            logo = None
             path = (info.get("logo_paths") or {}).get(name)
-            if path:
+            if path and len(rows) < 3:
                 try:
-                    logos.append(await fetch_image(f"https://image.tmdb.org/t/p/w154{path}"))
+                    logo = await fetch_image(f"https://image.tmdb.org/t/p/w154{path}")
                 except Exception:
-                    pass
-        return await asyncio.to_thread(render_post, image, logos)
+                    logo = None
+            rows.append((name, CARD_LABEL[offer], logo))
+        return await asyncio.to_thread(render_post, poster, rows)
 
     async def candidates() -> list:
         """Titoli appena arrivati sul sito, già filtrati come la home."""
@@ -224,8 +218,7 @@ def install_telegram_feed(app, core):
         year = (item.get("release_date") or "")[:4]
         genres = info.get("genres") or [GENRES[g] for g in item.get("genre_ids") or [] if g in GENRES][:3]
 
-        recent = year.isdigit() and int(year) >= datetime.now(timezone.utc).year - 1
-        head = ["🆕 <b>NUOVO SU DOVEGUARDARLO</b>" if recent else "✅ <b>ORA DISPONIBILE IN ITALIA</b>", ""]
+        head = ["🆕 <b>APPENA USCITO</b>", ""]
         head.append(f"{'📺' if is_tv else '🎬'} <b>{html.escape((item['title'] or '').upper())}</b>")
         facts = ["Serie TV" if is_tv else "Film"]
         if year:
@@ -249,10 +242,10 @@ def install_telegram_feed(app, core):
         tail = ["", "━━━━━━━━━━━━━━", "📍 <b>DOVE GUARDARLO IN ITALIA</b>"]
         offers = info.get("offers") or []
         if offers:
-            rows = [f"{_icon(name)} <b>{html.escape(name)}</b> · {OFFER_LABEL[offer]}" for name, offer in offers]
+            rows = [f"<b>{html.escape(name)}</b> — {OFFER_LABEL[offer]}" for name, offer in offers]
             tail.append("<blockquote>" + "\n".join(rows) + "</blockquote>")
         else:
-            tail.append("<blockquote>Trovi le piattaforme aggiornate sul sito</blockquote>")
+            tail.append("<blockquote>Le piattaforme aggiornate sono sul sito</blockquote>")
         tail.append("👇 <i>Prezzi e qualità: tocca «Dove guardarlo»</i>")
         tags = ["#SerieTV" if is_tv else "#Film"] + [
             "#" + "".join(ch for ch in g.title() if ch.isalnum()) for g in genres
@@ -410,7 +403,7 @@ def install_telegram_feed(app, core):
             "",
             "━━━━━━━━━━━━━━",
             "📬 <b>IN OGNI POST</b>",
-            "<blockquote>🖼 L'immagine del titolo con i loghi delle piattaforme\n"
+            "<blockquote>🖼 La locandina con le piattaforme scritte in grande\n"
             "⭐ Voto, genere, anno e durata\n"
             "📖 La trama (tocca il riquadro per aprirla)\n"
             "💶 Incluso nell'abbonamento, a noleggio o da acquistare</blockquote>",

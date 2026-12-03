@@ -262,28 +262,63 @@ def render_banner(eyebrow: str, title: str, subtitle: str, items: list, numbered
     return out.getvalue()
 
 
-def render_post(image: Image.Image, logos: list) -> bytes:
-    """L'immagine del titolo così com'è, con una striscia in basso con i loghi ufficiali."""
-    img = image.convert("RGB")
-    wide = img.width >= img.height
-    size = (1280, 720) if wide else (1000, 1500)
-    canvas = _cover(img, size).convert("RGBA")
-    bw, bh = size
-    if logos:
-        band = 150 if wide else 170
-        alpha = Image.new("L", (1, band))
-        alpha.putdata([int(200 * (yy / band) ** 1.4) for yy in range(band)])
-        shade = Image.new("RGBA", (bw, band), (6, 6, 9, 255))
-        shade.putalpha(alpha.resize((bw, band)))
-        canvas.alpha_composite(shade, (0, bh - band))
-        tile = 72 if wide else 84
-        gap = 16
-        x = 36
-        y = bh - tile - 30
-        for logo in logos[:5]:
-            canvas.alpha_composite(_rounded(_cover(logo.convert("RGB"), (tile, tile)).convert("RGBA"), tile // 4), (x, y))
-            x += tile + gap
-        _dg_icon(canvas, bw - 36 - 56, bh - 56 - 38, 56)
+def render_post(poster: Image.Image, offers: list, badge: str = "APPENA USCITO") -> bytes:
+    """Locandina intera del titolo + pannello sotto con piattaforme scritte in grande.
+    offers: lista di (nome, etichetta, logo o None)."""
+    pw, ph = 1080, 1620
+    rows = offers[:3]
+    row_h, gap = 150, 22
+    panel = 150 + (len(rows) * (row_h + gap) if rows else 120) + 40
+    W, H = pw, ph + panel
+    canvas = Image.new("RGBA", (W, H), (9, 9, 12, 255))
+    canvas.alpha_composite(_cover(poster.convert("RGB"), (pw, ph)).convert("RGBA"), (0, 0))
+    # sfumatura tra locandina e pannello
+    alpha = Image.new("L", (1, 90))
+    alpha.putdata([int(255 * (yy / 90) ** 2) for yy in range(90)])
+    fade = Image.new("RGBA", (W, 90), (9, 9, 12, 255))
+    fade.putalpha(alpha.resize((W, 90)))
+    canvas.alpha_composite(fade, (0, ph - 90))
+    draw = ImageDraw.Draw(canvas)
+
+    # etichetta in alto
+    bf = _font("ExtraBold", 40)
+    bw_ = int(draw.textlength(badge, font=bf)) + 56
+    draw.rounded_rectangle((48, 48, 48 + bw_, 48 + 76), radius=38, fill=RED)
+    draw.text((76, 61), badge, font=bf, fill=WHITE)
+
+    # pannello piattaforme
+    y = ph + 10
+    draw.text((56, y), "DOVE GUARDARLO IN ITALIA", font=_font("ExtraBold", 44), fill=(255, 61, 79))
+    y += 90
+    if not rows:
+        draw.text((56, y), "Piattaforme su doveguardarlo.eu", font=_font("Bold", 48), fill=WHITE)
+    glass = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glass)
+    for i in range(len(rows)):
+        cy = y + i * (row_h + gap)
+        gd.rounded_rectangle((48, cy, W - 48, cy + row_h), radius=36, fill=(255, 255, 255, 20), outline=(255, 255, 255, 48), width=2)
+    canvas.alpha_composite(glass)
+    draw = ImageDraw.Draw(canvas)
+    nf, lf = _font("ExtraBold", 54), _font("SemiBold", 38)
+    for i, (name, label, logo) in enumerate(rows):
+        cy = y + i * (row_h + gap)
+        tile = 110
+        lx, ly = 68, cy + (row_h - tile) // 2
+        if logo is not None:
+            canvas.alpha_composite(_rounded(_cover(logo.convert("RGB"), (tile, tile)), 26), (lx, ly))
+        else:
+            draw.rounded_rectangle((lx, ly, lx + tile, ly + tile), radius=26, fill=(40, 40, 48))
+            ini = (name or "?")[0].upper()
+            draw.text((lx + tile / 2 - draw.textlength(ini, font=nf) / 2, ly + 22), ini, font=nf, fill=WHITE)
+        draw = ImageDraw.Draw(canvas)
+        tx = lx + tile + 34
+        maxw = W - 48 - 30 - tx
+        draw.text((tx, cy + 22), _wrap(draw, name, nf, maxw, 1)[0], font=nf, fill=WHITE)
+        draw.text((tx, cy + 88), _wrap(draw, label, lf, maxw, 1)[0], font=lf, fill=SOFT)
+    if len(offers) > 3:
+        extra = len(offers) - 3
+        more = f"+ {extra} {'altra piattaforma' if extra == 1 else 'altre piattaforme'} sul sito"
+        draw.text((56, y + 3 * (row_h + gap) - 6), more, font=_font("SemiBold", 34), fill=DIM)
     out = BytesIO()
     canvas.convert("RGB").save(out, "JPEG", quality=90, optimize=True)
     return out.getvalue()
