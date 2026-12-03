@@ -129,14 +129,21 @@ def _collect_search_items(payload: Any, media_type: str) -> list[dict]:
     return list(out.values())
 
 
-def _preview_hls_rows(data: dict) -> list[tuple[str, str]]:
-    """Collect only public trailer/teaser preview HLS assets from Apple detail data."""
+EXTRA_WORDS = ("bonus", "extra", "clip", "featurette", "dietro le quinte", "behind")
+
+
+def _preview_hls_rows(data: dict, extras: bool = False) -> list[tuple[str, str]]:
+    """Collect only public trailer/teaser preview HLS assets from Apple detail data.
+
+    With `extras`, also the public bonus shelves (clip, featurette, dietro le quinte) are accepted:
+    used by the video playlist, never by the single-trailer resolver."""
+    words = ("trailer", "teaser", "preview") + (EXTRA_WORDS if extras else ())
     rows: list[tuple[str, str]] = []
     canvas = (data or {}).get("canvas") or {}
     for shelf in canvas.get("shelves") or []:
         shelf_id = normalize_title(shelf.get("id") or "")
         shelf_title = normalize_title(shelf.get("title") or shelf.get("name") or "")
-        trailer_shelf = any(word in f"{shelf_id} {shelf_title}" for word in ("trailer", "teaser", "preview"))
+        trailer_shelf = any(word in f"{shelf_id} {shelf_title}" for word in words)
         if not trailer_shelf and str(shelf.get("id") or "") != "uts.col.Trailers":
             continue
         for item in shelf.get("items") or []:
@@ -155,7 +162,7 @@ def _preview_hls_rows(data: dict) -> list[tuple[str, str]]:
     for row in _walk(data):
         label = str(row.get("title") or row.get("name") or "")
         kind = normalize_title(f"{label} {row.get('type') or ''} {row.get('kind') or ''}")
-        if not any(word in kind for word in ("trailer", "teaser", "preview")):
+        if not any(word in kind for word in words):
             continue
         hls_url = str(row.get("hlsUrl") or row.get("hlsURL") or "").strip()
         if not hls_url:
@@ -181,7 +188,11 @@ class AppleTVTrailerProvider:
 
     name = "apple_tv"
 
-    def __init__(self):
+    def __init__(self, *, all_languages: bool = False, extras: bool = False):
+        # Default: solo audio italiano e solo trailer (risolutore del trailer principale).
+        # La playlist dei video usa all_languages/extras per avere anche originali e contenuti extra.
+        self.all_languages = all_languages
+        self.extras = extras
         self._catalog: list[dict] | None = None
         self._catalog_at = 0.0
         self._catalog_lock = asyncio.Lock()
@@ -346,7 +357,7 @@ class AppleTVTrailerProvider:
             return []
 
         candidates: list[TrailerCandidate] = []
-        for label, hls_url in _preview_hls_rows(data):
+        for label, hls_url in _preview_hls_rows(data, extras=self.extras):
             if "/hls/subscription/" in hls_url:
                 continue
             try:
@@ -367,7 +378,7 @@ class AppleTVTrailerProvider:
                 continue
             # Do not infer Italian merely from the storefront. Only explicitly
             # tagged Italian audio is promoted as an Italian candidate.
-            candidates.extend(row for row in rows if _is_italian(row.audio_language))
+            candidates.extend(row for row in rows if self.all_languages or _is_italian(row.audio_language))
         return candidates
 
     async def _page_candidates(self, http, identity: dict) -> list[TrailerCandidate]:
@@ -404,7 +415,7 @@ class AppleTVTrailerProvider:
                         official=True,
                         default_language=None,
                     )
-                    candidates.extend(row for row in rows if _is_italian(row.audio_language))
+                    candidates.extend(row for row in rows if self.all_languages or _is_italian(row.audio_language))
             except Exception:
                 continue
         return candidates

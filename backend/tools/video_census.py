@@ -162,11 +162,27 @@ def official_links(videos: list[dict]) -> list[dict]:
     return rows
 
 
+def video_kind(label: str) -> str:
+    t = (label or "").lower()
+    for word, kind in (("teaser", "Teaser"), ("trailer", "Trailer"), ("clip", "Clip"), ("featurette", "Featurette"),
+                       ("dietro le quinte", "Dietro le quinte"), ("behind", "Dietro le quinte"), ("bonus", "Extra")):
+        if word in t:
+            return kind
+    return "Trailer"
+
+
+def same_video_key(url: str) -> str:
+    """Apple pubblica lo stesso video con parametri diversi (l=it, l=it-IT): conta l'id."""
+    m = re.search(r"[?&]id=(\d+)", url or "")
+    return ("apple:" + m.group(1)) if m and "itunes.apple.com" in url else (url or "")
+
+
 def playable_row(c) -> dict:
     d = c.to_dict() if hasattr(c, "to_dict") else dict(c)
+    label = d.get("trailer_type") or "Trailer"
     return {
         "source": d.get("source"), "url": d.get("manifest_url") or d.get("trailer_url"),
-        "page": d.get("provider_page"), "kind": d.get("trailer_type") or "Trailer", "title": d.get("title"),
+        "page": d.get("provider_page"), "kind": video_kind(label), "label": label, "title": d.get("title"),
         "language": d.get("audio_language"), "height": d.get("height"), "width": d.get("width"),
         "hdr": bool(d.get("hdr")), "dolby_vision": bool(d.get("dolby_vision")), "codec": d.get("codec"),
         "duration": d.get("duration_seconds"),
@@ -178,6 +194,7 @@ def playable_row(c) -> dict:
 async def cmd_scan(args):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from services.trailers.providers.apple_tv import AppleTVTrailerProvider
+    from services.trailers.manifest import inspect_hls
     from services.trailers.providers.imdb import IMDbTrailerProvider
     from services.trailers.providers.italian_web import ItalianWebTrailerProvider
 
@@ -194,7 +211,24 @@ async def cmd_scan(args):
     n_deep = sum(1 for x in mine if "%s:%s" % (x["type"], x["tmdbId"]) in deep_keys)
     log(f"shard {args.shard}/{args.of}: {len(mine)} titoli, approfonditi {n_deep}")
 
-    apple, imdb, italian = AppleTVTrailerProvider(), IMDbTrailerProvider(), ItalianWebTrailerProvider()
+    apple, imdb, italian = AppleTVTrailerProvider(all_languages=True, extras=True), IMDbTrailerProvider(), ItalianWebTrailerProvider()
+
+    async def uhd_probe(row: dict) -> None:
+        """Apple pubblica alcune anteprime anche in 4K: si prova la variante UHD dello stesso flusso e si
+        registra solo se il manifest dichiara davvero una risoluzione più alta (nessuna stima)."""
+        url = row.get("url") or ""
+        if "itunes.apple.com" not in url or "aec=HD" not in url:
+            return
+        probe = url.replace("aec=HD", "aec=UHD")
+        try:
+            async with httpx.AsyncClient(headers=UA, follow_redirects=True) as http:
+                found = await inspect_hls(http, probe, source="apple_uhd_probe", confidence=1.0, trailer_type=row.get("label"), official=True, default_language=None)
+        except Exception:  # noqa: BLE001
+            return
+        best = max(found or [], key=lambda c: int(c.height or 0), default=None)
+        if best and int(best.height or 0) > int(row.get("height") or 0):
+            row["uhd_url"], row["uhd_height"], row["uhd_width"] = probe, best.height, best.width
+            row["uhd_hdr"] = bool(best.hdr or best.dolby_vision)
     sem = asyncio.Semaphore(args.concurrency)
     results, started = [], time.time()
 
@@ -220,13 +254,16 @@ async def cmd_scan(args):
                     rec["playable"] += [playable_row(c) for c in found or []]
                 except Exception as exc:  # noqa: BLE001
                     rec["errors"][name] = str(exc)[:200]
-            # Stesso video da due percorsi: una riga sola, la più alta.
+            # Stesso video da due percorsi o con parametri diversi: una riga sola, la più alta.
             uniq = {}
             for p in rec["playable"]:
-                k = p["url"]
-                if k and (k not in uniq or int(p.get("height") or 0) > int(uniq[k].get("height") or 0)):
+                k = same_video_key(p["url"]) + "|" + str(p.get("language") or "")
+                if p["url"] and (k not in uniq or int(p.get("height") or 0) > int(uniq[k].get("height") or 0)):
                     uniq[k] = p
             rec["playable"] = sorted(uniq.values(), key=lambda p: (-(p.get("height") or 0), p.get("source") or ""))
+            if deep_item:
+                for p in rec["playable"]:
+                    await uhd_probe(p)
             return rec
 
     tasks = [asyncio.create_task(one(x)) for x in mine]
@@ -253,9 +290,18 @@ def cmd_summary(args):
     playable = [r for r in rows if r["playable"]]
     links_only = [r for r in rows if not r["playable"] and r["official_links"]]
     nothing = [r for r in rows if not r["playable"] and not r["official_links"]]
+    def res_class(p):
+        w = int(p.get("uhd_width") or p.get("width") or 0)
+        h = int(p.get("uhd_height") or p.get("height") or 0)
+        if w >= 3800 or h >= 2100: return "4K (2160p)"
+        if w >= 2500 or h >= 1400: return "1440p"
+        if w >= 1900 or h >= 1000: return "Full HD (1080p)"
+        if w >= 1260 or h >= 700: return "HD (720p)"
+        return "SD" if (w or h) else "non dichiarata"
+    order = ["4K (2160p)", "1440p", "Full HD (1080p)", "HD (720p)", "SD", "non dichiarata"]
     heights = Counter()
     for r in playable:
-        heights[max(int(p.get("height") or 0) for p in r["playable"])] += 1
+        heights[min((res_class(p) for p in r["playable"]), key=order.index)] += 1
     sources = Counter(p["source"] for r in playable for p in r["playable"])
     langs = Counter((p.get("language") or "?") for r in playable for p in r["playable"])
     deep = [r for r in rows if r.get("deep")]
@@ -271,19 +317,21 @@ def cmd_summary(args):
         f"| Solo link alla fonte ufficiale (YouTube/Vimeo) | {len(links_only)} | {pct(len(links_only), total)} |",
         f"| Nessun video ufficiale trovato | {len(nothing)} | {pct(len(nothing), total)} |", "",
         "## Risoluzione massima verificata (dal manifest) dei titoli riproducibili", "",
-        "| Altezza | Titoli |", "| --- | --- |",
-        *[f"| {h or 'non dichiarata'}p | {n} |" for h, n in sorted(heights.items(), reverse=True)], "",
+        "Classe di risoluzione dalla larghezza del flusso: un film in 2,39:1 a 1920×800 è Full HD.", "",
+        "| Classe | Titoli |", "| --- | --- |",
+        *[f"| {h} | {heights[h]} |" for h in order if heights.get(h)], "",
         "## Video riproducibili per fonte", "", "| Fonte | Video |", "| --- | --- |",
         *[f"| {s} | {n} |" for s, n in sources.most_common()], "",
         "## Lingua audio dei video riproducibili", "", "| Lingua | Video |", "| --- | --- |",
         *[f"| {s} | {n} |" for s, n in langs.most_common(12)], "",
         f"## Campione approfondito ({len(deep)} titoli)", "",
         f"Riproducibili: {sum(1 for r in deep if r['playable'])}, solo link: {sum(1 for r in deep if not r['playable'] and r['official_links'])}, nessuno: {sum(1 for r in deep if not r['playable'] and not r['official_links'])}.", "",
-        "| Titolo | Tipo | Video riproducibili | Max verificata | Fonti | Link ufficiali |", "| --- | --- | --- | --- | --- | --- |",
+        "| Titolo | Tipo | Video riproducibili | Max verificata (px) | Fonti | Link ufficiali |", "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in sorted(deep, key=lambda r: (-(len(r["playable"])), r["title"] or "")):
-        mx = max((int(p.get("height") or 0) for p in r["playable"]), default=0)
-        lines.append(f"| {r['title']} | {'Serie' if r['type'] == 'tv' else 'Film'} | {len(r['playable'])} | {str(mx) + 'p' if mx else '–'} | "
+        best = max(r["playable"], key=lambda p: int(p.get("uhd_width") or p.get("width") or 0), default=None)
+        mx = (f"{best.get('uhd_width') or best.get('width')}×{best.get('uhd_height') or best.get('height')}" if best else "–")
+        lines.append(f"| {r['title']} | {'Serie' if r['type'] == 'tv' else 'Film'} | {len(r['playable'])} | {mx} | "
                      f"{', '.join(sorted({p['source'] for p in r['playable']})) or '–'} | {len(r['official_links'])} |")
     Path(args.out).write_text("\n".join(lines) + "\n")
     compact = {k: {"title": r["title"], "playable": r["playable"], "official_links": r["official_links"]} for k, r in by_key.items()}
