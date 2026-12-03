@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { filterAvailableAsync } from "src/hooks/useAvailability";
-import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -25,19 +24,6 @@ function normalizedQuery(value: string) {
 }
 
 export default function SearchBox() {
-  // «Le mie piattaforme»: i titoli sui miei abbonamenti in cima, con il nome della piattaforma.
-  const myPlatforms = useUserFeatures((st) => st.platforms);
-  const [, providersTick] = useState(0);
-  useEffect(() => onProviders(() => providersTick((n) => n + 1)), []);
-  const mineFor = (result) => {
-    if (!myPlatforms.length) return "";
-    const key = platformKey(result.media_type || result.type, result.id);
-    const names = providersOf(key);
-    if (!names) { requestProviders([key]); return ""; }
-    return names.find((name) => myPlatforms.includes(name)) || "";
-  };
-  const sortMine = (list) => (myPlatforms.length ? [...list].sort((a, b) => (mineFor(b) ? 1 : 0) - (mineFor(a) ? 1 : 0)) : list);
-
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:899px)");
   const [open, setOpen] = useState(false);
@@ -197,9 +183,8 @@ export default function SearchBox() {
       </div>
       {open && trimmed.length >= 2 && (visible.length > 0 || !loading) ? (
         <div className="lh-search__results" data-testid="search-results">
-          {visible.length ? sortMine(visible).slice(0, 8).map((result) => {
+          {visible.length ? visible.slice(0, 8).map((result) => {
             const date = result.release_date || result.first_air_date || "";
-            const mine = mineFor(result);
             return (
               <button type="button" key={result.media_type + "-" + result.id} className="lh-search__item" onClick={() => openResult(result)} data-testid={"search-result-" + result.id}>
                 <span className="lh-search__poster">
@@ -207,8 +192,7 @@ export default function SearchBox() {
                 </span>
                 <span className="lh-search__info">
                   <span className="lh-search__title">{result.title || result.name}</span>
-                  <span className="lh-search__meta">{(result.media_type === "movie" ? "Film" : "Serie TV") + (date ? " · " + date.slice(0, 4) : "")}
-                    {mine ? <span className="lh-search__mine"> · Nel tuo {mine}</span> : null}</span>
+                  <span className="lh-search__meta">{(result.media_type === "movie" ? "Film" : "Serie TV") + (date ? " · " + date.slice(0, 4) : "")}</span>
                 </span>
               </button>
             );

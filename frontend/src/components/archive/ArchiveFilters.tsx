@@ -33,7 +33,6 @@ const GROUPS = [
 
 function optionsFor(group, options) {
   if (group.id === "genre") return (options?.genres || []).map((g) => ({ key: g.id, label: g.name }));
-  if (group.id === "provider" && options?.mine) return [{ key: "mine", label: "Le mie piattaforme" }, ...(options?.providers || [])];
   return options?.[group.source] || [];
 }
 

@@ -127,5 +127,3 @@
 /* Precedenza sulle vecchie regole dell'avatar (mobile) */
 html .lh button.lh-avatar.lh-avatar{display:block!important;width:var(--lh-h)!important;height:var(--lh-h)!important;padding:2.5px!important;border-radius:50%!important;background:conic-gradient(from 200deg,#ff4d57,#f5c518,#ff4d57)!important}
 html .lh .lh-avatar img{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}
-
-.lh-search__mine{color:#46d369;font-weight:600}

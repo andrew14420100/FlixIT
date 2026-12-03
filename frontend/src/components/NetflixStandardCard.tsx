@@ -23,7 +23,6 @@ interface Props {
   comingBadge?: string | null;
   comingLogo?: string | null;
   uhd?: boolean;
-  mark?: any;
 }
 
 function uniqueCandidates(values: Array<string | null | undefined>) {
@@ -66,7 +65,6 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     comingBadge = null,
     comingLogo = null,
     uhd = false,
-    mark = null,
   },
   ref
 ) {
@@ -214,7 +212,6 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
               </div>
             ) : null}
 
-            {mark}
             {uhd ? <span className="dg-uhd" title="Disponibile in 4K su una piattaforma ufficiale"><b>4K</b><small>UHD</small></span> : null}
 
             {watch && percent > 0 && (

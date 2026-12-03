@@ -1,7 +1,6 @@
 // @ts-nocheck
 import { useMemo, useState } from "react";
 import { comingOf, comingSentence, platformLogoUrl } from "src/utils/coming";
-import { useUserFeatures, keyOf as alertKey } from "src/store/userFeatures";
 import "./coming.css";
 import { MEDIA_TYPE } from "src/types/Common";
 import useAutomaticMediaAssets, { TMDB_IMAGE_BASE } from "src/hooks/useAutomaticMediaAssets";
@@ -319,9 +318,6 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
   }, [item, type]);
 
   const coming = comingOf(item);
-  const releaseAlerts = useUserFeatures((st) => st.release);
-  const toggleRelease = useUserFeatures((st) => st.toggleRelease);
-  const comingFollowed = !!coming && releaseAlerts.includes(alertKey(type, item?.id || item?.tmdbId || item?.tmdb_id));
   const comingLogo = platformLogoUrl(coming);
   const rating = ratingLabel(item);
   const year = releaseYear(item);
@@ -408,16 +404,9 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
               {inList ? <IconCheck /> : <IconPlus />}
             </ScHoverButton>
 
-            {coming ? (
-              <ScHoverButton label={comingFollowed ? "Ti avviseremo quando esce" : "Avvisami quando esce"} selected={comingFollowed}
-                onClick={() => toggleRelease({ type, id: item?.id || item?.tmdbId || item?.tmdb_id, title })}>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor" /></svg>
-              </ScHoverButton>
-            ) : (
-              <ScHoverButton label="Preferito" onClick={toggleFavorite} selected={liked}>
-                <IconStar filled={liked} />
-              </ScHoverButton>
-            )}
+            <ScHoverButton label="Preferito" onClick={toggleFavorite} selected={liked}>
+              <IconStar filled={liked} />
+            </ScHoverButton>
 
             {watch?.onRemove ? (
               <ScHoverButton label="Rimuovi da Continua a guardare" onClick={removeFromContinueWatching}>
