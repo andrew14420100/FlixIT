@@ -9,7 +9,7 @@ export default defineConfig({
   retries: 0,
   workers: 2,
   reporter: [["list"]],
-  use: { baseURL: process.env.BASE_URL || "http://127.0.0.1:3000", locale: "it-IT", timezoneId: "Europe/Rome" },
+  use: { baseURL: process.env.BASE_URL || "http://127.0.0.1:3000", locale: "it-IT", timezoneId: "Europe/Rome", actionTimeout: 20_000, navigationTimeout: 60_000 },
   projects: [
     // Google Chrome e non il Chromium di Playwright: solo Chrome ha i codec H.264/AAC dei trailer.
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1440, height: 900 } } },

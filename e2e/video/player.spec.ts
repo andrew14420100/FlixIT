@@ -80,9 +80,9 @@ test("player con playlist", async ({ page }, info) => {
       row.timeToPlayingMs = play.ms;
       row.playing = play.ok;
       row.afterStart = await videoState(page);
-      row.qualityOptions = await page.getByTestId("dc-quality").locator("option").allTextContents().catch(() => []);
-      row.qualityAuto = await page.getByTestId("dc-quality-auto").textContent().catch(() => null);
-      row.subtitleOptions = await page.getByTestId("dc-subtitles").locator("option").allTextContents().catch(() => []);
+      row.qualityOptions = (await page.getByTestId("dc-quality").count()) ? await page.getByTestId("dc-quality").locator("option").allTextContents() : [];
+      row.qualityAuto = (await page.getByTestId("dc-quality-auto").count()) ? await page.getByTestId("dc-quality-auto").textContent() : null;
+      row.subtitleOptions = (await page.getByTestId("dc-subtitles").count()) ? await page.getByTestId("dc-subtitles").locator("option").allTextContents() : [];
       await shot(page, info, `${id}-in-riproduzione`);
 
       // Qualità manuale: la più alta, poi di nuovo automatica.

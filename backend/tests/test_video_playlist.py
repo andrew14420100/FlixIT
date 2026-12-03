@@ -6,13 +6,14 @@ from services.video_playlist import merge_items, official_links, same_video_key,
 APPLE = "https://play-edge.itunes.apple.com/WebObjects/MZPlayLocal.woa/hls/playlist.m3u8?cc=IT&a=1&id=43617967&aec=HD"
 
 
-def test_link_ufficiali_solo_youtube_e_vimeo_italiano_prima():
+def test_link_ufficiali_solo_youtube_e_vimeo_ufficiali_italiano_prima():
     rows = official_links([
         {"site": "YouTube", "key": "aaa", "type": "Trailer", "iso_639_1": "en", "official": True, "published_at": "2024-01-02"},
         {"site": "YouTube", "key": "bbb", "type": "Teaser", "iso_639_1": "it", "official": True, "published_at": "2023-05-01"},
         {"site": "Dailymotion", "key": "ccc", "type": "Trailer", "iso_639_1": "it"},
-        {"site": "Vimeo", "key": "123", "type": "Behind the Scenes", "iso_639_1": "en", "official": False},
-        {"site": "YouTube", "key": "aaa", "type": "Trailer", "iso_639_1": "en"},
+        {"site": "Vimeo", "key": "123", "type": "Behind the Scenes", "iso_639_1": "en", "official": True},
+        {"site": "YouTube", "key": "fan", "type": "Trailer", "iso_639_1": "it", "official": False},
+        {"site": "YouTube", "key": "aaa", "type": "Trailer", "iso_639_1": "en", "official": True},
     ])
     assert [r["id"] for r in rows] == ["youtube:bbb", "youtube:aaa", "vimeo:123"]
     assert rows[0]["url"] == "https://www.youtube.com/watch?v=bbb" and rows[0]["languageLabel"] == "Italiano"

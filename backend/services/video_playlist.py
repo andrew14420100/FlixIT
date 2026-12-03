@@ -4,7 +4,7 @@ Playlist dei video di un titolo per il player della scheda.
 - `items`: video riproducibili direttamente nel player del sito (HLS/MP4), con risoluzione letta dal
   manifest, lingua dell'audio, sottotitoli dichiarati e fonte. Fonti: anteprime pubbliche di Apple TV
   (tutte le lingue, trailer ed extra), IMDb e quanto il risolutore principale ha già trovato.
-- `links`: video ufficiali che esistono solo su YouTube o Vimeo (elenco di TMDB). Non si incorporano:
+- `links`: video ufficiali (segnati `official` da TMDB) che esistono solo su YouTube o Vimeo. Non si incorporano:
   il sito mostra un collegamento alla fonte.
 
 Il calcolo è lento (più fonti, un manifest per video): il risultato resta in cache 3 giorni nella
@@ -69,7 +69,8 @@ def official_links(videos: list[dict]) -> list[dict]:
     rows = []
     for v in videos or []:
         site, key = v.get("site"), v.get("key")
-        if not key or site not in ("YouTube", "Vimeo") or v.get("type") not in TMDB_KIND:
+        # Solo video segnati come ufficiali da TMDB: i caricamenti di terzi (fan, canali di trailer) restano fuori.
+        if not key or site not in ("YouTube", "Vimeo") or v.get("type") not in TMDB_KIND or not v.get("official"):
             continue
         url = f"https://www.youtube.com/watch?v={key}" if site == "YouTube" else f"https://vimeo.com/{key}"
         rows.append({
