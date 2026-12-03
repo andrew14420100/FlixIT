@@ -1,5 +1,22 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+// Versione corrente delle novità, letta dal sorgente del sito.
+const RELEASE = /version:\s*"([^"]+)"/.exec(readFileSync(path.join(__dirname, "../../frontend/src/config/release.ts"), "utf8"))![1];
+
+// Di norma si prova il sito come un visitatore che ha già chiuso benvenuto e novità
+// (alla prima visita le finestre coprono la pagina: c'è un test apposito più sotto).
+test.beforeEach(async ({ page }, info) => {
+  if (info.titlePath.includes("Prima visita")) return;
+  await page.addInitScript((version) => {
+    try {
+      localStorage.setItem("dg:welcome-seen-v3", "1");
+      localStorage.setItem("flixit:release-seen", version);
+    } catch {}
+  }, RELEASE);
+});
 
 // Errori JavaScript non gestiti della pagina (non quelli di rete di servizi esterni).
 function trackErrors(page: Page) {
@@ -41,6 +58,24 @@ test.describe("Home", () => {
     expect(await horizontalOverflow(page)).toEqual([]);
     await shot(page, info, "home");
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe("Prima visita", () => {
+  test("il benvenuto si apre e si chiude, poi la pagina è utilizzabile", async ({ page }, info) => {
+    await page.goto("/");
+    const dialog = page.getByRole("dialog").first();
+    await expect(dialog).toBeVisible({ timeout: 30_000 });
+    await shot(page, info, "benvenuto");
+    await page.keyboard.press("Escape");
+    // Dopo il benvenuto può comparire la finestra delle novità: si chiude allo stesso modo.
+    for (let i = 0; i < 2 && (await page.getByRole("dialog").count()); i++) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(500);
+    }
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByTestId("search-open").first().click();
+    await expect(page.getByTestId("search-input").first()).toBeFocused();
   });
 });
 
