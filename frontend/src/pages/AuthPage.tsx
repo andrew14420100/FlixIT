@@ -3,7 +3,7 @@
  * Pagine «Accedi» e «Crea account»: una pagina vera (non una finestra),
  * con muro di locandine animato, logo del sito e modulo in vetro.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CircularProgress from "@mui/material/CircularProgress";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
@@ -55,7 +55,25 @@ export function Component() {
   const navigate = useNavigate();
   const isRegister = location.pathname.startsWith("/registrati");
   const next = safeNext(location.search);
-  const posters = useMemo(() => cachedPosters(24), []);
+  const [posters, setPosters] = useState(() => cachedPosters(24));
+
+  // Prima visita (niente home salvata): locandine dalle tendenze del sito.
+  useEffect(() => {
+    if (posters.length >= 12) return undefined;
+    const controller = new AbortController();
+    fetch(`${API_URL}/api/public/tmdb/trending/movie`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const list = (data?.items || data?.results || [])
+          .map((item) => item?.poster_path)
+          .filter((path) => typeof path === "string" && path.startsWith("/"))
+          .slice(0, 24)
+          .map((path) => `https://image.tmdb.org/t/p/w342${path}`);
+        if (list.length) setPosters(list);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

@@ -18,6 +18,7 @@ export const RELEASES = [
     changes: [
       { text: "**Accedi** e **Crea account** ora sono una **pagina vera** (doveguardarlo.eu/accedi), non più una finestra: muro di locandine, logo e modulo grande e chiaro.", kind: "major" },
       { text: "Si passa da **Accedi** a **Crea account** con un solo tocco, e dopo l'accesso torni alla pagina dov'eri.", kind: "improve" },
+      { text: "Il muro di locandine sullo sfondo si vede anche alla **prima visita**.", kind: "fix" },
       { text: "**Menu in basso più fluido**: la pillola bianca si sposta subito sulla voce toccata, senza rimbalzi né scatti.", kind: "fix" },
     ],
   },
