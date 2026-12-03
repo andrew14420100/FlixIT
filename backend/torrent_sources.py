@@ -1,4 +1,4 @@
-"""Sorgenti video BitTorrent (WebTorrent) per il player di FlixIT.
+"""Sorgenti video BitTorrent (WebTorrent) per il player di Dove Guardarlo.
 
 Modulo separato e disattivabile:
   - impostazione `webtorrent_enabled` (pannello admin > Impostazioni), oppure

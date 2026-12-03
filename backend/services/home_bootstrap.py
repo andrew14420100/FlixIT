@@ -1,4 +1,4 @@
-"""SC-style, persistent, cache-first Home snapshot for FlixIT.
+"""SC-style, persistent, cache-first Home snapshot for Dove Guardarlo.
 
 The Home is assembled once on the backend in a fixed StreamingCommunity-like
 order. Rows are globally deduplicated before they reach React and only artwork-

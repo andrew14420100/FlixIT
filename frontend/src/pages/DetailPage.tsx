@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * FlixIT Detail Page v3 "Cinematica" - router entry point (/browse/:mediaType/:id).
+ * Dove Guardarlo Detail Page v3 "Cinematica" - router entry point (/browse/:mediaType/:id).
  * Hero con logo, info, azioni e crediti; sotto: episodi (serie), trailer e video, titoli simili.
  * Stili: pages/detail/detail-cinematic.css (prefisso dc-).
  */

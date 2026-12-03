@@ -1,4 +1,4 @@
-"""FlixIT support module: admin user management, forced password reset, tickets with screenshot
+"""Dove Guardarlo support module: admin user management, forced password reset, tickets with screenshot
 attachments (Emergent Object Storage), and bell notifications for users and admins."""
 import os
 import uuid

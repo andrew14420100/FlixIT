@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * FlixIT player advertising bootstrap.
+ * Dove Guardarlo player advertising bootstrap.
  *
  * This stays outside CustomVideoPlayer's HLS lifecycle: the content video is
  * paused while a direct browser-playable campaign video is rendered above it.

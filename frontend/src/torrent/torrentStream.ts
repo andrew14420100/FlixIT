@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * Streaming WebTorrent per il player di FlixIT (modulo separato e disattivabile).
+ * Streaming WebTorrent per il player di Dove Guardarlo (modulo separato e disattivabile).
  *
  * - La libreria ufficiale (public/webtorrent-lib/webtorrent.bundle.js) si scarica solo qui,
  *   la prima volta che il player avvia una sorgente torrent.

@@ -1,4 +1,4 @@
-"""FlixIT backend regression tests for iteration 2."""
+"""Dove Guardarlo backend regression tests for iteration 2."""
 import os
 import pytest
 import requests

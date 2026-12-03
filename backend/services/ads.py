@@ -1,4 +1,4 @@
-"""Managed video advertising for FlixIT playback.
+"""Managed video advertising for Dove Guardarlo playback.
 
 Policy:
 - free / unauthenticated viewers: 2 ads per content (pre-roll + mid-roll)

@@ -1,5 +1,5 @@
 /*
- * Service worker per lo streaming WebTorrent di FlixIT.
+ * Service worker per lo streaming WebTorrent di Dove Guardarlo.
  *
  * Stessa logica del worker ufficiale (webtorrent/dist/sw.min.js, MIT), che la documentazione
  * permette di sostituire con un'implementazione equivalente ("or have this functionality

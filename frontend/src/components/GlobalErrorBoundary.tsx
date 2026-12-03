@@ -14,7 +14,7 @@ export default class GlobalErrorBoundary extends React.Component<any, any> {
 
   componentDidCatch(error: any, info: any) {
     try {
-      console.error("[FlixIT] render crash recovered", error, info);
+      console.error("[Dove Guardarlo] render crash recovered", error, info);
     } catch {}
   }
 

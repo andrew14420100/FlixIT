@@ -40,7 +40,7 @@ function imageUrl(
   type: 'poster' | 'backdrop' | 'detail_backdrop',
   existingPath: string | null | undefined
 ) {
-  // Historical FlixIT mapping is the first fallback after Netflix artwork.
+  // Historical Dove Guardarlo mapping is the first fallback after Netflix artwork.
   const mapped = getCDNImageUrl(tmdbId, type);
   if (mapped) return mapped;
 

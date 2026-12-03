@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * FlixIT Detail Page v2 - "Titoli simili" (real catalogue data).
+ * Dove Guardarlo Detail Page v2 - "Titoli simili" (real catalogue data).
  * TMDB similar -> availability filter (vixsrc catalogue) -> genre fallback
  * -> official artwork batch -> per-title metadata (seasons/certification).
  * Runs in idle time so it never competes with hero/detail loading.

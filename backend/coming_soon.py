@@ -1,4 +1,4 @@
-"""FlixIT 'In Arrivo' (coming soon) curated by admin: movies, seasons, episodes, TBA, custom labels.
+"""Dove Guardarlo 'In Arrivo' (coming soon) curated by admin: movies, seasons, episodes, TBA, custom labels.
 Lifecycle: upcoming -> released (auto on date, shown in 'Novità' / 'Nuove stagioni' rows) -> archived (after N days)."""
 import uuid
 import asyncio

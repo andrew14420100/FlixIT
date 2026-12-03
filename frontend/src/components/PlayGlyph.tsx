@@ -85,7 +85,7 @@ function scanPlayIcons(scope: ParentNode = document) {
 /**
  * MUI play icons can be introduced by lazy routes. Watch only newly-added nodes,
  * but query specifically for known Play SVGs instead of rescanning every SVG in
- * every carousel/card subtree. Custom FlixIT PlayGlyph instances already have
+ * every carousel/card subtree. Custom Dove Guardarlo PlayGlyph instances already have
  * the correct path and require no observer work.
  */
 export function GlobalPlayGlyphNormalizer() {

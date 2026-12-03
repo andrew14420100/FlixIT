@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * FlixIT Detail Page v2 - data layer.
+ * Dove Guardarlo Detail Page v2 - data layer.
  * Priority: cached Home visual seed -> Italian detail -> verified SC title logo
  * -> artwork/media assets -> direct image fallback -> account progress -> trailer.
  */

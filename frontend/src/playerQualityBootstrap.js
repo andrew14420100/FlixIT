@@ -1,4 +1,4 @@
-// FlixIT plan-aware HLS quality enforcement.
+// Dove Guardarlo plan-aware HLS quality enforcement.
 // Free + Base: max 720p. Pro + Unlimited: max 1080p. Superadmin: unrestricted.
 // The cap is applied to ABR and manual level changes, not only to the UI.
 import Hls from "hls.js";

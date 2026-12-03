@@ -1,4 +1,4 @@
-"""Smoke tests for FlixIT clone - iteration 5."""
+"""Smoke tests for Dove Guardarlo clone - iteration 5."""
 import os
 import pytest
 import requests

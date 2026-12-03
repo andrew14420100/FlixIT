@@ -1,4 +1,4 @@
-"""Backend tests for FlixIT premium+admin extension (iteration 7)."""
+"""Backend tests for Dove Guardarlo premium+admin extension (iteration 7)."""
 import os
 import time
 import uuid

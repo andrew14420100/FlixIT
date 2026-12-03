@@ -1,4 +1,4 @@
-"""FlixIT FastAPI entrypoint.
+"""Dove Guardarlo FastAPI entrypoint.
 
 The full application remains in ``server_core.py``. This thin entrypoint adds
 lifecycle management for optional runtimes plus low-priority daily artwork /
@@ -155,7 +155,7 @@ def _media_identity(row: dict):
 @app.get("/api/public/flixit-top10", tags=["catalog"])
 @_core.cached_response(ttl=timedelta(minutes=5))
 async def flixit_recent_top10(hours: int = Query(48, ge=24, le=168)):
-    """Top 10 driven primarily by recent real FlixIT activity."""
+    """Top 10 driven primarily by recent real Dove Guardarlo activity."""
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=int(hours))
     candidates: dict[tuple[str, int], dict] = {}

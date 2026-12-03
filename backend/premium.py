@@ -1,4 +1,4 @@
-"""FlixIT premium module: roles, premium status + expiry job, plans, Stripe/PayPal payments,
+"""Dove Guardarlo premium module: roles, premium status + expiry job, plans, Stripe/PayPal payments,
 refunds, premium pages (editable content) and admin-curated "In arrivo"."""
 import os
 from dotenv import load_dotenv

@@ -1,4 +1,4 @@
-"""FlixIT backend startup hooks."""
+"""Dove Guardarlo backend startup hooks."""
 
 import os
 

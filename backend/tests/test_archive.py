@@ -1,4 +1,4 @@
-"""Tests for FlixIT public archive endpoints (iteration 7)."""
+"""Tests for Dove Guardarlo public archive endpoints (iteration 7)."""
 import os
 import pytest
 import requests

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FlixIT Detail Page v2 — single stylesheet, namespace .dp-page (prefix dp-)
+   Dove Guardarlo Detail Page v2 — single stylesheet, namespace .dp-page (prefix dp-)
    Calibrated on the desktop reference (1672px wide => 1vw = 16.72px).
    Every selector is scoped under .dp-page / .dp-modal: nothing here can
    touch Home, header, player or other routes.

@@ -1,4 +1,4 @@
-"""Max-quality artwork selection for FlixIT public media assets.
+"""Max-quality artwork selection for Dove Guardarlo public media assets.
 
 This layer keeps the existing server_core media-asset contract intact while
 upgrading cached TMDB artwork once per quality-version. It never invents pixels:

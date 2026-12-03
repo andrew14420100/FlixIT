@@ -1,4 +1,4 @@
-"""Admin-created FlixIT users and first-access password claiming.
+"""Admin-created Dove Guardarlo users and first-access password claiming.
 
 An administrator can create a user with only name/email and optionally assign a
 Premium plan. The account receives an unusable random password and is marked for

@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * FlixIT Detail Page v2 - pure helpers (no React, no DOM layout logic).
+ * Dove Guardarlo Detail Page v2 - pure helpers (no React, no DOM layout logic).
  */
 import { nonTmdbImageUrl, tmdbImageUrl } from "src/hooks/useAutomaticMediaAssets";
 

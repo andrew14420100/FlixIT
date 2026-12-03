@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import "./useLocalAvailability.css";
 
-/* Titoli che hanno un video in FlixIT Studio. Finche' la lista non e' arrivata
+/* Titoli che hanno un video in Dove Guardarlo Studio. Finche' la lista non e' arrivata
    (o se la richiesta fallisce) non si blocca nulla: resta "Riproduci". */
 async function fetchAvailable() {
   const response = await fetch("/api/public/local-video/available", { headers: { Accept: "application/json" } });

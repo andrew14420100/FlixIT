@@ -29,7 +29,7 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Netflix Clone API")
+app = FastAPI(title="Dove Guardarlo API")
 
 # CORS
 app.add_middleware(
@@ -3474,7 +3474,7 @@ ARCHIVE_COUNTRIES = [
 ]
 ARCHIVE_AGE_GROUPS = {"7": {"T", "6+", "7+"}, "12": {"12+", "13+"}, "14": {"14+"}, "16": {"16+"}, "18": {"18+"}}
 ARCHIVE_AGES = [{"key": k, "label": f"{k}+"} for k in ("7", "12", "14", "16", "18")]
-# Views = real plays recorded by FlixIT users (content_views collection)
+# Views = real plays recorded by Dove Guardarlo users (content_views collection)
 ARCHIVE_VIEWS = [{"key": v, "label": lbl} for v, lbl in ((25000, "25K+"), (50000, "50K+"), (75000, "75K+"), (100000, "100K+"), (200000, "200K+"),
                                                           (500000, "500K+"), (1000000, "1M+"), (2000000, "2M+"), (5000000, "5M+"), (10000000, "10M+"))]
 # Quality is a transparent heuristic: CAM = in cinemas < 30 days and not on any Italian streaming service, TS = 30-60 days, SD = before 1995, HD = everything else
@@ -3689,7 +3689,7 @@ async def _archive_added(types: list, page: int, genre, country, year, rating, p
 
 
 async def _archive_by_views(types: list, min_views: int, page: int, genre, country, year, rating, provider) -> tuple:
-    """Titles watched at least `min_views` times by FlixIT users, most viewed first."""
+    """Titles watched at least `min_views` times by Dove Guardarlo users, most viewed first."""
     q = {"type": {"$in": types}, "views": {"$gte": min_views}}
     total = content_views.count_documents(q)
     batch = ARCHIVE_PAGE_SIZE * 2

@@ -1,4 +1,4 @@
-"""Role/permission gateway for the FlixIT admin panel.
+"""Role/permission gateway for the Dove Guardarlo admin panel.
 
 Superadmin always has full access. Admin users receive the default limited
 permission set below, with optional per-user overrides stored in
