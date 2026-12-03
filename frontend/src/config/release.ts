@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.17.4",
+    releasedAt: "2026-12-03T11:00:00Z",
+    title: "Telegram: benvenuto più grande e pubblicazione più chiara",
+    admin: true,
+    changes: [
+      { text: "Le immagini del **benvenuto** e delle **regole** ora sono quadrate: stesso stile, ma in chat appaiono molto più grandi.", kind: "improve" },
+      { text: "Nelle immagini c'è l'**icona ufficiale del sito**, identica a quella di doveguardarlo.eu.", kind: "improve" },
+      { text: "**Pubblica anche i titoli attuali** cerca molte più uscite recenti; se Telegram rifiuta un post ora vedi l'errore vero, non più «nessun titolo nuovo».", kind: "fix" },
+    ],
+  },
+  {
     version: "2.17.3",
     releasedAt: "2026-12-03T10:45:00Z",
     title: "Post Telegram: immagine più grande",

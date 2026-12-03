@@ -217,8 +217,12 @@ export default function TelegramPage() {
     if (!r) return "";
     if (r.error) throw new Error(r.error);
     if (r.baseline) return `Prima attivazione: ${r.baseline} titoli già presenti segnati come pubblicati. D'ora in poi arrivano solo le novità.`;
-    if (!r.sent) return "Nessun titolo nuovo da pubblicare in questo momento.";
-    return `Pubblicati ${r.sent} titoli: ${r.titles.join(", ")}${r.waiting ? ` (altri ${r.waiting} al prossimo giro)` : ""}.`;
+    if (!r.sent && r.errors?.length) throw new Error(`Telegram non ha accettato il post: ${r.errors.join(" · ")}`);
+    if (!r.sent) return r.checked
+      ? `Tutti i ${r.checked} titoli attuali disponibili in Italia sono già stati pubblicati sul canale.`
+      : "Nessun titolo nuovo da pubblicare in questo momento.";
+    const failed = r.errors?.length ? ` Non pubblicati: ${r.errors.join(" · ")}.` : "";
+    return `Pubblicati ${r.sent} titoli: ${r.titles.join(", ")}${r.waiting ? ` (altri ${r.waiting} al prossimo giro)` : ""}.${failed}`;
   };
 
   if (!status) {

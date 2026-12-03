@@ -135,11 +135,11 @@ def install_telegram_feed(app, core):
             rows.append((name, CARD_LABEL[offer], logo))
         return await asyncio.to_thread(render_post, poster, rows)
 
-    async def candidates() -> list:
+    async def candidates(pages: int = 2) -> list:
         """Titoli appena arrivati sul sito, già filtrati come la home."""
         movies, shows = await asyncio.gather(
-            core.fetch_tmdb_pages("/movie/now_playing", {"page": 1}),
-            core.fetch_tmdb_pages("/tv/on_the_air", {"page": 1}),
+            core.fetch_tmdb_pages("/movie/now_playing", {"page": 1}, pages=pages),
+            core.fetch_tmdb_pages("/tv/on_the_air", {"page": 1}, pages=pages),
         )
         items, seen = [], set()
         for data, kind in ((movies, "movie"), (shows, "tv")):
@@ -304,7 +304,8 @@ def install_telegram_feed(app, core):
                 return {"ok": False, "error": "Manca TELEGRAM_BOT_TOKEN su Render"}
             if not cfg.get("channel"):
                 return {"ok": False, "error": "Imposta il canale (es. @doveguardarlo)"}
-            items = await candidates()
+            # «Pubblica anche i titoli attuali» guarda più a fondo tra le uscite recenti.
+            items = await candidates(4 if force_send else 2)
             first_time = posts_col.count_documents({}) == 0
             def eligible(i):
                 doc = posts_col.find_one({"_id": f"{i['type']}:{i['tmdbId']}"})
@@ -329,7 +330,7 @@ def install_telegram_feed(app, core):
                     await asyncio.sleep(3)
                 except Exception as exc:  # un titolo andato male non ferma gli altri
                     errors.append(f"{item['title']}: {exc}")
-            return {"ok": not errors, "sent": len(sent), "titles": sent, "errors": errors,
+            return {"ok": not errors, "sent": len(sent), "titles": sent, "errors": errors, "checked": len(items),
                     "waiting": max(0, len(new_items) - len(sent) - len(errors))}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}

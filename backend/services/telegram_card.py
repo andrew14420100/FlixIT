@@ -62,40 +62,9 @@ def _wrap(draw, text: str, font, width: int, max_lines: int):
 
 
 def _dg_icon(canvas: Image.Image, x: int, y: int, size: int) -> None:
-    """Icona dell'app: monogramma «dg» bianco (play rosso) su quadrato rosso-magenta."""
-    k = 4
-    big = size * k
-    tile = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    grad = Image.new("RGBA", (big, big))
-    gp = grad.load()
-    c0, c1, c2 = (255, 61, 79), (229, 9, 20), (168, 18, 127)
-    for yy in range(big):
-        for xx in range(0, big, 1):
-            t = (xx + yy) / (2 * big)
-            a, b, u = (c0, c1, t / .55) if t < .55 else (c1, c2, (t - .55) / .45)
-            gp[xx, yy] = tuple(int(a[i] + (b[i] - a[i]) * u) for i in range(3)) + (255,)
-    mask = Image.new("L", (big, big), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big - 1, big - 1), radius=int(big * .29), fill=255)
-    tile.paste(grad, (0, 0), mask)
-    d = ImageDraw.Draw(tile)
-    m = big * .68 / 64
-    o = big * .16
-
-    def P(px, py):
-        return (o + px * m, o + py * m)
-
-    def circ(cx, cy, r, **kw):
-        d.ellipse((*P(cx - r, cy - r), *P(cx + r, cy + r)), **kw)
-
-    circ(20, 34, 13, fill=WHITE)
-    d.rounded_rectangle((*P(27, 10), *P(33, 47)), radius=int(3 * m), fill=WHITE)
-    d.polygon([P(15.5, 28.6), P(15.5, 39.4), P(24.5, 34)], fill=RED)
-    sw = int(5.5 * m)
-    circ(46, 30, 10, outline=WHITE, width=sw)
-    d.line([P(56, 22), P(56, 41)], fill=WHITE, width=sw)
-    d.arc((*P(37, 30), *P(59, 52)), start=0, end=150, fill=WHITE, width=sw)
-    circ(56, 22, 2.75, fill=WHITE)
-    canvas.alpha_composite(tile.resize((size, size), Image.LANCZOS), (x, y))
+    """Icona ufficiale del sito (assets/dg-icon.png, copia di frontend/public/icon-512.png)."""
+    icon = Image.open(FONTS.parent / "dg-icon.png").convert("RGBA")
+    canvas.alpha_composite(icon.resize((size, size), Image.LANCZOS), (x, y))
 
 
 def _wordmark(canvas: Image.Image, x: int, y: int, icon: int, font_size: int) -> None:
@@ -199,64 +168,75 @@ def render_card(poster: Image.Image, title: str, meta: str, offers: list, logos:
 
 
 def render_banner(eyebrow: str, title: str, subtitle: str, items: list, numbered: bool = False) -> bytes:
-    """Immagine 1280x720 per benvenuto e regole, nello stile del sito."""
-    bw, bh = 1280, 720
+    """Immagine quadrata 1280x1280 per benvenuto e regole, nello stile del sito.
+    Quadrata così Telegram la mostra grande, a tutta larghezza."""
+    bw = bh = 1280
     canvas = Image.new("RGBA", (bw, bh), (9, 9, 12, 255))
     glow = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((-260, 300, 620, 1100), fill=(229, 9, 20, 150))
-    gd.ellipse((820, -320, 1560, 380), fill=(168, 18, 127, 120))
-    canvas.alpha_composite(glow.filter(ImageFilter.GaussianBlur(140)))
+    gd.ellipse((-320, 560, 760, 1700), fill=(229, 9, 20, 150))
+    gd.ellipse((780, -420, 1640, 520), fill=(168, 18, 127, 120))
+    canvas.alpha_composite(glow.filter(ImageFilter.GaussianBlur(170)))
     draw = ImageDraw.Draw(canvas)
 
     # marchio
-    _wordmark(canvas, 72, 64, 64, 34)
+    _wordmark(canvas, 72, 80, 84, 44)
     draw = ImageDraw.Draw(canvas)
 
-    # testo principale
-    y = 190
-    ef = _font("ExtraBold", 26)
-    ew = int(draw.textlength(eyebrow.upper(), font=ef)) + 40
-    draw.rounded_rectangle((72, y, 72 + ew, y + 48), radius=24, fill=RED)
-    draw.text((92, y + 9), eyebrow.upper(), font=ef, fill=WHITE)
-    y += 76
-    tf = _font("ExtraBold", 58)
-    for line in _wrap(draw, title, tf, 610, 3):
+    # testo principale, centrato in altezza a sinistra
+    ef, tf, sf = _font("ExtraBold", 32), _font("ExtraBold", 76), _font("SemiBold", 36)
+    t_lines = _wrap(draw, title, tf, 590, 4)
+    s_lines = _wrap(draw, subtitle, sf, 580, 4)
+    block = 60 + 36 + len(t_lines) * 88 + 20 + len(s_lines) * 48
+    y = max(240, (bh - block) // 2)
+    ew = int(draw.textlength(eyebrow.upper(), font=ef)) + 48
+    draw.rounded_rectangle((72, y, 72 + ew, y + 60), radius=30, fill=RED)
+    draw.text((96, y + 11), eyebrow.upper(), font=ef, fill=WHITE)
+    y += 96
+    for line in t_lines:
         draw.text((72, y), line, font=tf, fill=WHITE)
-        y += 68
-    y += 10
-    for line in _wrap(draw, subtitle, _font("SemiBold", 28), 600, 3):
-        draw.text((72, y), line, font=_font("SemiBold", 28), fill=SOFT)
-        y += 38
+        y += 88
+    y += 20
+    for line in s_lines:
+        draw.text((72, y), line, font=sf, fill=SOFT)
+        y += 48
 
     # riquadri a destra
+    x0, x1 = 712, bw - 64
+    rows = items[:6]
+    item_font = _font("Bold", 32)
+    text_x = x0 + 26 + 60 + 22
+    wrapped = [_wrap(draw, t, item_font, x1 - text_x - 24, 2) for t in rows]
+    gap = 18
+    heights = [max(112 if len(rows) <= 4 else 100, 40 + len(w) * 42) for w in wrapped]
+    top = (bh - (sum(heights) + gap * (len(rows) - 1))) // 2
     panel = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
     pd = ImageDraw.Draw(panel)
-    rows = items[:6]
-    row_h = 74 if len(rows) > 4 else 96
-    top = (bh - len(rows) * (row_h + 14)) // 2 + 20
-    for i in range(len(rows)):
-        cy = top + i * (row_h + 14)
-        pd.rounded_rectangle((740, cy, bw - 64, cy + row_h), radius=row_h // 2 if row_h < 80 else 28,
+    cy = top
+    for h in heights:
+        pd.rounded_rectangle((x0, cy, x1, cy + h), radius=min(h // 2, 40),
                              fill=(255, 255, 255, 18), outline=(255, 255, 255, 44), width=2)
+        cy += h + gap
     canvas.alpha_composite(panel)
     draw = ImageDraw.Draw(canvas)
-    item_font = _font("Bold", 24 if len(rows) > 4 else 27)
-    for i, text in enumerate(rows):
-        cy = top + i * (row_h + 14)
-        r = 22
-        cx0, cy0 = 740 + 22, cy + row_h // 2 - r
+    cy = top
+    mf = _font("ExtraBold", 32)
+    for i, (lines, h) in enumerate(zip(wrapped, heights)):
+        r = 30
+        cx0, cy0 = x0 + 26, cy + h // 2 - r
         draw.ellipse((cx0, cy0, cx0 + 2 * r, cy0 + 2 * r), fill=RED if numbered else (255, 255, 255, 255))
-        mark = str(i + 1) if numbered else "✓"
-        mf = _font("ExtraBold", 24)
         if numbered:
-            draw.text((cx0 + r - draw.textlength(mark, font=mf) / 2, cy0 + 7), mark, font=mf, fill=WHITE)
+            mark = str(i + 1)
+            draw.text((cx0 + r - draw.textlength(mark, font=mf) / 2, cy0 + 10), mark, font=mf, fill=WHITE)
         else:
-            draw.line((cx0 + 12, cy0 + 23, cx0 + 19, cy0 + 31, cx0 + 33, cy0 + 14), fill=RED, width=5, joint="curve")
-        line = _wrap(draw, text, item_font, bw - 64 - (cx0 + 2 * r + 20) - 20, 1)[0]
-        draw.text((cx0 + 2 * r + 18, cy + row_h // 2 - 16), line, font=item_font, fill=WHITE)
+            draw.line((cx0 + 16, cy0 + 31, cx0 + 26, cy0 + 42, cx0 + 45, cy0 + 19), fill=RED, width=7, joint="curve")
+        ty = cy + (h - len(lines) * 42) // 2 + 2
+        for line in lines:
+            draw.text((text_x, ty), line, font=item_font, fill=WHITE)
+            ty += 42
+        cy += h + gap
 
-    draw.text((72, bh - 74), "doveguardarlo.eu", font=_font("SemiBold", 26), fill=DIM)
+    draw.text((72, bh - 100), "doveguardarlo.eu", font=_font("SemiBold", 34), fill=DIM)
     out = BytesIO()
     canvas.convert("RGB").save(out, "JPEG", quality=90, optimize=True)
     return out.getvalue()
