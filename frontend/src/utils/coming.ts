@@ -14,18 +14,18 @@ function parts(iso) {
   return { d, diff, year: Number(m[1]) };
 }
 
-/** Vero quando la piattaforma ha già pubblicato il titolo (allora non è più «in arrivo»). */
-export function comingReleased(c) {
-  if (!c) return true;
+/** Vero quando l'orario di uscita è passato. Il titolo resta in «In arrivo!» finché il sito
+ *  non verifica che la piattaforma l'ha davvero aggiunto: lo decide il server. */
+export function comingOut(c) {
+  if (!c) return false;
+  if (c.out) return true;
   const at = Date.parse(c.at || "");
-  if (Number.isFinite(at)) return Date.now() >= at;
-  const p = parts(c.date);
-  return !p || p.diff < 0;
+  return Number.isFinite(at) && Date.now() >= at;
 }
 
 export function comingOf(item) {
   const c = item?.coming;
-  return c && c.date && c.platform && !comingReleased(c) ? c : null;
+  return c && c.date && c.platform ? c : null;
 }
 
 function isToday(c) {
@@ -56,6 +56,7 @@ export function comingBadge(item) {
   const p = c && parts(c.date);
   if (!p) return null;
   const time = c.time ? " · " + c.time : "";
+  if (comingOut(c)) return "USCITO";
   if (p.diff <= 0) return "OGGI" + time;
   if (p.diff === 1) return "DOMANI" + time;
   return `${p.d.getDate()} ${SHORT[p.d.getMonth()]}${time}`;
@@ -65,6 +66,11 @@ export function comingBadge(item) {
 export function comingSentence(c) {
   if (!c) return "";
   const time = c.time ? ` alle ${c.time}` : "";
+  if (comingOut(c)) {
+    const p = parts(c.date);
+    const since = p && p.diff === 0 ? "da oggi" : `dal ${comingDay(c.date)}`;
+    return `Uscito su ${c.platform} ${since}${c.time ? ` (ore ${c.time})` : ""}: lo stiamo aggiungendo al sito`;
+  }
   const season = c.what === "stagione" && c.season ? ` (stagione ${c.season})` : "";
   if (isToday(c)) return `ARRIVA OGGI SU ${String(c.platform).toUpperCase()}${time}${season}`;
   const day = comingDay(c.date);

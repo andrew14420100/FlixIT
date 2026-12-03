@@ -7,7 +7,6 @@ import Stack from "@mui/material/Stack";
 
 import HeroSection from "src/components/HeroSection";
 import TelegramBanner from "src/components/telegram/TelegramBanner";
-import { comingReleased } from "src/utils/coming";
 import { LocalLibraryPreview } from "src/pages/LocalLibraryPage";
 import HomepageSlider from "src/components/HomepageSlider";
 import Top10Slider from "src/components/Top10Slider";
@@ -95,9 +94,6 @@ function normalizeRows(rows = [], filterMediaType, initialClaimed = new Set()) {
         const key = itemKey(item);
         if (!key || seen.has(key) || (!filteredPage && claimed.has(key))) return false;
         seen.add(key);
-
-        // «In arrivo!»: appena la piattaforma pubblica il titolo, esce dalla fila.
-        if (type === "coming" && comingReleased(item?.coming)) return false;
 
         if (filteredPage) {
           const itemType = item?.type === "tv" || item?.media_type === "tv" ? "tv" : "movie";

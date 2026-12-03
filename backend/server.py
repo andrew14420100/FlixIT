@@ -414,13 +414,14 @@ async def flixit_lifespan(app):
         maintenance_task = asyncio.create_task(_daily_visual_maintenance(stop))
         telegram_task = asyncio.create_task(_telegram_loop()) if _telegram_loop else None
         coming_task = asyncio.create_task(_coming_loop()) if _coming_loop else None
+        uhd_task = asyncio.create_task(_uhd_loop()) if _uhd_loop else None
         try:
             yield
         finally:
             stop.set()
             maintenance_task.cancel()
             tasks = [maintenance_task]
-            for extra in (telegram_task, coming_task):
+            for extra in (telegram_task, coming_task, uhd_task):
                 if extra:
                     extra.cancel()
                     tasks.append(extra)
@@ -444,6 +445,12 @@ _telegram_loop = install_telegram_feed(app, _core)
 
 from services.telegram_mod import install_telegram_mod
 install_telegram_mod(app, _core)
+
+from services.uhd_titles import install_uhd_titles
+_uhd_loop = install_uhd_titles(app, _core)
+
+from services.top10_italia import install_top10_italia
+install_top10_italia(app, _core)
 
 from services.coming_streaming import install_coming_streaming
 _coming_loop = install_coming_streaming(app, _core)

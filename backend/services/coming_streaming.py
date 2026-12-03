@@ -188,32 +188,33 @@ def install_coming_streaming(app, core):
             "vote_average": data.get("vote_average") or 0,
             "genre_ids": [g.get("id") for g in data.get("genres") or [] if g.get("id")] or data.get("genre_ids") or [],
             "popularity": data.get("popularity") or 0,
+            "original_title": data.get("original_title") or data.get("original_name") or "",
         }
 
-    async def tv_coming(tv_id: int, data: dict | None = None) -> dict | None:
+    async def tv_coming(tv_id: int, data: dict | None = None, back: int = 3) -> dict | None:
         """Prossima uscita di una serie su una piattaforma: serie nuova o nuova stagione."""
         data = data or await tmdb(f"/tv/{tv_id}", {"append_to_response": "watch/providers"})
         if not data.get("id"):
             return None
-        start, end = today(), today() + timedelta(days=WINDOW_DAYS)
+        start, end = today() - timedelta(days=back), today() + timedelta(days=WINDOW_DAYS)
         platform = it_flatrate(data) or network_platform(data)
         if not platform:
             return None
         first = _parse(data.get("first_air_date"))
         if first and start <= first <= end:
             return {"date": first.isoformat(), "platform": platform, "what": "serie"}
-        nxt = data.get("next_episode_to_air") or {}
-        when = _parse(nxt.get("air_date"))
-        if when and start <= when <= end and int(nxt.get("episode_number") or 0) == 1 and int(nxt.get("season_number") or 0) > 1:
-            return {"date": when.isoformat(), "platform": platform, "what": "stagione", "season": int(nxt["season_number"])}
+        for ep in (data.get("next_episode_to_air") or {}, data.get("last_episode_to_air") or {}):
+            when = _parse(ep.get("air_date"))
+            if when and start <= when <= end and int(ep.get("episode_number") or 0) == 1 and int(ep.get("season_number") or 0) > 1:
+                return {"date": when.isoformat(), "platform": platform, "what": "stagione", "season": int(ep["season_number"])}
         return None
 
-    async def movie_coming(movie_id: int, data: dict | None = None) -> dict | None:
+    async def movie_coming(movie_id: int, data: dict | None = None, back: int = 3) -> dict | None:
         """Uscita in digitale in Italia (tipo 4 di TMDB), con la piattaforma se indicata."""
         data = data or await tmdb(f"/movie/{movie_id}", {"append_to_response": "release_dates,watch/providers"})
         if not data.get("id"):
             return None
-        start, end = today(), today() + timedelta(days=WINDOW_DAYS)
+        start, end = today() - timedelta(days=back), today() + timedelta(days=WINDOW_DAYS)
         best = None
         for country in (data.get("release_dates") or {}).get("results") or []:
             if country.get("iso_3166_1") != "IT":
@@ -244,7 +245,7 @@ def install_coming_streaming(app, core):
         return coming
 
     async def build() -> list:
-        start, end = today(), today() + timedelta(days=WINDOW_DAYS)
+        start, end = today() - timedelta(days=3), today() + timedelta(days=WINDOW_DAYS)
         span = {"gte": start.isoformat(), "lte": end.isoformat()}
         calls = []
         for page in (1, 2):
@@ -286,6 +287,9 @@ def install_coming_streaming(app, core):
                     coming = await movie_coming(raw["id"], data)
                 if not coming or not coming.get("platform") or not worth_it(data or raw, coming):
                     return None
+                # Solo le piattaforme che pubblicano a un orario preciso e noto.
+                if coming["platform"] not in RELEASE_TIMES:
+                    return None
                 item = base_item(kind, data or raw)
                 if not item.get("poster_path") or not item.get("backdrop_path"):
                     return None
@@ -299,14 +303,77 @@ def install_coming_streaming(app, core):
         found.sort(key=lambda i: (i["coming"]["date"], -(i.get("popularity") or 0)))
         return found
 
+    def key_of(item) -> str:
+        return f"{item.get('type')}:{item.get('tmdbId')}"
+
+    def released_doc() -> dict:
+        return col.find_one({"_id": "released"}) or {}
+
     def upcoming_only(rows) -> list:
+        """Restano tutti i titoli non ancora pubblicati davvero, anche se l'orario è passato:
+        escono solo quando la piattaforma li ha aggiunti (vedi confirm_releases)."""
+        done = set((released_doc().get("keys") or []))
         out = []
         for item in rows or []:
-            coming = item.get("coming") or {}
-            if is_released(coming):
+            if key_of(item) in done:
                 continue
-            out.append({**item, "coming": with_time(coming)})
+            coming = with_time(item.get("coming") or {})
+            coming["out"] = is_released(coming)
+            out.append({**item, "coming": coming})
         return out
+
+    def platform_offered(groups: dict, platform: str) -> bool:
+        wanted = _norm(platform)
+        for group in ("flatrate", "free", "ads"):
+            for row in (groups or {}).get(group) or []:
+                if _norm(_clean_platform(row.get("name"))) == wanted:
+                    return True
+        return False
+
+    async def confirmed(item: dict) -> bool:
+        coming = item.get("coming") or {}
+        if coming.get("what") == "stagione":
+            return True  # la serie è già sulla piattaforma: la nuova stagione compare all'orario di uscita
+        try:
+            import justwatch_offers
+            year = int(str(item.get("release_date") or "")[:4] or 0) or None
+            groups = await justwatch_offers.offers_for(item["type"], int(item["tmdbId"]),
+                                                       [item.get("title"), item.get("original_title")], year, fresh=True)
+            if groups and platform_offered(groups, coming.get("platform")):
+                return True
+        except Exception as exc:
+            log.info("coming confirm justwatch: %s", exc)
+        data = await tmdb(f"/{item['type']}/{item['tmdbId']}", {"append_to_response": "watch/providers"})
+        italy = ((data.get("watch/providers") or {}).get("results") or {}).get("IT") or {}
+        names = {_norm(_clean_platform(p.get("provider_name"))) for k in ("flatrate", "free", "ads") for p in italy.get(k) or []}
+        return _norm(coming.get("platform")) in names
+
+    async def confirm_releases() -> int:
+        """Controlla online i titoli con l'orario di uscita passato: se la piattaforma li ha
+        aggiunti, passano da «In arrivo!» ad «Aggiunti di recente»."""
+        doc = col.find_one({"_id": "list-v2"}) or {}
+        rel = released_doc()
+        done = list(rel.get("keys") or [])
+        recent = list(rel.get("items") or [])
+        now = datetime.now(timezone.utc)
+        moved = 0
+        for item in doc.get("items") or []:
+            key = key_of(item)
+            coming = item.get("coming") or {}
+            if key in done or not is_released(coming, now):
+                continue
+            moment = release_moment(coming) or now
+            stale = now - moment.astimezone(timezone.utc) > timedelta(days=3)
+            if stale or await confirmed(item):
+                done.append(key)
+                if not stale:
+                    recent.insert(0, {**{k: v for k, v in item.items() if k != "coming"},
+                                      "added_at": now.isoformat(), "platform": coming.get("platform")})
+                    moved += 1
+        cutoff = (now - timedelta(days=7)).isoformat()
+        recent = [r for r in recent if (r.get("added_at") or "") >= cutoff][:30]
+        col.update_one({"_id": "released"}, {"$set": {"keys": done[-500:], "items": recent}}, upsert=True)
+        return moved
 
     async def items(force: bool = False) -> list:
         doc = col.find_one({"_id": "list-v2"}) or {}
@@ -338,17 +405,24 @@ def install_coming_streaming(app, core):
     async def public_coming_streaming():
         return {"items": await items()}
 
+    @app.get("/api/public/coming-streaming/released")
+    async def public_coming_released():
+        """Titoli usciti da poco e confermati sulla piattaforma (per «Aggiunti di recente»)."""
+        return {"items": released_doc().get("items") or []}
+
     @app.get("/api/public/coming-streaming/{media_type}/{tmdb_id}")
     async def public_coming_one(media_type: str, tmdb_id: int):
         kind = "tv" if media_type == "tv" else "movie"
         for item in await items():
             if item.get("type") == kind and int(item.get("tmdbId") or 0) == tmdb_id:
                 return {"coming": item.get("coming")}
+        if f"{kind}:{tmdb_id}" in set(released_doc().get("keys") or []):
+            return {"coming": None}
         key = (kind, tmdb_id)
         hit = detail_cache.get(key)
         if hit and datetime.now(timezone.utc) - hit[0] < REFRESH:
             return {"coming": with_time(hit[1]) if hit[1] and not is_released(hit[1]) else None}
-        coming = await (tv_coming(tmdb_id) if kind == "tv" else movie_coming(tmdb_id))
+        coming = await (tv_coming(tmdb_id, back=0) if kind == "tv" else movie_coming(tmdb_id, back=0))
         if coming and not coming.get("platform"):
             coming = None
         coming = await decorate(coming) if coming else None
@@ -361,11 +435,15 @@ def install_coming_streaming(app, core):
 
     async def loop():
         await asyncio.sleep(45)
+        last_build = None
         while True:
             try:
-                await items(force=True)
+                if not last_build or datetime.now(timezone.utc) - last_build >= REFRESH:
+                    await items(force=True)
+                    last_build = datetime.now(timezone.utc)
+                await confirm_releases()
             except Exception as exc:
                 log.warning("coming streaming loop: %s", exc)
-            await asyncio.sleep(REFRESH.total_seconds())
+            await asyncio.sleep(10 * 60)
 
     return loop

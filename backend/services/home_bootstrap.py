@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter
 
 SNAPSHOT_KEY = "public-home-v1"
-SNAPSHOT_VERSION = "instant-home-v9-in-arrivo-piattaforme"
+SNAPSHOT_VERSION = "instant-home-v10-uscite-confermate"
 FRESH_FOR = timedelta(minutes=10)
 MAX_STALE_AGE = timedelta(days=3)
 MAX_ITEMS_PER_ROW = 50
@@ -26,9 +26,9 @@ GENRE_PAGES = 5
 # inserted by HomePage immediately before these public rows.
 CANONICAL_SECTIONS = [
     {"key": "trending", "name": "I titoli del momento", "section_type": "trending", "media_type": "mixed", "limit": 40, "min_items": 8},
+    {"key": "top10", "name": "Top 10 in Italia oggi", "section_type": "top10", "media_type": "mixed", "limit": 10, "min_items": 5},
     {"key": "recent", "name": "Aggiunti di recente", "section_type": "latest", "media_type": "mixed", "limit": 50, "min_items": 8},
     {"key": "in-arrivo", "name": "In arrivo!", "section_type": "coming", "media_type": "mixed", "limit": 30, "min_items": 4},
-    {"key": "top10", "name": "Top 10 titoli oggi", "section_type": "top10", "media_type": "mixed", "limit": 10, "min_items": 5},
     {"key": "comedy", "name": "Commedia", "section_type": "genre", "media_type": "mixed", "genre_id": 35, "limit": 50, "min_items": 8},
     {"key": "horror", "name": "Horror", "section_type": "genre", "media_type": "mixed", "genre_id": 27, "limit": 50, "min_items": 8},
     {"key": "action-adventure", "name": "Action & Adventure", "section_type": "genre", "media_type": "mixed", "genre_id": 28, "limit": 50, "min_items": 8},
@@ -181,9 +181,14 @@ async def _load_section(app, section: dict) -> dict:
     if section_type == "trending":
         payload = await _trending_payload(app)
     elif section_type == "latest":
-        payload = await _call_public(app, "/api/public/homepage/latest")
+        # Prima i titoli appena usciti da «In arrivo!» (confermati sulla piattaforma).
+        released, latest = await asyncio.gather(
+            _call_public(app, "/api/public/coming-streaming/released"),
+            _call_public(app, "/api/public/homepage/latest"),
+        )
+        payload = {"items": _payload_items(released) + _payload_items(latest)}
     elif section_type == "top10":
-        payload = await _call_public(app, "/api/public/flixit-top10", hours=48)
+        payload = await _call_public(app, "/api/public/top10-italia")
     elif section_type == "upcoming":
         payload = await _upcoming_payload(app)
     elif section_type == "coming":

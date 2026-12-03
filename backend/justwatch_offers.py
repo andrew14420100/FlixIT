@@ -20,6 +20,7 @@ router = APIRouter()
 
 _URL = "https://apis.justwatch.com/graphql"
 _CACHE: dict = {}
+_CONFIRM_CACHE: dict = {}
 _CACHE_SECONDS = 3 * 60 * 60
 _HEADERS = {
     "Content-Type": "application/json",
@@ -239,6 +240,114 @@ async def where_to_watch(
     payload = {"found": bool(node), "groups": groups}
     _CACHE[key] = (time.time(), payload)
     return payload
+
+
+async def offers_for(media_type: str, tmdb_id: int, titles: list, year: Optional[int] = None, fresh: bool = False):
+    """Offerte JustWatch di un titolo (None se JustWatch non risponde). Usato anche da «In arrivo!»."""
+    object_type = "SHOW" if media_type == "tv" else "MOVIE"
+    key = (object_type, tmdb_id)
+    hit = _CONFIRM_CACHE.get(key)
+    if hit and not fresh and time.time() - hit[0] < 10 * 60:
+        return hit[1]
+    titles = [t for t in dict.fromkeys(titles) if t]
+    node = None
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            for term in titles:
+                node = _pick(await _search(client, term, object_type), tmdb_id, titles, year)
+                if node:
+                    break
+    except Exception:
+        return None
+    groups = _build(node) if node else {}
+    _CONFIRM_CACHE[key] = (time.time(), groups)
+    return groups
+
+
+_POPULAR_QUERY = """
+query FlixitPopular($country: Country!, $language: Language!, $first: Int!, $filter: TitleFilter) {
+  popularTitles(country: $country, first: $first, filter: $filter) {
+    edges {
+      node {
+        objectType
+        content(country: $country, language: $language) {
+          title
+          externalIds { tmdbId }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+async def popular_in_italy(first: int = 40, filter_extra: Optional[dict] = None) -> list:
+    """Titoli più popolari in Italia secondo JustWatch, in ordine: [(tipo, tmdb_id, titolo)]."""
+    body = {
+        "operationName": "FlixitPopular",
+        "query": _POPULAR_QUERY,
+        "variables": {"country": "IT", "language": "it", "first": first,
+                      "filter": {"objectTypes": ["MOVIE", "SHOW"], **(filter_extra or {})}},
+    }
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        response = await client.post(_URL, json=body, headers=_HEADERS)
+    response.raise_for_status()
+    payload = response.json() or {}
+    if payload.get("errors"):
+        raise RuntimeError(str(payload["errors"])[:300])
+    out = []
+    for edge in ((payload.get("data") or {}).get("popularTitles") or {}).get("edges") or []:
+        node = edge.get("node") or {}
+        content = node.get("content") or {}
+        tmdb = (content.get("externalIds") or {}).get("tmdbId")
+        if tmdb:
+            out.append(("tv" if node.get("objectType") == "SHOW" else "movie", int(tmdb), content.get("title") or ""))
+    return out
+
+
+_UHD_QUERY = """
+query FlixitUhd($country: Country!, $language: Language!, $first: Int!, $after: String, $filter: TitleFilter) {
+  popularTitles(country: $country, first: $first, after: $after, filter: $filter) {
+    pageInfo { endCursor hasNextPage }
+    edges {
+      node {
+        objectType
+        content(country: $country, language: $language) { externalIds { tmdbId } }
+      }
+    }
+  }
+}
+"""
+
+
+async def uhd_titles_in_italy(pages: int = 25, per_page: int = 100) -> list:
+    """Titoli con almeno un'offerta 4K in Italia su una piattaforma ufficiale (JustWatch).
+    Ritorna chiavi «movie:123» / «tv:456»."""
+    keys, after = [], None
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        for _ in range(pages):
+            body = {
+                "operationName": "FlixitUhd",
+                "query": _UHD_QUERY,
+                "variables": {"country": "IT", "language": "it", "first": per_page, "after": after,
+                              "filter": {"objectTypes": ["MOVIE", "SHOW"], "presentationTypes": ["_4K"]}},
+            }
+            response = await client.post(_URL, json=body, headers=_HEADERS)
+            response.raise_for_status()
+            payload = response.json() or {}
+            if payload.get("errors"):
+                raise RuntimeError(str(payload["errors"])[:300])
+            block = (payload.get("data") or {}).get("popularTitles") or {}
+            for edge in block.get("edges") or []:
+                node = edge.get("node") or {}
+                tmdb = ((node.get("content") or {}).get("externalIds") or {}).get("tmdbId")
+                if tmdb:
+                    keys.append(("tv" if node.get("objectType") == "SHOW" else "movie") + ":" + str(int(tmdb)))
+            info = block.get("pageInfo") or {}
+            if not info.get("hasNextPage") or not info.get("endCursor"):
+                break
+            after = info["endCursor"]
+    return list(dict.fromkeys(keys))
 
 
 def register(app):
