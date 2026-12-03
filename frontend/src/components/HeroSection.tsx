@@ -236,15 +236,6 @@ function InfoIcon() {
   );
 }
 
-function NetflixNMark() {
-  return (
-    <svg viewBox="0 0 24 36" aria-hidden="true">
-      <path fill="#b20710" d="M2 0h6v36H2zM16 0h6v36h-6z" />
-      <path fill="#e50914" d="M8 0h6l8 36h-6z" />
-    </svg>
-  );
-}
-
 export default function HeroSection({ mediaType: _mediaType, initialHero = null }) {
   const navigate = useNavigate();
   const { data: heroSettings, isLoading: heroLoading } = useHeroData(initialHero);
@@ -753,13 +744,8 @@ const handlePlay = () => {
 
       <Box aria-hidden="true" className="netflix-home-shade" />
 
-      <Box
-        aria-hidden="true"
-        className="netflix-home-brand-mark"
-      >
-        <NetflixNMark />
-      </Box>
-
+      {/* Tolto il marchio rosso «F» (stile «N» delle produzioni originali Netflix, lettera del
+          vecchio nome FlixIT): il sito non produce i titoli e il marchio non era il suo. */}
       {trailerKey ? (
         <Box
           className="netflix-home-volume-wrap"

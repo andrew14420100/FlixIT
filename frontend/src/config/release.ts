@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.22.2",
+    releasedAt: "2026-12-03T19:30:00Z",
+    title: "Un marchio solo nostro",
+    changes: [
+      { text: "Dalla copertina della home è sparita la «F» rossa del vecchio nome: i titoli in evidenza non sono nostre produzioni, e il marchio del sito è uno solo.", kind: "improve" },
+      { text: "La home ha un titolo di pagina vero, utile a chi naviga con un lettore di schermo e ai motori di ricerca.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.22.1",
     releasedAt: "2026-12-03T18:30:00Z",
     title: "Correzioni dopo il controllo di qualità",

@@ -18,6 +18,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Immagine ufficiale di Playwright: browser e librerie di sistema già installati,
+    # stessa versione del pacchetto in e2e/package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.49.1-noble
+      options: --user 1001
     defaults:
       run:
         working-directory: e2e
@@ -25,11 +30,7 @@ jobs:
       BASE_URL: ${{ inputs.base_url || 'https://doveguardarlo.eu' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - run: npm install --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: always()

@@ -335,6 +335,10 @@ export function Component() {
         fontFamily: '\"Netflix Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif',
       }}
     >
+      {/* Titolo della pagina per lettori di schermo e motori di ricerca (la home non ne aveva). */}
+      <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", margin: 0 }}>
+        Dove guardare film e serie TV in Italia
+      </h1>
       {hasHero ? (
         <HeroSection mediaType={currentMediaType} initialHero={bootstrap?.hero || null} />
       ) : (
