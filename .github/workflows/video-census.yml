@@ -1,0 +1,109 @@
+# Censimento dei video ufficiali dei titoli del catalogo (vedi backend/tools/video_census.py).
+# Solo lettura sul sito; i risultati finiscono sul ramo `dati-video`, mai sui rami di produzione.
+name: Censimento video
+
+on:
+  # Parte anche a ogni push sul ramo di lavoro, con i parametri di backend/tools/census-config.json:
+  # così non serve toccare i rami di produzione per avviarlo.
+  push:
+    branches: [lavoro-video]
+    paths: ['backend/tools/census-config.json']
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: "Pagine del catalogo per tipo (24 titoli a pagina)"
+        default: "400"
+      limit:
+        description: "Titoli per gruppo (0 = tutti)"
+        default: "0"
+      all_providers:
+        description: "Tutte le fonti anche fuori dal campione (più lento)"
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q httpx
+      - name: Parametri
+        id: cfg
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          c = json.load(open("backend/tools/census-config.json"))
+          i = json.loads(r'''${{ toJSON(inputs) }}''')
+          for k in ("max_pages", "limit", "all_providers"):
+              v = (i or {}).get(k) or c.get(k)
+              print(f"{k}={str(v).lower()}")
+          PY
+      - name: Catalogo e campione dal sito
+        working-directory: backend
+        run: |
+          mkdir -p ../data
+          python -m tools.video_census sample --out ../data/sample.json
+          python -m tools.video_census catalog --out ../data/catalog.json --max-pages ${{ steps.cfg.outputs.max_pages }}
+      - uses: actions/upload-artifact@v4
+        with: { name: lists, path: data/ }
+    outputs:
+      limit: ${{ steps.cfg.outputs.limit }}
+      all_providers: ${{ steps.cfg.outputs.all_providers }}
+
+  scan:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q -r backend/requirements-render.txt
+      - uses: actions/download-artifact@v4
+        with: { name: lists, path: data }
+      - name: Scansione
+        working-directory: backend
+        run: |
+          extra=""
+          if [ "${{ needs.prepare.outputs.all_providers }}" = "true" ]; then extra="--all-providers"; fi
+          python -m tools.video_census scan --catalog ../data/catalog.json --deep ../data/sample.json \
+            --shard ${{ matrix.shard }} --of 6 --limit ${{ needs.prepare.outputs.limit }} --concurrency 4 $extra \
+            --out ../data/scan-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: "scan-${{ matrix.shard }}", path: "data/scan-${{ matrix.shard }}.json" }
+
+  publish:
+    needs: scan
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -q httpx
+      - uses: actions/download-artifact@v4
+        with: { path: data, merge-multiple: true }
+      - name: Riepilogo
+        working-directory: backend
+        run: python -m tools.video_census summary --scans '../data/scan-*.json' --catalog ../data/catalog.json --sample ../data/sample.json --out ../data/RIEPILOGO.md
+      - name: Pubblica sul ramo dati-video
+        run: |
+          mkdir -p /tmp/out && cp data/*.json data/RIEPILOGO.md /tmp/out/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dati-video
+          git rm -rq --cached . && git clean -fdxq -e data
+          rm -rf data && mkdir -p video-census && cp /tmp/out/* video-census/
+          git add video-census
+          git commit -qm "Censimento video $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})"
+          git push -f origin dati-video
