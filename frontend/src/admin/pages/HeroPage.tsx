@@ -60,6 +60,9 @@ const HeroPage: React.FC = () => {
   const [seasonLabel, setSeasonLabel] = useState('');
 
   const [previewData, setPreviewData] = useState<TMDBSearchResult | null>(null);
+  const [ideas, setIdeas] = useState<any>(null);
+  const [ideasTab, setIdeasTab] = useState(0);
+  const [ideasLoading, setIdeasLoading] = useState(true);
   const [previewImages, setPreviewImages] = useState<TMDBImages | null>(null);
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
@@ -163,6 +166,22 @@ const HeroPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    let alive = true;
+    adminAPI.getHeroSuggestions()
+      .then((data) => { if (alive) setIdeas(data); })
+      .catch(() => { if (alive) setIdeas(null); })
+      .finally(() => { if (alive) setIdeasLoading(false); });
+    return () => { alive = false; };
+  }, []);
+
+  const chooseIdea = (item: any): void => {
+    setSelectMode('search');
+    setSelectedContentId(String(item.tmdbId));
+    setSelectedType(item.type === 'tv' ? 'tv' : 'movie');
+    showSnackbar(`«${item.title}» scelto: controlla l'anteprima e premi Salva.`, 'success');
+  };
+
   const handleSelectFromSearch = (result: TMDBSearchResult): void => {
     setSelectedContentId(String(result.id));
     setSelectedType(tmdbSearchType);
@@ -218,6 +237,98 @@ const HeroPage: React.FC = () => {
           Configura il contenuto in evidenza sulla homepage del sito
         </Typography>
       </Box>
+
+      {/* Guida: cosa mettere nella hero */}
+      <Paper
+        elevation={0}
+        data-testid="hero-ideas"
+        sx={{
+          p: { xs: 2, md: 3 },
+          mb: 4,
+          borderRadius: 3,
+          border: '1px solid rgba(229,9,20,0.28)',
+          background: 'linear-gradient(135deg, rgba(229,9,20,0.12), rgba(168,18,127,0.06) 55%, rgba(20,20,20,0.85))',
+        }}
+      >
+        <Typography variant="h6" sx={{ fontWeight: 700, color: '#fff' }}>
+          Cosa mettere nella hero?
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'grey.300', mt: 0.75, mb: 2, maxWidth: 820, lineHeight: 1.6 }}>
+          La hero è la prima cosa che si vede: scegli <strong>il titolo più atteso o più visto del momento</strong>,
+          già <strong>uscito e disponibile su una piattaforma italiana</strong>, con un'immagine bella e il logo.
+          Cambialo quando esce qualcosa di più importante (in media ogni 1-2 settimane). Qui sotto trovi le idee migliori di oggi,
+          già controllate: tutti i titoli sono usciti e si possono guardare in Italia.
+        </Typography>
+
+        {ideasLoading ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'grey.400', py: 2 }}>
+            <CircularProgress size={18} sx={{ color: '#e50914' }} /> Sto cercando i titoli migliori…
+          </Box>
+        ) : !ideas?.groups?.length ? (
+          <Typography sx={{ color: 'grey.500', fontSize: 14 }}>Suggerimenti non disponibili in questo momento.</Typography>
+        ) : (
+          <>
+            {ideas.recommended ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, mb: 2, borderRadius: 2.5, bgcolor: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.1)', flexWrap: 'wrap' }}>
+                <Box component="img" src={`https://image.tmdb.org/t/p/w300${ideas.recommended.backdrop_path}`} alt="" sx={{ width: 140, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 1.5 }} />
+                <Box sx={{ flex: 1, minWidth: 180 }}>
+                  <Typography sx={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: '#ff6b78', textTransform: 'uppercase' }}>Consigliato oggi</Typography>
+                  <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: 17 }}>{ideas.recommended.title}</Typography>
+                  <Typography sx={{ color: 'grey.400', fontSize: 13 }}>{ideas.recommended.reason} · {ideas.recommended.type === 'tv' ? 'Serie TV' : 'Film'} · {String(ideas.recommended.release_date || '').slice(0, 4)} · voto {ideas.recommended.vote_average}</Typography>
+                </Box>
+                <Button variant="contained" onClick={() => chooseIdea(ideas.recommended)} sx={{ bgcolor: '#fff', color: '#000', fontWeight: 700, borderRadius: 999, '&:hover': { bgcolor: '#e6e6e6' } }}>
+                  Metti in hero
+                </Button>
+              </Box>
+            ) : null}
+
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
+              {ideas.groups.map((group: any, index: number) => (
+                <Button
+                  key={group.key}
+                  size="small"
+                  onClick={() => setIdeasTab(index)}
+                  sx={{
+                    borderRadius: 999, px: 1.75, textTransform: 'none', fontWeight: 700,
+                    color: ideasTab === index ? '#000' : '#fff',
+                    bgcolor: ideasTab === index ? '#fff' : 'rgba(255,255,255,0.08)',
+                    '&:hover': { bgcolor: ideasTab === index ? '#e6e6e6' : 'rgba(255,255,255,0.14)' },
+                  }}
+                >
+                  {group.label} ({group.items.length})
+                </Button>
+              ))}
+            </Box>
+            <Typography sx={{ color: 'grey.500', fontSize: 13, mb: 1.5 }}>{ideas.groups[ideasTab]?.hint}</Typography>
+            <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', pb: 1 }}>
+              {(ideas.groups[ideasTab]?.items || []).map((item: any) => (
+                <Box
+                  key={`${item.type}-${item.tmdbId}`}
+                  component="button"
+                  type="button"
+                  onClick={() => chooseIdea(item)}
+                  title={`Metti «${item.title}» in hero`}
+                  sx={{
+                    flex: '0 0 220px', p: 0, textAlign: 'left', cursor: 'pointer', borderRadius: 2, overflow: 'hidden',
+                    bgcolor: 'rgba(255,255,255,0.04)', color: '#fff', font: 'inherit',
+                    border: String(item.tmdbId) === selectedContentId ? '2px solid #e50914' : '1px solid rgba(255,255,255,0.1)',
+                    transition: 'transform .2s ease, border-color .2s ease',
+                    '&:hover': { transform: 'translateY(-2px)', borderColor: 'rgba(255,255,255,0.35)' },
+                  }}
+                >
+                  <Box component="img" src={`https://image.tmdb.org/t/p/w300${item.backdrop_path}`} alt="" loading="lazy" sx={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
+                  <Box sx={{ p: 1.25 }}>
+                    <Typography noWrap sx={{ fontWeight: 700, fontSize: 14 }}>{item.title}</Typography>
+                    <Typography sx={{ color: 'grey.500', fontSize: 12 }}>
+                      {item.type === 'tv' ? 'Serie TV' : 'Film'} · {String(item.release_date || '').slice(0, 4)} · voto {item.vote_average} · popolarità {item.popularity}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          </>
+        )}
+      </Paper>
 
       <Grid container spacing={4}>
         {/* Settings Panel */}

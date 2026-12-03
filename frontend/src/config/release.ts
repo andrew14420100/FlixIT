@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.13.1",
+    releasedAt: "2026-12-03T08:10:00Z",
+    title: "Animazioni fluide e idee per la hero",
+    changes: [
+      { text: "**Menu in basso e ricerca fluidi** sul telefono: tolta la sfocatura del vetro ricalcolata a ogni fotogramma, che faceva andare le animazioni a scatti.", kind: "fix" },
+      { text: "Nuovo riquadro **«Cosa mettere nella hero?»** nella pagina Hero: spiega come scegliere e propone i titoli migliori di oggi (più attesi dell'anno, di tendenza, serie del momento, più apprezzati), già usciti e disponibili in Italia, con **«Metti in hero»**.", kind: "major", admin: true },
+    ],
+  },
+  {
     version: "2.13.0",
     releasedAt: "2026-12-03T07:55:00Z",
     title: "Nuova pagina per accedere",

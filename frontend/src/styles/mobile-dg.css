@@ -51,19 +51,48 @@
     display: none !important;
   }
 
+  /* ---------- Prestazioni: vetro senza sfocatura sul telefono ----------
+     La sfocatura dietro (backdrop-filter) ricalcolata a ogni fotogramma
+     rendeva le animazioni di menu e ricerca a scatti: sul telefono le isole
+     usano un vetro scuro pieno, identico a vista, e nessun riflesso animato. */
+  html:root body [data-testid="main-header"] .lh-island,
+  html:root body [data-testid="main-header"] .lh-search__field,
+  html:root body nav.dgb .lh-island {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: rgba(28, 28, 33, .94) !important;
+  }
+
+  html:root body [data-testid="main-header"] .lh-login {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  html:root body [data-testid="main-header"] .lh-island::after,
+  html:root body [data-testid="main-header"] .lh-search__field::after,
+  html:root body nav.dgb .lh-island::after {
+    animation: none !important;
+    display: none !important;
+  }
+
+  html:root body .lh-search--phone.is-open .lh-search__results {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(22, 22, 26, .98) !important;
+  }
+
   /* ---------- Ricerca: la stessa isola di vetro del sito su computer ---------- */
   /* Il campo resta al suo posto e si allarga verso sinistra; logo e «Accedi»
      si fanno da parte con una dissolvenza. */
   html:root body .lh-search--phone .lh-search__field {
     width: 44px;
     height: 44px;
-    transition: width .42s cubic-bezier(.22, 1, .36, 1), background-color .3s ease;
-    will-change: width;
+    transition: width .34s cubic-bezier(.22, 1, .36, 1);
+    contain: layout paint;
   }
 
   html:root body .lh-search--phone.is-open .lh-search__field {
     width: calc(100vw - 24px);
-    background: rgba(20, 20, 24, .92);
   }
 
   html:root body .lh-search--phone .lh-search__icon {
@@ -96,7 +125,7 @@
   html:root body [data-testid="main-header"] .lh-bellwrap,
   html:root body [data-testid="main-header"] .lh-avatar {
     max-width: 140px;
-    transition: opacity .2s ease, max-width .42s cubic-bezier(.22, 1, .36, 1);
+    transition: opacity .15s ease, max-width .34s cubic-bezier(.22, 1, .36, 1);
   }
 
   html.dg-search-open:root body [data-testid="main-header"] {

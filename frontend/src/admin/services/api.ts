@@ -154,6 +154,10 @@ class AdminAPIService {
     return this.request<HeroSettings | null>('/admin/hero');
   }
 
+  async getHeroSuggestions(): Promise<any> {
+    return this.request<any>('/admin/hero/suggestions');
+  }
+
   async updateHero(data: {
     contentId: string;
     customTitle?: string | null;

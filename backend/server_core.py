@@ -1235,6 +1235,69 @@ async def cleanup_database(admin = Depends(get_current_admin)):
 # HERO MANAGEMENT ENDPOINTS
 # =====================
 
+@app.get("/api/admin/hero/suggestions")
+async def admin_hero_suggestions(admin = Depends(get_current_admin)):
+    """Idee per la hero: titoli molto attesi/popolari, già usciti e disponibili in Italia."""
+    year = datetime.now(timezone.utc).year
+    today = datetime.now(timezone.utc).date().isoformat()
+
+    async def collect(endpoint, params, media_type, reason, limit=8):
+        data = await fetch_tmdb_data(endpoint, params) or {}
+        items = []
+        for item in (data.get("results") or [])[:30]:
+            kind = item.get("media_type") or media_type
+            if kind not in ("movie", "tv") or not item.get("backdrop_path"):
+                continue
+            date = item.get("release_date") or item.get("first_air_date") or ""
+            if date and date > today:
+                continue
+            items.append({
+                "tmdbId": item.get("id"),
+                "id": item.get("id"),
+                "type": kind,
+                "media_type": kind,
+                "title": item.get("title") or item.get("name"),
+                "overview": item.get("overview") or "",
+                "poster_path": item.get("poster_path"),
+                "backdrop_path": item.get("backdrop_path"),
+                "release_date": date,
+                "vote_average": round(float(item.get("vote_average") or 0), 1),
+                "vote_count": item.get("vote_count") or 0,
+                "popularity": round(float(item.get("popularity") or 0)),
+                "reason": reason,
+            })
+        try:
+            items = await filter_available(items, limit=len(items) or 1)
+        except Exception:
+            pass
+        return items[:limit]
+
+    groups = [
+        ("anno", "I più attesi dell'anno, già usciti", "Uscito nel " + str(year) + " e tra i più cercati",
+         "/discover/movie", {"primary_release_year": year, "sort_by": "popularity.desc", "vote_count.gte": 50}, "movie"),
+        ("tendenza", "Di tendenza questa settimana", "Tra i titoli più visti e cercati di questi giorni",
+         "/trending/all/week", {}, "movie"),
+        ("serie", "Serie del momento", "Serie con nuove puntate o appena uscite",
+         "/trending/tv/week", {}, "tv"),
+        ("voti", "I più apprezzati dell'anno", "Voti alti da molti spettatori",
+         "/discover/movie", {"primary_release_year": year, "sort_by": "vote_average.desc", "vote_count.gte": 300}, "movie"),
+    ]
+    results = await asyncio.gather(*[
+        collect(endpoint, {**params, "page": 1}, media_type, reason)
+        for (_key, _label, reason, endpoint, params, media_type) in groups
+    ])
+    out = []
+    for (key, label, reason, *_rest), items in zip(groups, results):
+        out.append({"key": key, "label": label, "hint": reason, "items": items})
+
+    best = None
+    for group in out[:2]:
+        for item in group["items"]:
+            if best is None or item["popularity"] > best["popularity"]:
+                best = item
+    return {"year": year, "recommended": best, "groups": out}
+
+
 @app.get("/api/admin/hero")
 def get_hero(admin = Depends(get_current_admin)):
     """Get current hero settings"""
