@@ -2,6 +2,7 @@
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./NetflixMiniModalExact.css";
 import "./FlixitPosterCards.css";
+import "./coming.css";
 
 interface Props {
   imageUrl?: string | null;
@@ -19,6 +20,8 @@ interface Props {
   testId?: string;
   portrait?: boolean;
   titleOverlay?: { logo?: string | null; title?: string } | null;
+  comingBadge?: string | null;
+  comingLogo?: string | null;
 }
 
 function uniqueCandidates(values: Array<string | null | undefined>) {
@@ -58,6 +61,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     testId,
     portrait = false,
     titleOverlay = null,
+    comingBadge = null,
+    comingLogo = null,
   },
   ref
 ) {
@@ -195,6 +200,13 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
                 ) : (
                   <span>{titleOverlay.title}</span>
                 )}
+              </div>
+            ) : null}
+
+            {comingBadge ? (
+              <div className="dg-coming-badge" aria-label={"In arrivo: " + comingBadge}>
+                {comingLogo ? <img src={comingLogo} alt="" decoding="async" draggable={false} /> : null}
+                <span>{comingBadge}</span>
               </div>
             ) : null}
 

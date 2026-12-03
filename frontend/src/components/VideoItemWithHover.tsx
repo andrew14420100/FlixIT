@@ -10,6 +10,7 @@ import useDeferredMediaAssets from "src/hooks/useDeferredMediaAssets";
 import useAutomaticMediaAssets from "src/hooks/useAutomaticMediaAssets";
 import { getCDNImageUrl } from "src/config/cdnMapping";
 import ExpandedCard from "./ExpandedCard";
+import { comingBadge, comingOf, platformLogoUrl } from "src/utils/coming";
 import NetflixStandardCard from "./NetflixStandardCard";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
 
@@ -350,6 +351,8 @@ onBlur={handleBlur}
         onMouseLeave={isMobile ? undefined : onLeave}
         watch={watch}
         testId={`video-card-${id}`}
+        comingBadge={comingBadge(video)}
+        comingLogo={platformLogoUrl(comingOf(video))}
       />
 
       {open && !suppressHover && !isMobile ? (

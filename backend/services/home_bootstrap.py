@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter
 
 SNAPSHOT_KEY = "public-home-v1"
-SNAPSHOT_VERSION = "instant-home-v8-senza-in-arrivo"
+SNAPSHOT_VERSION = "instant-home-v9-in-arrivo-piattaforme"
 FRESH_FOR = timedelta(minutes=10)
 MAX_STALE_AGE = timedelta(days=3)
 MAX_ITEMS_PER_ROW = 50
@@ -27,6 +27,7 @@ GENRE_PAGES = 5
 CANONICAL_SECTIONS = [
     {"key": "trending", "name": "I titoli del momento", "section_type": "trending", "media_type": "mixed", "limit": 40, "min_items": 8},
     {"key": "recent", "name": "Aggiunti di recente", "section_type": "latest", "media_type": "mixed", "limit": 50, "min_items": 8},
+    {"key": "in-arrivo", "name": "In arrivo!", "section_type": "coming", "media_type": "mixed", "limit": 30, "min_items": 4},
     {"key": "top10", "name": "Top 10 titoli oggi", "section_type": "top10", "media_type": "mixed", "limit": 10, "min_items": 5},
     {"key": "comedy", "name": "Commedia", "section_type": "genre", "media_type": "mixed", "genre_id": 35, "limit": 50, "min_items": 8},
     {"key": "horror", "name": "Horror", "section_type": "genre", "media_type": "mixed", "genre_id": 27, "limit": 50, "min_items": 8},
@@ -185,6 +186,8 @@ async def _load_section(app, section: dict) -> dict:
         payload = await _call_public(app, "/api/public/flixit-top10", hours=48)
     elif section_type == "upcoming":
         payload = await _upcoming_payload(app)
+    elif section_type == "coming":
+        payload = await _call_public(app, "/api/public/coming-streaming")
     elif section_type == "genre" and section.get("genre_id"):
         payload = await _genre_payload(app, section)
     else:
@@ -243,7 +246,7 @@ def _finalize_rows(rows: list[dict]) -> list[dict]:
 
     reserved_rows: dict[str, list[dict]] = {}
     reserved_keys: set[str] = set()
-    for key in ("top10", "upcoming"):
+    for key in ("top10", "in-arrivo", "upcoming"):
         row = by_key.get(key)
         if not row:
             continue

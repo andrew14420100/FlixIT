@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { useMemo, useState } from "react";
+import { comingOf, comingSentence, platformLogoUrl } from "src/utils/coming";
+import "./coming.css";
 import { MEDIA_TYPE } from "src/types/Common";
 import useAutomaticMediaAssets, { TMDB_IMAGE_BASE } from "src/hooks/useAutomaticMediaAssets";
 import "./NetflixMiniModalExact.css";
@@ -315,6 +317,8 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
     return (explicit.length ? explicit : fallback).slice(0, 2);
   }, [item, type]);
 
+  const coming = comingOf(item);
+  const comingLogo = platformLogoUrl(coming);
   const rating = ratingLabel(item);
   const year = releaseYear(item);
 
@@ -416,6 +420,13 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
               <IconChevron />
             </ScHoverButton>
           </div>
+
+          {coming ? (
+            <div className="dg-coming-line" data-testid="hover-coming">
+              {comingLogo ? <img src={comingLogo} alt="" decoding="async" /> : <span className="dg-coming-line__dot" aria-hidden="true" />}
+              <span><b>In arrivo</b> · {comingSentence(coming)}</span>
+            </div>
+          ) : null}
 
           <div className="sc-hover-meta-line">
             {rating ? <span className="sc-hover-rating">Valutazione {rating}</span> : null}

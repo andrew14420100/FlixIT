@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.19.0",
+    releasedAt: "2026-12-03T12:10:00Z",
+    title: "Nuova fila «In arrivo!»",
+    changes: [
+      { text: "In home c'è la fila **«In arrivo!»**: film e serie che usciranno a breve sulle piattaforme ufficiali, come Netflix, Prime Video e Disney+.", kind: "major" },
+      { text: "Il sito cerca da solo online le date di uscita e le aggiorna ogni 6 ore: serie nuove, **nuove stagioni** e film in arrivo in digitale.", kind: "major" },
+      { text: "Sulla copertina c'è il giorno di uscita con il logo della piattaforma; passandoci sopra leggi, per esempio, **«Stagione 3 su Disney+ dal 15 dicembre»**.", kind: "improve" },
+      { text: "Nella **pagina del titolo** trovi la piattaforma e la data di uscita completa.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.18.0",
     releasedAt: "2026-12-03T11:45:00Z",
     title: "Siamo su Telegram!",

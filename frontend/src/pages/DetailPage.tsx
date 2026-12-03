@@ -21,6 +21,7 @@ import { useTorrentAvailable } from "src/torrent/torrentStream";
 import CinematicVideos from "./detail/CinematicVideos";
 import CinematicEpisodes from "./detail/CinematicEpisodes";
 import DetailSimilar from "./detail/DetailSimilar";
+import DetailComing from "./detail/DetailComing";
 import { API_URL, warmPlayback } from "./detail/detailUtils";
 import "./detail/detail-page.css";
 import "./detail/detail-cinematic.css";
@@ -270,6 +271,8 @@ export function Component() {
         onToggleLike={userState.toggleLike}
         paused={videoActive}
       />
+
+      <DetailComing typeSlug={typeSlug} mediaId={mediaId} />
 
       <div className="dc-body">
         {data.isTV ? (
