@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.16.1",
+    releasedAt: "2026-12-03T09:05:00Z",
+    title: "Post Telegram più chiari",
+    admin: true,
+    changes: [
+      { text: "Post del canale **riordinati**: titolo, anno e durata (o stagioni), generi, voto, frase di lancio e trama apribile.", kind: "major" },
+      { text: "**Dove guardarlo** con un'icona accanto a ogni piattaforma e la freccia ➜, spiegando se è **incluso nell'abbonamento, a noleggio o da acquistare**.", kind: "major" },
+      { text: "Nuovi pulsanti sotto il post: **▶️ Trailer** e **💬 Parliamone** (porta al gruppo), oltre a **📍 Dove guardarlo**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.16.0",
     releasedAt: "2026-12-03T08:55:00Z",
     title: "Moderazione del gruppo Telegram",

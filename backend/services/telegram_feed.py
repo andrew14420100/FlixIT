@@ -29,7 +29,40 @@ GENRES = {
     9648: "Mistero", 10749: "Romance", 878: "Fantascienza", 53: "Thriller", 10752: "Guerra", 37: "Western",
     10759: "Action & Adventure", 10765: "Sci-Fi & Fantasy", 10768: "War & Politics", 10764: "Reality",
 }
-OFFER_LABEL = {"flatrate": "abbonamento", "free": "gratis", "ads": "gratis con pubblicità", "rent": "noleggio", "buy": "acquisto"}
+OFFER_LABEL = {
+    "flatrate": "incluso nell'abbonamento",
+    "free": "gratis",
+    "ads": "gratis con pubblicità",
+    "rent": "a noleggio",
+    "buy": "da acquistare",
+}
+OFFER_ORDER = ("flatrate", "free", "ads", "rent", "buy")
+# Icona accanto a ogni piattaforma (Telegram non permette immagini nel testo).
+PLATFORM_ICON = [
+    ("netflix", "🔴"), ("prime video", "🔵"), ("amazon", "🔵"), ("disney", "✨"), ("apple", "🍎"),
+    ("now", "🟡"), ("sky", "🛰"), ("raiplay", "🔷"), ("rai ", "🔷"), ("mediaset", "🟣"), ("infinity", "🟣"),
+    ("paramount", "⛰"), ("timvision", "🟦"), ("discovery", "🌍"), ("dazn", "🟨"), ("chili", "🌶"),
+    ("google", "🟢"), ("youtube", "▶️"), ("rakuten", "🟥"), ("mubi", "🎞"), ("crunchyroll", "🟠"), ("pluto", "🪐"),
+]
+
+
+def _icon(name: str) -> str:
+    low = (name or "").lower() + " "
+    for key, icon in PLATFORM_ICON:
+        if key in low:
+            return icon
+    return "📺"
+
+
+def _duration(minutes) -> str:
+    try:
+        minutes = int(minutes or 0)
+    except (TypeError, ValueError):
+        return ""
+    if minutes <= 0:
+        return ""
+    hours, mins = divmod(minutes, 60)
+    return f"{hours} h {mins:02d} min" if hours else f"{mins} min"
 
 
 def _token() -> str:
@@ -83,58 +116,104 @@ def install_telegram_feed(app, core):
         items.sort(key=lambda i: i.get("popularity") or 0, reverse=True)
         return items
 
-    async def providers(kind: str, tmdb_id: int) -> list:
-        data = await core.fetch_tmdb_data(f"/{kind}/{tmdb_id}/watch/providers", {}) or {}
-        italy = (data.get("results") or {}).get("IT") or {}
-        out, seen = [], set()
-        for offer in ("flatrate", "free", "ads", "rent", "buy"):
+    async def details(kind: str, tmdb_id: int) -> dict:
+        data = await core.fetch_tmdb_data(f"/{kind}/{tmdb_id}", {
+            "language": "it-IT",
+            "append_to_response": "watch/providers,videos",
+            "include_video_language": "it,en,null",
+        }) or {}
+        italy = ((data.get("watch/providers") or {}).get("results") or {}).get("IT") or {}
+        offers, included = [], set()
+        for offer in OFFER_ORDER:
             for prov in italy.get(offer) or []:
                 name = prov.get("provider_name")
-                if name and name not in seen:
-                    seen.add(name)
-                    out.append((name, OFFER_LABEL[offer]))
-        return out[:6]
+                if not name or name in included or (name, offer) in offers:
+                    continue
+                # Se è già incluso in un abbonamento non serve ripeterlo come noleggio/acquisto.
+                if offer in ("flatrate", "free", "ads"):
+                    included.add(name)
+                offers.append((name, offer))
+        trailer = None
+        for video in (data.get("videos") or {}).get("results") or []:
+            if video.get("site") == "YouTube" and video.get("type") in ("Trailer", "Teaser"):
+                trailer = f"https://www.youtube.com/watch?v={video.get('key')}"
+                if video.get("iso_639_1") == "it":
+                    break
+        return {
+            "offers": offers[:8],
+            "genres": [g.get("name") for g in data.get("genres") or [] if g.get("name")][:3],
+            "runtime": data.get("runtime") or ((data.get("episode_run_time") or [None])[0]),
+            "seasons": data.get("number_of_seasons"),
+            "tagline": (data.get("tagline") or "").strip(),
+            "trailer": trailer,
+            "overview": (data.get("overview") or "").strip(),
+        }
 
-    def caption(item: dict, provs: list) -> str:
-        kind = "Serie TV" if item["type"] == "tv" else "Film"
+    def caption(item: dict, info: dict) -> str:
+        is_tv = item["type"] == "tv"
         year = (item.get("release_date") or "")[:4]
-        genres = [GENRES[g] for g in item.get("genre_ids") or [] if g in GENRES][:3]
-        lines = [f"🎬 <b>{html.escape(item['title'] or '')}</b>" + (f" ({year})" if year else "")]
-        lines.append(" · ".join([kind] + genres))
+        genres = info.get("genres") or [GENRES[g] for g in item.get("genre_ids") or [] if g in GENRES][:3]
+
+        head = ["🆕 <b>Nuovo su doveguardarlo</b>", ""]
+        head.append(f"{'📺' if is_tv else '🎬'} <b>{html.escape((item['title'] or '').upper())}</b>")
+        facts = ["Serie TV" if is_tv else "Film"]
+        if year:
+            facts.append(year)
+        if is_tv and info.get("seasons"):
+            facts.append(f"{info['seasons']} {'stagione' if info['seasons'] == 1 else 'stagioni'}")
+        elif not is_tv and _duration(info.get("runtime")):
+            facts.append(_duration(info.get("runtime")))
+        head.append("<i>" + " · ".join(facts) + "</i>")
+        if genres:
+            head.append("🎭 " + html.escape(", ".join(genres)))
         vote = float(item.get("vote_average") or 0)
         if vote >= 1:
-            lines.append(f"⭐ {vote:.1f}".replace(".", ","))
-        overview = (item.get("overview") or "").strip()
-        if overview:
-            if len(overview) > 320:
-                overview = overview[:317].rsplit(" ", 1)[0] + "…"
-            lines.append("")
-            lines.append(html.escape(overview))
-        if provs:
-            lines.append("")
-            grouped = {}
-            for name, label in provs:
-                grouped.setdefault(label, []).append(name)
-            lines.append("📺 <b>Dove guardarlo:</b> " + " · ".join(
-                f"{', '.join(html.escape(n) for n in names)} ({label})" for label, names in grouped.items()
-            ))
-        tags = ["#Film" if item["type"] == "movie" else "#SerieTV"] + [
+            head.append(f"⭐ <b>{vote:.1f}</b>/10".replace(".", ","))
+        if info.get("tagline"):
+            head.append(f"💬 <i>«{html.escape(info['tagline'])}»</i>")
+
+        tail = ["", "📍 <b>Dove guardarlo in Italia</b>"]
+        offers = info.get("offers") or []
+        if offers:
+            for name, offer in offers:
+                tail.append(f"  ➜ {_icon(name)} <b>{html.escape(name)}</b> — {OFFER_LABEL[offer]}")
+        else:
+            tail.append("  ➜ trovi le piattaforme aggiornate sul sito")
+        tail += ["", "👇 <i>Tocca «Dove guardarlo» per prezzi, qualità e tutti i dettagli</i>"]
+        tags = ["#SerieTV" if is_tv else "#Film"] + [
             "#" + "".join(ch for ch in g.title() if ch.isalnum()) for g in genres
         ]
-        lines.append("")
-        lines.append(" ".join(tags))
-        return "\n".join(lines)[:1020]
+        tail += ["", " ".join(tags)]
+
+        overview = info.get("overview") or (item.get("overview") or "").strip()
+        fixed = len("\n".join(head + tail)) + 60
+        room = max(0, min(380, 1024 - fixed))  # limite di Telegram per le didascalie
+        middle = []
+        if overview and room > 80:
+            if len(overview) > room:
+                overview = overview[: room - 1].rsplit(" ", 1)[0] + "…"
+            middle = ["", "📖 <b>Di cosa parla</b>", f"<blockquote expandable>{html.escape(overview)}</blockquote>"]
+        return "\n".join(head + middle + tail)[:1024]
 
     async def publish(item: dict, channel: str) -> dict:
-        provs = await providers(item["type"], item["tmdbId"])
+        info = await details(item["type"], item["tmdbId"])
         link = f"{SITE}/browse/{item['type']}/{item['tmdbId']}"
         photo = f"https://image.tmdb.org/t/p/w780{item['poster_path']}"
+        buttons = [[{"text": "📍 Dove guardarlo", "url": link}]]
+        second = []
+        if info.get("trailer"):
+            second.append({"text": "▶️ Trailer", "url": info["trailer"]})
+        chat = settings().get("chat_link")
+        if chat and chat.startswith("https://t.me/") and chat.rstrip("/") != "https://t.me/doveguardarlo":
+            second.append({"text": "💬 Parliamone", "url": chat})
+        if second:
+            buttons.append(second)
         result = await tg("sendPhoto", {
             "chat_id": channel,
             "photo": photo,
-            "caption": caption(item, provs),
+            "caption": caption(item, info),
             "parse_mode": "HTML",
-            "reply_markup": {"inline_keyboard": [[{"text": "📍 Dove guardarlo", "url": link}]]},
+            "reply_markup": {"inline_keyboard": buttons},
         })
         return {"message_id": result.get("message_id"), "link": link}
 
