@@ -6,7 +6,7 @@
 .pv__lead { margin: 0 0 8px; font-size: 18px; color: rgba(255, 255, 255, .92); }
 .pv__meta { margin: 0 0 40px; font-size: 13px; color: rgba(255, 255, 255, .5); }
 .pv h2 { margin: 40px 0 12px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .08); font-family: "Sora", "Inter", sans-serif; font-size: 20px; color: #fff; }
-.pv ul { margin: 0; padding-left: 20px; }
+.pv ul { margin: 0; padding-left: 20px; list-style: disc; }
 .pv li { margin: 0 0 12px; }
 .pv li::marker { color: rgba(255, 255, 255, .35); }
 .pv strong { color: #fff; font-weight: 650; }

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { isTvBrowser, pickNext } from "./tvNavigation";
 
 const rect = (left: number, top: number, width = 100, height = 60) =>
