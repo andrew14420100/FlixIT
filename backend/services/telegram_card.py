@@ -60,7 +60,8 @@ def _wrap(draw, text: str, font, width: int, max_lines: int):
     return lines
 
 
-def render_card(poster: Image.Image, title: str, meta: str, offers: list, logos: dict, vote: float = 0.0) -> bytes:
+def render_card(poster: Image.Image, title: str, meta: str, offers: list, logos: dict, vote: float = 0.0,
+                badge: str = "NUOVO SU DOVEGUARDARLO") -> bytes:
     """offers: [(nome, etichetta)], logos: {nome: Image}."""
     poster = poster.convert("RGB")
     canvas = _cover(poster, (W, H)).filter(ImageFilter.GaussianBlur(38))
@@ -84,7 +85,6 @@ def render_card(poster: Image.Image, title: str, meta: str, offers: list, logos:
     # Testi a destra
     x, y, tw = 524, 84, W - 524 - 60
     badge_font = _font("ExtraBold", 24)
-    badge = "NUOVO SU DOVEGUARDARLO"
     bw = int(draw.textlength(badge, font=badge_font)) + 36
     draw.rounded_rectangle((x, y, x + bw, y + 46), radius=23, fill=RED)
     draw.text((x + 18, y + 9), badge, font=badge_font, fill=WHITE)

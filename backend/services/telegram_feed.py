@@ -37,6 +37,7 @@ OFFER_LABEL = {
     "ads": "gratis con pubblicità",
     "rent": "a noleggio",
     "buy": "da acquistare",
+    "rentbuy": "a noleggio o da acquistare",
 }
 OFFER_ORDER = ("flatrate", "free", "ads", "rent", "buy")
 CARD_LABEL = {
@@ -45,6 +46,7 @@ CARD_LABEL = {
     "ads": "Gratis con pubblicità",
     "rent": "A noleggio",
     "buy": "Da acquistare",
+    "rentbuy": "Noleggio o acquisto",
 }
 # Icona accanto a ogni piattaforma (Telegram non permette immagini nel testo).
 PLATFORM_ICON = [
@@ -140,8 +142,10 @@ def install_telegram_feed(app, core):
             facts.append(_duration(info.get("runtime")))
         genres = info.get("genres") or []
         meta = " · ".join(facts) + (" · " + ", ".join(genres) if genres else "")
+        recent = year.isdigit() and int(year) >= datetime.now(timezone.utc).year - 1
         return await asyncio.to_thread(render_card, poster, item["title"] or "", meta, rows, logos,
-                                       float(item.get("vote_average") or 0))
+                                       float(item.get("vote_average") or 0),
+                                       "NUOVO SU DOVEGUARDARLO" if recent else "ORA DISPONIBILE IN ITALIA")
 
     async def candidates() -> list:
         """Titoli appena arrivati sul sito, già filtrati come la home."""
@@ -178,17 +182,31 @@ def install_telegram_feed(app, core):
         }) or {}
         italy = ((data.get("watch/providers") or {}).get("results") or {}).get("IT") or {}
         offers, included, logo_paths = [], set(), {}
+        def clean(name: str) -> str:
+            # Varianti della stessa piattaforma (canali Amazon/Apple, piani con pubblicità): non servono.
+            low = name.lower()
+            if "amazon channel" in low or "apple tv channel" in low or "roku premium" in low:
+                return ""
+            for suffix in (" with ads", " basic with ads", " standard with ads"):
+                if low.endswith(suffix):
+                    return name[: -len(suffix)].strip()
+            return name.replace("Apple TV Store", "Apple TV")
         for offer in OFFER_ORDER:
             for prov in italy.get(offer) or []:
-                name = prov.get("provider_name")
-                if not name or name in included or (name, offer) in offers:
+                name = clean(prov.get("provider_name") or "")
+                if not name or name in included:
                     continue
-                # Se è già incluso in un abbonamento non serve ripeterlo come noleggio/acquisto.
                 if offer in ("flatrate", "free", "ads"):
                     included.add(name)
+                existing = next((i for i, (n, _o) in enumerate(offers) if n == name), None)
+                if existing is not None:
+                    # Stessa piattaforma a noleggio e da acquistare: una riga sola.
+                    if {offers[existing][1], offer} == {"rent", "buy"}:
+                        offers[existing] = (name, "rentbuy")
+                    continue
                 offers.append((name, offer))
                 if prov.get("logo_path"):
-                    logo_paths[name] = prov["logo_path"]
+                    logo_paths.setdefault(name, prov["logo_path"])
         trailer = None
         for video in (data.get("videos") or {}).get("results") or []:
             if video.get("site") == "YouTube" and video.get("type") in ("Trailer", "Teaser"):
@@ -211,7 +229,8 @@ def install_telegram_feed(app, core):
         year = (item.get("release_date") or "")[:4]
         genres = info.get("genres") or [GENRES[g] for g in item.get("genre_ids") or [] if g in GENRES][:3]
 
-        head = ["🆕 <b>Nuovo su doveguardarlo</b>", ""]
+        recent = year.isdigit() and int(year) >= datetime.now(timezone.utc).year - 1
+        head = ["🆕 <b>Nuovo su doveguardarlo</b>" if recent else "✅ <b>Ora disponibile in Italia</b>", ""]
         head.append(f"{'📺' if is_tv else '🎬'} <b>{html.escape((item['title'] or '').upper())}</b>")
         facts = ["Serie TV" if is_tv else "Film"]
         if year:
