@@ -553,7 +553,7 @@ export function ExpandOverlay({
           transition: "none",
           opacity: geometry ? 1 : 0,
           boxShadow: geometry ? NETFLIX_SHADOW : "none",
-          fontFamily: '"Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif',
+          fontFamily: '"Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif',
           fontSize: "16px",
           lineHeight: "var(--base-line-height)",
           userSelect: "none",

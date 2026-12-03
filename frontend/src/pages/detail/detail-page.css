@@ -16,7 +16,7 @@
   --dp-text: #ffffff;
   --dp-text-soft: rgba(255, 255, 255, 0.78);
   --dp-text-dim: rgba(255, 255, 255, 0.62);
-  --dp-font: "Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --dp-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --dp-radius-card: clamp(14px, 0.96vw, 18px);
   --dp-radius-inner: clamp(9px, 0.6vw, 12px);
   --dp-content-w: min(89.5vw, 1720px);
@@ -937,7 +937,7 @@
   padding: 24px;
   background: #09090c;
   color: rgba(255, 255, 255, 0.78);
-  font-family: "Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 18px;
   text-align: center;
 }

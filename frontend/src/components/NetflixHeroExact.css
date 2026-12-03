@@ -28,7 +28,7 @@
   background: #111;
   box-shadow: rgba(0, 0, 0, .42) 10px 20px 32px 0;
   color: #fff;
-  font-family: "Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
+  font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: normal;
@@ -240,7 +240,7 @@ body:has(.netflix-home-billboard) [data-testid="main-header"] {
   overflow: hidden;
   opacity: 1;
   color: #fff;
-  font-family: "Netflix Sans Variable", "Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
+  font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
   font-size: 21px;
   font-weight: 400;
   line-height: 28px;
@@ -297,7 +297,7 @@ body:has(.netflix-home-billboard) [data-testid="main-header"] {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  font-family: "Netflix Sans Variable", "Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
+  font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
   font-size: 17px;
   font-weight: 600;
   line-height: 1;

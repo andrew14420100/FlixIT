@@ -59,7 +59,7 @@
 [data-testid="home-page"] .top10-row .row-header .label {
   margin: 0 !important;
   color: #e8e8e8 !important;
-  font-family: "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important;
   font-size: var(--sc-row-title) !important;
   font-weight: 700 !important;
   line-height: 1.12 !important;

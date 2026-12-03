@@ -47,7 +47,7 @@
     box-sizing: border-box !important;
     color: #fff !important;
     background: #111 !important;
-    font-family: "Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif !important;
+    font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif !important;
   }
 
   /* Netflix renders the video as absolute full-bleed. Some direct trailer

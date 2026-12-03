@@ -1,7 +1,7 @@
 /* Top 10 in Italia: fila nativa, numeri grandi con il contorno come su Netflix. */
 .t10 { position: relative; z-index: 2; margin: 0 0 3vw; --t10-gutter: var(--sc-home-gutter, 4%); --t10-poster: clamp(120px, 11.5vw, 220px); }
 .t10:hover { z-index: 100; }
-.t10__title { margin: 0 0 .6em; padding: 0 var(--t10-gutter); color: #e8e8e8; font-family: "Netflix Sans", "Inter", "Helvetica Neue", Arial, sans-serif;
+.t10__title { margin: 0 0 .6em; padding: 0 var(--t10-gutter); color: #e8e8e8; font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
   font-size: var(--sc-row-title, clamp(18px, 1.4vw, 24px)); font-weight: 700; letter-spacing: -.014em; line-height: 1.12; }
 .t10__rail { position: relative; }
 .t10__track { display: flex; gap: clamp(8px, 1vw, 18px); margin: 0; padding: 4px var(--t10-gutter) 8px; list-style: none;
@@ -10,7 +10,7 @@
 .t10__track::-webkit-scrollbar { display: none; }
 .t10__item { position: relative; flex: none; display: flex; align-items: flex-end; scroll-snap-align: start; }
 .t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.2); margin-bottom: .035em;
-  font-family: "Inter", "Netflix Sans", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
   font-size: calc(var(--t10-poster) * 1.42); line-height: .72; letter-spacing: -.07em;
   color: #0b0b0e; -webkit-text-stroke: max(2px, calc(var(--t10-poster) * .018)) #5d5d64; paint-order: stroke fill;
   user-select: none; pointer-events: none; }

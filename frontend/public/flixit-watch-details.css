@@ -81,7 +81,7 @@
   overflow: hidden;
   color: #fff;
   background: #070707;
-  font-family: "Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   opacity: 0;
   transform: translateY(8px);
   transition: opacity .28s ease, transform .28s ease;

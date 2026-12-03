@@ -7,7 +7,7 @@
   min-height: 100vh;
   background: #09090c;
   color: #fff;
-  font-family: 'Netflix Sans', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility; font-feature-settings: 'cv11', 'ss01';
   overflow-x: clip;

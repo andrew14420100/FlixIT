@@ -42,7 +42,7 @@ function createLabel(text: string) {
     position: 'absolute', top: '22px', right: '24px', zIndex: '4',
     padding: '7px 11px', borderRadius: '999px',
     background: 'rgba(0,0,0,.58)', border: '1px solid rgba(255,255,255,.22)',
-    backdropFilter: 'blur(10px)', color: '#fff', fontFamily: 'Netflix Sans Local, Netflix Sans, Helvetica Neue, Arial, sans-serif',
+    backdropFilter: 'blur(10px)', color: '#fff', fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif',
     fontSize: '12px', fontWeight: '800', letterSpacing: '.055em', textTransform: 'uppercase',
   });
   return node;
@@ -78,7 +78,7 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
     position: 'absolute', left: '0', right: '0', bottom: '0', zIndex: '3', padding: '70px 28px 24px',
     background: 'linear-gradient(to top, rgba(0,0,0,.86), rgba(0,0,0,0))',
     display: 'flex', alignItems: 'end', justifyContent: 'space-between', gap: '18px',
-    fontFamily: 'Netflix Sans Local, Netflix Sans, Helvetica Neue, Arial, sans-serif', color: '#fff', pointerEvents: 'none',
+    fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif', color: '#fff', pointerEvents: 'none',
   });
   const info = document.createElement('div');
   info.style.minWidth = '0';
@@ -102,7 +102,7 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
     Object.assign(cta.style, {
       position: 'absolute', right: '28px', bottom: '64px', zIndex: '5', border: '1px solid rgba(255,255,255,.32)',
       borderRadius: '7px', background: 'rgba(18,28,39,.78)', color: '#fff', padding: '10px 15px',
-      fontFamily: 'Netflix Sans Local, Netflix Sans, Helvetica Neue, Arial, sans-serif', fontSize: '13px', fontWeight: '750', cursor: 'pointer',
+      fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif', fontSize: '13px', fontWeight: '750', cursor: 'pointer',
       backdropFilter: 'blur(12px)',
     });
     cta.addEventListener('click', (event) => {
@@ -117,7 +117,7 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
   Object.assign(audioButton.style, {
     display: 'none', position: 'absolute', left: '28px', top: '22px', zIndex: '5', border: '1px solid rgba(255,255,255,.26)',
     borderRadius: '999px', background: 'rgba(0,0,0,.55)', color: '#fff', padding: '7px 11px',
-    fontFamily: 'Netflix Sans Local, Netflix Sans, Helvetica Neue, Arial, sans-serif', fontSize: '12px', fontWeight: '750', cursor: 'pointer',
+    fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif', fontSize: '12px', fontWeight: '750', cursor: 'pointer',
   });
   audioButton.addEventListener('click', () => {
     adVideo.muted = false;

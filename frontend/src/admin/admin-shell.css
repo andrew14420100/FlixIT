@@ -14,7 +14,7 @@
   --fa-text: #fff;
   --fa-soft: rgba(255,255,255,.72);
   --fa-dim: rgba(255,255,255,.48);
-  --fa-font: "Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --fa-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   min-height: 100vh;
   color: var(--fa-text);

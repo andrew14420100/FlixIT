@@ -327,7 +327,7 @@ export function Component() {
       </section></div>
 
       <style>{`
-        [data-testid="pricing-page"], [data-testid="pricing-page"] *, [data-testid="pricing-page"] button, [data-testid="pricing-page"] input, [data-testid="pricing-page"] textarea, [data-testid="pricing-page"] select { font-family: "Netflix Sans Local", "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important; }
+        [data-testid="pricing-page"], [data-testid="pricing-page"] *, [data-testid="pricing-page"] button, [data-testid="pricing-page"] input, [data-testid="pricing-page"] textarea, [data-testid="pricing-page"] select { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important; }
         .premium-elevator-hero { overflow: hidden; background: #09090c; }
         .premium-elevator-media { background: radial-gradient(circle at 16% 46%, rgba(229,9,20,.14), transparent 34%), radial-gradient(circle at 78% 42%, rgba(9,9,12,.28), transparent 44%), #09090c; }
         .premium-poster-stage { position: absolute; z-index: 1; top: -24%; right: -5%; width: min(72vw, 1180px); height: 155%; overflow: hidden; opacity: .98; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 9%, #000 91%, transparent 100%); }

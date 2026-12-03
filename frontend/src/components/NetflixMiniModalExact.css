@@ -64,7 +64,7 @@
   justify-content: center;
   color: #fff;
   background: #222;
-  font-family: "Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
+  font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;
   font-size: 14px;
   font-weight: 600;
   padding: 8px;
@@ -236,7 +236,6 @@
   user-select: none;
 
   font-family:
-    "Netflix Sans",
     "Helvetica Neue",
     "Segoe UI",
     Roboto,
@@ -412,7 +411,6 @@
   margin: 0;
   position: static;
   font-family:
-    "Netflix Sans",
     "Helvetica Neue",
     "Segoe UI",
     Roboto,

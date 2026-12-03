@@ -351,7 +351,7 @@ export default function HomepageSlider({
         userSelect: "none",
         overflow: "visible",
         zIndex: 1,
-        fontFamily: '\"Netflix Sans\",\"Helvetica Neue\",Helvetica,Arial,sans-serif',
+        fontFamily: 'Inter,\"Helvetica Neue\",Helvetica,Arial,sans-serif',
         color: "#e8e8e8",
       }}
     >

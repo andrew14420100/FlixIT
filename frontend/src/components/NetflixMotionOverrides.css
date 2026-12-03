@@ -173,7 +173,7 @@
 .slider-row .row-header .label,
 .top10-row .row-header .label {
   margin: 0 !important;
-  font-family: "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important;
   font-size: var(--flix-row-title) !important;
   line-height: 1.12 !important;
   font-weight: 700 !important;

@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.23.3",
+    releasedAt: "2026-12-03T21:30:00Z",
+    title: "Solo il nostro marchio",
+    changes: [
+      { text: "Tolti dal codice della pagina gli ultimi riferimenti al marchio e al carattere tipografico di un'altra piattaforma: il sito usa solo i suoi.", kind: "improve" },
+      { text: "Nel catalogo admin i titoli senza immagine mostrano di nuovo un riquadro: il servizio esterno usato prima non esiste più.", kind: "fix", admin: true },
+    ],
+  },
+  {
     version: "2.23.2",
     releasedAt: "2026-12-03T21:00:00Z",
     title: "La mia lista funziona davvero",

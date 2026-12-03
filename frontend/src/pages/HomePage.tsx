@@ -332,7 +332,7 @@ export function Component() {
         minHeight: "100vh",
         overflowX: "clip",
         bgcolor: "#09090c",
-        fontFamily: '\"Netflix Sans\", \"Helvetica Neue\", Helvetica, Arial, sans-serif',
+        fontFamily: 'Inter, \"Helvetica Neue\", Helvetica, Arial, sans-serif',
       }}
     >
       {/* Titolo della pagina per lettori di schermo e motori di ricerca (la home non ne aveva). */}

@@ -1,17 +1,5 @@
-@font-face {
-  font-family: "Netflix Sans Local";
-  src:
-    local("Netflix Sans"),
-    local("NetflixSans"),
-    local("Netflix Sans Regular"),
-    local("NetflixSans-Regular");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
-  --flixit-font: "Netflix Sans Local", "Netflix Sans", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --flixit-font: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 html,
