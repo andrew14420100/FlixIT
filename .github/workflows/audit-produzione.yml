@@ -1,0 +1,75 @@
+# Audit della produzione in sola lettura: Lighthouse (3 corse per pagina, mobile e desktop) e un giro
+# Playwright su desktop, Android, iPhone, tablet e TV simulata. I risultati vanno sul ramo `dati-audit`.
+name: Audit produzione
+
+on:
+  push:
+    branches: [lavoro-video]
+    paths: ['e2e/audit/**', 'e2e/playwright.audit.config.ts', '.github/workflows/audit-produzione.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Lighthouse
+        run: |
+          mkdir -p e2e/audit-out/lh
+          for page in "home|/" "dettaglio|/browse/movie/438631" "catalogo|/archivio" "piattaforme|/piattaforme" "privacy|/privacy"; do
+            name="${page%%|*}"; url="https://doveguardarlo.eu${page#*|}"
+            for device in mobile desktop; do
+              preset=""; [ "$device" = desktop ] && preset="--preset=desktop"
+              for run in 1 2 3; do
+                npx -y lighthouse@12.2.1 "$url" $preset --quiet --output=json \
+                  --output-path="e2e/audit-out/lh/${name}__${device}-${run}.json" \
+                  --chrome-flags="--headless=new --no-sandbox" --max-wait-for-load=45000 || true
+              done
+            done
+          done
+          node e2e/audit/lh-summary.mjs e2e/audit-out/lh > /dev/null
+      - uses: actions/upload-artifact@v4
+        with: { name: lighthouse, path: e2e/audit-out/ }
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.49.1-noble
+      options: --user 1001
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright test -c playwright.audit.config.ts || true
+      - uses: actions/upload-artifact@v4
+        with: { name: browser, path: e2e/audit-out/ }
+
+  publish:
+    needs: [lighthouse, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/art, merge-multiple: true }
+      - name: Pubblica sul ramo dati-audit
+        run: |
+          rm -rf /tmp/art/lh/*-2.json /tmp/art/lh/*-3.json
+          for f in /tmp/art/lh/*.json; do gzip -9 "$f"; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dati-audit
+          git rm -rq --cached . && git clean -fdxq
+          mkdir -p audit && cp -r /tmp/art/* audit/
+          git add audit
+          git commit -qm "Audit produzione $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})"
+          git push -f origin dati-audit
