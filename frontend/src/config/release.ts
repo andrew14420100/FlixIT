@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.12.0",
+    releasedAt: "2026-12-03T07:35:00Z",
+    title: "Sul telefono lo stesso menu del computer",
+    changes: [
+      { text: "La **barra in basso** è ora lo stesso menu di vetro del sito su computer: **Home, Film, Serie TV, Premium e Catalogo**, con la pillola bianca sulla sezione aperta.", kind: "major" },
+      { text: "La **ricerca** è la stessa del computer: tocchi la lente in alto e il campo si allarga su tutta la riga, con i risultati sotto.", kind: "major" },
+      { text: "Tolto il **menu a tendina in alto**: c'erano due menu, ora le sezioni sono solo nella barra in basso.", kind: "improve" },
+      { text: "Tolta l'animazione che spostava tutta la pagina a ogni cambio di sezione: su iPhone poteva **bloccare il sito**.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.11.2",
     releasedAt: "2026-12-03T07:25:00Z",
     title: "Home ancora più leggera su iPhone",

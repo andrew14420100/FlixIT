@@ -1,13 +1,8 @@
 // @ts-nocheck
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { headerMenuItems } from "src/components/layouts/MainHeader";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import Box from "@mui/material/Box";
-import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
-import MovieCreationOutlinedIcon from "@mui/icons-material/MovieCreationOutlined";
-import LiveTvOutlinedIcon from "@mui/icons-material/LiveTvOutlined";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
 
 const MOBILE_QUERY = "(max-width:899px)";
 const prefetched = new Set<string>();
@@ -35,16 +30,13 @@ export default function MobileGlobalBottomNav() {
   const isWatch = location.pathname.startsWith("/watch");
   const previousIndexRef = useRef(0);
 
+  // Stesse voci del menu del sito su computer (Home, Film, Serie TV, ...).
   const items = useMemo(
-    () => [
-      { label: "Home", path: "/", icon: HomeRoundedIcon },
-      { label: "Film", path: "/film", icon: MovieCreationOutlinedIcon },
-      { label: "Serie TV", path: "/serie-tv", icon: LiveTvOutlinedIcon },
-      { label: "Cerca", path: "__search__", icon: SearchRoundedIcon },
-      { label: "Account", path: "/account", icon: AccountCircleOutlinedIcon },
-    ],
+    () => headerMenuItems().map((item) => ({ label: item.name || item.label, path: item.path || item.link || "/", id: item.id })),
     []
   );
+  const linkRefs = useRef<Record<string, HTMLElement | null>>({});
+  const [ind, setInd] = useState({ x: 0, w: 0, on: false });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -62,123 +54,36 @@ export default function MobileGlobalBottomNav() {
 
   const activeIndex = useMemo(() => {
     const path = location.pathname;
-    if (path === "/" || path === "/browse") return 0;
-    if (
-      path === "/film" ||
-      path.startsWith("/film/") ||
-      path === "/cinema" ||
-      path.startsWith("/cinema/") ||
-      path.startsWith("/browse/movie/") ||
-      path.startsWith("/detail/movie/")
-    ) return 1;
-    if (
-      path === "/serie-tv" ||
-      path.startsWith("/serie-tv/") ||
-      path === "/serie" ||
-      path.startsWith("/serie/") ||
-      path.startsWith("/browse/tv/") ||
-      path.startsWith("/detail/tv/")
-    ) return 2;
-    if (path === "/account" || path.startsWith("/account/")) return 4;
-    return -1;
-  }, [location.pathname]);
+    const match = (target: string) => {
+      if (target === "/" || target === "/browse") return path === "/" || path === "/browse";
+      if (target === "/film") return path === "/film" || path.startsWith("/film/") || path === "/cinema" || path.startsWith("/browse/movie/");
+      if (target === "/serie-tv") return path === "/serie-tv" || path.startsWith("/serie-tv/") || path === "/serie" || path.startsWith("/browse/tv/");
+      return path === target || path.startsWith(target + "/");
+    };
+    return items.findIndex((item) => match(item.path));
+  }, [location.pathname, items]);
+
+  useLayoutEffect(() => {
+    const item = activeIndex >= 0 ? items[activeIndex] : null;
+    const el = item ? linkRefs.current[item.label] : null;
+    if (!el || !el.offsetWidth) {
+      setInd((prev) => (prev.on ? { ...prev, on: false } : prev));
+      return;
+    }
+    const x = el.offsetLeft;
+    const w = el.offsetWidth;
+    setInd((prev) => (prev.on && prev.x === x && prev.w === w ? prev : { x, w, on: true }));
+  }, [activeIndex, items, isMobile]);
 
   useEffect(() => {
     if (!isMobile || isWatch) return;
     const root = document.documentElement;
     root.classList.remove("flixit-mobile-route-pending");
 
-    const stage = document.querySelector<HTMLElement>(".flixit-route-stage") || document.querySelector<HTMLElement>(".mobile-detail-v2");
-    if (!stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      previousIndexRef.current = activeIndex >= 0 ? activeIndex : previousIndexRef.current;
-      return;
-    }
-
-    const previous = previousIndexRef.current;
-    const current = activeIndex >= 0 ? activeIndex : previous;
-    const direction = current >= previous ? 1 : -1;
-    previousIndexRef.current = current;
-
-    stage.getAnimations?.().forEach((animation) => animation.cancel());
-    stage.animate(
-      [
-        { opacity: 0.82, transform: `translate3d(${8 * direction}px, 0, 0) scale(.997)` },
-        { opacity: 1, transform: "translate3d(0,0,0) scale(1)" },
-      ],
-      {
-        duration: 190,
-        easing: "cubic-bezier(.16,1,.3,1)",
-        fill: "both",
-      }
-    );
+    // Nessuna animazione sull'intera pagina: su iPhone creava un livello grafico
+    // grande quanto tutta la pagina e la faceva chiudere.
+    previousIndexRef.current = activeIndex >= 0 ? activeIndex : previousIndexRef.current;
   }, [location.pathname, activeIndex, isMobile, isWatch]);
-
-  useEffect(() => {
-    if (!isMobile || isWatch || !window.visualViewport) return;
-
-    const viewport = window.visualViewport;
-    let lastTop: number | null = null;
-    let raf = 0;
-    let settleTimer: number | null = null;
-
-    const measure = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const nav = document.querySelector<HTMLElement>('[data-testid="global-mobile-bottom-nav"]');
-        if (!nav) return;
-
-        nav.getAnimations?.().forEach((animation: Animation) => {
-          if ((animation as any).__flixitBrowserChromeMotion) animation.cancel();
-        });
-
-        const top = nav.getBoundingClientRect().top;
-        if (lastTop == null) {
-          lastTop = top;
-          return;
-        }
-
-        const delta = lastTop - top;
-        lastTop = top;
-        if (Math.abs(delta) < 1.5 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-        const animation = nav.animate(
-          [
-            { transform: `translate3d(0, ${delta}px, 0)` },
-            { transform: "translate3d(0, 0, 0)" },
-          ],
-          {
-            duration: 280,
-            easing: "cubic-bezier(.22,1,.36,1)",
-            fill: "both",
-          }
-        );
-        (animation as any).__flixitBrowserChromeMotion = true;
-
-        if (settleTimer) window.clearTimeout(settleTimer);
-        settleTimer = window.setTimeout(() => {
-          lastTop = nav.getBoundingClientRect().top;
-        }, 320);
-      });
-    };
-
-    const reset = () => {
-      lastTop = null;
-      measure();
-    };
-
-    measure();
-    viewport.addEventListener("resize", measure, { passive: true });
-    viewport.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("orientationchange", reset, { passive: true });
-
-    return () => {
-      cancelAnimationFrame(raf);
-      if (settleTimer) window.clearTimeout(settleTimer);
-      viewport.removeEventListener("resize", measure);
-      viewport.removeEventListener("scroll", measure);
-      window.removeEventListener("orientationchange", reset);
-    };
-  }, [isMobile, isWatch]);
 
   if (!isMobile || isWatch) return null;
 
@@ -204,36 +109,34 @@ export default function MobileGlobalBottomNav() {
   };
 
   return (
-    <Box
-      className="flixit-mobile-bottom-nav flixit-global-bottom-nav"
-      data-testid="global-mobile-bottom-nav"
-      style={{ "--flixit-active-index": Math.max(activeIndex, 0) } as any}
-    >
-      <span
-        className={`flixit-mobile-nav-indicator ${activeIndex < 0 ? "is-hidden" : ""}`}
-        aria-hidden="true"
-      />
-      {items.map((item, index) => {
-        const Icon = item.icon;
-        const active = index === activeIndex;
-        return (
-          <Box
-            key={item.label}
-            component="button"
-            type="button"
-            aria-label={item.label}
-            className={active ? "is-active" : ""}
-            onPointerDown={() => prefetchPath(item.path)}
-            onFocus={() => prefetchPath(item.path)}
-            onClick={() => navigateAnimated(item.path)}
-          >
-            <span className="flixit-mobile-nav-icon-wrap">
-              <Icon />
-            </span>
-            <span className="flixit-mobile-nav-label">{item.label}</span>
-          </Box>
-        );
-      })}
-    </Box>
+    <nav className="dgb" data-testid="global-mobile-bottom-nav" aria-label="Sezioni">
+      <div className="lh-island lh-nav dgb__bar">
+        <span
+          className={"lh-nav__ind" + (ind.on ? " is-on" : "")}
+          style={{ transform: "translateX(" + ind.x + "px)", width: ind.w }}
+          aria-hidden="true"
+        />
+        {items.map((item, index) => {
+          const active = index === activeIndex;
+          return (
+            <a
+              key={item.label}
+              ref={(el) => { linkRefs.current[item.label] = el; }}
+              href={item.path}
+              className={"lh-nav__link" + (active ? " is-active" : "")}
+              aria-current={active ? "page" : undefined}
+              onPointerDown={() => prefetchPath(item.path)}
+              onClick={(event) => {
+                if (String(item.path).startsWith("http")) return;
+                event.preventDefault();
+                navigateAnimated(item.path);
+              }}
+            >
+              {item.label}
+            </a>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

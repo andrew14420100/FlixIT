@@ -86,13 +86,12 @@ export default function SearchBox() {
   }, [query]);
 
   useEffect(() => {
-    if (isMobile) return;
     const handler = (event) => {
       if (containerRef.current && event.target instanceof Node && !containerRef.current.contains(event.target)) setOpen(false);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [isMobile]);
+    document.addEventListener("pointerdown", handler);
+    return () => document.removeEventListener("pointerdown", handler);
+  }, []);
 
   useEffect(() => {
     if (!isMobile) return;
@@ -106,18 +105,6 @@ export default function SearchBox() {
     const timer = window.setTimeout(() => inputRef.current?.focus(), 50);
     return () => window.clearTimeout(timer);
   }, [open]);
-
-  useEffect(() => {
-    if (!isMobile || !open) return;
-    const previousBody = document.body.style.overflow;
-    const previousHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousBody;
-      document.documentElement.style.overflow = previousHtml;
-    };
-  }, [isMobile, open]);
 
   useEffect(() => {
     if (isMobile) return undefined;
@@ -140,49 +127,6 @@ export default function SearchBox() {
     setOpen(false);
   };
 
-  if (isMobile) {
-    const overlay = open && typeof document !== "undefined" ? createPortal(
-      <Box data-testid="mobile-search-page" sx={{ position:"fixed", inset:0, zIndex:30000, bgcolor:"#09090c", color:"#fff", pt:"max(14px, env(safe-area-inset-top, 0px))", pb:"calc(82px + env(safe-area-inset-bottom, 0px))", overflowY:"auto", overscrollBehavior:"contain" }}>
-        <Box sx={{ display:"flex", alignItems:"center", gap:1, px:"14px", mb:1.5 }}>
-          <Box sx={{ flex:1, minHeight:48, display:"flex", alignItems:"center", gap:1, bgcolor:"#232323", borderRadius:"6px", px:1.4 }}>
-            <SearchIcon sx={{ fontSize:22, color:"rgba(255,255,255,.8)" }} />
-            <input ref={inputRef} value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Cerca film, serie TV..." data-testid="search-input" style={{ flex:1, minWidth:0, border:0, outline:0, background:"transparent", color:"#fff", fontSize:"16px", fontFamily:'"Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif' }} />
-            {loading ? <CircularProgress size={16} sx={{ color:'#e50914' }} /> : query ? <CloseIcon onClick={()=>{setQuery('');setResults([]);}} sx={{ fontSize:21, color:'rgba(255,255,255,.55)', cursor:'pointer' }} /> : null}
-          </Box>
-          <Box component="button" onClick={()=>setOpen(false)} sx={{ minWidth:58, minHeight:48, border:0, bgcolor:'transparent', color:'#fff', fontSize:14, fontWeight:600, p:.5, cursor:'pointer' }}>Chiudi</Box>
-        </Box>
-
-        {query.length >= 2 && <Typography sx={{ px:"14px", fontSize:16, fontWeight:600, mb:1.1 }}>Risultati per “{query}”</Typography>}
-        <Box sx={{ px:"14px", display:'flex', gap:2.5, borderBottom:'1px solid rgba(255,255,255,.08)', mb:.5 }}>
-          {[['all','Tutti'],['movie','Film'],['tv','Serie TV']].map(([key,label]) => <Box key={key} component="button" onClick={()=>setTab(key)} sx={{ position:'relative', minHeight:42, border:0, bgcolor:'transparent', color:tab===key?'#fff':'rgba(255,255,255,.58)', px:0, py:.8, fontSize:13, fontWeight:600, cursor:'pointer', '&::after':tab===key?{content:'""',position:'absolute',left:0,right:0,bottom:0,height:'2px',bgcolor:'#e50914'}:{} }}>{label}</Box>)}
-        </Box>
-
-        <Box>
-          {visible.map((result) => (
-            <Box key={`${result.media_type}-${result.id}`} onClick={()=>openResult(result)} data-testid={`search-result-${result.id}`} sx={{ display:'grid', gridTemplateColumns:'58px minmax(0,1fr)', gap:'12px', alignItems:'center', px:'14px', py:'8px', minHeight:90, cursor:'pointer' }}>
-              <Box sx={{ width:58, height:82, borderRadius:'3px', overflow:'hidden', bgcolor:'#151515' }}>
-                {result.poster_path ? <img src={`https://image.tmdb.org/t/p/w185${result.poster_path}`} alt={result.title || result.name || ''} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}} /> : result.media_type==='movie' ? <Box sx={{height:'100%',display:'grid',placeItems:'center'}}><MovieIcon sx={{color:'#333'}} /></Box> : <Box sx={{height:'100%',display:'grid',placeItems:'center'}}><TvIcon sx={{color:'#333'}} /></Box>}
-              </Box>
-              <Box sx={{ minWidth:0 }}>
-                <Typography noWrap sx={{ fontSize:15, fontWeight:600 }}>{result.title || result.name}</Typography>
-                <Typography sx={{ mt:.35, fontSize:12, color:'rgba(255,255,255,.54)' }}>{result.media_type==='movie'?'Film':'Serie TV'}{(result.release_date||result.first_air_date)?` · ${(result.release_date||result.first_air_date).slice(0,4)}`:''}</Typography>
-              </Box>
-            </Box>
-          ))}
-          {query.length >= 2 && !loading && visible.length === 0 && <Typography sx={{ px:'14px', py:4, fontSize:14, color:'rgba(255,255,255,.45)' }}>Nessun risultato</Typography>}
-        </Box>
-      </Box>,
-      document.body
-    ) : null;
-
-    return (
-      <Box ref={containerRef} data-testid="search-box" sx={{ position:"relative" }}>
-        <Box onClick={() => setOpen(true)} sx={{ width:44, height:44, display:"grid", placeItems:"center", cursor:"pointer" }}><SearchIcon sx={{ fontSize:25, color:"rgba(255,255,255,.9)" }} /></Box>
-        {overlay}
-      </Box>
-    );
-  }
-
   const closeOrClear = (event) => {
     event.stopPropagation();
     if (query) {
@@ -196,7 +140,11 @@ export default function SearchBox() {
   const trimmed = query.trim();
 
   return (
-    <div ref={containerRef} className={"lh-search" + (open ? " is-open" : "")} data-testid="search-box">
+    <div
+      ref={containerRef}
+      className={"lh-search" + (open ? " is-open" : "") + (isMobile ? " lh-search--phone" : "")}
+      data-testid={isMobile ? "search-glass" : "search-box"}
+    >
       <div className="lh-search__field" onClick={() => { if (!open) setOpen(true); }}>
         <button
           type="button"

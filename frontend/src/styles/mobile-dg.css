@@ -8,7 +8,7 @@
   :root {
     --dgm-gutter: 16px;
     --dgm-header: 60px;
-    --dgm-nav: 96px;
+    --dgm-nav: 88px;
     --dgm-bg: #09090c;
     --dgm-card: 28.5vw;
   }
@@ -46,19 +46,80 @@
     display: none !important;
   }
 
-  /* ---------- Intestazione: logo senza riquadro, più respiro ---------- */
-  html:root body [data-testid="main-header"] .lh-logo {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    padding-inline: 2px !important;
+  /* Niente menu a tendina in alto: le sezioni sono nella barra in basso. */
+  html:root body [data-testid="main-header"] .lh-burger {
+    display: none !important;
   }
 
-  html:root body [data-testid="main-header"] .lh-logo::before,
-  html:root body [data-testid="main-header"] .lh-logo::after {
-    display: none !important;
+  /* ---------- Ricerca: la stessa isola di vetro del sito su computer ---------- */
+  html:root body .lh-search--phone .lh-search__field {
+    width: 44px;
+    height: 44px;
+  }
+
+  html:root body .lh-search--phone.is-open {
+    position: fixed;
+    z-index: 1300;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    left: 12px;
+    right: 12px;
+  }
+
+  html:root body .lh-search--phone.is-open .lh-search__field {
+    width: 100%;
+    height: 48px;
+    background: rgba(20, 20, 24, .92);
+  }
+
+  html:root body .lh-search--phone .lh-search__input {
+    font-size: 16px; /* evita lo zoom automatico di iPhone */
+  }
+
+  html:root body .lh-search--phone .lh-search__results {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: calc(100dvh - 180px);
+    border-radius: 22px;
+  }
+
+  /* ---------- Barra in basso: lo stesso menu del sito su computer ---------- */
+  html:root body nav.dgb {
+    position: fixed;
+    z-index: 1200;
+    left: 0;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    display: flex;
+    justify-content: center;
+    padding: 0 8px;
+    pointer-events: none;
+    --lh-h: 52px;
+    --lh-spring: cubic-bezier(.34, 1.56, .64, 1);
+    font-family: var(--flixit-font, "Inter", system-ui, sans-serif);
+    -webkit-font-smoothing: antialiased;
+    transition: opacity .25s ease, transform .3s ease;
+  }
+
+  html:root body nav.dgb .dgb__bar {
+    display: inline-flex !important;
+    pointer-events: auto;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px;
+    gap: 0;
+    background: rgba(18, 18, 22, .72);
+  }
+
+  html:root body nav.dgb .dgb__bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  html:root body nav.dgb .lh-nav__link {
+    padding: 0 clamp(9px, 2.9vw, 14px);
+    font-size: clamp(13px, 3.6vw, 14.5px);
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* ---------- Hero in evidenza ---------- */

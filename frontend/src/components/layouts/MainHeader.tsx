@@ -131,6 +131,12 @@ function readMenuCache() {
   }
 }
 
+/** Voci del menu (le stesse dell'intestazione su computer), per la barra in basso del telefono. */
+export function headerMenuItems() {
+  const items = readMenuCache()?.items || NAV_ITEMS;
+  return items.filter((item) => item.active !== false && item.visible !== false);
+}
+
 function persistMenu(items) {
   try {
     localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items: normalizeMenuItems(items) }));
