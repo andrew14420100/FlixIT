@@ -1,6 +1,6 @@
 # --- IMPORT LOCALI / SERVIZI ---
 # from services.altri_servizi import ...
-from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi import FastAPI, HTTPException, Depends, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
@@ -192,6 +192,7 @@ class LikeItem(BaseModel):
 class AdminLogin(BaseModel):
     email: str
     password: str
+    otp: str = ""
 
 class ContentCreate(BaseModel):
     tmdbId: int
@@ -252,6 +253,9 @@ def _decode_token_user(credentials: HTTPAuthorizationCredentials) -> dict:
     user = users.find_one(query, {"_id": 0, "password": 0})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    # Sessioni revocate (cambio password, «esci da tutti i dispositivi», intervento admin).
+    if int(payload.get("sv") or 0) != int(user.get("session_version") or 0):
+        raise HTTPException(status_code=401, detail="Sessione scaduta, accedi di nuovo")
     if user.get("banned"):
         raise HTTPException(status_code=403, detail={"code": "banned", "message": "Account sospeso", "reason": user.get("ban_reason") or ""})
     changed_at = user.get("password_changed_at")
@@ -261,8 +265,9 @@ def _decode_token_user(credentials: HTTPAuthorizationCredentials) -> dict:
 
 
 def require_role(*roles, allow_password_reset: bool = False):
-    """Single authorization middleware: allows only users whose `role` is in `roles`."""
-    def dep(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Unico punto di autorizzazione per i ruoli. Per il pannello admin controlla anche il
+    permesso della rotta (services/admin_permissions) e la verifica in due passaggi obbligatoria."""
+    def dep(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
         user = _decode_token_user(credentials)
         if user.get("role", "user") not in roles:
             raise HTTPException(status_code=403, detail="Permessi insufficienti")
@@ -271,6 +276,12 @@ def require_role(*roles, allow_password_reset: bool = False):
         # il cambio passa da /api/auth/profile, che resta accessibile.
         if user.get("must_reset_password") and not allow_password_reset:
             raise HTTPException(status_code=403, detail={"code": "password_reset_required", "message": "Cambia la password prima di usare il pannello admin"})
+        path = request.url.path
+        if path.startswith("/api/admin/") and user.get("role") in ("admin", "superadmin"):
+            if (not allow_password_reset and account_security.get_settings()["require_admin_2fa"]
+                    and not account_security.mfa_enabled(user)):
+                raise HTTPException(status_code=403, detail={"code": "mfa_required", "message": "Attiva la verifica in due passaggi per usare il pannello"})
+            authorize_admin(user, path, request.method)
         return user
     return dep
 
@@ -279,12 +290,17 @@ get_current_admin = require_role("admin", "superadmin")
 get_current_superadmin = require_role("superadmin")
 
 def log_admin_action(action: str, content_id: Optional[str] = None, metadata: Optional[dict] = None):
-    """Log admin action"""
+    """Registro attività admin: chi (dal token della richiesta), da dove, cosa."""
+    from services.security import current_actor, current_ip
+    actor = current_actor.get() or {}
     admin_logs.insert_one({
         "action": action,
         "contentId": content_id,
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "metadata": metadata or {}
+        "metadata": metadata or {},
+        "actor_id": actor.get("id"),
+        "actor_email": actor.get("email"),
+        "ip": current_ip.get() or None,
     })
 
 # Anime genre IDs to exclude (Animation genre often contains anime)
@@ -942,15 +958,8 @@ def health_check():
 
 @app.post("/api/admin/login")
 def admin_login(data: AdminLogin):
-    """Admin login: same `users` collection, authorized only via role."""
-    admin = users.find_one({"email": data.email.lower()})
-    if not admin or not bcrypt.checkpw(data.password.encode(), admin["password"].encode()):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    if admin.get("role", "user") not in ("admin", "superadmin"):
-        raise HTTPException(status_code=403, detail="Accesso riservato agli amministratori")
-    if admin.get("banned"):
-        raise HTTPException(status_code=403, detail="Account sospeso")
-    users.update_one({"id": admin["id"]}, {"$set": {"last_login_at": datetime.now(timezone.utc).isoformat()}})
+    """Accesso al pannello: stesso controllo degli utenti, solo per amministratori."""
+    admin = account_security.authenticate(data.email, data.password, data.otp, admin_only=True)
     log_admin_action("LOGIN", metadata={"email": admin["email"], "role": admin["role"]})
     return {
         "token": issue_user_token(admin),
@@ -1746,11 +1755,13 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+    otp: str = ""
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None
     email: Optional[str] = None
     password: Optional[str] = None
+    current_password: Optional[str] = None
     profileImage: Optional[str] = None
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
@@ -1766,6 +1777,7 @@ def issue_user_token(user: dict) -> str:
         "email": user["email"],
         "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS * 7),
         "iat": datetime.now(timezone.utc),
+        "sv": int(user.get("session_version") or 0),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
@@ -1788,8 +1800,9 @@ def register_user(data: UserRegister):
     if not re.match(r'^[\w\.-]+@[\w\.-]+\.\w+$', data.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
     
-    if len(data.password) < 6:
-        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    problem = password_problem(data.password)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
     
     now = datetime.now(timezone.utc).isoformat()
     hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt())
@@ -1811,16 +1824,8 @@ def register_user(data: UserRegister):
 
 @app.post("/api/auth/login")
 def login_user(data: UserLogin):
-    """Login user"""
-    user = users.find_one({"email": data.email.lower()})
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    
-    if not bcrypt.checkpw(data.password.encode(), user["password"].encode()):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    if user.get("banned"):
-        raise HTTPException(status_code=403, detail={"code": "banned", "message": "Account sospeso", "reason": user.get("ban_reason") or ""})
-    users.update_one({"id": user["id"]}, {"$set": {"last_login_at": datetime.now(timezone.utc).isoformat()}})
+    """Accesso: limiti ai tentativi, account bloccati e verifica in due passaggi in services/security."""
+    user = account_security.authenticate(data.email, data.password, data.otp)
     return {"token": issue_user_token(user), "user": public_user(user)}
 
 @app.get("/api/auth/me")
@@ -1832,6 +1837,14 @@ def get_user_profile(user = Depends(get_current_user)):
 def update_user_profile(data: UserUpdate, user = Depends(get_current_user)):
     """Update user profile"""
     update_data = {"updatedAt": datetime.now(timezone.utc).isoformat()}
+    # Email e password si cambiano solo confermando la password attuale: un token rubato non
+    # basta a prendersi l'account. Eccezione: la password provvisoria da cambiare al primo accesso.
+    sensitive = data.password is not None or (data.email is not None and data.email.lower() != user.get("email"))
+    if sensitive and not user.get("must_reset_password"):
+        full = users.find_one({"id": user["id"]}) or {}
+        if not data.current_password or not account_security._check_password(full, data.current_password):
+            account_security.note_failure(user.get("email"), "password attuale errata (profilo)", user)
+            raise HTTPException(status_code=401, detail={"code": "current_password_invalid", "message": "La password attuale non è corretta"})
     
     if data.name is not None:
         update_data["name"] = sanitize_string(data.name)
@@ -1845,8 +1858,9 @@ def update_user_profile(data: UserUpdate, user = Depends(get_current_user)):
         update_data["email"] = data.email.lower()
     
     if data.password is not None:
-        if len(data.password) < 6:
-            raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+        problem = password_problem(data.password)
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
         hashed = bcrypt.hashpw(data.password.encode(), bcrypt.gensalt())
         update_data["password"] = hashed.decode()
         update_data["password_changed_at"] = datetime.now(timezone.utc).isoformat()
@@ -1856,6 +1870,11 @@ def update_user_profile(data: UserUpdate, user = Depends(get_current_user)):
         update_data["profileImage"] = data.profileImage
     
     users.update_one({"id": user["id"]}, {"$set": update_data})
+    if data.password is not None:
+        # Nuova password: chiuse tutte le altre sessioni, questa riceve un token nuovo.
+        account_security.revoke_sessions(user, "password cambiata")
+    elif "email" in update_data:
+        account_security.record("email_changed", user, {"new_email": update_data["email"]})
     updated = users.find_one({"id": user["id"]}, {"_id": 0, "password": 0})
     if data.password is not None:
         updated["token"] = issue_user_token(updated)
@@ -1868,10 +1887,23 @@ def get_user_history(user = Depends(get_current_user)):
     return {"items": history}
 
 
+class AccountDelete(BaseModel):
+    password: str = ""
+
+
 @app.delete("/api/auth/profile")
-def delete_user_account(user = Depends(get_current_user)):
-    """Delete user account and all associated data"""
+def delete_user_account(data: Optional[AccountDelete] = None, user = Depends(get_current_user)):
+    """Elimina l'account: serve la password (un token rubato non basta). Il superadmin non può
+    eliminare se stesso: il sito resterebbe senza chi lo amministra."""
+    if user.get("role") == "superadmin":
+        raise HTTPException(status_code=400, detail="Il superadmin non può eliminare il proprio account")
+    full = users.find_one({"id": user["id"]}) or {}
+    if not data or not account_security._check_password(full, data.password):
+        account_security.note_failure(user.get("email"), "password errata (eliminazione account)", user)
+        raise HTTPException(status_code=401, detail={"code": "current_password_invalid", "message": "La password non è corretta"})
     user_id = user["id"]
+    account_security.record("account_deleted", user)
+    account_security.mfa.delete_one({"user_id": user_id})
     users.delete_one({"id": user_id})
     user_lists.delete_many({"user_id": user_id})
     watch_progress.delete_many({"user_id": user_id})
@@ -3769,13 +3801,25 @@ import support as _support  # noqa: E402
 import coming_soon as _coming_soon  # noqa: E402
 _support.register(app, db, get_current_user, get_current_admin, JWT_SECRET, log_admin_action, issue_user_token)
 _premium.register(app, db, get_current_user, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
-# Utenti creati dall'admin e primo accesso: registrazione esplicita. Prima dipendeva da
-# sitecustomize.py (che Python carica solo se backend/ è nel sys.path all'avvio, non il
-# caso di "uvicorn server:app" su Render) e da manual_users_bootstrap.py, che nessun modulo
-# importava più: in produzione /api/admin/users/manual-create e /api/auth/first-access
-# non esistevano. La funzione è idempotente, quindi resta sicura anche se l'hook viene caricato.
-from services.manual_users import register_manual_user_service  # noqa: E402
-register_manual_user_service(app, db, get_current_user, get_current_admin, log_admin_action)
+# Sicurezza degli account, inviti monouso e ruoli admin: registrati qui, in modo esplicito
+# (in passato dipendevano da sitecustomize.py, che su Render non viene caricato).
+import sys as _sys  # noqa: E402
+from services.security import Security, password_problem  # noqa: E402
+from services.security_api import register_security_api  # noqa: E402
+from services.invites import register_invites  # noqa: E402
+from services.admin_permissions import register_admin_permissions  # noqa: E402
+_this = _sys.modules[__name__]
+SITE_URL = os.environ.get("PUBLIC_SITE_URL", "https://doveguardarlo.eu")
+account_security = Security(db, bcrypt)
+register_security_api(app, _this, account_security)
+create_access_link = register_invites(app, _this, account_security, SITE_URL)
+authorize_admin, effective_admin_permissions = register_admin_permissions(app, _this, account_security)
+try:
+    _hardening = account_security.harden_admin_accounts(SITE_URL, create_access_link)
+    if _hardening["locked"] or _hardening["revoked"]:
+        logger.warning("SICUREZZA: %s", _hardening)
+except Exception as _exc:  # non deve impedire l'avvio del sito
+    logger.error("messa in sicurezza degli account admin non riuscita: %s", _exc)
 _coming_soon.register(app, db, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
 _player.init_player(db, get_setting, set_setting)
 import torrent_sources as _torrent_sources  # noqa: E402  (WebTorrent: modulo separato e disattivabile)

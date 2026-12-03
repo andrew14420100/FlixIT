@@ -9,6 +9,7 @@ per avere test ripetibili che non dipendono dalla rete.
 """
 import asyncio
 import os
+import random
 import uuid
 from datetime import datetime, timezone
 
@@ -28,10 +29,16 @@ class Api:
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
 
     def request(self, method, url, token=None, **kwargs):
+        return self.loop.run_until_complete(self.arequest(method, url, token=token, **kwargs))
+
+    async def arequest(self, method, url, token=None, **kwargs):
         headers = dict(kwargs.pop("headers", {}) or {})
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        return self.loop.run_until_complete(self.client.request(method, url, headers=headers, **kwargs))
+        # Ogni richiesta arriva da un IP diverso, così il limite per IP non lega i test fra loro;
+        # i test che lo verificano passano un IP fisso.
+        headers.setdefault("cf-connecting-ip", f"10.{random.randint(0, 255)}.{random.randint(0, 255)}.{random.randint(1, 254)}")
+        return await self.client.request(method, url, headers=headers, **kwargs)
 
     def get(self, url, **kwargs):
         return self.request("GET", url, **kwargs)

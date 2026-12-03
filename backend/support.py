@@ -231,8 +231,19 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
             upd["banned_at"] = now_iso() if data.banned else None
         if data.name is not None:
             upd["name"] = data.name.strip()[:60]
-        users.update_one({"id": user_id}, {"$set": upd})
+        unset = {}
+        if upd.get("role") == "admin" and not u.get("admin_role_id"):
+            # Nuovo amministratore senza ruolo: parte dalla sola lettura (il superadmin lo cambia in «Team»).
+            upd["admin_role_id"] = "lettura"
+        if "role" in upd and upd["role"] != "admin":
+            unset["admin_role_id"] = ""
+        users.update_one({"id": user_id}, {"$set": upd, **({"$unset": unset} if unset else {})})
         log_admin_action("user_update", user_id, {k: v for k, v in upd.items() if k != "updatedAt"})
+        if ("role" in upd and upd["role"] != u.get("role")) or upd.get("banned"):
+            import server_core as core
+            core.account_security.revoke_sessions(u, "ruolo cambiato" if "role" in upd else "account sospeso")
+            core.account_security.record("user_role_changed" if "role" in upd else "user_banned", u,
+                                         {"role": upd.get("role"), "previous_role": u.get("role"), "reason": upd.get("ban_reason")})
         return user_summary(users.find_one({"id": user_id}, {"_id": 0, "password": 0}))
 
     @r.post("/api/admin/users/{user_id}/force-reset")

@@ -1,303 +1,318 @@
-"""Role/permission gateway for the Dove Guardarlo admin panel.
+"""
+Ruoli e permessi del pannello di amministrazione.
 
-Superadmin always has full access. Admin users receive the default limited
-permission set below, with optional per-user overrides stored in
-``users.admin_permissions``.
+- Il superadmin può tutto ed è l'unico a gestire amministratori, ruoli e impostazioni di sicurezza.
+- Ogni amministratore ha un ruolo (`admin_roles`): un insieme di permessi definito dal superadmin.
+  Alcuni ruoli predefiniti fanno da modello e si possono modificare.
+- Il controllo è uno solo, dentro l'autenticazione admin (server_core.require_role): ogni rotta
+  /api/admin/... è legata a un permesso; una rotta non prevista qui è riservata al superadmin.
 """
 from __future__ import annotations
 
-import os
+import re
+import uuid
 from datetime import datetime, timezone
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
-import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
-
-
-DEFAULT_ADMIN_PERMISSIONS: Dict[str, bool] = {
-    "users_view": True,
-    "users_create": False,
-    "users_edit": False,
-    "users_assign_plan": False,
-    "users_reset_password": True,
-    "users_delete": False,
-    "plans_view": True,
-    "plans_manage": True,
-    "payments_view": True,
-    "refunds_manage": False,
-    "ads_view": True,
-    "ads_create": True,
-    "ads_edit": True,
-    "ads_delete": False,
-    "catalog_view": True,
-    "catalog_edit": False,
-    "home_view": True,
-    "home_edit": False,
-    "settings_view": True,
-    "settings_edit": False,
-    "logs_view": True,
-}
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 PERMISSION_GROUPS = [
     {"id": "users", "label": "Utenti", "items": [
-        ("users_view", "Visualizza utenti"),
-        ("users_create", "Crea utenti"),
-        ("users_edit", "Sospendi o riattiva utenti"),
-        ("users_assign_plan", "Assegna o revoca piani"),
-        ("users_reset_password", "Forza reset password"),
-        ("users_delete", "Elimina utenti"),
+        ("users_view", "Vedere gli utenti"),
+        ("users_create", "Invitare nuovi utenti"),
+        ("users_edit", "Sospendere o riattivare utenti"),
+        ("users_reset_password", "Creare link di accesso e chiudere le sessioni"),
+        ("users_assign_plan", "Assegnare o togliere piani Premium"),
+        ("users_delete", "Eliminare utenti"),
     ]},
     {"id": "premium", "label": "Premium e pagamenti", "items": [
-        ("plans_view", "Visualizza piani Premium"),
-        ("plans_manage", "Modifica piani Premium"),
-        ("payments_view", "Visualizza pagamenti"),
-        ("refunds_manage", "Esegui rimborsi"),
+        ("plans_view", "Vedere piani e pagine Premium"),
+        ("plans_manage", "Modificare piani e pagine Premium"),
+        ("payments_view", "Vedere i pagamenti"),
+        ("refunds_manage", "Eseguire rimborsi"),
+    ]},
+    {"id": "content", "label": "Catalogo e home", "items": [
+        ("catalog_view", "Vedere catalogo, trailer, uscite e Top 10"),
+        ("catalog_edit", "Modificare catalogo, trailer, uscite e Top 10"),
+        ("home_view", "Vedere hero, sezioni e menu"),
+        ("home_edit", "Modificare hero, sezioni e menu"),
+    ]},
+    {"id": "community", "label": "Assistenza e comunicazione", "items": [
+        ("tickets_view", "Leggere le richieste di assistenza"),
+        ("tickets_reply", "Rispondere e chiudere le richieste"),
+        ("notifications_send", "Inviare notifiche agli utenti"),
+        ("telegram_view", "Vedere canale e bot Telegram"),
+        ("telegram_manage", "Pubblicare e configurare Telegram"),
     ]},
     {"id": "ads", "label": "Pubblicità", "items": [
-        ("ads_view", "Visualizza campagne"),
-        ("ads_create", "Crea campagne"),
-        ("ads_edit", "Modifica campagne"),
-        ("ads_delete", "Elimina campagne"),
-    ]},
-    {"id": "catalog", "label": "Catalogo e Home", "items": [
-        ("catalog_view", "Visualizza catalogo, artwork e trailer"),
-        ("catalog_edit", "Modifica catalogo, artwork e trailer"),
-        ("home_view", "Visualizza Hero e sezioni Home"),
-        ("home_edit", "Modifica Hero e sezioni Home"),
+        ("ads_view", "Vedere le campagne"),
+        ("ads_create", "Creare campagne"),
+        ("ads_edit", "Modificare campagne"),
+        ("ads_delete", "Eliminare campagne"),
     ]},
     {"id": "system", "label": "Sistema", "items": [
-        ("settings_view", "Visualizza impostazioni tecniche"),
-        ("settings_edit", "Modifica impostazioni tecniche"),
-        ("logs_view", "Visualizza log attività"),
+        ("settings_view", "Vedere le impostazioni tecniche"),
+        ("settings_edit", "Modificare le impostazioni tecniche"),
+        ("logs_view", "Vedere il registro attività"),
+        ("security_view", "Vedere il registro di sicurezza"),
     ]},
 ]
+ALL_PERMISSIONS: List[str] = [key for group in PERMISSION_GROUPS for key, _ in group["items"]]
+
+BUILTIN_ROLES = [
+    {"id": "completo", "name": "Amministratore completo", "description": "Tutti i permessi tranne la gestione di amministratori e sicurezza.",
+     "permissions": {k: True for k in ALL_PERMISSIONS}},
+    {"id": "redazione", "name": "Redazione contenuti", "description": "Catalogo, home, uscite, Top 10 e Telegram.",
+     "permissions": {k: True for k in ("catalog_view", "catalog_edit", "home_view", "home_edit", "telegram_view", "telegram_manage", "logs_view")}},
+    {"id": "supporto", "name": "Assistenza utenti", "description": "Utenti, richieste di assistenza e notifiche.",
+     "permissions": {k: True for k in ("users_view", "users_create", "users_edit", "users_reset_password", "tickets_view", "tickets_reply", "notifications_send", "payments_view", "plans_view")}},
+    {"id": "lettura", "name": "Sola lettura", "description": "Vede tutto, non modifica nulla.",
+     "permissions": {k: True for k in ALL_PERMISSIONS if k.endswith("_view")}},
+]
+
+# Rotte che ogni amministratore può usare (il proprio profilo, il cruscotto).
+ALWAYS = ("/api/admin/me", "/api/admin/permissions/me", "/api/admin/overview", "/api/admin/stats")
+
+# (prefisso, permesso per leggere, permesso per modificare). Il primo che corrisponde vince.
+ROUTES = [
+    ("/api/admin/invites", "users_view", "users_create"),
+    ("/api/admin/plans", "plans_view", "plans_manage"),
+    ("/api/admin/premium-pages", "plans_view", "plans_manage"),
+    ("/api/admin/payments", "payments_view", "refunds_manage"),
+    ("/api/admin/ads", "ads_view", None),  # modifiche: vedi _ads
+    ("/api/admin/contents", "catalog_view", "catalog_edit"),
+    ("/api/admin/import-from-tmdb", "catalog_edit", "catalog_edit"),
+    ("/api/admin/cleanup", "catalog_edit", "catalog_edit"),
+    ("/api/admin/trailers", "catalog_view", "catalog_edit"),
+    ("/api/admin/artwork", "catalog_view", "catalog_edit"),
+    ("/api/admin/coming-soon", "catalog_view", "catalog_edit"),
+    ("/api/admin/coming-streaming", "catalog_view", "catalog_edit"),
+    ("/api/admin/top10", "catalog_view", "catalog_edit"),
+    ("/api/admin/studio", "catalog_view", "catalog_edit"),
+    ("/api/admin/tmdb", "catalog_view", "catalog_view"),
+    ("/api/admin/hero", "home_view", "home_edit"),
+    ("/api/admin/sections", "home_view", "home_edit"),
+    ("/api/admin/available-sections", "home_view", "home_edit"),
+    ("/api/admin/menu", "home_view", "home_edit"),
+    ("/api/admin/tickets", "tickets_view", "tickets_reply"),
+    ("/api/admin/notifications", "notifications_send", "notifications_send"),
+    ("/api/admin/telegram", "telegram_view", "telegram_manage"),
+    ("/api/admin/settings", "settings_view", "settings_edit"),
+    ("/api/admin/logs", "logs_view", "logs_view"),
+    ("/api/admin/security/events", "security_view", "__superadmin__"),
+    ("/api/admin/security/summary", "security_view", "__superadmin__"),
+]
+
+USER_ROUTE = re.compile(r"^/api/admin/users(?:/([^/]+))?(/.*)?$")
 
 
-def effective_permissions(user: dict) -> Dict[str, bool]:
-    if (user or {}).get("role") == "superadmin":
-        return {key: True for key in DEFAULT_ADMIN_PERMISSIONS}
-    merged = dict(DEFAULT_ADMIN_PERMISSIONS)
-    overrides = (user or {}).get("admin_permissions") or {}
-    for key in merged:
-        if key in overrides:
-            merged[key] = bool(overrides[key])
-    return merged
+def _now():
+    return datetime.now(timezone.utc).isoformat()
 
 
-def _user_target_id(path: str) -> Optional[str]:
-    prefix = "/api/admin/users/"
-    if not str(path or "").startswith(prefix):
-        return None
-    tail = str(path)[len(prefix):].strip("/")
-    if not tail:
-        return None
-    first = tail.split("/", 1)[0]
-    if first in ("manual-create",):
-        return None
-    return first or None
-
-
-def _required_permission(path: str, method: str):
-    path = str(path or "")
+def required_permission(path: str, method: str) -> Optional[str]:
+    """Permesso richiesto per una rotta admin; None = libera per ogni admin;
+    "__superadmin__" = solo superadmin (anche per tutte le rotte non previste)."""
+    path = str(path or "").rstrip("/") or "/"
     method = str(method or "GET").upper()
-
-    if path in ("/api/admin/login", "/api/admin/me", "/api/admin/permissions/me"):
+    reading = method in ("GET", "HEAD", "OPTIONS")
+    if path in ALWAYS or path.startswith("/api/admin/security/me"):
         return None
-    if path.startswith("/api/admin/admins/") or path == "/api/admin/admins":
-        return "__superadmin__"
-
-    if path.startswith("/api/admin/users"):
-        if "/payments" in path:
-            return "payments_view" if method == "GET" else "refunds_manage"
-        if method == "GET":
-            return "users_view"
-        if "force-reset" in path or "reset-password" in path:
-            return "users_reset_password"
-        if "/premium" in path:
-            return "users_assign_plan"
-        if path.endswith("/manual-create"):
+    m = USER_ROUTE.match(path)
+    if m:
+        first, rest = m.group(1), m.group(2) or ""
+        if reading:
+            return "payments_view" if "/payments" in rest else "users_view"
+        if first == "manual-create":
             return "users_create"
-        if path.endswith("/status"):
-            return "users_edit"
-        if method == "DELETE":
-            return "users_delete"
-        if method in ("PATCH", "PUT"):
-            return "__superadmin__"
-        return "users_edit"
-
-    if path.startswith("/api/admin/plans"):
-        return "plans_view" if method == "GET" else "plans_manage"
-
-    if path.startswith("/api/admin/payments"):
-        if "/refund" in path:
+        if rest.startswith("/premium"):
+            return "users_assign_plan"
+        if rest.startswith("/payments"):
             return "refunds_manage"
-        return "payments_view" if method == "GET" else "refunds_manage"
-
+        if rest in ("/status",):
+            return "users_edit"
+        if rest in ("/force-reset", "/access-link", "/revoke-sessions"):
+            return "users_reset_password"
+        if rest == "" and method == "DELETE":
+            return "users_delete"
+        return "__superadmin__"  # cambio di ruolo/email (PATCH), 2FA altrui e il resto
     if path.startswith("/api/admin/ads"):
-        if method == "GET":
+        if reading:
             return "ads_view"
         if method == "DELETE":
             return "ads_delete"
-        if method == "POST" and path.rstrip("/") == "/api/admin/ads":
-            return "ads_create"
-        return "ads_edit"
-
-    if path == "/api/admin/cleanup":
-        return "catalog_edit"
-    if path.startswith((
-        "/api/admin/contents",
-        "/api/admin/import-from-tmdb",
-        "/api/admin/artwork",
-        "/api/admin/trailers",
-        "/api/admin/coming-soon",
-        "/api/admin/top10",
-    )):
-        return "catalog_view" if method == "GET" else "catalog_edit"
-
-    if path.startswith(("/api/admin/hero", "/api/admin/sections", "/api/admin/available-sections")):
-        return "home_view" if method == "GET" else "home_edit"
-
-    if path.startswith("/api/admin/settings"):
-        return "settings_view" if method == "GET" else "settings_edit"
-
-    if path.startswith("/api/admin/logs"):
-        return "logs_view"
-
-    return None
+        return "ads_create" if (method == "POST" and path == "/api/admin/ads") else "ads_edit"
+    for prefix, view, edit in ROUTES:
+        if path == prefix or path.startswith(prefix + "/"):
+            return view if reading else edit
+    return "__superadmin__"
 
 
-def register_admin_permissions(app, db, get_current_admin, log_admin_action):
-    if getattr(app.state, "flixit_admin_permissions_registered", False):
-        return
-    app.state.flixit_admin_permissions_registered = True
+class RoleIn(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    description: str = Field(default="", max_length=200)
+    permissions: Dict[str, bool] = Field(default_factory=dict)
+
+
+class AssignIn(BaseModel):
+    admin_role_id: str
+
+
+class UserStatusIn(BaseModel):
+    banned: bool
+    ban_reason: str = ""
+
+
+def register_admin_permissions(app, core, security):
+    db = core.db
     users = db["users"]
-    secret = os.environ.get("JWT_SECRET", "netflix-admin-super-secret-key-2024")
+    roles = db["admin_roles"]
+    try:
+        roles.create_index("id", unique=True)
+    except Exception:
+        pass
+    for builtin in BUILTIN_ROLES:
+        if not roles.find_one({"id": builtin["id"]}):
+            roles.insert_one({**builtin, "permissions": {k: bool(builtin["permissions"].get(k)) for k in ALL_PERMISSIONS},
+                              "builtin": True, "created_at": _now(), "updated_at": _now()})
 
-    @app.middleware("http")
-    async def admin_permission_gateway(request: Request, call_next):
-        path = request.url.path
-        if not path.startswith("/api/admin/") or path == "/api/admin/login":
-            return await call_next(request)
+    # Gli amministratori che c'erano prima dei ruoli avevano, nei fatti, accesso completo:
+    # lo mantengono finché il superadmin non sceglie diversamente.
+    for row in users.find({"role": "admin", "admin_role_id": {"$exists": False}}, {"_id": 0, "id": 1, "email": 1}):
+        users.update_one({"id": row["id"]}, {"$set": {"admin_role_id": "completo"}, "$unset": {"admin_permissions": ""}})
+        security.record("admin_role_assigned", row, {"role": "completo", "reason": "migrazione ai ruoli"})
 
-        header = request.headers.get("Authorization", "")
-        if not header.startswith("Bearer "):
-            return await call_next(request)
-        try:
-            payload = jwt.decode(header[7:], secret, algorithms=["HS256"])
-            query = {"id": payload.get("user_id")} if payload.get("user_id") else {"email": str(payload.get("email") or "").lower()}
-            user = users.find_one(query, {"_id": 0, "password": 0})
-        except Exception:
-            return await call_next(request)
-        if not user or user.get("role") not in ("admin", "superadmin"):
-            return await call_next(request)
+    def role_of(user: dict) -> Optional[dict]:
+        rid = (user or {}).get("admin_role_id")
+        return roles.find_one({"id": rid}, {"_id": 0}) if rid else None
+
+    def effective(user: dict) -> Dict[str, bool]:
+        if (user or {}).get("role") == "superadmin":
+            return {k: True for k in ALL_PERMISSIONS}
+        perms = (role_of(user) or {}).get("permissions") or {}
+        return {k: bool(perms.get(k)) for k in ALL_PERMISSIONS}
+
+    def authorize(user: dict, path: str, method: str):
+        """Chiamata da require_role per ogni richiesta admin."""
         if user.get("role") == "superadmin":
-            return await call_next(request)
+            return
+        needed = required_permission(path, method)
+        if needed is None:
+            return
+        if needed == "__superadmin__" or not effective(user).get(needed):
+            raise HTTPException(status_code=403, detail={"code": "forbidden", "permission": needed, "message": "Il tuo ruolo non comprende questa azione"})
+        m = USER_ROUTE.match(str(path).rstrip("/"))
+        if m and m.group(1) and m.group(1) != "manual-create" and str(method).upper() not in ("GET", "HEAD"):
+            target = users.find_one({"id": m.group(1)}, {"_id": 0, "role": 1})
+            if target and target.get("role") in ("admin", "superadmin"):
+                raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Solo il superadmin può agire su altri amministratori"})
 
-        target_id = _user_target_id(path)
-        if target_id:
-            target = users.find_one({"id": target_id}, {"_id": 0, "role": 1})
-            if target and target.get("role") == "superadmin":
-                return JSONResponse(status_code=403, content={"detail": "Solo Superadmin"})
+    def groups_payload():
+        return [{"id": g["id"], "label": g["label"], "items": [{"key": k, "label": label} for k, label in g["items"]]} for g in PERMISSION_GROUPS]
 
-        required = _required_permission(path, request.method)
-        if required == "__superadmin__":
-            return JSONResponse(status_code=403, content={"detail": "Solo Superadmin"})
-        if required and not effective_permissions(user).get(required, False):
-            return JSONResponse(status_code=403, content={"detail": "Solo Superadmin"})
-        return await call_next(request)
+    def require_superadmin(admin=Depends(core.get_current_admin)):
+        if admin.get("role") != "superadmin":
+            raise HTTPException(status_code=403, detail="Solo il superadmin")
+        return admin
 
     router = APIRouter()
 
-    class PermissionsIn(BaseModel):
-        permissions: Dict[str, bool]
-
-    class UserStatusIn(BaseModel):
-        banned: bool
-        ban_reason: str = ""
-
-    def require_superadmin(admin=Depends(get_current_admin)):
-        if admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo Superadmin")
-        return admin
-
-    def require_user_status_permission(admin=Depends(get_current_admin)):
-        if admin.get("role") == "superadmin":
-            return admin
-        if not effective_permissions(admin).get("users_edit"):
-            raise HTTPException(status_code=403, detail="Solo Superadmin")
-        return admin
-
     @router.get("/api/admin/permissions/me")
-    def my_permissions(admin=Depends(get_current_admin)):
-        return {
-            "role": admin.get("role"),
-            "permissions": effective_permissions(admin),
-            "defaults": dict(DEFAULT_ADMIN_PERMISSIONS),
-            "groups": [
-                {"id": group["id"], "label": group["label"], "items": [{"key": k, "label": label} for k, label in group["items"]]}
-                for group in PERMISSION_GROUPS
-            ],
-        }
+    def my_permissions(admin=Depends(core.get_current_admin)):
+        role = role_of(admin)
+        return {"role": admin.get("role"), "admin_role": {"id": role["id"], "name": role["name"]} if role else None,
+                "permissions": effective(admin), "groups": groups_payload()}
+
+    @router.get("/api/admin/roles")
+    def list_roles(admin=Depends(require_superadmin)):
+        items = []
+        for r in roles.find({}, {"_id": 0}).sort("name", 1):
+            r["admins"] = users.count_documents({"role": "admin", "admin_role_id": r["id"]})
+            items.append(r)
+        return {"items": items, "groups": groups_payload()}
+
+    def _clean(perms: Dict[str, bool]) -> Dict[str, bool]:
+        return {k: bool(perms.get(k)) for k in ALL_PERMISSIONS}
+
+    @router.post("/api/admin/roles")
+    def create_role(data: RoleIn, admin=Depends(require_superadmin)):
+        doc = {"id": str(uuid.uuid4()), "name": data.name.strip(), "description": data.description.strip(),
+               "permissions": _clean(data.permissions), "builtin": False, "created_at": _now(), "updated_at": _now()}
+        roles.insert_one(dict(doc))
+        security.record("admin_role_created", None, {"role": doc["id"], "name": doc["name"], "permissions": doc["permissions"]})
+        return doc
+
+    @router.put("/api/admin/roles/{role_id}")
+    def update_role(role_id: str, data: RoleIn, admin=Depends(require_superadmin)):
+        if not roles.find_one({"id": role_id}):
+            raise HTTPException(status_code=404, detail="Ruolo non trovato")
+        update = {"name": data.name.strip(), "description": data.description.strip(), "permissions": _clean(data.permissions), "updated_at": _now()}
+        roles.update_one({"id": role_id}, {"$set": update})
+        security.record("admin_role_updated", None, {"role": role_id, **update})
+        return roles.find_one({"id": role_id}, {"_id": 0})
+
+    @router.delete("/api/admin/roles/{role_id}")
+    def delete_role(role_id: str, admin=Depends(require_superadmin)):
+        role = roles.find_one({"id": role_id})
+        if not role:
+            raise HTTPException(status_code=404, detail="Ruolo non trovato")
+        if role.get("builtin"):
+            raise HTTPException(status_code=400, detail="I ruoli predefiniti si possono modificare ma non eliminare")
+        if users.count_documents({"role": "admin", "admin_role_id": role_id}):
+            raise HTTPException(status_code=409, detail="Alcuni amministratori hanno ancora questo ruolo")
+        roles.delete_one({"id": role_id})
+        security.record("admin_role_deleted", None, {"role": role_id, "name": role.get("name")})
+        return {"ok": True}
 
     @router.get("/api/admin/admins")
     def list_admins(admin=Depends(require_superadmin)):
         items = []
-        for row in users.find({"role": "admin"}, {"_id": 0, "password": 0}).sort("email", 1):
-            row = dict(row)
-            row["effective_permissions"] = effective_permissions(row)
-            items.append(row)
-        return {
-            "items": items,
-            "defaults": dict(DEFAULT_ADMIN_PERMISSIONS),
-            "groups": [
-                {"id": group["id"], "label": group["label"], "items": [{"key": k, "label": label} for k, label in group["items"]]}
-                for group in PERMISSION_GROUPS
-            ],
-        }
+        for row in users.find({"role": {"$in": ["admin", "superadmin"]}}, {"_id": 0, "password": 0}).sort("email", 1):
+            role = role_of(row)
+            items.append({
+                "id": row["id"], "email": row.get("email"), "name": row.get("name"), "role": row.get("role"),
+                "admin_role": {"id": role["id"], "name": role["name"]} if role else None,
+                "mfa_enabled": security.mfa_enabled(row), "banned": bool(row.get("banned")),
+                "locked": bool(row.get("login_locked")), "last_login_at": row.get("last_login_at"),
+            })
+        return {"items": items}
 
-    @router.put("/api/admin/admins/{user_id}/permissions")
-    def update_admin_permissions(user_id: str, data: PermissionsIn, admin=Depends(require_superadmin)):
+    @router.put("/api/admin/admins/{user_id}/role")
+    def assign_role(user_id: str, data: AssignIn, admin=Depends(require_superadmin)):
+        target = users.find_one({"id": user_id}, {"_id": 0, "password": 0})
+        if not target or target.get("role") not in ("admin", "user"):
+            raise HTTPException(status_code=404, detail="Utente non trovato o superadmin")
+        if not roles.find_one({"id": data.admin_role_id}):
+            raise HTTPException(status_code=404, detail="Ruolo non trovato")
+        users.update_one({"id": user_id}, {"$set": {"role": "admin", "admin_role_id": data.admin_role_id, "updatedAt": _now()}})
+        security.revoke_sessions(target, "ruolo amministrativo cambiato")
+        security.record("admin_role_assigned", target, {"role": data.admin_role_id, "previous_role": target.get("role")})
+        return {"ok": True}
+
+    @router.post("/api/admin/admins/{user_id}/demote")
+    def demote(user_id: str, admin=Depends(require_superadmin)):
         target = users.find_one({"id": user_id, "role": "admin"}, {"_id": 0, "password": 0})
         if not target:
-            raise HTTPException(status_code=404, detail="Admin non trovato")
-        cleaned = {key: bool(data.permissions.get(key, DEFAULT_ADMIN_PERMISSIONS[key])) for key in DEFAULT_ADMIN_PERMISSIONS}
-        users.update_one(
-            {"id": user_id},
-            {"$set": {"admin_permissions": cleaned, "updatedAt": datetime.now(timezone.utc).isoformat()}},
-        )
-        if log_admin_action:
-            log_admin_action("ADMIN_PERMISSIONS_UPDATE", user_id, {"email": target.get("email"), "permissions": cleaned})
-        return {"ok": True, "permissions": cleaned}
-
-    @router.post("/api/admin/admins/{user_id}/permissions/reset")
-    def reset_admin_permissions(user_id: str, admin=Depends(require_superadmin)):
-        target = users.find_one({"id": user_id, "role": "admin"}, {"_id": 0, "password": 0})
-        if not target:
-            raise HTTPException(status_code=404, detail="Admin non trovato")
-        users.update_one({"id": user_id}, {"$unset": {"admin_permissions": ""}, "$set": {"updatedAt": datetime.now(timezone.utc).isoformat()}})
-        if log_admin_action:
-            log_admin_action("ADMIN_PERMISSIONS_RESET", user_id, {"email": target.get("email")})
-        return {"ok": True, "permissions": dict(DEFAULT_ADMIN_PERMISSIONS)}
+            raise HTTPException(status_code=404, detail="Amministratore non trovato")
+        users.update_one({"id": user_id}, {"$set": {"role": "user", "updatedAt": _now()}, "$unset": {"admin_role_id": ""}})
+        security.revoke_sessions(target, "tolto il ruolo di amministratore")
+        security.record("admin_demoted", target, {})
+        return {"ok": True}
 
     @router.patch("/api/admin/users/{user_id}/status")
-    def update_user_status(user_id: str, data: UserStatusIn, admin=Depends(require_user_status_permission)):
+    def update_user_status(user_id: str, data: UserStatusIn, admin=Depends(core.get_current_admin)):
         target = users.find_one({"id": user_id}, {"_id": 0, "password": 0})
         if not target:
             raise HTTPException(status_code=404, detail="Utente non trovato")
-        if target.get("role") == "superadmin" and admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo Superadmin")
         if target.get("id") == admin.get("id") and data.banned:
             raise HTTPException(status_code=400, detail="Non puoi sospendere il tuo account")
-        update = {
-            "banned": bool(data.banned),
-            "ban_reason": str(data.ban_reason or "") if data.banned else "",
-            "updatedAt": datetime.now(timezone.utc).isoformat(),
-        }
+        update = {"banned": bool(data.banned), "ban_reason": str(data.ban_reason or "") if data.banned else "", "updatedAt": _now()}
         users.update_one({"id": user_id}, {"$set": update})
-        if log_admin_action:
-            log_admin_action("USER_STATUS_UPDATE", user_id, {"email": target.get("email"), **update})
+        if data.banned:
+            security.revoke_sessions(target, "account sospeso")
+        security.record("user_banned" if data.banned else "user_unbanned", target, {"reason": update["ban_reason"]})
         return {"ok": True, **update}
 
     app.include_router(router)
+    return authorize, effective

@@ -32,16 +32,7 @@ def _install_ads_registration_hook():
             register_ad_service(app, db, get_current_admin, log_admin_action)
         except Exception as exc:
             print(f"[ads] registration skipped: {exc}")
-        try:
-            from services.manual_users import register_manual_user_service
-            register_manual_user_service(app, db, get_current_user, get_current_admin, log_admin_action)
-        except Exception as exc:
-            print(f"[manual-users] registration skipped: {exc}")
-        try:
-            from services.admin_permissions import register_admin_permissions
-            register_admin_permissions(app, db, get_current_admin, log_admin_action)
-        except Exception as exc:
-            print(f"[admin-permissions] registration skipped: {exc}")
+        # Utenti creati dall'admin, inviti e permessi sono registrati in server_core.
 
         async def install_post_registration_guards():
             try:
