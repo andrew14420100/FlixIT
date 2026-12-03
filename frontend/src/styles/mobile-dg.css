@@ -1,0 +1,438 @@
+/*
+ * doveguardarlo — versione telefono (fino a 899px).
+ * Un solo foglio, caricato per ultimo: hero in evidenza, file di titoli a
+ * scorrimento nativo, spazi regolari e finestre sempre sopra la barra in basso.
+ */
+
+@media (max-width: 899px) {
+  :root {
+    --dgm-gutter: 16px;
+    --dgm-header: 60px;
+    --dgm-nav: 96px;
+    --dgm-bg: #09090c;
+    --dgm-card: 28.5vw;
+  }
+
+  html body {
+    background: var(--dgm-bg);
+  }
+
+  /* ---------- Home: contenitori ---------- */
+  html:root body [data-testid="home-page"] {
+    padding-top: calc(var(--dgm-header) + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(var(--dgm-nav) + env(safe-area-inset-bottom, 0px)) !important;
+    margin-top: 0 !important;
+    overflow-x: clip !important;
+  }
+
+  html:root body [data-testid="home-page"] [data-testid="home-rows"] {
+    margin: 0 !important;
+    padding: 6px 0 0 !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 26px !important;
+    position: relative !important;
+    z-index: 2 !important;
+  }
+
+  /* ---------- Intestazione uguale su tutte le pagine ---------- */
+  html:root body [data-testid="main-header"] {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  html:root body .flixit-sc-navbar-toggler {
+    display: none !important;
+  }
+
+  /* ---------- Intestazione: logo senza riquadro, più respiro ---------- */
+  html:root body [data-testid="main-header"] .lh-logo {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    padding-inline: 2px !important;
+  }
+
+  html:root body [data-testid="main-header"] .lh-logo::before,
+  html:root body [data-testid="main-header"] .lh-logo::after {
+    display: none !important;
+  }
+
+  /* ---------- Hero in evidenza ---------- */
+  .dgh {
+    padding: 8px var(--dgm-gutter) 22px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .dgh__card {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: min(560px, calc(100svh - 190px));
+    min-height: 380px;
+    border-radius: 24px;
+    background: #16161b;
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+    isolation: isolate;
+  }
+
+  .dgh__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    z-index: -2;
+    animation: dgh-in .7s ease both;
+  }
+
+  .dgh__image.is-poster {
+    object-position: center top;
+  }
+
+  .dgh__shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(180deg, rgba(9, 9, 12, .35) 0%, rgba(9, 9, 12, 0) 22%),
+      linear-gradient(0deg, rgba(9, 9, 12, .97) 0%, rgba(9, 9, 12, .82) 26%, rgba(9, 9, 12, .25) 55%, rgba(9, 9, 12, 0) 72%);
+  }
+
+  .dgh__badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .9px;
+    text-transform: uppercase;
+    color: #fff;
+    background: rgba(9, 9, 12, .55);
+    border: 1px solid rgba(255, 255, 255, .18);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+
+  .dgh__body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 18px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .dgh__logo {
+    display: block;
+    max-width: 78%;
+    max-height: 96px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 18px rgba(0, 0, 0, .6));
+  }
+
+  .dgh__title {
+    margin: 0;
+    max-width: 100%;
+    color: #fff;
+    font-family: "Sora", "Inter", sans-serif;
+    font-size: clamp(26px, 8vw, 34px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, .6);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dgh__meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 0;
+    color: rgba(255, 255, 255, .86);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .dgh__meta > span:not(.dgh__age) + span:not(.dgh__age)::before {
+    content: "•";
+    margin: 0 8px;
+    color: rgba(255, 255, 255, .45);
+  }
+
+  .dgh__age {
+    margin-left: 10px;
+    padding: 1px 6px;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .dgh__actions {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-top: 2px;
+  }
+
+  .dgh__btn {
+    height: 48px;
+    border-radius: 14px;
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font: inherit;
+    font-family: "Inter", "Helvetica Neue", sans-serif;
+    font-size: 15.5px;
+    font-weight: 750;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .2s ease, background-color .2s ease;
+  }
+
+  .dgh__btn:active {
+    transform: scale(.97);
+  }
+
+  .dgh__btn--main {
+    background: #fff;
+    color: #09090c;
+  }
+
+  .dgh__btn--ghost {
+    color: #fff;
+    background: rgba(255, 255, 255, .16);
+    border: 1px solid rgba(255, 255, 255, .22);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+
+  .dgh__btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  @keyframes dgh-in {
+    from { opacity: 0; transform: scale(1.04); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- File di titoli ---------- */
+  .dgr {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dgr__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 var(--dgm-gutter);
+    margin-bottom: 10px;
+  }
+
+  .dgr__title {
+    margin: 0;
+    min-width: 0;
+    color: #fff;
+    font-family: "Inter", "Helvetica Neue", sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html body .dgr__all {
+    flex: none;
+    color: rgba(255, 255, 255, .7) !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none !important;
+    padding: 4px 0 4px 8px;
+  }
+
+  .dgr__all span {
+    font-size: 17px;
+    margin-left: 2px;
+  }
+
+  .dgr__track {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px var(--dgm-gutter) 6px;
+    scroll-padding: 0 var(--dgm-gutter);
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .dgr__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dgr__item {
+    flex: 0 0 var(--dgm-card);
+    max-width: 150px;
+    min-width: 104px;
+    scroll-snap-align: start;
+  }
+
+  .dgr__item--ghost {
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    background: linear-gradient(110deg, #1b1b20 30%, #26262c 50%, #1b1b20 70%);
+    background-size: 220% 100%;
+    animation: dgr-ghost 1.3s linear infinite;
+  }
+
+  @keyframes dgr-ghost {
+    to { background-position: -220% 0; }
+  }
+
+  html body .dgr__item .netflix-standard-card-root,
+  html body .dgr__item .netflix-standard-card-root.is-portrait.is-portrait.is-portrait {
+    width: 100% !important;
+    aspect-ratio: 2 / 3 !important;
+    height: auto !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .45) !important;
+    border: 1px solid rgba(255, 255, 255, .07) !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  html body .dgr__item .netflix-standard-card-root .netflix-standard-card-link,
+  html body .dgr__item .netflix-standard-card-root .netflix-standard-card-frame,
+  html body .dgr__item .netflix-standard-card-root .netflix-standard-card-image-wrap,
+  html body .dgr__item .netflix-standard-card-root .netflix-standard-card-image {
+    border-radius: 12px !important;
+  }
+
+  /* ---------- Scheda del titolo ---------- */
+  html:root body .dc-page .dc-hero__title {
+    font-size: clamp(30px, 9vw, 40px) !important;
+    letter-spacing: -1px !important;
+    line-height: .98 !important;
+    min-height: 0 !important;
+  }
+
+  html:root body .dc-page .dc-hero__meta {
+    gap: 8px 10px !important;
+    font-size: 14.5px !important;
+  }
+
+  html:root body .dc-page .dc-hero__meta .dc-meta-part:has(+ .dc-chip),
+  html:root body .dc-page .dc-hero__meta .dc-meta-part:last-child {
+    order: 9;
+    flex-basis: 100%;
+    color: rgba(255, 255, 255, .78);
+    font-weight: 600;
+  }
+
+  html:root body .dc-page .dc-hero__meta .dc-meta-part:has(+ .dc-chip) .dc-dot,
+  html:root body .dc-page .dc-hero__meta .dc-meta-part:last-child .dc-dot {
+    display: none;
+  }
+
+  html:root body .dc-page .dc-hero__actions {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    gap: 10px !important;
+    width: 100%;
+  }
+
+  html:root body .dc-page .dc-hero__actions > :first-child {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+    border-radius: 14px !important;
+    height: 50px !important;
+  }
+
+  html:root body .dc-page .dc-hero__actions .dc-pill {
+    justify-content: center;
+    border-radius: 14px !important;
+  }
+
+  html:root body .dc-page .dc-hero__actions .dc-round {
+    border-radius: 14px !important;
+  }
+
+  html:root body .dc-page .dc-body {
+    padding-bottom: calc(var(--dgm-nav) + 20px) !important;
+  }
+
+  /* ---------- Barra in basso e finestre ---------- */
+  /* Con una finestra aperta (novità, benvenuto, dove guardarlo, menu) la barra
+     non deve coprire i pulsanti. */
+  html body:has(.MuiDialog-root) #global-mobile-bottom-nav,
+  html body:has(.MuiDrawer-root) #global-mobile-bottom-nav,
+  html body:has([data-testid="mobile-navigation-drawer"]) #global-mobile-bottom-nav,
+  html body:has(.MuiDialog-root) [data-testid="global-mobile-bottom-nav"],
+  html body:has(.MuiDrawer-root) [data-testid="global-mobile-bottom-nav"] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(24px) !important;
+  }
+
+  html body .MuiDialog-root {
+    z-index: 1700 !important;
+  }
+
+  /* Le finestre a schermo intero restano dentro lo schermo del telefono. */
+  html body .rn-paper.rn-paper,
+  html body .wl-paper.wl-paper {
+    max-height: calc(100dvh - 24px) !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .dgh__actions {
+    grid-template-columns: 1fr;
+  }
+
+  .dgh__btn {
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dgh__image,
+  .dgr__item--ghost {
+    animation: none;
+  }
+}

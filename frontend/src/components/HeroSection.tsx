@@ -2,6 +2,8 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import IconButton from "@mui/material/IconButton";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
@@ -247,7 +249,8 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   const navigate = useNavigate();
   const { data: heroSettings, isLoading: heroLoading } = useHeroData(initialHero);
   const { getProgress } = useContinueWatching();
-const isAvailable = useLocalAvailability();
+  const isAvailable = useLocalAvailability();
+  const isPhone = useMediaQuery("(max-width:899px)");
 
   const featuredId = useMemo(
     () =>
@@ -607,6 +610,78 @@ const handlePlay = () => {
   const handleMoreInfo = () => {
     navigate(`/${MAIN_PATH.browse}/${typeSlug}/${featuredId}`);
   };
+
+  // Telefono: copertina verticale ordinata, titolo e pulsanti ben leggibili.
+  if (isPhone) {
+    const posterSrc = tmdbImageUrl(
+      heroSettings?.hero_poster_path || assets?.poster_path || detailData?.poster_path,
+      "w780"
+    );
+    const mobileImage = posterSrc || heroImageSrc || backdropUrl;
+    const chips = attributes.filter((attribute: any) => !attribute.age).slice(0, 4);
+    const age = attributes.find((attribute: any) => attribute.age);
+    return (
+      <section className="dgh" data-testid="mobile-hero" aria-label={`In evidenza: ${displayTitle}`}>
+        <div className="dgh__card">
+          {mobileImage ? (
+            <img
+              className={"dgh__image" + (posterSrc ? " is-poster" : "")}
+              src={mobileImage}
+              alt=""
+              aria-hidden="true"
+              fetchPriority="high"
+              loading="eager"
+              decoding="async"
+            />
+          ) : null}
+          <div className="dgh__shade" aria-hidden="true" />
+          <span className="dgh__badge">In evidenza</span>
+          <div className="dgh__body">
+            {heroLogoSrc ? (
+              <img
+                className="dgh__logo"
+                src={heroLogoSrc}
+                alt={displayTitle}
+                onError={() => {
+                  if (fallbackLogoPath && heroLogoSrc !== fallbackLogoPath) setHeroLogoSrc(fallbackLogoPath);
+                  else {
+                    setHeroLogoFailed(true);
+                    setHeroLogoSrc(null);
+                  }
+                }}
+              />
+            ) : (
+              <h1 className="dgh__title">{displayTitle}</h1>
+            )}
+            {chips.length || age ? (
+              <p className="dgh__meta">
+                {chips.map((attribute: any, index: number) => (
+                  <span key={`${attribute.text}-${index}`}>{attribute.text}</span>
+                ))}
+                {age ? <span className="dgh__age">{age.text}</span> : null}
+              </p>
+            ) : null}
+            <div className="dgh__actions">
+              <button
+                type="button"
+                className="dgh__btn dgh__btn--main"
+                data-testid="mobile-hero-where"
+                aria-haspopup="dialog"
+                onClick={() => openWhereToWatch({ mediaType: typeSlug, id: featuredId, title: displayTitle, backdrop: backdropUrl })}
+              >
+                <WhereToWatchIcon size={22} />
+                <span>Dove guardarlo</span>
+              </button>
+              <button type="button" className="dgh__btn dgh__btn--ghost" data-testid="mobile-hero-info" onClick={handleMoreInfo}>
+                <InfoOutlinedIcon sx={{ fontSize: 21 }} />
+                <span>Info</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <Box

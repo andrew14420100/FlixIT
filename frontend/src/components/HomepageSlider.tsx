@@ -247,6 +247,41 @@ export default function HomepageSlider({
   const waitingForFirstCards = readyItems.length === 0 && artworkBatch.isFetching;
   if (!waitingForFirstCards && readyItems.length === 0 && artworkBatch.error) return null;
 
+  // Telefono: fila semplice a scorrimento nativo (niente carosello), titolo chiaro
+  // e «Tutti» per aprire la sezione intera.
+  if (isMobile) {
+    const testId = `homepage-slider-${title.toLowerCase().replace(/\s+/g, "-")}`;
+    const mobileItems = readyItems.slice(0, TARGET_ROW_ITEMS);
+    return (
+      <section ref={rowRef as any} id={rowId} className="dgr" data-testid={testId}>
+        <div className="dgr__head">
+          <h2 className="dgr__title">{title}</h2>
+          {linkTo ? (
+            <NetflixNavigationLink to={linkTo} className="dgr__all" aria-label={`Vedi tutti: ${title}`}>
+              Tutti <span aria-hidden="true">›</span>
+            </NetflixNavigationLink>
+          ) : null}
+        </div>
+        <div className="dgr__track" role="list">
+          {waitingForFirstCards
+            ? Array.from({ length: 4 }).map((_, index) => (
+                <div className="dgr__item dgr__item--ghost" key={index} aria-hidden="true" />
+              ))
+            : mobileItems.map((item, index) => {
+                const mediaType = item?.type === "tv" || item?.media_type === "tv"
+                  ? MEDIA_TYPE.Tv
+                  : MEDIA_TYPE.Movie;
+                return (
+                  <div className="dgr__item" role="listitem" key={itemKey(item) || `item-${index}`}>
+                    <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover />
+                  </div>
+                );
+              })}
+        </div>
+      </section>
+    );
+  }
+
   const headerContent = (
     <Box className="header-wrap" sx={{ display: "inline-flex", alignItems: "baseline", whiteSpace: "nowrap" }}>
       <Box className="label">{title}</Box>

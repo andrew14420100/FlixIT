@@ -12,6 +12,21 @@
 
 export const RELEASES = [
   {
+    version: "2.11.0",
+    releasedAt: "2026-12-03T07:20:00Z",
+    title: "Il sito sul telefono, rifatto",
+    changes: [
+      { text: "Nuova **copertina in evidenza** in home: locandina grande, titolo leggibile e due pulsanti chiari, **Dove guardarlo** e **Info**.", kind: "major" },
+      { text: "Le **file di titoli** si scorrono col dito in modo naturale, con il nome della sezione ben visibile e **«Tutti»** per vederla intera.", kind: "major" },
+      { text: "Spazi regolari tra le sezioni: niente più titoli **sovrapposti** alla copertina o tagliati ai lati.", kind: "fix" },
+      { text: "**Un solo pulsante menu** in alto su tutte le pagine: prima in alcune pagine ce n'erano due sovrapposti.", kind: "fix" },
+      { text: "Intestazione più pulita: logo senza riquadro e stessa posizione su ogni pagina.", kind: "improve" },
+      { text: "Scheda del titolo più ordinata: generi su una riga a parte e **pulsanti a tutta larghezza**.", kind: "improve" },
+      { text: "Quando si apre una finestra (novità, benvenuto, dove guardarlo) la **barra in basso si nasconde** e non copre più i pulsanti.", kind: "fix" },
+      { text: "Nel menu del telefono la voce «Cinema» diventa **«Film»**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.10.1",
     releasedAt: "2026-12-02T23:00:00Z",
     title: "Via «In arrivo» e Premium chiuso per tutti",

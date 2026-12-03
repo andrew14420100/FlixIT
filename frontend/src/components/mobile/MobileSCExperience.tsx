@@ -60,6 +60,8 @@ function markMobileCards(scope: ParentNode = document) {
   });
 }
 
+const LEGACY_MOBILE_DRAWER = false;
+
 export default function MobileSCExperience() {
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const location = useLocation();
@@ -134,7 +136,7 @@ export default function MobileSCExperience() {
     () => [
       { label: "Home", path: "/", icon: HomeRoundedIcon },
       { label: "Serie TV", path: "/serie", icon: LiveTvOutlinedIcon },
-      { label: "Cinema", path: "/cinema", icon: GridViewRoundedIcon },
+      { label: "Film", path: "/film", icon: GridViewRoundedIcon },
       { label: "Catalogo", path: "/archivio", icon: CategoryOutlinedIcon },
       { label: "Prime Visioni", path: "/p/prime-visioni", icon: LocalMoviesOutlinedIcon },
       { label: "Cinema d'Autore", path: "/p/cinema-d-autore", icon: MovieCreationOutlinedIcon },
@@ -145,7 +147,9 @@ export default function MobileSCExperience() {
     []
   );
 
-  if (!isMobile || isWatch || isHome) return null;
+  // Un solo menu sul telefono: quello dell'intestazione (pulsante a sinistra).
+  // Questo vecchio pulsante fisso creava un secondo «hamburger» sovrapposto.
+  if (!isMobile || isWatch || isHome || !LEGACY_MOBILE_DRAWER) return null;
 
   return (
     <>

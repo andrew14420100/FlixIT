@@ -34,6 +34,7 @@ import "src/components/NetflixHeroFinal.css";
 import "src/components/NetflixHeroSelections.css";
 import "src/components/LogoVisibilityRecovery.css";
 import "src/components/flixit-ui.css";
+import "src/styles/mobile-dg.css";
 
 const MobileSCExperience = lazy(() => import("src/components/mobile/MobileSCExperience"));
 const MobileSCExactAssets = lazy(() => import("src/components/mobile/MobileSCExactAssets"));
