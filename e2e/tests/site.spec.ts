@@ -190,7 +190,7 @@ test.describe("Smart TV", () => {
     await openHome(page);
     expect(await page.evaluate(() => document.documentElement.classList.contains("is-tv"))).toBe(true);
     // Nessuna sfocatura in tempo reale sulla TV.
-    expect(await page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => getComputedStyle(el).backdropFilter !== "none").length)).toBe(0);
+    expect(await page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => { const st = getComputedStyle(el) as any; return (st.backdropFilter ?? st.webkitBackdropFilter ?? "none") !== "none"; }).length)).toBe(0);
     // Dall'inizio della pagina, giù porta in fretta su una scheda; destra si muove lungo la riga.
     let onCard = false;
     for (let i = 0; i < 12 && !onCard; i++) {
