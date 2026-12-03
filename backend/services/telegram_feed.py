@@ -41,7 +41,7 @@ OFFER_LABEL = {
 }
 OFFER_ORDER = ("flatrate", "free", "ads", "rent", "buy")
 CARD_LABEL = {
-    "flatrate": "Incluso nell'abbonamento",
+    "flatrate": "In abbonamento",
     "free": "Gratis",
     "ads": "Gratis con pubblicità",
     "rent": "A noleggio",
@@ -127,7 +127,7 @@ def install_telegram_feed(app, core):
         for name, offer in (info.get("offers") or []):
             logo = None
             path = (info.get("logo_paths") or {}).get(name)
-            if path and len(rows) < 3:
+            if path and len(rows) < 4:
                 try:
                     logo = await fetch_image(f"https://image.tmdb.org/t/p/w154{path}")
                 except Exception:

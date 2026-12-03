@@ -263,62 +263,69 @@ def render_banner(eyebrow: str, title: str, subtitle: str, items: list, numbered
 
 
 def render_post(poster: Image.Image, offers: list, badge: str = "APPENA USCITO") -> bytes:
-    """Locandina intera del titolo + pannello sotto con piattaforme scritte in grande.
+    """Locandina intera a sinistra (senza tagli né margini) e piattaforme in grande a destra.
+    Formato orizzontale: Telegram lo mostra a tutta larghezza, senza bordi sfocati.
     offers: lista di (nome, etichetta, logo o None)."""
-    pw, ph = 1080, 1620
-    rows = offers[:3]
-    row_h, gap = 150, 22
-    panel = 150 + (len(rows) * (row_h + gap) if rows else 120) + 40
-    W, H = pw, ph + panel
+    H = 1080
+    pw = 720  # locandina 2:3 intera
+    W = pw + 620
     canvas = Image.new("RGBA", (W, H), (9, 9, 12, 255))
-    canvas.alpha_composite(_cover(poster.convert("RGB"), (pw, ph)).convert("RGBA"), (0, 0))
-    # sfumatura tra locandina e pannello
-    alpha = Image.new("L", (1, 90))
-    alpha.putdata([int(255 * (yy / 90) ** 2) for yy in range(90)])
-    fade = Image.new("RGBA", (W, 90), (9, 9, 12, 255))
-    fade.putalpha(alpha.resize((W, 90)))
-    canvas.alpha_composite(fade, (0, ph - 90))
+    bg = _cover(poster.convert("RGB"), (W - pw, H)).filter(ImageFilter.GaussianBlur(40))
+    bg = Image.blend(bg, Image.new("RGB", bg.size, (9, 9, 12)), 0.82).convert("RGBA")
+    canvas.alpha_composite(bg, (pw, 0))
+    canvas.alpha_composite(_cover(poster.convert("RGB"), (pw, H)).convert("RGBA"), (0, 0))
     draw = ImageDraw.Draw(canvas)
 
-    # etichetta in alto
-    bf = _font("ExtraBold", 40)
-    bw_ = int(draw.textlength(badge, font=bf)) + 56
-    draw.rounded_rectangle((48, 48, 48 + bw_, 48 + 76), radius=38, fill=RED)
-    draw.text((76, 61), badge, font=bf, fill=WHITE)
+    x0, right = pw + 48, W - 44
+    y = 64
+    bf = _font("ExtraBold", 36)
+    draw.rounded_rectangle((x0, y, x0 + int(draw.textlength(badge, font=bf)) + 52, y + 68), radius=34, fill=RED)
+    draw.text((x0 + 26, y + 12), badge, font=bf, fill=WHITE)
+    y += 116
+    hf = _font("ExtraBold", 40)
+    draw.text((x0, y), "DOVE", font=hf, fill=(255, 61, 79))
+    draw.text((x0, y + 46), "GUARDARLO", font=hf, fill=(255, 61, 79))
+    y += 120
 
-    # pannello piattaforme
-    y = ph + 10
-    draw.text((56, y), "DOVE GUARDARLO IN ITALIA", font=_font("ExtraBold", 44), fill=(255, 61, 79))
-    y += 90
+    rows = offers[:4]
+    row_h, gap = 152, 18
     if not rows:
-        draw.text((56, y), "Piattaforme su doveguardarlo.eu", font=_font("Bold", 48), fill=WHITE)
+        for line in _wrap(draw, "Piattaforme aggiornate su doveguardarlo.eu", _font("Bold", 44), right - x0, 3):
+            draw.text((x0, y), line, font=_font("Bold", 44), fill=WHITE)
+            y += 56
     glass = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glass)
     for i in range(len(rows)):
         cy = y + i * (row_h + gap)
-        gd.rounded_rectangle((48, cy, W - 48, cy + row_h), radius=36, fill=(255, 255, 255, 20), outline=(255, 255, 255, 48), width=2)
+        gd.rounded_rectangle((x0 - 16, cy, right, cy + row_h), radius=34, fill=(255, 255, 255, 22), outline=(255, 255, 255, 50), width=2)
     canvas.alpha_composite(glass)
     draw = ImageDraw.Draw(canvas)
-    nf, lf = _font("ExtraBold", 54), _font("SemiBold", 38)
+    nf, lf = _font("ExtraBold", 44), _font("SemiBold", 32)
     for i, (name, label, logo) in enumerate(rows):
         cy = y + i * (row_h + gap)
-        tile = 110
-        lx, ly = 68, cy + (row_h - tile) // 2
+        tile = 100
+        lx, ly = x0 + 4, cy + (row_h - tile) // 2
         if logo is not None:
-            canvas.alpha_composite(_rounded(_cover(logo.convert("RGB"), (tile, tile)), 26), (lx, ly))
+            canvas.alpha_composite(_rounded(_cover(logo.convert("RGB"), (tile, tile)), 24), (lx, ly))
         else:
-            draw.rounded_rectangle((lx, ly, lx + tile, ly + tile), radius=26, fill=(40, 40, 48))
+            draw.rounded_rectangle((lx, ly, lx + tile, ly + tile), radius=24, fill=(44, 44, 52))
             ini = (name or "?")[0].upper()
             draw.text((lx + tile / 2 - draw.textlength(ini, font=nf) / 2, ly + 22), ini, font=nf, fill=WHITE)
         draw = ImageDraw.Draw(canvas)
-        tx = lx + tile + 34
-        maxw = W - 48 - 30 - tx
-        draw.text((tx, cy + 22), _wrap(draw, name, nf, maxw, 1)[0], font=nf, fill=WHITE)
-        draw.text((tx, cy + 88), _wrap(draw, label, lf, maxw, 1)[0], font=lf, fill=SOFT)
-    if len(offers) > 3:
-        extra = len(offers) - 3
+        tx = lx + tile + 26
+        maxw = right - 20 - tx
+        lines = _wrap(draw, name, nf, maxw, 2)
+        lab = _wrap(draw, label, lf, maxw, 1)[0]
+        block = len(lines) * 50 + 42
+        ty = cy + (row_h - block) // 2
+        for line in lines:
+            draw.text((tx, ty), line, font=nf, fill=WHITE)
+            ty += 50
+        draw.text((tx, ty + 2), lab, font=lf, fill=SOFT)
+    if len(offers) > 4:
+        extra = len(offers) - 4
         more = f"+ {extra} {'altra piattaforma' if extra == 1 else 'altre piattaforme'} sul sito"
-        draw.text((56, y + 3 * (row_h + gap) - 6), more, font=_font("SemiBold", 34), fill=DIM)
+        draw.text((x0, y + 4 * (row_h + gap) + 4), more, font=_font("SemiBold", 30), fill=DIM)
     out = BytesIO()
     canvas.convert("RGB").save(out, "JPEG", quality=90, optimize=True)
     return out.getvalue()

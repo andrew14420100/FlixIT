@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.17.2",
+    releasedAt: "2026-12-03T10:35:00Z",
+    title: "Post Telegram: locandina intera",
+    admin: true,
+    changes: [
+      { text: "Nei post la **locandina è intera e senza bordi sfocati**: sta a sinistra, con le piattaforme in grande a destra (fino a 4).", kind: "fix" },
+    ],
+  },
+  {
     version: "2.17.1",
     releasedAt: "2026-12-03T10:25:00Z",
     title: "Post Telegram: locandina e scritte grandi",
