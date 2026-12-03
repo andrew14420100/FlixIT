@@ -1,21 +1,9 @@
 // @ts-nocheck
-/** Banner in home: siamo arrivati su Telegram. Si può chiudere (resta chiuso su quel dispositivo). */
-import { useState } from "react";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+/** Banner in home: siamo arrivati su Telegram. */
 import { TELEGRAM_CHANNEL, TELEGRAM_CHAT, TelegramPlane } from "./telegramLinks";
 import "./telegram.css";
 
-const KEY = "dg:telegram-banner-closed";
-
 export default function TelegramBanner() {
-  const [closed, setClosed] = useState(() => {
-    try { return localStorage.getItem(KEY) === "1"; } catch { return false; }
-  });
-  if (closed) return null;
-  const close = () => {
-    setClosed(true);
-    try { localStorage.setItem(KEY, "1"); } catch {}
-  };
   return (
     <section className="tgb" data-testid="telegram-banner" aria-label="doveguardarlo su Telegram">
       <div className="tgb__card">
@@ -37,9 +25,6 @@ export default function TelegramBanner() {
             Entra nella chat
           </a>
         </div>
-        <button type="button" className="tgb__close" aria-label="Chiudi" onClick={close} data-testid="telegram-banner-close">
-          <CloseRoundedIcon sx={{ fontSize: 20 }} />
-        </button>
       </div>
     </section>
   );

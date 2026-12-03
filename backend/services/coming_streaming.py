@@ -401,6 +401,14 @@ def install_coming_streaming(app, core):
             log.warning("coming streaming: %s", exc)
             return upcoming_only(doc.get("items") or [])
 
+    def coming_keys() -> set:
+        """Titoli della fila «In arrivo!» non ancora usciti: restano apribili e cercabili."""
+        doc = col.find_one({"_id": "list-v2"}) or {}
+        done = set(released_doc().get("keys") or [])
+        return {key_of(i) for i in doc.get("items") or []} - done
+
+    core.coming_keys = coming_keys
+
     @app.get("/api/public/coming-streaming")
     async def public_coming_streaming():
         return {"items": await items()}

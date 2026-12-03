@@ -1,0 +1,52 @@
+/* Top 10 in Italia: fila nativa, numeri grandi con il contorno come su Netflix. */
+.t10 { position: relative; z-index: 2; margin: 0 0 3vw; --t10-gutter: var(--sc-home-gutter, 4%); --t10-poster: clamp(120px, 11.5vw, 220px); }
+.t10:hover { z-index: 100; }
+.t10__title { margin: 0 0 .6em; padding: 0 var(--t10-gutter); color: #e8e8e8; font-family: "Netflix Sans", "Inter", "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--sc-row-title, clamp(18px, 1.4vw, 24px)); font-weight: 700; letter-spacing: -.014em; line-height: 1.12; }
+.t10__rail { position: relative; }
+.t10__track { display: flex; gap: clamp(8px, 1vw, 18px); margin: 0; padding: 4px var(--t10-gutter) 8px; list-style: none;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 var(--t10-gutter);
+  overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.t10__track::-webkit-scrollbar { display: none; }
+.t10__item { flex: none; display: flex; align-items: flex-end; scroll-snap-align: start; }
+.t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.2); margin-bottom: .035em;
+  font-family: "Inter", "Netflix Sans", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
+  font-size: calc(var(--t10-poster) * 1.42); line-height: .72; letter-spacing: -.07em;
+  color: #0b0b0e; -webkit-text-stroke: max(2px, calc(var(--t10-poster) * .018)) #5d5d64; paint-order: stroke fill;
+  user-select: none; pointer-events: none; }
+.t10__item.is-ten .t10__num { letter-spacing: -.12em; margin-right: calc(var(--t10-poster) * -.08); }
+.t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }
+
+html body .t10__poster .netflix-standard-card-root,
+html body .t10__poster .netflix-standard-card-root.is-portrait.is-portrait.is-portrait {
+  width: 100% !important; height: auto !important; aspect-ratio: 2 / 3 !important; transform: none !important;
+  translate: none !important; scale: 1 !important; opacity: 1 !important; contain: none !important;
+}
+html body .t10__poster .netflix-standard-card-root .netflix-standard-card-link,
+html body .t10__poster .netflix-standard-card-root .netflix-standard-card-frame,
+html body .t10__poster .netflix-standard-card-root .netflix-standard-card-image-wrap {
+  width: 100% !important; height: 100% !important; aspect-ratio: 2 / 3 !important; border-radius: 6px !important; overflow: hidden !important;
+}
+html body .t10__poster .netflix-standard-card-image { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+
+/* Frecce in vetro, come i pulsanti dell'header */
+.t10__arrow { position: absolute; top: 50%; z-index: 5; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; cursor: pointer; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(18, 18, 22, .62); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 30px rgba(0, 0, 0, .45);
+  opacity: 0; transition: opacity .25s ease, transform .3s cubic-bezier(.34, 1.4, .64, 1); }
+.t10:hover .t10__arrow { opacity: 1; }
+.t10__arrow:hover { transform: scale(1.08); }
+.t10__arrow:active { transform: scale(.92); }
+.t10__arrow--prev { left: 10px; }
+.t10__arrow--next { right: 10px; }
+
+@media (max-width: 899px) {
+  .t10 { margin: 0 0 22px; --t10-gutter: var(--dgm-gutter, 16px); --t10-poster: min(31vw, 132px); }
+  .t10__title { font-family: "Inter", "Helvetica Neue", sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 10px; color: #fff; }
+  .t10__track { gap: 6px; padding-bottom: 6px; }
+  html body .t10__poster .netflix-standard-card-root .netflix-standard-card-link,
+  html body .t10__poster .netflix-standard-card-root .netflix-standard-card-frame,
+  html body .t10__poster .netflix-standard-card-root .netflix-standard-card-image-wrap { border-radius: 10px !important; }
+  html body .t10__poster .netflix-standard-card-blur { display: none !important; }
+}

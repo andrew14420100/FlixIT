@@ -641,14 +641,38 @@ class AvailabilityRequest(BaseModel):
 
 @app.post("/api/public/availability")
 async def check_availability(req: AvailabilityRequest):
-    out = []
+    """Quali titoli mostrare negli elenchi (ricerca, simili...): solo quelli già usciti su una
+    piattaforma ufficiale in Italia, più quelli della fila «In arrivo!»."""
+    wanted = []
     for it in req.items[:200]:
         try:
             tid = int(it.get("id") or it.get("tmdbId"))
         except (TypeError, ValueError):
             continue
-        out.append({"type": "tv" if it.get("type") == "tv" else "movie", "id": tid})
-    return {"available": out, "catalog_loaded": True}
+        wanted.append(("tv" if it.get("type") == "tv" else "movie", tid))
+    index = globals().get("italian_index")
+    try:
+        coming = set(globals().get("coming_keys", lambda: set())())
+    except Exception:
+        coming = set()
+
+    async def verdict(kind, tid):
+        if f"{kind}:{tid}" in coming:
+            return True
+        if index is None:
+            return True
+        try:
+            doc = await asyncio.wait_for(index.get(kind, tid), timeout=8)
+        except Exception:
+            return None
+        if not doc or doc.get("transient"):
+            return None
+        return doc.get("ok") is not False
+
+    results = await asyncio.gather(*(verdict(k, i) for k, i in wanted))
+    available = [{"type": k, "id": i} for (k, i), ok in zip(wanted, results) if ok is True]
+    unavailable = [{"type": k, "id": i} for (k, i), ok in zip(wanted, results) if ok is False]
+    return {"available": available, "unavailable": unavailable, "catalog_loaded": True}
 
 
 @app.get("/api/public/availability/{media_type}/{tmdb_id}")

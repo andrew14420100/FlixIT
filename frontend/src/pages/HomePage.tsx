@@ -9,7 +9,7 @@ import HeroSection from "src/components/HeroSection";
 import TelegramBanner from "src/components/telegram/TelegramBanner";
 import { LocalLibraryPreview } from "src/pages/LocalLibraryPage";
 import HomepageSlider from "src/components/HomepageSlider";
-import Top10Slider from "src/components/Top10Slider";
+import Top10Row from "src/components/Top10Row";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { MEDIA_TYPE } from "src/types/Common";
 
@@ -354,7 +354,7 @@ export function Component() {
 
           {rows.map((row) =>
             row.section_type === "top10" ? (
-              <Top10Slider key={row.key} title={row.name} items={row.items} />
+              <Top10Row key={row.key} title={row.name} items={row.items} />
             ) : (
               <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} />
             )

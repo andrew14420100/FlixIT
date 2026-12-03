@@ -569,8 +569,18 @@
     transform: translateY(24px) !important;
   }
 
-  html body .MuiDialog-root {
-    z-index: 1700 !important;
+  /* Le finestre (novità, benvenuto, Telegram) stanno sopra a tutto, header compreso:
+     prima l'header e la barra in basso restavano sopra al popup e si sovrapponevano. */
+  html body .MuiDialog-root,
+  html body .MuiModal-root.MuiDialog-root {
+    z-index: 30000 !important;
+  }
+
+  html body[style*="overflow: hidden"] [data-testid="main-header"],
+  html body[style*="overflow: hidden"] .lh {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity .2s ease !important;
   }
 
   /* Le finestre a schermo intero restano dentro lo schermo del telefono. */

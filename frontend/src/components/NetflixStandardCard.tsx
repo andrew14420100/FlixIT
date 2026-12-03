@@ -212,7 +212,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
               </div>
             ) : null}
 
-            {uhd ? <span className="dg-uhd" title="Disponibile in 4K su una piattaforma ufficiale">4K</span> : null}
+            {uhd ? <span className="dg-uhd" title="Disponibile in 4K su una piattaforma ufficiale"><b>4K</b><small>UHD</small></span> : null}
 
             {watch && percent > 0 && (
               <div className="netflix-standard-card-progress-track" aria-hidden="true">

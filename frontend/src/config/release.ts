@@ -12,6 +12,19 @@
 
 export const RELEASES = [
   {
+    version: "2.21.1",
+    releasedAt: "2026-12-03T14:00:00Z",
+    title: "Top 10, etichette e filtri sistemati",
+    changes: [
+      { text: "La **Top 10** ora scorre bene sia sul telefono (col dito) sia sul computer (trackpad o frecce), e l'anteprima al passaggio del mouse non si confonde più mentre scorri.", kind: "fix" },
+      { text: "Le etichette sulle copertine (**data di uscita** e **4K UHD**) sono state rifatte nello stile del sito, su telefono e computer.", kind: "improve" },
+      { text: "I **filtri del catalogo** hanno lo stesso stile del sito: pillole in vetro, la scelta attiva in bianco.", kind: "improve" },
+      { text: "La **ricerca** e i titoli simili mostrano solo film e serie già usciti su una piattaforma in Italia (più quelli di «In arrivo!», che si possono aprire).", kind: "fix" },
+      { text: "Sul **telefono** le finestre come le novità non si sovrappongono più a header e menu.", kind: "fix" },
+      { text: "Il banner di Telegram resta sempre visibile (tolta la X).", kind: "improve" },
+    ],
+  },
+  {
     version: "2.21.0",
     releasedAt: "2026-12-03T13:20:00Z",
     title: "Top 10, catalogo rifatto e 4K vero",
