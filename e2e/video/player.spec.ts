@@ -100,7 +100,7 @@ test("player con playlist", async ({ page }, info) => {
         const values = await page.getByTestId("dc-quality").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
         await page.getByTestId("dc-quality").selectOption(values[1]);
         await page.waitForFunction((w) => (document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.videoWidth || 0) > w, row.afterStart?.w || 0, { timeout: 30_000 }).catch(() => {});
-        row.manualTop = { label: row.qualityOptions[1], value: values[1], ...(await page.evaluate(() => { const d = document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.dataset || ({} as any); return { level: d.level, requested: d.requested, lastError: d.lastError }; })), ...(await videoState(page)) };
+        row.manualTop = { label: row.qualityOptions[1], value: values[1], ...(await page.evaluate(() => { const d = document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.dataset || ({} as any); return { level: d.level, requested: d.requested, lastError: d.lastError, errors: (d.errors || '').slice(-300), hlsLevels: d.hlsLevels }; })), ...(await videoState(page)) };
         await page.getByTestId("dc-quality").selectOption(values[values.length - 1]);
         await page.waitForFunction((w) => (document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.videoWidth || 9999) < w, row.afterStart?.w || 9999, { timeout: 30_000 }).catch(() => {});
         row.manualLow = { label: row.qualityOptions[row.qualityOptions.length - 1], ...(await videoState(page)) };

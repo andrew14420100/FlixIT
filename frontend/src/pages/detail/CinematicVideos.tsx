@@ -67,6 +67,14 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
         const rows = (data.levels || hls.levels || []).map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate, codec: l.videoCodec || "", ok: canPlay(l) }));
         video.dataset.levels = (data.levels || hls.levels || []).map((l, i) => `${i}=${l.width}x${l.height}:${l.videoCodec || ""}:${l.bitrate}:${(l.attrs && (l.attrs["HDCP-LEVEL"] || "")) || ""}:${(l.attrs && l.attrs["VIDEO-RANGE"]) || ""}:${canPlay(l) ? "ok" : "no"}`).join(" ");
         setLevels(rows.filter((r) => r.ok));
+      });
+      // hls.js toglie i livelli che non riesce a caricare (per esempio una variante 1080p che risponde con
+      // un errore): il menu segue l'elenco reale, così non offre una qualità che non può dare.
+      hls.on(Hls.Events.LEVELS_UPDATED, (_e, data) => {
+        const list = data.levels || hls.levels || [];
+        video.dataset.hlsLevels = list.map((l) => `${l.width}x${l.height}`).join(" ");
+        setLevels(list.map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate, codec: l.videoCodec || "", ok: true })));
+        setLevel(-1);
         video.play().catch(() => setWaiting(false));
       });
       hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
@@ -78,7 +86,8 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
         setSubs((data.subtitleTracks || []).map((t, index) => ({ index, lang: t.lang, name: t.name })));
       });
       hls.on(Hls.Events.ERROR, (_e, data) => {
-        video.dataset.lastError = String(data.details || data.type || "");
+        video.dataset.lastError = String(data.details || data.type || "") + (data.response?.code ? ":" + data.response.code : "") + (data.level != null ? "@" + data.level : "");
+        video.dataset.errors = (video.dataset.errors || "") + " " + video.dataset.lastError;
         if (!data.fatal) return;
         // Manifest irraggiungibile o illeggibile: riprovare in automatico lascerebbe solo una rotellina.
         if (/^manifest/i.test(String(data.details || ""))) {
