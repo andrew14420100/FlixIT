@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.25.1",
+    releasedAt: "2026-12-04T18:32:08Z",
+    title: "Accesso alla diagnostica Jackett",
+    changes: [
+      { text: "Il controllo sperimentale della connessione a Jackett è ora accessibile dalla panoramica Admin, anche senza la vecchia pagina Impostazioni.", kind: "fix", admin: true },
+    ],
+  },
+  {
     version: "2.25.0",
     releasedAt: "2026-12-04T18:21:06Z",
     title: "Diagnostica amministrativa Jackett",
