@@ -1,18 +1,26 @@
+import asyncio
 import os
 import re
-import asyncio
 import xml.etree.ElementTree as ET
-from urllib.parse import quote
 import httpx
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
-from starlette.background import BackgroundTask
+from fastapi.responses import JSONResponse
 
-JACKETT_URL = os.getenv("https://jackett-latest-6e3x.onrender.com/", "https://jackett-latest-6e3x.onrender.com").rstrip("/")
-JACKETT_API_KEY = os.getenv("o4rvfckarb9az8h2z23ujfwcff7adct0", "").strip()
-REALDEBRID_TOKEN = os.getenv("JCTNAPFWXCZDQTABHCKQKIRVMETOXKMDESEYD6RKGJSBZ4FG23FA", "").strip()
-TMDB_API_KEY = os.getenv("4f153630f8d7e92d542dde3a38fbddf2", "").strip()
+JACKETT_URL = (
+    os.getenv("FLIXIT_JACKETT_URL")
+    or os.getenv("JACKETT_URL")
+    or "https://jackett-latest-6e3x.onrender.com"
+).strip().rstrip("/")
+
+JACKETT_API_KEY = (
+    os.getenv("FLIXIT_JACKETT_API_KEY")
+    or os.getenv("JACKETT_API_KEY")
+    or ""
+).strip()
+
+REALDEBRID_TOKEN = (os.getenv("REALDEBRID_TOKEN") or "").strip()
+TMDB_API_KEY = (os.getenv("TMDB_API_KEY") or "").strip()
 
 KEY = re.compile(
     r"(movie/[1-9]\d{0,11}|tv/[1-9]\d{0,11}/[1-9]\d{0,11}/[1-9]\d{0,11})"
@@ -21,7 +29,7 @@ VIDEO_EXTS = (".mp4", ".mkv", ".avi", ".mov", ".m4v", ".webm")
 
 
 async def _get_tmdb_query(client: httpx.AsyncClient, key: str) -> str:
-    """Converte 'movie/<id>' o 'tv/<id>/<s>/<e>' in una query di ricerca leggibile."""
+    """Converte 'movie/<id>' o 'tv/<id>/<s>/<e>' in una query di ricerca."""
     if not TMDB_API_KEY:
         raise HTTPException(500, "TMDB_API_KEY non configurata sul backend")
 
@@ -29,7 +37,6 @@ async def _get_tmdb_query(client: httpx.AsyncClient, key: str) -> str:
     media_type = parts[0]
     tmdb_id = parts[1]
 
-    # Prova prima titolo originale/inglese (più facile da trovare su The Pirate Bay)
     url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}"
     resp = await client.get(url, params={"api_key": TMDB_API_KEY, "language": "en-US"})
     if resp.status_code != 200:
@@ -50,7 +57,7 @@ async def _get_tmdb_query(client: httpx.AsyncClient, key: str) -> str:
 
 
 async def _search_jackett_magnet(client: httpx.AsyncClient, query: str) -> str:
-    """Cerca su Jackett (indexer 'all' o specifico) e restituisce il primo magnet valido."""
+    """Cerca su Jackett tramite Torznab e restituisce il magnet con più seeders."""
     if not JACKETT_API_KEY:
         raise HTTPException(500, "JACKETT_API_KEY non configurata sul backend")
 
@@ -75,7 +82,6 @@ async def _search_jackett_magnet(client: httpx.AsyncClient, query: str) -> str:
     for item in root.findall("./channel/item"):
         magnet = None
 
-        # Cerca magnet in enclosure o negli attributi torznab
         enclosure = item.find("enclosure")
         if enclosure is not None:
             enc_url = enclosure.attrib.get("url", "")
@@ -84,7 +90,10 @@ async def _search_jackett_magnet(client: httpx.AsyncClient, query: str) -> str:
 
         if not magnet:
             for attr in item.findall("torznab:attr", ns):
-                if attr.attrib.get("name") == "magneturl" and attr.attrib.get("value", "").startswith("magnet:"):
+                if (
+                    attr.attrib.get("name") == "magneturl"
+                    and attr.attrib.get("value", "").startswith("magnet:")
+                ):
                     magnet = attr.attrib["value"]
                     break
 
@@ -116,14 +125,13 @@ async def _search_jackett_magnet(client: httpx.AsyncClient, query: str) -> str:
 
 
 async def _resolve_with_realdebrid(client: httpx.AsyncClient, magnet: str) -> str:
-    """Invia il magnet a Real-Debrid e restituisce un link video diretto."""
+    """Invia il magnet a Real-Debrid e restituisce l'URL video diretto."""
     if not REALDEBRID_TOKEN:
         raise HTTPException(500, "REALDEBRID_TOKEN non configurato sul backend")
 
     headers = {"Authorization": f"Bearer {REALDEBRID_TOKEN}"}
     rd_base = "https://api.real-debrid.com/rest/1.0"
 
-    # 1. Aggiunge il magnet
     add_resp = await client.post(
         f"{rd_base}/torrents/addMagnet",
         headers=headers,
@@ -136,7 +144,6 @@ async def _resolve_with_realdebrid(client: httpx.AsyncClient, magnet: str) -> st
     if not torrent_id:
         raise HTTPException(502, "ID torrent mancante nella risposta Real-Debrid")
 
-    # 2. Seleziona tutti i file
     sel_resp = await client.post(
         f"{rd_base}/torrents/selectFiles/{torrent_id}",
         headers=headers,
@@ -145,7 +152,6 @@ async def _resolve_with_realdebrid(client: httpx.AsyncClient, magnet: str) -> st
     if sel_resp.status_code not in (200, 204):
         raise HTTPException(502, f"Errore Real-Debrid selectFiles ({sel_resp.status_code})")
 
-    # 3. Attende brevemente che Real-Debrid esponga i link (utile se già in cache)
     host_link = None
     for _ in range(5):
         info_resp = await client.get(
@@ -157,7 +163,6 @@ async def _resolve_with_realdebrid(client: httpx.AsyncClient, magnet: str) -> st
             links = info.get("links") or []
             files = info.get("files") or []
             if links:
-                # Se ci sono più file, prova a prendere quello video più grande
                 selected_files = [f for f in files if f.get("selected") == 1]
                 video_idx = None
                 max_bytes = -1
@@ -167,14 +172,17 @@ async def _resolve_with_realdebrid(client: httpx.AsyncClient, magnet: str) -> st
                     if fname.endswith(VIDEO_EXTS) and fbytes > max_bytes:
                         max_bytes = fbytes
                         video_idx = idx
-                host_link = links[video_idx] if (video_idx is not None and video_idx < len(links)) else links[0]
+                host_link = (
+                    links[video_idx]
+                    if (video_idx is not None and video_idx < len(links))
+                    else links[0]
+                )
                 break
         await asyncio.sleep(1.5)
 
     if not host_link:
         raise HTTPException(404, "File non ancora pronto o non in cache su Real-Debrid")
 
-    # 4. Sblocca il link diretto
     unr_resp = await client.post(
         f"{rd_base}/unrestrict/link",
         headers=headers,
@@ -191,9 +199,7 @@ async def _resolve_with_realdebrid(client: httpx.AsyncClient, magnet: str) -> st
 
 
 def install_local_video_bridge(app, get_current_user):
-
-    @app.get("/api/local-video/resolve/{key:path}")
-    async def resolve(key: str, user=Depends(get_current_user)):
+    async def _handle_resolve(key: str):
         if not KEY.fullmatch(key):
             raise HTTPException(400, "Identificativo non valido")
 
@@ -209,9 +215,20 @@ def install_local_video_bridge(app, get_current_user):
             "streamUrl": stream_url,
         }
 
+    @app.get("/api/local-video/resolve/{key:path}")
+    async def resolve_slash(key: str, user=Depends(get_current_user)):
+        return await _handle_resolve(key)
+
+    @app.get("/api/local-video-resolve/{key:path}")
+    async def resolve_dash(key: str, user=Depends(get_current_user)):
+        return await _handle_resolve(key)
+
     @app.api_route(
         "/api/local-video/media/{path:path}",
-        methods=["GET", "HEAD"]
+        methods=["GET", "HEAD"],
     )
     async def media(path: str, request: Request):
-        raise HTTPException(410, "Modalità file locali disattivata: lo stream viene fornito direttamente")
+        return JSONResponse(
+            status_code=410,
+            content={"detail": "Modalità file locali disattivata: stream diretto attivo"},
+        )
