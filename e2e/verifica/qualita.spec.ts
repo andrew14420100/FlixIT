@@ -54,23 +54,32 @@ test("qualità dei trailer automatici", async () => {
             await new Promise((r) => v.addEventListener("seeked", r, { once: true }));
             await new Promise((r) => setTimeout(r, 1500));
           }, AT);
-          Object.assign(row, await page.evaluate(() => {
+          // Il fotogramma decodificato, ritagliato «a copertura» come sullo schermo e portato ai pixel
+          // fisici del riquadro: si confronta solo la qualità del video, senza testi e sfumature sopra.
+          const frame = await page.evaluate(() => {
             const v = Array.from(document.querySelectorAll("video")).find((x) => x.readyState >= 2)!;
             const box = (v.closest('[data-testid="trailer-player"]') || v).getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;
+            const W = Math.round(Math.min(box.width * dpr, 2400)), H = Math.round(W * box.height / box.width);
+            const vw = v.videoWidth, vh = v.videoHeight;
+            const scale = Math.max(box.width / vw, box.height / vh);
+            const sw = box.width / scale, sh = box.height / scale;
+            const canvas = document.createElement("canvas");
+            canvas.width = W; canvas.height = H;
+            const ctx = canvas.getContext("2d")!;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
             return {
-              videoW: v.videoWidth, videoH: v.videoHeight, boxW: Math.round(box.width), boxH: Math.round(box.height), dpr,
-              // Pixel di video per pixel fisico in larghezza (1 = nitido senza ingrandimento).
-              ratio: Number((v.videoWidth / (box.width * dpr)).toFixed(2)), cap: v.dataset.cap || null,
+              videoW: vw, videoH: vh, boxW: Math.round(box.width), boxH: Math.round(box.height), dpr,
+              // Pixel di video per pixel fisico mostrato (1 = nitido; sotto 1 il video è ingrandito).
+              ratio: Number((1 / (scale * dpr)).toFixed(2)),
+              cap: v.dataset.cap || null, png: canvas.toDataURL("image/png"),
             };
-          }));
-          const clip = await page.evaluate(() => {
-            const v = Array.from(document.querySelectorAll("video")).find((x) => x.readyState >= 2)!;
-            const b = (v.closest('[data-testid="trailer-player"]') || v).getBoundingClientRect();
-            return { x: Math.max(0, b.x), y: Math.max(0, b.y), width: Math.min(b.width, innerWidth), height: Math.min(b.height, innerHeight - Math.max(0, b.y)) };
           });
           row.shot = `${c.name}__${t.label}.png`;
-          await page.screenshot({ path: path.join(OUT, row.shot), clip });
+          writeFileSync(path.join(OUT, row.shot), Buffer.from(frame.png.split(",")[1], "base64"));
+          delete (frame as any).png;
+          Object.assign(row, frame);
         }
         row.mediaBytes = await page.evaluate(() => performance.getEntriesByType("resource").filter((e: any) => /itunes-assets|\.ts|\.m4s|videoplayback/.test(e.name)).reduce((s, e: any) => s + (e.transferSize || e.encodedBodySize || 0), 0));
       } catch (e) { row.error = String(e).slice(0, 200); }

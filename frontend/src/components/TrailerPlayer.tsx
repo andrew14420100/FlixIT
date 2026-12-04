@@ -268,13 +268,23 @@ function DirectTrailerPlayer({
       const capToWidth = () => {
         const levels = instance.levels || [];
         if (!levels.length) return;
-        // Nessuna tolleranza: il livello copre sempre la larghezza fisica del riquadro (qualità prima dei dati).
-        const need = (boxRef.current?.clientWidth || video.clientWidth || 0) * Math.min(window.devicePixelRatio || 1, 2);
+        // Il video riempie il riquadro «a copertura» (object-fit: cover) e con lo zoom del componente:
+        // in un riquadro alto e stretto (telefono in verticale) si vede solo il centro del video, quindi
+        // conta anche l'altezza. Un livello va bene se i suoi pixel coprono quelli fisici mostrati
+        // (densità fino a 2). Qualità prima dei dati: nessuna tolleranza.
+        const box = boxRef.current || video;
+        const w = box.clientWidth || 0, h = box.clientHeight || 0;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const covers = (level) => {
+          const lw = level.width || 0, lh = level.height || 1;
+          const shownWidth = Math.max(w, h * (lw / lh)) * (zoom || 1);
+          return lw >= shownWidth * dpr;
+        };
         let cap = -1;
         levels.forEach((level, index) => {
-          if ((level.width || 0) >= need && (cap < 0 || (level.width || 0) <= (levels[cap].width || 0))) cap = index; // a pari larghezza, la variante con più bitrate
+          if (covers(level) && (cap < 0 || (level.width || 0) <= (levels[cap].width || 0))) cap = index; // a pari larghezza, la variante con più bitrate
         });
-        if (cap < 0) cap = levels.reduce((best, level, index) => ((level.width || 0) > (levels[best].width || 0) ? index : best), 0);
+        if (cap < 0) cap = levels.reduce((best, level, index) => ((level.width || 0) >= (levels[best].width || 0) ? index : best), 0);
         instance.autoLevelCapping = cap;
         if (!loadingRef.current) instance.startLevel = cap;
         (video as any).dataset.cap = levels[cap] ? levels[cap].width + "x" + levels[cap].height : "";

@@ -82,7 +82,20 @@ test("sessione lunga: memoria, player e richieste residue", async ({ page, conte
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 200)));
 
-  const go = async (url: string, wait = 5000) => { await page.goto(BASE + url, { waitUntil: "load", timeout: 60_000 }); await page.waitForTimeout(1200); await dismiss(page); await page.waitForTimeout(wait); };
+  // Prima pagina caricata per intero, poi solo navigazioni interne (come un visitatore che clicca):
+  // è lì che si accumulerebbero memoria, player e ascoltatori non liberati.
+  let loaded = false;
+  const go = async (url: string, wait = 5000) => {
+    if (!loaded) {
+      await page.goto(BASE + url, { waitUntil: "load", timeout: 60_000 });
+      loaded = true;
+      await page.waitForTimeout(1200);
+      await dismiss(page);
+    } else {
+      await page.evaluate((u) => { history.pushState({}, "", u); window.dispatchEvent(new PopStateEvent("popstate", { state: history.state })); }, url);
+    }
+    await page.waitForTimeout(wait);
+  };
   const step = async (fn: () => Promise<any>) => fn().catch((e) => ({ error: String(e).slice(0, 160) }));
 
   await go("/", 8000);
@@ -96,11 +109,12 @@ test("sessione lunga: memoria, player e richieste residue", async ({ page, conte
         const card = page.locator('[data-testid^="video-card-image-"], .netflix-standard-card-root').nth(2);
         await card.scrollIntoViewIfNeeded();
         await card.hover();
-        await page.waitForTimeout(7500);
+        await page.waitForTimeout(11_000);
         const s = await snapshot(page, cdp);
         await page.mouse.move(5, 5);
         await page.waitForTimeout(1500);
-        return { playingWhileHover: s.playing, players: s.players, after: (await snapshot(page, cdp)).playing };
+        const which = await page.evaluate(() => Array.from(document.querySelectorAll("video")).map((v) => ({ playing: !v.paused, hero: !!v.closest('[data-testid="hero-trailer"]') })));
+        return { playingWhileHover: s.playing, players: s.players, videos: which, after: (await snapshot(page, cdp)).playing };
       });
     }
     for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 600); await page.waitForTimeout(150); }
@@ -126,8 +140,9 @@ test("sessione lunga: memoria, player e richieste residue", async ({ page, conte
 
   // Richieste residue: dalla scheda con trailer in corso a una pagina senza video.
   await go("/browse/movie/438631", 10000);
-  await page.goto(BASE + "/privacy", { waitUntil: "load" });
+  await go("/privacy", 0);
   report.checks.mediaAfterLeaving = await mediaRequestsDuring(page, 8000);
+  report.checks.afterLeaving = await snapshot(page, cdp);
   // Scheda nascosta: il trailer deve fermarsi e smettere di scaricare.
   await go(mobile ? "/browse/movie/438631" : "/", 10000);
   await page.evaluate(() => {

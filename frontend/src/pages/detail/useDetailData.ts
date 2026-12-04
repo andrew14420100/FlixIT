@@ -13,6 +13,7 @@ import useAutomaticMediaAssets from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { API_URL, artUrl, directTrailerUrl, formatCertification, yearFrom } from "./detailUtils";
+import { tmdbLogoSrcSet, tmdbSrcSet } from "./imageQuality";
 
 const EMPTY = [];
 const TMDB_ORIGINAL_IMAGE_BASE = "https://image.tmdb.org/t/p/original";
@@ -295,11 +296,20 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
 
   useEffect(() => {
     if (typeof Image === "undefined") return;
-    [backdropUrls[0], existingLogoUrl].filter(Boolean).forEach((src, index) => {
+    // Anticipo con gli stessi srcset/sizes della copertina (CinematicHero): senza, si scaricava
+    // l'originale (1,7 MB) oltre alla misura scelta dalla pagina.
+    [
+      { src: backdropUrls[0], srcset: tmdbSrcSet(backdropUrls[0]), sizes: "100vw" },
+      { src: existingLogoUrl, srcset: tmdbLogoSrcSet(existingLogoUrl), sizes: "(max-width: 700px) 70vw, 520px" },
+    ].filter((item) => item.src).forEach((item, index) => {
       const image = new Image();
       image.decoding = "async";
       image.fetchPriority = index === 0 ? "high" : "auto";
-      image.src = String(src);
+      if (item.srcset) {
+        image.sizes = item.sizes;
+        image.srcset = item.srcset;
+      }
+      image.src = String(item.src);
     });
   }, [visualKey, backdropUrls[0], existingLogoUrl]);
 
