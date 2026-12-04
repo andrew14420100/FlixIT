@@ -41,6 +41,12 @@ describe("Qualità adattiva dei trailer", () => {
     expect(w(decide({ box: { width: 1920, height: 880 }, dpr: 2 }).ceiling)).toBe(3840);
   });
 
+  test("rete cellulare: anteprime di sfondo entro 1500 px, schermo intero invariato", () => {
+    expect(w(decide({ cellular: true, box: { width: 412, height: 804 }, dpr: 2.625, zoom: 1.2 }).ceiling)).toBe(1484);
+    expect(w(decide({ cellular: true, mode: "fullscreen", box: { width: 1920, height: 1080 }, dpr: 2, cover: false }).ceiling)).toBe(3840);
+    expect(w(decide({ cellular: true, pref: "max", box: { width: 412, height: 804 }, dpr: 2.625 }).ceiling)).toBeGreaterThan(1484);
+  });
+
   test("dispositivo poco potente: niente 4K, ma Full HD resta disponibile", () => {
     expect(w(decide({ tier: "low", box: { width: 1920, height: 880 }, dpr: 2 }).ceiling)).toBe(1920);
   });
@@ -90,6 +96,12 @@ describe("Qualità adattiva dei trailer", () => {
     expect(dropsTiedToResolution(drops, 3, 0.54)).toBe(false);
     // Non scende a 864 e torna al livello che serve allo schermo, perché sopra le perdite erano uguali.
     expect(w(decide({ playing: 3, ceiling: 3, jump: false, droppedRatio: 0.54, framesInWindow: 50, dropsByLevel: drops }).ceiling)).toBe(1484);
+  });
+
+  test("anche saltando livelli: se in alto si perdeva lo stesso, non si continua a scendere", () => {
+    // misurato a 1484 (indice 4), ora a 778 (indice 2) con le stesse perdite e 864 mai riprodotto
+    expect(dropsTiedToResolution({ 4: 0.47 }, 2, 0.45)).toBe(false);
+    expect(decide({ playing: 2, ceiling: 2, jump: false, droppedRatio: 0.45, framesInWindow: 50, dropsByLevel: { 4: 0.47 } }).ceiling).toBeGreaterThan(1);
   });
 
   test("perdite che calano scendendo: la discesa resta", () => {

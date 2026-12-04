@@ -19,7 +19,7 @@ env:
   TARGETS: produzione=https://doveguardarlo.eu,anteprima=https://lavoro-video.flixit-a28.pages.dev
   PREVIEW: https://lavoro-video.flixit-a28.pages.dev
   # Revisione attesa nell'anteprima (meta dg-rev di public/index.html): si misura solo quella.
-  DG_REV: perf-13
+  DG_REV: perf-14
 
 jobs:
   attesa-anteprima:

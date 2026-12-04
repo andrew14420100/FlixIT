@@ -40,6 +40,8 @@ export interface Conditions {
    * (avvio, cambio di livello, ripresa) e non deve far scendere la qualità.
    */
   settled?: boolean;
+  /** Il browser dichiara una connessione cellulare (navigator.connection.type). */
+  cellular?: boolean;
   /** Fotogrammi persi misurati finora per livello (media mobile): dicono se abbassare la risoluzione aiuta. */
   dropsByLevel?: Record<number, number>;
 }
@@ -51,9 +53,10 @@ export interface Conditions {
  */
 export function dropsTiedToResolution(drops: Record<number, number> | undefined, playing: number, ratio: number): boolean {
   if (playing <= 0) return false;
-  // Si è appena scesi dal livello sopra e le perdite sono rimaste quasi le stesse: non era la risoluzione.
-  const upper = drops?.[playing + 1];
-  if (upper != null && ratio > upper * 0.6) return false;
+  // A un livello più alto, già provato, se ne perdevano quasi altrettanti: scendere non ha aiutato.
+  for (const [level, measured] of Object.entries(drops || {})) {
+    if (Number(level) > playing && ratio > measured * 0.6) return false;
+  }
   const lower = drops?.[playing - 1];
   return lower == null || lower < ratio * 0.6;
 }
@@ -139,6 +142,12 @@ export function decideCeiling(c: Conditions): Decision {
   if (background && (c.tier !== "high" || !bigPanel) && c.pref !== "max") {
     const limited = Math.min(ceiling, highestAtMost(c.levels, FULL_HD_WIDTH));
     if (limited < ceiling) { ceiling = limited; reasons.push("dispositivo"); }
+  }
+  // Rete cellulare dichiarata dal browser (Chrome su Android): le anteprime di sfondo restano entro
+  // la classe 720p larga (1500 px), come in produzione; avvio manuale e schermo intero non cambiano.
+  if (background && c.cellular && c.pref === "auto") {
+    const limited = Math.min(ceiling, highestAtMost(c.levels, 1500));
+    if (limited < ceiling) { ceiling = limited; reasons.push("rete cellulare"); }
   }
 
   // 3. Rete: con la preferenza automatica il tetto non supera ciò che la banda stabile regge.

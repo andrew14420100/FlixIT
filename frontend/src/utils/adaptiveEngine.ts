@@ -49,12 +49,12 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
   let manual = -1;
   let lastDropped = 0, lastTotal = 0;
   let badTicks = 0;
-  // Fotogrammi persi per livello, con l'ora della misura: valgono 30 s, poi si riprova.
+  // Fotogrammi persi per livello, con l'ora della misura: valgono 60 s, poi si riprova.
   const dropStats: Record<number, { ratio: number; at: number }> = {};
   const freshDrops = () => {
     const out: Record<number, number> = {};
     const now = Date.now();
-    for (const [k, v] of Object.entries(dropStats)) if (now - v.at < 30_000) out[Number(k)] = v.ratio;
+    for (const [k, v] of Object.entries(dropStats)) if (now - v.at < 60_000) out[Number(k)] = v.ratio;
     return out;
   };
   let lastUpgrade = 0;
@@ -116,6 +116,7 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       bufferAhead, droppedRatio, framesInWindow, tier: currentTier(), saveData: saveDataMode(),
       visibleRatio: opts.visibleRatio ? opts.visibleRatio() : 1,
       pref: getQualityPref(), mode, playing: playingLevel, ceiling, jump: jump || pendingJump, dropsByLevel, settled,
+      cellular: (navigator as any).connection?.type === "cellular",
     });
     pendingJump = false;
     if (decision.ceiling !== ceiling) {
