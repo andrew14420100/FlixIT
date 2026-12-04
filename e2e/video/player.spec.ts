@@ -91,6 +91,7 @@ test("player con playlist", async ({ page }, info) => {
       row.afterStart = await videoState(page);
       row.qualityOptions = (await page.getByTestId("dc-quality").count()) ? await page.getByTestId("dc-quality").locator("option").allTextContents() : [];
       row.qualityAuto = (await page.getByTestId("dc-quality-auto").count()) ? await page.getByTestId("dc-quality-auto").textContent() : null;
+      row.levels = await page.evaluate(() => document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.dataset.levels || "");
       row.subtitleOptions = (await page.getByTestId("dc-subtitles").count()) ? await page.getByTestId("dc-subtitles").locator("option").allTextContents() : [];
       await shot(page, info, `${id}-in-riproduzione`);
 
@@ -99,7 +100,7 @@ test("player con playlist", async ({ page }, info) => {
         const values = await page.getByTestId("dc-quality").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
         await page.getByTestId("dc-quality").selectOption(values[1]);
         await page.waitForFunction((w) => (document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.videoWidth || 0) > w, row.afterStart?.w || 0, { timeout: 30_000 }).catch(() => {});
-        row.manualTop = { label: row.qualityOptions[1], ...(await videoState(page)) };
+        row.manualTop = { label: row.qualityOptions[1], level: await page.evaluate(() => document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.dataset.level), ...(await videoState(page)) };
         await page.getByTestId("dc-quality").selectOption(values[values.length - 1]);
         await page.waitForFunction((w) => (document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.videoWidth || 9999) < w, row.afterStart?.w || 9999, { timeout: 30_000 }).catch(() => {});
         row.manualLow = { label: row.qualityOptions[row.qualityOptions.length - 1], ...(await videoState(page)) };
@@ -122,7 +123,10 @@ test("player con playlist", async ({ page }, info) => {
         const before = v.currentTime; v.currentTime = Math.min((v.duration || 90) - 4, before + 25); await wait(3000);
         const seek = v.currentTime > before + 10;
         let fullscreen = false;
-        try { await v.requestFullscreen(); await wait(400); fullscreen = document.fullscreenElement === v; await document.exitFullscreen(); } catch { fullscreen = !!(v as any).webkitSupportsFullscreen; }
+        try {
+          await Promise.race([v.requestFullscreen(), wait(3000).then(() => { throw new Error("timeout"); })]);
+          await wait(400); fullscreen = document.fullscreenElement === v; await Promise.race([document.exitFullscreen(), wait(2000)]);
+        } catch { fullscreen = !!(v as any).webkitSupportsFullscreen; }
         return { paused, resumed, volume, seek, fullscreen };
       });
       // Secondo video della playlist.

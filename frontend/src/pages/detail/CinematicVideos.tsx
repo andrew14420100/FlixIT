@@ -58,13 +58,21 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false });
       hlsRef.current = hls;
       hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-        const rows = (data.levels || hls.levels || []).map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate }));
-        setLevels(rows);
+        // Solo le qualità che questo browser sa decodificare: un livello in un codec non supportato
+        // (per esempio HEVC su Chrome per Linux) comparirebbe nel menu senza poter partire.
+        const canPlay = (l) => {
+          const codec = l.videoCodec || (l.attrs && l.attrs.CODECS) || "";
+          try { return !codec || !window.MediaSource || window.MediaSource.isTypeSupported(`video/mp4; codecs="${codec}"`); } catch { return true; }
+        };
+        const rows = (data.levels || hls.levels || []).map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate, codec: l.videoCodec || "", ok: canPlay(l) }));
+        video.dataset.levels = rows.map((r) => `${r.width}x${r.height}:${r.codec}:${r.ok ? "ok" : "no"}`).join(" ");
+        setLevels(rows.filter((r) => r.ok));
         video.play().catch(() => setWaiting(false));
       });
       hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
         const l = hls.levels?.[data.level];
         if (l) setPlayingLevel({ width: l.width, height: l.height });
+        video.dataset.level = String(data.level);
       });
       hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_e, data) => {
         setSubs((data.subtitleTracks || []).map((t, index) => ({ index, lang: t.lang, name: t.name })));
