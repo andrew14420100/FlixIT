@@ -17,7 +17,7 @@ permissions:
 
 env:
   PREVIEW: https://lavoro-video.flixit-a28.pages.dev
-  DG_REV: perf-8
+  DG_REV: perf-9
 
 jobs:
   attesa-anteprima:

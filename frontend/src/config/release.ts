@@ -20,7 +20,7 @@ export const RELEASES = [
       { text: "**Qualità automatica** o scelta a mano (fino al 4K quando la fonte lo offre), **sottotitoli** quando il video li ha, schermo intero e volume dai controlli del player.", kind: "improve" },
       { text: "I video ufficiali pubblicati solo su YouTube o Vimeo entrano nella playlist con il lettore della piattaforma, quando l'autore ne permette l'incorporamento; gli altri restano un collegamento alla fonte.", kind: "improve" },
       { text: "**Pagine più rapide**: prima arrivano immagini e testi, poi le anteprime video. Le immagini grandi hanno la misura giusta per lo schermo e il codice del sito è più leggero.", kind: "major" },
-      { text: "Le **anteprime automatiche** restano, ma consumano molti meno dati: qualità adatta al riquadro, si fermano quando escono dallo schermo o cambi scheda, ne suona una alla volta e dopo due passaggi torna l'immagine.", kind: "improve" },
+      { text: "Le **anteprime automatiche** restano e partono dopo che la pagina è pronta: si fermano quando escono dallo schermo o cambi scheda, ne suona una alla volta, dopo due passaggi torna l'immagine e la qualità segue lo schermo.", kind: "improve" },
       { text: "Con «Riduci movimento» o il risparmio dati attivi le anteprime non partono da sole: un pulsante le avvia quando vuoi.", kind: "improve" },
       { text: "I trailer non sono più limitati a 720p per chi non ha Premium: il limite del piano vale solo per i contenuti.", kind: "fix" },
       { text: "Su iPhone, iPad e Safari i trailer usano ora il lettore video del sistema invece di quello del sito.", kind: "improve" },

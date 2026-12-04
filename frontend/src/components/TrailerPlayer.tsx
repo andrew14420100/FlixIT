@@ -90,6 +90,16 @@ function GatedYouTubeTrailer(props: Props) {
   );
 }
 
+/**
+ * Qualità dei trailer di sfondo.
+ * - "piena": il livello copre i pixel fisici della parte visibile (riquadro, copertura e zoom).
+ *   Mai sotto la produzione 2.23.5; su schede e TV più nitido, ma sulla scheda circa il doppio dei dati.
+ * - "bilanciata": come "piena", ma non oltre la qualità che la 2.23.5 mostrava (1484 px di larghezza):
+ *   stessa nitidezza della produzione dove serviva di più, dati in linea con la produzione.
+ */
+const TRAILER_QUALITY: "piena" | "bilanciata" = "piena";
+const BALANCED_MAX_WIDTH = 1484;
+
 // Un trailer di sfondo gira al massimo due volte, poi torna l'immagine: dopo, guardarlo ancora è una scelta.
 const MAX_PLAYS = 2;
 // Se dopo tanto tempo non è partito nulla si smette di scaricare.
@@ -285,6 +295,14 @@ function DirectTrailerPlayer({
           if (covers(level) && (cap < 0 || (level.width || 0) <= (levels[cap].width || 0))) cap = index; // a pari larghezza, la variante con più bitrate
         });
         if (cap < 0) cap = levels.reduce((best, level, index) => ((level.width || 0) >= (levels[best].width || 0) ? index : best), 0);
+        if (TRAILER_QUALITY === "bilanciata" && (levels[cap]?.width || 0) > BALANCED_MAX_WIDTH) {
+          let below = -1;
+          levels.forEach((level, index) => {
+            const lw = level.width || 0;
+            if (lw <= BALANCED_MAX_WIDTH && (below < 0 || lw >= (levels[below].width || 0))) below = index;
+          });
+          if (below >= 0) cap = below;
+        }
         instance.autoLevelCapping = cap;
         if (!loadingRef.current) instance.startLevel = cap;
         (video as any).dataset.cap = levels[cap] ? levels[cap].width + "x" + levels[cap].height : "";

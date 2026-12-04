@@ -42,9 +42,20 @@ export function autoplayAllowed(): boolean {
 
 let settled: Promise<void> | null = null;
 
+// Ultimo «elemento più grande» disegnato (LCP): il trailer aspetta che la pagina abbia smesso di
+// cambiare il suo contenuto principale, così l'immagine di copertina arriva sempre prima del video.
+let lastLcpAt = 0;
+if (typeof window !== "undefined" && typeof PerformanceObserver !== "undefined") {
+  try {
+    new PerformanceObserver(() => { lastLcpAt = performance.now(); })
+      .observe({ type: "largest-contentful-paint", buffered: true } as PerformanceObserverInit);
+  } catch { /* browser senza LCP (Safari, Firefox): vale solo l'evento load */ }
+}
+
 /**
- * Si risolve quando la pagina ha finito di caricare e il browser è libero (al massimo 2,5 s dopo load).
- * Una sola promessa per tutta la sessione: dopo il primo caricamento le navigazioni interne non aspettano.
+ * Si risolve quando la pagina ha finito di caricare, il contenuto principale è disegnato (nessun nuovo
+ * LCP da 1 s, al massimo 5 s dopo load) e il browser è libero. Una sola promessa per tutta la
+ * sessione: dopo il primo caricamento le navigazioni interne non aspettano.
  */
 export function pageSettled(): Promise<void> {
   if (settled) return settled;
@@ -55,8 +66,17 @@ export function pageSettled(): Promise<void> {
       if (ric) ric(() => resolve(), { timeout: 2500 });
       else window.setTimeout(resolve, 600);
     };
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { once: true });
+    const afterLoad = () => {
+      const loadAt = performance.now();
+      const check = () => {
+        const now = performance.now();
+        if (now - Math.max(lastLcpAt, loadAt) >= 1000 || now - loadAt >= 5000) idle();
+        else window.setTimeout(check, 250);
+      };
+      check();
+    };
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
   });
   return settled;
 }
