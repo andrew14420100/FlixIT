@@ -84,7 +84,17 @@ test("player con playlist", async ({ page }, info) => {
       await shot(page, info, `${id}-playlist`);
       if (!(await page.getByTestId("dc-play").count())) { save(); continue; }
 
+      row.embedItems = await page.locator('[data-testid="dc-qitem"]:has-text("YouTube"), [data-testid="dc-qitem"]:has-text("Vimeo")').count();
+      row.ytRequestsBeforePlay = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /youtube|ytimg|vimeo/.test(e.name)).length);
       await page.getByTestId("dc-play").click({ timeout: 20_000 });
+      // Primo video solo su YouTube/Vimeo: lettore ufficiale della piattaforma.
+      if (await page.getByTestId("dc-embed").waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
+        row.embed = await page.getByTestId("dc-embed").locator("iframe").evaluate((f) => ({ host: new URL((f as HTMLIFrameElement).src).hostname, title: f.getAttribute("title") }));
+        await page.waitForTimeout(4000);
+        await shot(page, info, `${id}-incorporato`);
+        save();
+        continue;
+      }
       const play = await waitPlaying(page);
       row.timeToPlayingMs = play.ms;
       row.playing = play.ok;

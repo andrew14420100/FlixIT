@@ -4,8 +4,10 @@ Playlist dei video di un titolo per il player della scheda.
 - `items`: video riproducibili direttamente nel player del sito (HLS/MP4), con risoluzione letta dal
   manifest, lingua dell'audio, sottotitoli dichiarati e fonte. Fonti: anteprime pubbliche di Apple TV
   (tutte le lingue, trailer ed extra), IMDb e quanto il risolutore principale ha già trovato.
-- `links`: video ufficiali (segnati `official` da TMDB) che esistono solo su YouTube o Vimeo. Non si incorporano:
-  il sito mostra un collegamento alla fonte.
+- `links`: video ufficiali (segnati `official` da TMDB) che esistono solo su YouTube o Vimeo. Si possono
+  guardare nel sito con il lettore ufficiale della piattaforma solo se chi li ha pubblicati permette
+  l'incorporamento (`embeddable`, verificato con l'oEmbed della piattaforma); altrimenti resta il
+  collegamento alla fonte.
 
 Il calcolo è lento (più fonti, un manifest per video): il risultato resta in cache 3 giorni nella
 collezione `video_playlists`. Se una richiesta arriva senza cache, risponde con i soli link e
@@ -17,6 +19,7 @@ import asyncio
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import quote
 
 import httpx
 from fastapi import HTTPException
@@ -86,6 +89,37 @@ def official_links(videos: list[dict]) -> list[dict]:
             seen.add(r["id"])
             out.append(r)
     return out[:16]
+
+
+OEMBED = {
+    "YouTube": "https://www.youtube.com/oembed?format=json&url={url}",
+    "Vimeo": "https://vimeo.com/api/oembed.json?url={url}",
+}
+
+
+async def check_embeddable(links: list[dict], http: Optional[httpx.AsyncClient] = None) -> list[dict]:
+    """Segna `embeddable` sui link. L'oEmbed risponde 401/403 quando l'autore ha disattivato
+    l'incorporamento e 404 quando il video non esiste più: questi ultimi si tolgono."""
+    async def one(client, link):
+        template = OEMBED.get(link.get("site"))
+        if not template:
+            return link
+        try:
+            res = await client.get(template.format(url=quote(link["url"], safe="")))
+        except Exception:
+            return {**link, "embeddable": False}
+        if res.status_code == 404:
+            return None
+        return {**link, "embeddable": res.status_code == 200}
+
+    own = http is None
+    client = http or httpx.AsyncClient(timeout=6.0, follow_redirects=True, headers={"User-Agent": "doveguardarlo.eu"})
+    try:
+        rows = await asyncio.gather(*(one(client, link) for link in links))
+    finally:
+        if own:
+            await client.aclose()
+    return [r for r in rows if r]
 
 
 def to_item(c: dict) -> Optional[dict]:
@@ -171,11 +205,15 @@ def register_video_playlist(app, core, resolver=None, providers=None):
             doc = resolver.results.find_one({"type": media_type, "tmdbId": tmdb_id}, {"_id": 0, "alternatives": 1}) or {}
             rows += [to_item(c) for c in doc.get("alternatives") or []]
         items = merge_items(rows)
-        await asyncio.gather(*(uhd_variant(i) for i in items[:8]))
+        links = official_links(((details.get("videos") or {}).get("results")) or [])
+        _, links = await asyncio.gather(
+            asyncio.gather(*(uhd_variant(i) for i in items[:8])),
+            check_embeddable(links),
+        )
         now = _now()
         doc = {
             "type": media_type, "tmdbId": tmdb_id, "items": items,
-            "links": official_links(((details.get("videos") or {}).get("results")) or []),
+            "links": links,
             "computedAt": now, "expiresAt": now + (TTL if items else EMPTY_TTL),
         }
         col.update_one({"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)

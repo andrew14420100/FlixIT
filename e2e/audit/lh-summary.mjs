@@ -1,4 +1,5 @@
-// Riassume i report Lighthouse di audit-out/lh/*.json: mediana di 3 corse per pagina e dispositivo.
+// Riassume i report Lighthouse di una cartella (*.json): mediana di 3 corse per pagina e dispositivo.
+// Uso: node lh-summary.mjs <cartella> [file di uscita]
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -39,5 +40,5 @@ for (const [k, runs] of Object.entries(groups)) {
     opportunities: ok[0]?.opportunities || [], failing: ok[0]?.failing || [],
   };
 }
-writeFileSync(path.join(dir, "..", "lighthouse.json"), JSON.stringify(out, null, 1));
+writeFileSync(process.argv[3] || path.join(dir, "..", "lighthouse.json"), JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out, null, 1));

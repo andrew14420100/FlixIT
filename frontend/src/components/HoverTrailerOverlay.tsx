@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
 import TrailerPlayer from "./TrailerPlayer";
+import { autoplayAllowed } from "src/utils/videoBudget";
 import TrailerAudioButton from "./TrailerAudioButton";
 
 const LOGO_VISIBLE_MS = 5000;
@@ -53,7 +54,11 @@ export default function HoverTrailerOverlay({
     logoTimerStartedRef.current = false;
     clearTimers();
 
-    if (!url || delay <= 0) return () => clearTimers();
+    if (!url || !autoplayAllowed()) {
+      setReady(false);
+      return () => clearTimers();
+    }
+    if (delay <= 0) return () => clearTimers();
     const timer = window.setTimeout(() => setReady(true), delay);
     return () => {
       window.clearTimeout(timer);

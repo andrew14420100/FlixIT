@@ -71,8 +71,10 @@ export function Component() {
           </li>
           <li>
             <strong>Trailer.</strong> I video arrivano dai server delle piattaforme che li pubblicano, per esempio Apple TV,
-            oppure da YouTube nella versione «senza cookie» (youtube-nocookie.com). Si caricano quando apri un titolo o
-            quando la copertina della home mostra un'anteprima.
+            oppure da YouTube nella versione «senza cookie» (youtube-nocookie.com) e da Vimeo con l'opzione «non
+            tracciare». Le anteprime automatiche, anche quelle di YouTube, partono a pagina caricata e non partono se
+            hai attivato «Riduci movimento» o il risparmio dati. Nella sezione «Trailer e video» della scheda i video di
+            YouTube e Vimeo si caricano solo quando premi play.
           </li>
           <li>
             <strong>Render</strong> (server a Francoforte) ospita il sistema che gestisce account e catalogo.

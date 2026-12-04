@@ -12,6 +12,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
+// Limite di qualità del piano: vale solo per il player dei contenuti, si carica con lui.
+import "src/playerQualityBootstrap";
+// Pubblicità del player (piani gratuiti): serve solo nella pagina di riproduzione.
+import "src/playerAdsBootstrap";
 import { Box, CircularProgress, IconButton, Menu, MenuItem, Slider, Stack, Tooltip, Typography } from "@mui/material";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import PauseRoundedIcon from "@mui/icons-material/PauseRounded";

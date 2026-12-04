@@ -28,6 +28,7 @@ import { useGetMediaImagesQuery } from "src/store/slices/discover";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import TrailerPlayer from "./TrailerPlayer";
+import { autoplayAllowed } from "src/utils/videoBudget";
 
 interface VideoCardModalProps {
   video: Movie;
@@ -73,6 +74,8 @@ export default function VideoCardModal({
 
   // Intentional user-defined delay: keep the image visible for 6 seconds.
   useEffect(() => {
+    // Con «Riduci movimento» o risparmio dati l'anteprima resta un'immagine.
+    if (!autoplayAllowed()) return undefined;
     const timer = setTimeout(() => {
       setShowVideo(true);
     }, 6000);

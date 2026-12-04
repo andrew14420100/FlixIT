@@ -14,13 +14,17 @@ export const RELEASES = [
   {
     version: "2.24.0",
     releasedAt: "2026-12-05T09:00:00Z",
-    title: "Tutti i trailer in un player",
+    title: "Tutti i trailer in un player, e un sito più leggero",
     changes: [
       { text: "Nella scheda di film e serie un solo **player con playlist**: trailer, teaser e video extra delle fonti ufficiali, in italiano e in lingua originale.", kind: "major" },
       { text: "**Qualità automatica** o scelta a mano (fino al 4K quando la fonte lo offre), **sottotitoli** quando il video li ha, schermo intero e volume dai controlli del player.", kind: "improve" },
+      { text: "I video ufficiali pubblicati solo su YouTube o Vimeo entrano nella playlist con il lettore della piattaforma, quando l'autore ne permette l'incorporamento; gli altri restano un collegamento alla fonte.", kind: "improve" },
+      { text: "**Pagine più rapide**: prima arrivano immagini e testi, poi le anteprime video. Le immagini grandi hanno la misura giusta per lo schermo e il codice del sito è più leggero.", kind: "major" },
+      { text: "Le **anteprime automatiche** restano, ma consumano molti meno dati: qualità adatta al riquadro, si fermano quando escono dallo schermo o cambi scheda, ne suona una alla volta e dopo due passaggi torna l'immagine.", kind: "improve" },
+      { text: "Con «Riduci movimento» o il risparmio dati attivi le anteprime non partono da sole: un pulsante le avvia quando vuoi.", kind: "improve" },
       { text: "I trailer non sono più limitati a 720p per chi non ha Premium: il limite del piano vale solo per i contenuti.", kind: "fix" },
-      { text: "Il video si carica solo quando premi play, e se una fonte non risponde puoi riprovare o passare al successivo senza che la pagina si blocchi.", kind: "improve" },
-      { text: "I video pubblicati solo su YouTube o Vimeo non si aprono più dentro il sito: un collegamento porta alla fonte ufficiale.", kind: "improve" },
+      { text: "Su iPhone, iPad e Safari i trailer usano il lettore di sistema: risolto l'avvio che a volte non arrivava.", kind: "fix" },
+      { text: "Il video della scheda si carica solo quando premi play, e se una fonte non risponde puoi riprovare o passare al successivo senza che la pagina si blocchi.", kind: "improve" },
     ],
   },
   {

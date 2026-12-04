@@ -1,0 +1,92 @@
+// Test del proxy /api/* di Cloudflare Pages (functions/api/[[path]].js) e della sua cache.
+// Si avvia con: node tests-node/api-proxy.test.mjs  (Node 18+, nessuna dipendenza).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const source = readFileSync(path.join(here, "../functions/api/[[path]].js"), "utf8");
+const { onRequest, edgeRule } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+
+// Cache di Workers minima: conserva le risposte per URL.
+const store = new Map();
+globalThis.caches = {
+  default: {
+    async match(req) { const hit = store.get(req.url); return hit ? hit.clone() : undefined; },
+    async put(req, res) { store.set(req.url, res.clone()); },
+  },
+};
+
+let calls = [];
+let reply = () => new Response(JSON.stringify({ ok: true, n: calls.length }), { headers: { "content-type": "application/json" } });
+globalThis.fetch = async (url, init) => { calls.push({ url, init }); return reply(url, init); };
+
+const env = { BACKEND_ORIGIN: "https://backend.example" };
+const pending = [];
+const run = (url, init = {}) => onRequest({ request: new Request("https://doveguardarlo.eu" + url, init), env, waitUntil: (p) => pending.push(p) });
+
+// Solo GET anonime agli indirizzi pubblici elencati.
+assert.ok(edgeRule(new Request("https://x/api/public/home-bootstrap-fast")));
+assert.equal(edgeRule(new Request("https://x/api/public/home-bootstrap-fast", { headers: { authorization: "Bearer t" } })), null);
+assert.equal(edgeRule(new Request("https://x/api/public/home-bootstrap-fast", { headers: { "x-flixit-guest": "g" } })), null);
+assert.equal(edgeRule(new Request("https://x/api/public/visit", { method: "POST" })), null);
+assert.equal(edgeRule(new Request("https://x/api/user/list/abc")), null);
+assert.equal(edgeRule(new Request("https://x/api/public/trailer/movie/1")), null);
+
+// Prima richiesta: al backend. Seconda: dalla cache, senza chiamare Render.
+let res = await run("/api/public/home-bootstrap-fast");
+assert.equal(res.headers.get("x-dg-edge"), "MISS");
+assert.equal(calls.length, 1);
+assert.equal(calls[0].url, "https://backend.example/api/public/home-bootstrap-fast");
+res = await run("/api/public/home-bootstrap-fast");
+assert.equal(res.headers.get("x-dg-edge"), "HIT");
+assert.equal(calls.length, 1);
+assert.deepEqual(await res.json(), { ok: true, n: 1 });
+assert.equal(res.headers.get("x-dg-stored-at"), null, "l'intestazione interna non arriva al browser");
+
+// Scaduta la freschezza: risposta immediata con la copia precedente, aggiornamento in background.
+const key = "https://doveguardarlo.eu/api/public/home-bootstrap-fast";
+const old = store.get(key);
+const aged = new Response(old.body, old);
+aged.headers.set("x-dg-stored-at", String(Date.now() - 60_000));
+store.set(key, aged);
+res = await run("/api/public/home-bootstrap-fast");
+assert.equal(res.headers.get("x-dg-edge"), "STALE");
+await Promise.all(pending);
+assert.equal(calls.length, 2, "aggiornata in background");
+res = await run("/api/public/home-bootstrap-fast");
+assert.equal(res.headers.get("x-dg-edge"), "HIT");
+assert.deepEqual(await res.json(), { ok: true, n: 2 });
+
+// Con un account la richiesta va sempre al backend.
+calls = [];
+await run("/api/public/sections", { headers: { authorization: "Bearer t" } });
+await run("/api/public/sections", { headers: { authorization: "Bearer t" } });
+assert.equal(calls.length, 2);
+
+// Risposte da non conservare: errori, no-store, playlist ancora in calcolo.
+calls = [];
+reply = () => new Response("errore", { status: 502 });
+await run("/api/public/menu");
+await run("/api/public/menu");
+assert.equal(calls.length, 2);
+calls = [];
+reply = () => new Response("{}", { headers: { "cache-control": "no-store" } });
+await run("/api/public/platforms");
+await run("/api/public/platforms");
+assert.equal(calls.length, 2);
+calls = [];
+reply = () => new Response(JSON.stringify({ items: [], links: [], pending: true }));
+await run("/api/public/videos/movie/1?wait=8");
+await run("/api/public/videos/movie/1?wait=8");
+assert.equal(calls.length, 2);
+
+// Le scritture passano con il corpo.
+calls = [];
+reply = () => new Response("{}");
+await run("/api/public/visit", { method: "POST", body: "{\"path\":\"/\"}", headers: { "content-type": "application/json" } });
+assert.equal(calls[0].init.method, "POST");
+assert.ok(calls[0].init.body);
+
+console.log("proxy /api: tutti i controlli superati");

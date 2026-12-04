@@ -75,6 +75,9 @@ const router = createBrowserRouter([
     path: "/",
     element: <MainLayout />,
     errorElement: <ErrorPage />,
+    // React Router 7: mentre arriva il pezzo della prima pagina non si mostra nulla (come prima),
+    // dichiarandolo esplicitamente (senza, la console segnala l'assenza di HydrateFallback).
+    HydrateFallback: () => null,
     children: [
       { index: true, lazy: homePage },
       // Vecchio indirizzo della home: porta alla radice del sito.

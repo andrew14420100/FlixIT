@@ -8,6 +8,7 @@ import IconButton from "@mui/material/IconButton";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import ReplayIcon from "@mui/icons-material/Replay";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 
 import useOffSetTop from "src/hooks/useOffSetTop";
 import { MEDIA_TYPE } from "src/types/Common";
@@ -21,6 +22,8 @@ import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvai
 import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 import TrailerPlayer from "./TrailerPlayer";
 import { youTubeKey } from "./YouTubeTrailer";
+import { autoplayAllowed } from "src/utils/videoBudget";
+import { heroBackdropSize } from "src/utils/heroImage";
 import "./NetflixHeroExact.css";
 
 const DEFAULT_FEATURED_ID = 202208;
@@ -343,6 +346,9 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   const [trailerGateOpen, setTrailerGateOpen] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
+  // Con «Riduci movimento» o risparmio dati il trailer non parte da solo: si avvia con il pulsante.
+  const [autoTrailer] = useState(() => autoplayAllowed());
+  const [trailerRequested, setTrailerRequested] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [infoTarget, setInfoTarget] = useState(false);
   const [heroImageSrc, setHeroImageSrc] = useState<string | null>(null);
@@ -385,7 +391,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
         detailData?.backdrop_path ||
         assets?.detail_backdrop_path ||
         assets?.titled_backdrop_path,
-      "original"
+      heroBackdropSize()
     );
   }, [
     heroSettings?.customBackdrop,
@@ -397,7 +403,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   ]);
 
   const fallbackBackdropUrl = useMemo(
-    () => tmdbImageUrl(assets?.fallback_backdrop_path, "original"),
+    () => tmdbImageUrl(assets?.fallback_backdrop_path, heroBackdropSize()),
     [assets?.fallback_backdrop_path]
   );
 
@@ -513,6 +519,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     setVideoPlaying(false);
     setInfoTarget(false);
     setMuted(true);
+    setTrailerRequested(false);
 
     const timer = window.setTimeout(
       () => setTrailerGateOpen(true),
@@ -522,9 +529,10 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     return () => window.clearTimeout(timer);
   }, [featuredId, typeSlug]);
 
-  const videoMounted = !!trailerKey && !videoEnded;
+  const trailerWanted = autoTrailer || trailerRequested;
+  const videoMounted = !!trailerKey && !videoEnded && trailerWanted;
   const videoShouldPlay =
-    trailerGateOpen && !!trailerKey && !videoEnded && !isOffset;
+    trailerGateOpen && !!trailerKey && !videoEnded && !isOffset && trailerWanted;
   const videoActive = videoShouldPlay && videoPlaying;
 
   const handleVideoEnded = useCallback(() => {
@@ -752,7 +760,16 @@ const handlePlay = () => {
           data-uia="billboard-controls"
           data-testid="hero-controls"
         >
-          {videoEnded ? (
+          {!trailerWanted ? (
+            <IconButton
+              aria-label="Riproduci il trailer"
+              onClick={() => setTrailerRequested(true)}
+              data-testid="hero-trailer-start"
+              className="netflix-home-replay-button"
+            >
+              <PlayArrowRoundedIcon />
+            </IconButton>
+          ) : videoEnded ? (
             <IconButton
               aria-label="Riproduci di nuovo il trailer"
               onClick={handleReplay}

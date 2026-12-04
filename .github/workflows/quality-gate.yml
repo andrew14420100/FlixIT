@@ -83,6 +83,8 @@ jobs:
         run: yarn test --watchAll=false
       - name: Middleware Cloudflare (SEO, canonical, 404)
         run: node tests-node/middleware.test.mjs
+      - name: Proxy /api e cache vicino al visitatore
+        run: node tests-node/api-proxy.test.mjs
       - name: Server locale (risoluzione sicura dei percorsi)
         run: node tests-node/serve-build.test.js
       - name: Build di produzione

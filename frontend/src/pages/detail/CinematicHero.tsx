@@ -13,7 +13,8 @@ import TrailerPlayer from "src/components/TrailerPlayer";
 import { youTubeKey } from "src/components/YouTubeTrailer";
 import { WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
 import { directTrailerUrl } from "./detailUtils";
-import { hiResTmdb, tmdbSrcSet } from "./imageQuality";
+import { hiResTmdb, tmdbLogoSrcSet, tmdbSrcSet } from "./imageQuality";
+import { autoplayAllowed } from "src/utils/videoBudget";
 
 function runtimeLabel(minutes) {
   const value = Number(minutes || 0);
@@ -30,13 +31,6 @@ function seasonsLabel(count) {
   return value === 1 ? "1 stagione" : value + " stagioni";
 }
 
-function prefersReducedMotion() {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 const PlusIcon = () => <AddRoundedIcon sx={{ fontSize: 26 }} />;
 const CheckIcon = () => <CheckRoundedIcon sx={{ fontSize: 26 }} />;
@@ -114,11 +108,13 @@ export default function CinematicHero({ data, extras, inList, liked, onWhereToWa
   // Callback stabili: TrailerPlayer ricrea il flusso HLS se cambiano.
   const onTrailerPlaying = useCallback(() => setTrailerVisible(true), []);
   const onTrailerError = useCallback(() => { setTrailerVisible(false); setTrailerOn(false); }, []);
+  // Dopo due passaggi il trailer lascia di nuovo lo sfondo (resta nella sezione «Trailer e video»).
+  const onTrailerEnded = useCallback(() => { setTrailerVisible(false); setTrailerOn(false); }, []);
   useEffect(() => {
     setTrailerOn(false);
     setTrailerVisible(false);
     setMuted(true);
-    if (!trailer || prefersReducedMotion()) return undefined;
+    if (!trailer || !autoplayAllowed()) return undefined;
     const timer = window.setTimeout(() => setTrailerOn(true), 2000);
     return () => window.clearTimeout(timer);
   }, [trailer]);
@@ -180,6 +176,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWhereToWa
               zoom={1.2}
               onPlaying={onTrailerPlaying}
               onError={onTrailerError}
+              onEnded={onTrailerEnded}
             />
           </div>
         ) : null}
@@ -214,6 +211,8 @@ export default function CinematicHero({ data, extras, inList, liked, onWhereToWa
               <img
                 className={"dc-hero__logo" + (logoLoaded ? " is-ready" : "")}
                 src={logo}
+                srcSet={tmdbLogoSrcSet(logo)}
+                sizes="(max-width: 700px) 70vw, 520px"
                 alt={title}
                 decoding="async"
                 fetchPriority="high"

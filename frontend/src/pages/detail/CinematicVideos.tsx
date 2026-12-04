@@ -7,13 +7,23 @@
  *   flusso li fornisce; play, avanzamento, volume e schermo intero dai controlli del browser, che
  *   funzionano anche con tastiera, lettori di schermo e telecomando.
  * - Un errore del video resta dentro il player: si può riprovare o passare al successivo.
- * - I video che esistono solo su YouTube o Vimeo non si incorporano: si apre la fonte ufficiale.
+ * - I video ufficiali che esistono solo su YouTube o Vimeo entrano nella playlist con il lettore ufficiale
+ *   della piattaforma, solo se l'autore permette l'incorporamento (verificato dal backend). Il lettore si
+ *   carica al clic: prima non parte nessuna richiesta verso YouTube o Vimeo. Gli altri restano link.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Hls from "hls.js";
+import loadHls from "src/utils/loadHls";
+import { prefersNativeHls } from "src/utils/videoBudget";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
-import { hiResTmdb } from "./imageQuality";
+import { tmdbSrcSet } from "./imageQuality";
+
+/** Immagine TMDB alla misura indicata (le copertine della playlist non hanno bisogno dell'originale). */
+function coverTmdb(url, size) {
+  const text = String(url || "").trim();
+  if (!text) return null;
+  return text.replace(new RegExp("(image[.]tmdb[.]org/t/p/)(?:w[0-9]+|h[0-9]+|original)/", "i"), "$1" + size + "/");
+}
 import useVideoPlaylist from "./useVideoPlaylist";
 
 const isHls = (url) => /\.m3u8(?:$|[?#])/i.test(url || "") || /\/hls\//i.test(url || "");
@@ -52,9 +62,17 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     setError(""); setWaiting(true); setLevels([]); setLevel(-1); setPlayingLevel(null); setSubs([]); setSub(-1);
     recovered.current = 0;
     let hls = null;
-    const fail = (message) => { setWaiting(false); setError(message); };
+    let cancelled = false;
+    const fail = (message) => { if (!cancelled) { setWaiting(false); setError(message); } };
+    // Safari, iPhone, iPad e TV con HLS nativo, o file MP4: qualità automatica del sistema.
+    const startNative = () => {
+      video.src = item.url;
+      video.play().catch(() => setWaiting(false));
+    };
 
-    if (isHls(item.url) && Hls.isSupported()) {
+    const startHls = (Hls) => {
+      if (cancelled) return;
+      if (!Hls.isSupported()) { startNative(); return; }
       hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false });
       hls.__dgTrailer = true; // niente limite di qualità del piano: è un trailer (playerQualityBootstrap.js)
       hlsRef.current = hls;
@@ -95,10 +113,12 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       });
       hls.loadSource(item.url);
       hls.attachMedia(video);
+    };
+
+    if (isHls(item.url) && !prefersNativeHls(video)) {
+      loadHls().then(startHls).catch(() => fail("Il video non si può riprodurre su questo dispositivo."));
     } else {
-      // Safari e TV con HLS nativo, o file MP4: qualità automatica del sistema.
-      video.src = item.url;
-      video.play().catch(() => setWaiting(false));
+      startNative();
     }
 
     // Se dopo 25 secondi non è partito nulla, si dice e si offrono le alternative invece di attendere per sempre.
@@ -116,6 +136,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     video.addEventListener("error", onError);
     video.textTracks?.addEventListener?.("addtrack", onTracks);
     return () => {
+      cancelled = true;
       window.clearTimeout(watchdog);
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("playing", onPlaying);
@@ -211,6 +232,28 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
   );
 }
 
+function embedUrl(item) {
+  const key = encodeURIComponent(String(item.id || "").split(":")[1] || "");
+  if (item.site === "YouTube") return "https://www.youtube-nocookie.com/embed/" + key + "?autoplay=1&rel=0&playsinline=1";
+  if (item.site === "Vimeo") return "https://player.vimeo.com/video/" + key + "?autoplay=1&dnt=1";
+  return "";
+}
+
+/** Lettore ufficiale di YouTube o Vimeo: controlli, qualità e sottotitoli sono quelli della piattaforma. */
+function EmbedPlayer({ item }) {
+  return (
+    <div className="dc-stream dc-embed" data-testid="dc-embed">
+      <iframe
+        src={embedUrl(item)}
+        title={item.title + " (" + item.site + ")"}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
+  );
+}
+
 function legacyItems(directItems) {
   return (directItems || []).map((item, index) => ({
     id: "direct:" + item.url, url: item.url, title: index === 0 ? "Trailer ufficiale" : item.label || "Trailer",
@@ -228,11 +271,16 @@ function legacyLinks(videos) {
 export default function CinematicVideos({ mediaType, mediaId, directItems, videos, backdropUrl, onActiveChange }) {
   const playlist = useVideoPlaylist(mediaType, mediaId);
   const items = useMemo(() => {
-    const rows = playlist.failed || (!playlist.items.length && playlist.loading) ? legacyItems(directItems) : playlist.items;
-    const thumb = hiResTmdb(backdropUrl) || null;
-    return rows.map((r) => ({ ...r, thumb }));
-  }, [playlist.failed, playlist.loading, playlist.items, directItems, backdropUrl]);
-  const links = playlist.failed ? legacyLinks(videos) : playlist.links;
+    const streams = playlist.failed || (!playlist.items.length && playlist.loading) ? legacyItems(directItems) : playlist.items;
+    const embeds = (playlist.failed ? [] : playlist.links)
+      .filter((link) => link.embeddable && embedUrl(link))
+      .map((link) => ({ ...link, embed: true, sourceLabel: link.site }));
+    // Copertina della misura giusta: la grande con srcset, le miniature della playlist a 300 px.
+    const thumb = coverTmdb(backdropUrl, "w1280");
+    const small = coverTmdb(backdropUrl, "w300");
+    return [...streams, ...embeds].map((r) => ({ ...r, thumb, small }));
+  }, [playlist.failed, playlist.loading, playlist.items, playlist.links, directItems, backdropUrl]);
+  const links = playlist.failed ? legacyLinks(videos) : playlist.links.filter((link) => !(link.embeddable && embedUrl(link)));
 
   const [currentId, setCurrentId] = useState(null);
   const [playing, setPlaying] = useState(false);
@@ -263,10 +311,12 @@ export default function CinematicVideos({ mediaType, mediaId, directItems, video
         <div className={"dc-videos" + (items.length > 1 ? " has-queue" : "")}>
           <div className="dc-player" data-testid="detail-video-player">
             {playing ? (
-              <StreamPlayer key={current.id} item={current} onEnded={next} onNext={next} hasNext={hasNext} />
+              current.embed
+                ? <EmbedPlayer key={current.id} item={current} />
+                : <StreamPlayer key={current.id} item={current} onEnded={next} onNext={next} hasNext={hasNext} />
             ) : (
               <button type="button" className="dc-player__cover" aria-label={"Riproduci " + current.title} onClick={() => setPlaying(true)} data-testid="dc-play">
-                {current.thumb ? <img key={current.thumb} src={current.thumb} alt="" loading="lazy" decoding="async" /> : null}
+                {current.thumb ? <img key={current.thumb} src={current.thumb} srcSet={tmdbSrcSet(current.thumb)} sizes="(min-width: 1100px) 66vw, 100vw" alt="" loading="lazy" decoding="async" /> : null}
                 <span className="dc-player__shade" aria-hidden="true" />
                 <span className="dc-player__play" aria-hidden="true"><PlayArrowRoundedIcon sx={{ fontSize: 46 }} /></span>
                 <span className="dc-player__caption">
@@ -275,6 +325,7 @@ export default function CinematicVideos({ mediaType, mediaId, directItems, video
                     <span className="dc-tag">{current.kind}</span>
                     <span className={"dc-tag dc-tag--lang" + (italian(current) ? " is-it" : "")}>{current.languageLabel}</span>
                     {current.width ? <span className="dc-tag">{qualityLabel(current.width, current.height)}{current.hdr ? " HDR" : ""}</span> : null}
+                    {current.embed ? <span className="dc-tag">{current.site}</span> : null}
                   </span>
                 </span>
               </button>
@@ -304,7 +355,7 @@ export default function CinematicVideos({ mediaType, mediaId, directItems, video
                         >
                           <span className="dc-qitem__index" aria-hidden="true">{live ? <span className="dc-eq"><i /><i /><i /></span> : index + 1}</span>
                           <span className="dc-qitem__thumb">
-                            {item.thumb ? <img src={item.thumb} alt="" loading="lazy" decoding="async" /> : null}
+                            {item.small ? <img src={item.small} alt="" loading="lazy" decoding="async" /> : null}
                             <span className="dc-qitem__hover" aria-hidden="true"><PlayArrowRoundedIcon sx={{ fontSize: 30 }} /></span>
                           </span>
                           <span className="dc-qitem__text">
@@ -313,6 +364,7 @@ export default function CinematicVideos({ mediaType, mediaId, directItems, video
                               <span className="dc-tag">{item.kind}</span>
                               <span className={"dc-tag dc-tag--lang" + (italian(item) ? " is-it" : "")}>{item.languageLabel}</span>
                               {item.width ? <span className="dc-tag">{qualityLabel(item.width, item.height)}</span> : null}
+                              {item.embed ? <span className="dc-tag">{item.site}</span> : null}
                             </span>
                           </span>
                         </button>

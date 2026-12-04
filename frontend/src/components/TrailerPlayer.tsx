@@ -1,8 +1,11 @@
 // @ts-nocheck
-import { useEffect, useMemo, useRef } from "react";
-import Hls from "hls.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type Hls from "hls.js";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import YouTubeTrailer, { isYouTubeKey } from "src/components/YouTubeTrailer";
+import { claimPlayback, pageSettled, prefersNativeHls } from "src/utils/videoBudget";
+
+import loadHls from "src/utils/loadHls";
 
 interface Props {
   videoKey: string;
@@ -23,16 +26,6 @@ function isHlsUrl(value: string) {
   return /\.m3u8(?:$|[?#])/i.test(value || "") || /\/hls\//i.test(value || "");
 }
 
-function isScEmbed(value: string) {
-  try {
-    const parsed = new URL(value);
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    return false && !!host;
-  } catch {
-    return false;
-  }
-}
-
 function routeIdentity() {
   if (typeof window === "undefined") return null;
   const match = window.location.pathname.match(/\/browse\/(movie|tv)\/(\d+)/i);
@@ -43,13 +36,64 @@ function routeIdentity() {
 
 /**
  * Unified trailer player.
- * Direct MP4/HLS trailers are played natively. Third-party embeds are not supported.
+ * Trailer diretti MP4/HLS. Partono a pagina pronta, si fermano fuori vista, uno alla volta.
  */
 export default function TrailerPlayer(props: Props) {
   // Trailer ufficiale YouTube (fallback quando non c'è un trailer diretto).
-  if (isYouTubeKey(props.videoKey)) return <YouTubeTrailer {...props} zoom={Math.max(1.25, props.zoom || 1)} />;
+  if (isYouTubeKey(props.videoKey)) return <GatedYouTubeTrailer {...props} />;
   return <DirectTrailerPlayer {...props} />;
 }
+
+/**
+ * Lettore ufficiale di YouTube come sfondo: si crea solo a pagina pronta e quando il trailer deve
+ * partire (l'iframe porta con sé circa 1 MB di script), si mette in pausa fuori vista o a scheda nascosta.
+ */
+function GatedYouTubeTrailer(props: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [settledOk, setSettledOk] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(
+    () => typeof document === "undefined" || document.visibilityState !== "hidden"
+  );
+  const [mounted, setMounted] = useState(false);
+  const wanted = props.playing !== false && settledOk;
+
+  useEffect(() => {
+    let alive = true;
+    pageSettled().then(() => { if (alive) setSettledOk(true); });
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => { if (wanted) setMounted(true); }, [wanted]);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setInView(!!entry?.isIntersecting), { threshold: 0.2 });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const onVisibility = () => setPageVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  return (
+    <div ref={boxRef} style={{ position: "absolute", inset: 0 }}>
+      {mounted ? (
+        <YouTubeTrailer
+          {...props}
+          playing={wanted && inView && pageVisible}
+          zoom={Math.max(1.25, props.zoom || 1)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+// Un trailer di sfondo gira al massimo due volte, poi torna l'immagine: dopo, guardarlo ancora è una scelta.
+const MAX_PLAYS = 2;
+// Se dopo tanto tempo non è partito nulla si smette di scaricare.
+const START_TIMEOUT_MS = 20_000;
 
 function DirectTrailerPlayer({
   videoKey,
@@ -61,8 +105,15 @@ function DirectTrailerPlayer({
   onPlaying,
   onError,
 }: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const nativeUrlRef = useRef<string | null>(null);
+  const startedRef = useRef(false);
+  const playsRef = useRef(0);
+  const releaseRef = useRef<null | (() => void)>(null);
+  const callbacks = useRef({ onEnded, onPlaying, onError });
+  callbacks.current = { onEnded, onPlaying, onError };
 
   const propDirect = isDirectUrl(videoKey);
   const identity = useMemo(
@@ -76,7 +127,57 @@ function DirectTrailerPlayer({
   );
   const playbackKey = propDirect ? videoKey : resolved.url;
   const direct = isDirectUrl(playbackKey || "");
-  const scEmbed = !!playbackKey && isScEmbed(playbackKey);
+
+  // Condizioni per scaricare e riprodurre: pagina pronta, riquadro visibile, scheda in primo piano,
+  // nessun altro video in primo piano.
+  const [settledOk, setSettledOk] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(
+    () => typeof document === "undefined" || document.visibilityState !== "hidden"
+  );
+  const [yielded, setYielded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [sourceReady, setSourceReady] = useState(false);
+  const active = !!playing && settledOk && inView && pageVisible && !yielded && !failed;
+
+  useEffect(() => {
+    let alive = true;
+    pageSettled().then(() => { if (alive) setSettledOk(true); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(!!entry?.isIntersecting),
+      { threshold: 0.2 }
+    );
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [playbackKey, direct]);
+
+  useEffect(() => {
+    const onVisibility = () => setPageVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  const owner = useMemo(() => ({
+    pause: () => setYielded(true),
+    resume: () => setYielded(false),
+  }), []);
+  const release = () => {
+    releaseRef.current?.();
+    releaseRef.current = null;
+    setYielded(false);
+  };
+
+  // Chi non deve più suonare (fermato, fuori vista, chiuso) lascia il posto al video precedente.
+  useEffect(() => {
+    if (!playing || !inView || failed) release();
+  }, [playing, inView, failed]);
+  useEffect(() => () => release(), []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -84,122 +185,149 @@ function DirectTrailerPlayer({
     video.muted = !!muted;
   }, [muted]);
 
+  // Preparazione del flusso, a pagina pronta: hls.js legge solo l'elenco delle qualità; i segmenti
+  // video si scaricano quando il trailer deve davvero partire.
   useEffect(() => {
+    setSourceReady(false);
+    if (!direct || !playbackKey || !settledOk) return undefined;
     const video = videoRef.current;
-    if (!video || scEmbed) return;
-    if (playing) video.play().catch(() => undefined);
-    else video.pause();
-  }, [playing, playbackKey, scEmbed]);
+    if (!video) return undefined;
+    startedRef.current = false;
+    playsRef.current = 0;
+    setFailed(false);
+    let cancelled = false;
+    let hls: Hls | null = null;
 
-  useEffect(() => {
-    if (!direct || !playbackKey || scEmbed) return;
-    const video = videoRef.current;
-    if (!video) return;
+    const fail = (code: number) => {
+      if (cancelled) return;
+      setFailed(true);
+      callbacks.current.onError?.(code);
+    };
 
-    hlsRef.current?.destroy();
-    hlsRef.current = null;
-
-    // hls.js prima di tutto: alcuni Chrome dichiarano HLS nativo ma non leggono questi flussi.
-    if (isHlsUrl(playbackKey) && Hls.isSupported()) {
-      const hls = new Hls({
-        enableWorker: true,
-        startLevel: -1,
-        capLevelToPlayerSize: false,
-        maxBufferLength: 20,
-        maxMaxBufferLength: 40,
-        backBufferLength: 0,
-        startFragPrefetch: true,
-        abrEwmaDefaultEstimate: 6_000_000,
-      });
-      hlsRef.current = hls;
-      hls.loadSource(playbackKey);
-      hls.attachMedia(video);
-
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        if (hls.levels?.length) {
-          let best = 0;
-          for (let i = 1; i < hls.levels.length; i += 1) {
-            const current = hls.levels[best];
-            const candidate = hls.levels[i];
-            if (
-              (candidate.height || 0) > (current.height || 0) ||
-              ((candidate.height || 0) === (current.height || 0) &&
-                (candidate.bitrate || 0) > (current.bitrate || 0))
-            ) {
-              best = i;
-            }
-          }
-          hls.startLevel = best;
-          hls.currentLevel = best;
-          hls.nextLevel = best;
-        }
-        if (playing) video.play().catch(() => undefined);
-      });
-
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data?.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          try { hls.startLoad(); return; } catch {}
-        }
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          try { hls.recoverMediaError(); return; } catch {}
-        }
-        onError?.(500);
-      });
-
-      return () => {
-        hls.destroy();
-        if (hlsRef.current === hls) hlsRef.current = null;
-        video.pause();
-        video.removeAttribute("src");
-        video.load();
-      };
-    }
-
-    video.src = playbackKey;
-    video.load();
-    if (playing) video.play().catch(() => undefined);
-
-    return () => {
+    const cleanup = () => {
+      cancelled = true;
+      hls?.destroy();
+      if (hlsRef.current === hls) hlsRef.current = null;
+      nativeUrlRef.current = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
     };
-  }, [direct, playbackKey, playing, onError, scEmbed]);
+
+    if (!isHlsUrl(playbackKey) || prefersNativeHls(video)) {
+      // HLS di sistema (Apple) o file MP4: l'indirizzo si assegna solo all'avvio.
+      nativeUrlRef.current = playbackKey;
+      setSourceReady(true);
+      return cleanup;
+    }
+
+    loadHls().then((HlsClass) => {
+      if (cancelled) return;
+      if (!HlsClass.isSupported()) {
+        nativeUrlRef.current = playbackKey;
+        setSourceReady(true);
+        return;
+      }
+      hls = new HlsClass({
+        enableWorker: true,
+        autoStartLoad: false,
+        startLevel: -1,
+        // Qualità adattata al riquadro (densità di pixel fino a 2) e alla rete misurata.
+        capLevelToPlayerSize: true,
+        maxDevicePixelRatio: 2,
+        abrEwmaDefaultEstimate: 2_500_000,
+        testBandwidth: true,
+        maxBufferLength: 12,
+        maxMaxBufferLength: 24,
+        backBufferLength: 10,
+        startFragPrefetch: false,
+      });
+      // Trailer: non si applica il limite di qualità del piano (playerQualityBootstrap.js).
+      (hls as any).__dgTrailer = true;
+      hlsRef.current = hls;
+      const instance = hls;
+      instance.on(HlsClass.Events.ERROR, (_event, data) => {
+        if (!data?.fatal) return;
+        if (/^manifest/i.test(String(data.details || ""))) return fail(404);
+        if (data.type === HlsClass.ErrorTypes.NETWORK_ERROR) {
+          try { instance.startLoad(video.currentTime || -1); return; } catch {}
+        }
+        if (data.type === HlsClass.ErrorTypes.MEDIA_ERROR) {
+          try { instance.recoverMediaError(); return; } catch {}
+        }
+        fail(500);
+      });
+      instance.loadSource(playbackKey);
+      instance.attachMedia(video);
+      setSourceReady(true);
+    }).catch(() => fail(500));
+
+    return cleanup;
+  }, [direct, playbackKey, settledOk]);
+
+  // Avvio e arresto. Fermandosi, hls.js smette anche di scaricare.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !direct || !playbackKey || !sourceReady) return undefined;
+    const hls = hlsRef.current;
+    if (!active) {
+      video.pause();
+      hls?.stopLoad();
+      return undefined;
+    }
+    if (hls) {
+      hls.startLoad(video.currentTime > 0 ? video.currentTime : -1);
+    } else if (nativeUrlRef.current && video.getAttribute("src") !== nativeUrlRef.current) {
+      video.src = nativeUrlRef.current;
+    }
+    video.play().catch(() => undefined);
+    if (startedRef.current) return undefined;
+    const watchdog = window.setTimeout(() => {
+      if (startedRef.current) return;
+      hls?.stopLoad();
+      setFailed(true);
+      callbacks.current.onError?.(504);
+    }, START_TIMEOUT_MS);
+    return () => window.clearTimeout(watchdog);
+  }, [active, direct, playbackKey, sourceReady]);
+
+  const handlePlaying = () => {
+    startedRef.current = true;
+    if (!releaseRef.current) releaseRef.current = claimPlayback(owner);
+    callbacks.current.onPlaying?.();
+  };
+
+  const handleEnded = () => {
+    const video = videoRef.current;
+    playsRef.current += 1;
+    if (loop && video && playsRef.current < MAX_PLAYS) {
+      video.currentTime = 0;
+      video.play().catch(() => undefined);
+      return;
+    }
+    hlsRef.current?.stopLoad();
+    release();
+    callbacks.current.onEnded?.();
+  };
 
   if (!playbackKey || !direct) return null;
 
-  if (scEmbed) {
-    return (
-      <div data-testid="trailer-player" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#000" }}>
-        <iframe
-          src={playbackKey}
-          title="Trailer"
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="origin-when-cross-origin"
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, background: "#000" }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div
+      ref={boxRef}
       data-testid="trailer-player"
+      data-active={active ? "true" : "false"}
       style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#000" }}
     >
       <video
         ref={videoRef}
-        autoPlay
         muted={muted}
-        loop={loop}
         playsInline
-        preload="auto"
+        preload="none"
         disablePictureInPicture
-        onPlaying={onPlaying}
-        onEnded={onEnded}
-        onError={() => { if (!hlsRef.current) onError?.(500); }}
+        onPlaying={handlePlaying}
+        onEnded={handleEnded}
+        onError={() => { if (!hlsRef.current && videoRef.current?.getAttribute("src")) { setFailed(true); callbacks.current.onError?.(500); } }}
         style={{
           position: "absolute",
           top: "50%",

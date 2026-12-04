@@ -1,0 +1,128 @@
+# Confronto prima/dopo nelle stesse condizioni tra la produzione e l'anteprima del ramo lavoro-video.
+# Stessa macchina, stesse pagine, stesso browser; le misure dei due siti si alternano.
+# - Lighthouse 12.2.1: 3 corse per pagina, mobile (Moto G Power simulato, 4G lenta, CPU 4x) e desktop.
+# - Playwright + Chrome: interazioni reali (INP), scorrimento (FPS), dati scaricati, memoria, errori JS.
+# - Analisi del bundle JavaScript dei due codici (main e lavoro-video) con source-map-explorer.
+# I risultati vanno sul ramo `dati-prestazioni`.
+name: Confronto prestazioni
+
+on:
+  push:
+    branches: [lavoro-video]
+    paths: ['e2e/perf/**', 'e2e/playwright.perf.config.ts', '.github/workflows/confronto-prestazioni.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TARGETS: produzione=https://doveguardarlo.eu,anteprima=https://lavoro-video.flixit-a28.pages.dev
+  PREVIEW: https://lavoro-video.flixit-a28.pages.dev
+
+jobs:
+  attesa-anteprima:
+    # L'anteprima si ricostruisce su Cloudflare a ogni push: si misura solo quando è online la versione nuova.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Anteprima aggiornata
+        run: |
+          for i in $(seq 1 80); do
+            html=$(curl -fsSL "$PREVIEW/" || true)
+            if [ -n "$html" ] && ! echo "$html" | grep -q "flixit-watch-layout.js"; then echo "anteprima pronta"; exit 0; fi
+            sleep 15
+          done
+          echo "anteprima non aggiornata"; exit 1
+
+  lighthouse:
+    needs: attesa-anteprima
+    if: ${{ !contains(github.event.head_commit.message, '[senza-lighthouse]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Lighthouse a turno
+        run: |
+          npm i -g lighthouse@12.2.1 >/dev/null 2>&1
+          IFS=',' read -ra T <<< "$TARGETS"
+          for run in 1 2 3; do
+            for page in "home|/" "dettaglio|/browse/movie/438631" "catalogo|/archivio" "piattaforme|/piattaforme" "privacy|/privacy"; do
+              name="${page%%|*}"; path="${page#*|}"
+              for device in mobile desktop; do
+                preset=""; [ "$device" = desktop ] && preset="--preset=desktop"
+                order=("${T[@]}"); [ $((run % 2)) -eq 0 ] && order=("${T[1]}" "${T[0]}")
+                for t in "${order[@]}"; do
+                  label="${t%%=*}"; base="${t#*=}"; mkdir -p "out/lh/$label"
+                  lighthouse "$base$path" $preset --quiet --output=json \
+                    --output-path="out/lh/$label/${name}__${device}-${run}.json" \
+                    --chrome-flags="--headless=new --no-sandbox" --max-wait-for-load=45000 || true
+                done
+              done
+            done
+          done
+          for t in "${T[@]}"; do label="${t%%=*}"; node e2e/audit/lh-summary.mjs "out/lh/$label" "out/lighthouse-$label.json" > /dev/null; done
+          rm -f out/lh/*/*-2.json out/lh/*/*-3.json
+          for f in out/lh/*/*.json; do gzip -9 "$f"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: lighthouse, path: out/ }
+
+  interazioni:
+    needs: attesa-anteprima
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: PERF_OUT=../out npx playwright test -c playwright.perf.config.ts || true
+      - uses: actions/upload-artifact@v4
+        with: { name: interazioni, path: out/ }
+
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: dopo }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: prima }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build con mappe dei sorgenti
+        env: { CI: 'false', GENERATE_SOURCEMAP: 'true' }
+        run: |
+          corepack enable
+          for d in prima dopo; do (cd $d/frontend && yarn install --frozen-lockfile --non-interactive >/dev/null && yarn build >/dev/null); done
+      - name: Analisi
+        run: |
+          npm i -g source-map-explorer@2.5.3 >/dev/null 2>&1
+          mkdir -p out
+          node dopo/e2e/perf/bundle-summary.mjs prima/frontend/build dopo/frontend/build > out/bundle.json
+      - uses: actions/upload-artifact@v4
+        with: { name: bundle, path: out/ }
+
+  publish:
+    needs: [lighthouse, interazioni, bundle]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/art, merge-multiple: true }
+      - name: Pubblica sul ramo dati-prestazioni
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dati-prestazioni
+          git rm -rq --cached . && git clean -fdxq
+          mkdir -p prestazioni && cp -r /tmp/art/* prestazioni/ 2>/dev/null || true
+          echo "run ${{ github.run_id }} commit ${{ github.sha }} $(date -u +%Y-%m-%dT%H:%MZ)" > prestazioni/RUN.txt
+          git add prestazioni
+          git commit -qm "Confronto prestazioni (run ${{ github.run_id }})"
+          git push -f origin dati-prestazioni

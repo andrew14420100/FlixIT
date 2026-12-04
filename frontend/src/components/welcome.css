@@ -90,7 +90,7 @@
 .wl-cta:active { transform: scale(.97); }
 .wl-cta--glass { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .wl-cta--glass:hover { background: rgba(255, 255, 255, .16); }
-.wl__hint { flex-basis: 100%; text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .45); }
+.wl__hint { flex-basis: 100%; text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .62); }
 
 @keyframes wl-breathe { from { opacity: .75; transform: translateX(-50%) scale(1); } to { opacity: 1; transform: translateX(-50%) scale(1.08); } }
 @keyframes wl-in { from { opacity: 0; transform: translateY(16px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }

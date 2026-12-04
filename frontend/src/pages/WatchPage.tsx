@@ -62,7 +62,26 @@ function cacheStream(mediaType, tmdbId, season, episode, data) {
   } catch {}
 }
 
+/**
+ * Foglio di stile e script della scheda sotto il player (public/flixit-watch-*): servono solo qui.
+ * Prima si caricavano su ogni pagina; lo script teneva attivo un MutationObserver su tutto il documento.
+ */
+function ensureWatchAssets() {
+  if (typeof document === "undefined" || document.getElementById("dg-watch-css")) return;
+  const base = process.env.PUBLIC_URL || "";
+  const link = document.createElement("link");
+  link.id = "dg-watch-css";
+  link.rel = "stylesheet";
+  link.href = base + "/flixit-watch-details.css";
+  document.head.appendChild(link);
+  const script = document.createElement("script");
+  script.src = base + "/flixit-watch-layout.js";
+  script.defer = true;
+  document.head.appendChild(script);
+}
+
 export function Component() {
+  useState(ensureWatchAssets);
   const { mediaType, id } = useParams();
   const [searchParams] = useSearchParams();
   const playerKey = [mediaType, id, searchParams.get("s") || "1", searchParams.get("e") || "1"].join("-");

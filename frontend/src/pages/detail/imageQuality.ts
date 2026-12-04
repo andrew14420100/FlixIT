@@ -39,7 +39,16 @@ export function fallbackHandlers(fallback) {
 export function tmdbSrcSet(url) {
   const match = new RegExp("^(https://image[.]tmdb[.]org/t/p/)(?:w[0-9]+|original)(/.+)$", "i").exec(String(url || ""));
   if (!match) return undefined;
-  return [["w780", 780], ["w1280", 1280], ["original", 3840]]
+  // w1280 dichiarata 1440w: fino a 1440 pixel fisici l'ingrandimento del 12% non si vede su uno sfondo
+  // sotto sfumature, mentre l'originale (spesso 3840 px) pesa 1–2 MB.
+  return [["w780", 780], ["w1280", 1440], ["original", 3840]]
     .map(([size, width]) => match[1] + size + match[2] + " " + width + "w")
     .join(", ");
+}
+
+/** srcset per i loghi TMDB (mostrati al massimo a ~520 px): w500 sugli schermi normali, l'originale sui retina. */
+export function tmdbLogoSrcSet(url) {
+  const match = new RegExp("^(https://image[.]tmdb[.]org/t/p/)(?:w[0-9]+|original)(/.+)$", "i").exec(String(url || ""));
+  if (!match) return undefined;
+  return match[1] + "w500" + match[2] + " 500w, " + match[1] + "original" + match[2] + " 1200w";
 }

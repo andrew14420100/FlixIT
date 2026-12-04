@@ -45,3 +45,30 @@ def test_endpoint_usa_la_cache_e_rifiuta_tipi_sbagliati(api, core):
     assert data["pending"] is False and data["items"][0]["url"] == APPLE and data["links"][0]["id"] == "youtube:k"
     assert api.get("/api/public/videos/film/1").status_code == 400
     col.delete_one({"type": "movie", "tmdbId": 999001})
+
+
+def test_incorporamento_solo_se_l_autore_lo_permette():
+    import asyncio
+    import httpx
+    from services.video_playlist import check_embeddable
+
+    def handler(request):
+        target = str(request.url)
+        if "aperto" in target:
+            return httpx.Response(200, json={"html": "<iframe>"})
+        if "chiuso" in target:
+            return httpx.Response(401, text="Unauthorized")
+        return httpx.Response(404, text="Not Found")
+
+    links = [
+        {"id": "youtube:aperto", "site": "YouTube", "url": "https://www.youtube.com/watch?v=aperto"},
+        {"id": "youtube:chiuso", "site": "YouTube", "url": "https://www.youtube.com/watch?v=chiuso"},
+        {"id": "vimeo:sparito", "site": "Vimeo", "url": "https://vimeo.com/sparito"},
+    ]
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            return await check_embeddable(links, http)
+
+    rows = asyncio.run(run())
+    assert [(r["id"], r["embeddable"]) for r in rows] == [("youtube:aperto", True), ("youtube:chiuso", False)]

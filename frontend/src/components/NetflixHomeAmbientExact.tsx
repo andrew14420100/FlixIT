@@ -156,7 +156,10 @@ async function imageBitmapFromBlob(blob: Blob) {
 async function dominantAmbientColor(src: string, signal: AbortSignal) {
   if (COLOR_CACHE.has(src)) return COLOR_CACHE.get(src)!;
 
-  const response = await fetch(src, {
+  // Per un colore medio bastano 92 pixel: la copia piccola pesa pochi kB invece di scaricare di nuovo
+  // lo sfondo intero (che il browser non riusa, perché qui la richiesta è in modalità CORS).
+  const sampleSrc = src.replace(/(image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//i, "$1w92/");
+  const response = await fetch(sampleSrc, {
     signal,
     cache: "force-cache",
     mode: "cors",
