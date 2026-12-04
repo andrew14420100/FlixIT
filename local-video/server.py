@@ -1,4 +1,5 @@
 """Loopback-only MP4 server for an authorized personal FlixIT library."""
+import argparse
 import hashlib
 import hmac
 import json
@@ -142,6 +143,9 @@ class Handler(BaseHTTPRequestHandler):
         if not file:
             self.json_reply(404, {"detail": "Video non trovato"}, head)
             return
+        self.serve_video(file, head)
+
+    def serve_video(self, file, head):
         try:
             handle = file.open("rb")
         except OSError:
@@ -187,12 +191,53 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[local-video] {self.command} {urlsplit(self.path).path}")
 
 
+class DemoHandler(Handler):
+    assets = Path(__file__).with_name("demo")
+    documents = {
+        "/demo": ("index.html", "text/html; charset=utf-8"),
+        "/demo/player.js": ("player.js", "text/javascript; charset=utf-8"),
+    }
+
+    def route(self, head):
+        if not self.allowed():
+            self.json_reply(403, {"detail": "Origine non autorizzata"}, head)
+            return
+        path = urlsplit(self.path).path
+        if path == "/demo/media/monoscopio.mp4":
+            self.serve_video(self.assets / "monoscopio.mp4", head)
+            return
+        if path not in self.documents:
+            self.json_reply(404, {"detail": "Percorso non trovato"}, head)
+            return
+        filename, content_type = self.documents[path]
+        data = (self.assets / filename).read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; "
+            "media-src 'self'; frame-ancestors 'none'",
+        )
+        self.end_headers()
+        if not head:
+            self.wfile.write(data)
+
+
 if __name__ == "__main__":
-    ROOT.mkdir(parents=True, exist_ok=True)
-    print(f"Archivio autorizzato: {ROOT}")
-    print(f"Server locale: {BASE}/health")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", action="store_true", help="Avvia soltanto il player dimostrativo")
+    args = parser.parse_args()
+    if args.demo:
+        print(f"Demo locale: {BASE}/demo")
+    else:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        print(f"Archivio autorizzato: {ROOT}")
+        print(f"Server locale: {BASE}/health")
     print("Solo loopback. Non esporre su Internet. Ctrl+C per arrestare.")
-    with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", PORT), DemoHandler if args.demo else Handler) as server:
         try:
             server.serve_forever()
         except KeyboardInterrupt:

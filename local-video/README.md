@@ -2,6 +2,19 @@
 
 Server Python 3.10+ senza librerie aggiuntive. Solo per file di cui possiedi i diritti di riproduzione. Non scarica o cerca film e non viene pubblicato su Internet.
 
+## Demo sperimentale con un clic
+
+Dalla radice del repository, esegui `python local-video/server.py --demo`.
+Apri `http://127.0.0.1:8095/demo` e premi **Riproduci** per avviare
+**Monoscopio a colori** direttamente nella pagina. La demo riproduce un solo
+filmato originale di sei secondi, senza audio, a 3840 × 2160 (H.264).
+Il filmato incluso in `demo/monoscopio.mp4` è rilasciato con licenza
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+La modalità demo funziona offline, su loopback, e serve soltanto la pagina
+dimostrativa e i suoi file. Puoi avviare una sola modalità del server per volta,
+perché entrambe usano la porta 8095.
+
 ## Windows / PowerShell
 
 Da FlixIT:

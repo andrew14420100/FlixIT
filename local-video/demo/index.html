@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monoscopio a colori · Dove Guardarlo</title>
+  <style>
+    body { margin: 0; background: #10141d; color: #f5f7fb; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 52rem; margin: 8vh auto; padding: 0 1.25rem; }
+    h1 { margin: .25rem 0; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.1; }
+    p { color: #c9d1e0; }
+    button { font: inherit; font-weight: 700; padding: .65rem 1.15rem; border: 0; border-radius: .4rem; cursor: pointer; }
+    video { display: block; width: 100%; margin-top: 1rem; background: #000; }
+    [hidden] { display: none; }
+  </style>
+  <script src="/demo/player.js" defer></script>
+</head>
+<body>
+  <main>
+    <p>Dove Guardarlo · Demo locale sperimentale</p>
+    <h1>Monoscopio a colori</h1>
+    <p>Filmato di prova originale · CC0 1.0 · 4K · 6 secondi · Senza audio</p>
+    <button id="play" type="button" disabled>Riproduci</button>
+    <video id="video" aria-label="Monoscopio a colori" controls playsinline preload="none" hidden></video>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>
