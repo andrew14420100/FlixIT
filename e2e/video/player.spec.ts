@@ -1,3 +1,4 @@
+// Prova del player con playlist (vedi anteprima-video.yml).
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
