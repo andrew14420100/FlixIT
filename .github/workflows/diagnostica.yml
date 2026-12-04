@@ -1,0 +1,18 @@
+# Diagnostica puntuale in un browser vero (Chrome): stampa nel log cosa succede ai video della home.
+name: Diagnostica
+on:
+  push:
+    branches: [lavoro-video]
+    paths: ['e2e/diag/**', 'e2e/playwright.diag.config.ts', '.github/workflows/diagnostica.yml']
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: e2e } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.diag.config.ts

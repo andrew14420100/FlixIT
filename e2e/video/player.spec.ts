@@ -57,7 +57,7 @@ const videoState = (page: Page) => page.evaluate(() => {
 });
 
 test("player con playlist", async ({ page }, info) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const report: any = { project: info.project.name, viewport: page.viewportSize(), titles: [] };
   const save = () => writeFileSync(path.join(OUT, `${info.project.name}.json`), JSON.stringify(report, null, 1));
   const pageErrors: string[] = [];
@@ -85,7 +85,8 @@ test("player con playlist", async ({ page }, info) => {
       if (!(await page.getByTestId("dc-play").count())) { save(); continue; }
 
       row.embedItems = await page.locator('[data-testid="dc-qitem"]:has-text("YouTube"), [data-testid="dc-qitem"]:has-text("Vimeo")').count();
-      row.ytRequestsBeforePlay = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /youtube|ytimg|vimeo/.test(e.name)).length);
+      row.ytRequestsBeforePlay = await page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /youtube|ytimg|vimeo/.test(e.name)).map((e) => e.name.slice(0, 90)));
+      const clickAt = Date.now();
       await page.getByTestId("dc-play").click({ timeout: 20_000 });
       // Primo video solo su YouTube/Vimeo: lettore ufficiale della piattaforma.
       if (await page.getByTestId("dc-embed").waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
@@ -96,7 +97,7 @@ test("player con playlist", async ({ page }, info) => {
         continue;
       }
       const play = await waitPlaying(page);
-      row.timeToPlayingMs = play.ms;
+      row.timeToPlayingMs = Date.now() - clickAt;
       row.playing = play.ok;
       row.afterStart = await videoState(page);
       row.qualityOptions = (await page.getByTestId("dc-quality").count()) ? await page.getByTestId("dc-quality").locator("option").allTextContents() : [];
@@ -128,7 +129,7 @@ test("player con playlist", async ({ page }, info) => {
         const v = document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')!;
         const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
         v.pause(); await wait(300); const paused = v.paused;
-        await v.play().catch(() => {}); await wait(800); const resumed = !v.paused;
+        await Promise.race([v.play().catch(() => {}), wait(3000)]); await wait(800); const resumed = !v.paused;
         v.volume = 0.4; const volume = Math.abs(v.volume - 0.4) < 0.01;
         const before = v.currentTime; v.currentTime = Math.min((v.duration || 90) - 4, before + 25); await wait(3000);
         const seek = v.currentTime > before + 10;
@@ -141,9 +142,14 @@ test("player con playlist", async ({ page }, info) => {
       });
       // Secondo video della playlist.
       if ((await page.getByTestId("dc-qitem").count()) > 1) {
+        const at = Date.now();
         await page.getByTestId("dc-qitem").nth(1).click({ timeout: 20_000 });
-        const second = await waitPlaying(page);
-        row.secondItem = { ok: second.ok, ms: second.ms, state: await videoState(page) };
+        if (await page.getByTestId("dc-embed").waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
+          row.secondItem = { embed: await page.getByTestId("dc-embed").locator("iframe").evaluate((f) => new URL((f as HTMLIFrameElement).src).hostname) };
+        } else {
+          const second = await waitPlaying(page);
+          row.secondItem = { ok: second.ok, ms: Date.now() - at, state: await videoState(page) };
+        }
       }
     } catch (e) {
       row.error = String(e).slice(0, 300);
