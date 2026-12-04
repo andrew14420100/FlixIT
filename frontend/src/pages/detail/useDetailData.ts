@@ -15,6 +15,9 @@ import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { API_URL, artUrl, directTrailerUrl, formatCertification, yearFrom } from "./detailUtils";
 import { tmdbLogoSrcSet, tmdbSrcSet } from "./imageQuality";
 
+// Immagini già anticipate in questa sessione: tornando sulla stessa scheda non si creano altri <img>.
+const WARMED = new Set<string>();
+
 const EMPTY = [];
 const TMDB_ORIGINAL_IMAGE_BASE = "https://image.tmdb.org/t/p/original";
 const TMDB_EPISODE_IMAGE_BASE = "https://image.tmdb.org/t/p/w780";
@@ -301,7 +304,9 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     [
       { src: backdropUrls[0], srcset: tmdbSrcSet(backdropUrls[0]), sizes: "100vw" },
       { src: existingLogoUrl, srcset: tmdbLogoSrcSet(existingLogoUrl), sizes: "(max-width: 700px) 70vw, 520px" },
-    ].filter((item) => item.src).forEach((item, index) => {
+    ].filter((item) => item.src && !WARMED.has(String(item.src))).forEach((item, index) => {
+      WARMED.add(String(item.src));
+      if (WARMED.size > 200) WARMED.clear();
       const image = new Image();
       image.decoding = "async";
       image.fetchPriority = index === 0 ? "high" : "auto";

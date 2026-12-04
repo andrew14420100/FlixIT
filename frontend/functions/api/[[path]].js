@@ -44,13 +44,31 @@ function forward(request, env, origin) {
   return fetch(origin + url.pathname + url.search, init);
 }
 
+export function isEmptyPayload(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { return false; }
+  if (data == null) return true;
+  if (Array.isArray(data)) return data.length === 0;
+  if (typeof data !== "object") return false;
+  if (!Object.keys(data).length) return true;
+  if (data.pending === true || data.warming === true || data.refresh_pending === true) return true;
+  return ["rows", "items", "results", "cards", "titles"].some((key) => Array.isArray(data[key]) && data[key].length === 0);
+}
+
 async function cacheable(res, pathname) {
   if (res.status !== 200 || res.headers.has("set-cookie")) return false;
   const control = String(res.headers.get("cache-control") || "").toLowerCase();
-  if (/no-store|private/.test(control)) return false;
+  if (/no-store|no-cache|private/.test(control)) return false;
   // Una risposta che dichiara di cambiare con l'utente non è condivisibile.
   if (/\*|authorization|cookie/i.test(String(res.headers.get("vary") || ""))) return false;
-  // La playlist video ancora in calcolo cambia tra pochi secondi: non si conserva.
+  // Risposte piccole: si guarda se sono «vuote» (backend appena avviato, catalogo ancora in calcolo,
+  // playlist in calcolo). Una risposta vuota in cache mostrerebbe pagine vuote anche dopo che il
+  // backend è pronto. Le risposte grandi non sono vuote e non si analizzano (limite di CPU della funzione).
+  const length = Number(res.headers.get("content-length") || 0);
+  if (!length || length < 4096) {
+    const text = await res.clone().text();
+    if (text.length < 4096 && isEmptyPayload(text)) return false;
+  }
   if (pathname.startsWith("/api/public/videos/")) {
     const text = await res.clone().text();
     if (/"pending"\s*:\s*true/.test(text)) return false;

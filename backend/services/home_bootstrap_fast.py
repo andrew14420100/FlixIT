@@ -11,6 +11,7 @@ import asyncio
 import time
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 # Include every canonical Home row in the fast response. Items per horizontal
 # row are capped so the first JSON stays bounded and does not become slower than
@@ -143,7 +144,8 @@ def install_home_bootstrap_fast(app) -> bool:
             _schedule_hot_reload(core, home)
         except Exception:
             pass
-        return _empty()
+        # Home ancora in calcolo: nessuna cache (né del browser né condivisa), si riprova tra poco.
+        return JSONResponse(content=_empty(), headers={"Cache-Control": "no-store"})
 
     async def prime_hot_snapshot() -> None:
         try:

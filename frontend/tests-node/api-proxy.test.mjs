@@ -7,7 +7,7 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(path.join(here, "../functions/api/[[path]].js"), "utf8");
-const { onRequest, edgeRule } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const { onRequest, edgeRule, isEmptyPayload } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 
 // Cache di Workers minima: conserva le risposte per URL.
 const store = new Map();
@@ -107,6 +107,22 @@ await run("/api/admin/hero", { method: "PUT", body: "{}" });
 reply = () => new Response("{}");
 res = await run("/api/public/hero");
 assert.equal(res.headers.get("x-dg-edge"), "HIT");
+
+// Risposte vuote (backend appena avviato o catalogo in calcolo): mai in cache.
+assert.equal(isEmptyPayload('{"compact":true,"hero":null,"rows":[],"row_count":0}'), true);
+assert.equal(isEmptyPayload("{}"), true);
+assert.equal(isEmptyPayload("[]"), true);
+assert.equal(isEmptyPayload('{"items":[{"id":1}],"links":[]}'), false);
+calls = [];
+reply = () => new Response('{"compact":true,"hero":null,"rows":[],"row_count":0}', { headers: { "content-type": "application/json" } });
+await run("/api/public/home-bootstrap");
+await run("/api/public/home-bootstrap");
+assert.equal(calls.length, 2, "home vuota non conservata");
+calls = [];
+reply = () => new Response("{}", { headers: { "cache-control": "no-cache" } });
+await run("/api/public/menu?x=1");
+await run("/api/public/menu?x=1");
+assert.equal(calls.length, 2, "no-cache non conservata");
 
 // Le scritture passano con il corpo.
 calls = [];
