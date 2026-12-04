@@ -5,7 +5,7 @@
  * frammento successivo, senza svuotare il buffer né fermare il video.
  */
 import type Hls from "hls.js";
-import { decideCeiling, deviceTier, type Level, type Mode, type Tier } from "./adaptiveQuality";
+import { decideCeiling, deviceTier, dropsTiedToResolution, type Level, type Mode, type Tier } from "./adaptiveQuality";
 import { getQualityPref, QUALITY_EVENT } from "./qualityPreference";
 import { saveDataMode } from "./videoBudget";
 
@@ -49,6 +49,7 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
   let manual = -1;
   let lastDropped = 0, lastTotal = 0;
   let badTicks = 0;
+  const dropsByLevel: Record<number, number> = {};
   let mode: Mode = opts.mode;
   let pendingJump = true;
   let destroyed = false;
@@ -82,8 +83,14 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       framesInWindow = Math.max(0, total);
       droppedRatio = total > 0 ? Math.max(0, dropped) / total : 0;
     }
-    // Fotogrammi persi a lungo anche a qualità bassa: il dispositivo è meno potente del previsto.
-    badTicks = framesInWindow >= 30 && droppedRatio > 0.15 ? badTicks + 1 : 0;
+    const playingLevel = hls.currentLevel;
+    // Perdite a lungo e legate alla risoluzione: il dispositivo è meno potente del previsto.
+    const tied = dropsTiedToResolution(dropsByLevel, playingLevel, droppedRatio);
+    badTicks = framesInWindow >= 30 && droppedRatio > 0.15 && tied ? badTicks + 1 : 0;
+    if (framesInWindow >= 30 && playingLevel >= 0) {
+      const prev = dropsByLevel[playingLevel];
+      dropsByLevel[playingLevel] = prev == null ? droppedRatio : prev * 0.7 + droppedRatio * 0.3;
+    }
     if (badTicks >= 3) { try { sessionStorage.setItem(TIER_KEY, "1"); } catch { /* */ } }
     const estimate = (hls as any).bandwidthEstimate || null;
     const decision = decideCeiling({
@@ -92,7 +99,7 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       bandwidth: estimate && isFinite(estimate) ? estimate : null, samples,
       bufferAhead, droppedRatio, framesInWindow, tier: currentTier(), saveData: saveDataMode(),
       visibleRatio: opts.visibleRatio ? opts.visibleRatio() : 1,
-      pref: getQualityPref(), mode, playing: hls.currentLevel, ceiling, jump: jump || pendingJump,
+      pref: getQualityPref(), mode, playing: playingLevel, ceiling, jump: jump || pendingJump, dropsByLevel,
     });
     pendingJump = false;
     if (decision.ceiling !== ceiling) {

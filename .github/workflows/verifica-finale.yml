@@ -11,13 +11,18 @@ on:
     branches: [lavoro-video]
     paths: ['e2e/verifica/**', 'e2e/playwright.verifica.config.ts', '.github/workflows/verifica-finale.yml']
   workflow_dispatch:
+    inputs:
+      solo:
+        description: "Job da eseguire (vuoto = tutti), es. compatibilita,adattiva"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 env:
   PREVIEW: https://lavoro-video.flixit-a28.pages.dev
-  DG_REV: perf-11
+  DG_REV: perf-12
 
 jobs:
   attesa-anteprima:
@@ -32,6 +37,7 @@ jobs:
           exit 1
 
   compatibilita:
+    if: ${{ !inputs.solo || contains(inputs.solo, 'compatibilita') }}
     # nuovo = frontend del ramo; vecchio = frontend della produzione (main) sul backend nuovo, per il rollback.
     strategy:
       fail-fast: false
@@ -102,6 +108,7 @@ jobs:
           path: out/
 
   memoria:
+    if: ${{ !inputs.solo || contains(inputs.solo, 'memoria') }}
     needs: attesa-anteprima
     strategy:
       fail-fast: false
@@ -126,6 +133,7 @@ jobs:
           path: e2e/out/
 
   qualita:
+    if: ${{ !inputs.solo || contains(inputs.solo, 'qualita') }}
     needs: attesa-anteprima
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -143,6 +151,7 @@ jobs:
         with: { name: qualita, path: e2e/verifica-out/ }
 
   adattiva:
+    if: ${{ !inputs.solo || contains(inputs.solo, 'adattiva') }}
     needs: attesa-anteprima
     runs-on: ubuntu-24.04
     timeout-minutes: 75

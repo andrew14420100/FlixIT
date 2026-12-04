@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { decideCeiling, deviceTier, safeBandwidth } from "./adaptiveQuality";
+import { decideCeiling, deviceTier, dropsTiedToResolution, safeBandwidth } from "./adaptiveQuality";
 
 // Scala di livelli come quella delle anteprime Apple (2,39:1), dal più leggero al 4K.
 const LEVELS = [
@@ -77,6 +77,21 @@ describe("Qualità adattiva dei trailer", () => {
     const d = decide({ bandwidth: 5_000_000 });
     expect(LEVELS[d.start].bitrate).toBeLessThanOrEqual(4_000_000);
     expect(d.start).toBeLessThanOrEqual(d.ceiling);
+  });
+
+  test("perdite che non dipendono dalla risoluzione: si resta nitidi invece di scendere a cascata", () => {
+    // 1484 → 1186 con le stesse perdite (55%): a 1186 non si scende oltre.
+    const drops = { 4: 0.55, 3: 0.54 };
+    expect(dropsTiedToResolution(drops, 3, 0.54)).toBe(false);
+    // Non scende a 864 e torna al livello che serve allo schermo, perché sopra le perdite erano uguali.
+    expect(w(decide({ playing: 3, ceiling: 3, jump: false, droppedRatio: 0.54, framesInWindow: 50, dropsByLevel: drops }).ceiling)).toBe(1484);
+  });
+
+  test("perdite che calano scendendo: la discesa resta", () => {
+    const drops = { 4: 0.3, 3: 0.05 };
+    expect(dropsTiedToResolution({ 4: 0.3 }, 4, 0.3)).toBe(true);
+    // a 1186 si perde poco: non risale a 1484, dove si perdeva molto.
+    expect(decide({ playing: 3, ceiling: 3, jump: false, droppedRatio: 0.05, framesInWindow: 50, dropsByLevel: drops }).ceiling).toBe(3);
   });
 
   test("prestazioni del dispositivo dai suoi dati", () => {

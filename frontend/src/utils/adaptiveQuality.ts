@@ -6,7 +6,7 @@
  * Il tetto tiene conto di: pixel effettivamente mostrati (riquadro, copertura, zoom, densità),
  * modalità (sfondo, avvio manuale, schermo intero), preferenza dell'utente, risparmio dati,
  * prestazioni del dispositivo, banda e sua stabilità, buffer disponibile, fotogrammi persi e
- * visibilità. Sale solo con margine (buffer pieno, nessun fotogramma perso, video ben visibile),
+ * visibilità. Sale solo con margine (buffer pieno, nessuna perdita dovuta alla risoluzione, video visibile),
  * un gradino alla volta; scende subito quando serve.
  */
 import type { QualityPref } from "./qualityPreference";
@@ -35,6 +35,22 @@ export interface Conditions {
   ceiling: number;
   /** Cambio di contesto (avvio, schermo intero, preferenza, dimensioni): il tetto può salire di colpo. */
   jump: boolean;
+  /** Fotogrammi persi misurati finora per livello (media mobile): dicono se abbassare la risoluzione aiuta. */
+  dropsByLevel?: Record<number, number>;
+}
+
+/**
+ * I fotogrammi persi dipendono dalla risoluzione solo se al livello inferiore se ne perdono
+ * sensibilmente meno. Se il livello sotto è già stato provato con perdite simili, la causa è altrove
+ * (animazioni della pagina, scheda in secondo piano, macchina occupata) e scendere toglie solo nitidezza.
+ */
+export function dropsTiedToResolution(drops: Record<number, number> | undefined, playing: number, ratio: number): boolean {
+  if (playing <= 0) return false;
+  // Si è appena scesi dal livello sopra e le perdite sono rimaste quasi le stesse: non era la risoluzione.
+  const upper = drops?.[playing + 1];
+  if (upper != null && ratio > upper * 0.6) return false;
+  const lower = drops?.[playing - 1];
+  return lower == null || lower < ratio * 0.6;
 }
 
 export interface Decision { ceiling: number; start: number; reasons: string[] }
@@ -133,13 +149,22 @@ export function decideCeiling(c: Conditions): Decision {
       ceiling = c.playing - 1; reasons.push("buffer basso");
     }
     if (c.framesInWindow >= 30 && c.droppedRatio > 0.08 && c.playing > 0 && ceiling >= c.playing) {
-      ceiling = Math.min(ceiling, c.playing - 1); reasons.push("fotogrammi persi");
+      if (dropsTiedToResolution(c.dropsByLevel, c.playing, c.droppedRatio)) {
+        ceiling = Math.min(ceiling, c.playing - 1); reasons.push("fotogrammi persi");
+      } else {
+        reasons.push("fotogrammi persi non dovuti alla risoluzione");
+      }
     }
   }
 
   // 5. Salita prudente: un gradino alla volta, solo con buffer pieno, nessuna perdita e video visibile.
   if (!c.jump && c.ceiling >= 0 && ceiling > c.ceiling) {
-    const healthy = c.bufferAhead >= 6 && c.droppedRatio < 0.03 && c.visibleRatio >= 0.5;
+    // Le perdite contano solo se dipendono dalla risoluzione e se il gradino sopra, già provato,
+    // non ne ha mostrate di più.
+    const above = c.dropsByLevel?.[c.ceiling + 1];
+    const dropsOk = (c.droppedRatio < 0.03 || (c.playing >= 0 && !dropsTiedToResolution(c.dropsByLevel, c.playing, c.droppedRatio)))
+      && (above == null || above <= c.droppedRatio * 1.4 + 0.02);
+    const healthy = c.bufferAhead >= 6 && dropsOk && c.visibleRatio >= 0.5;
     ceiling = healthy ? c.ceiling + 1 : c.ceiling;
     reasons.push(healthy ? "sale di un gradino" : "attende condizioni migliori");
   }

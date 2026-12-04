@@ -17,10 +17,25 @@ test("home con il backend fermo", async ({ page }) => {
   const api = await pwRequest.newContext({ baseURL: BASE });
   const t0 = Date.now();
   const res = await api.get("/api/public/home-bootstrap-fast", { timeout: 30_000 }).catch(() => null);
-  report.api = res ? {
-    status: res.status(), edge: res.headers()["x-dg-edge"] || null, ms: Date.now() - t0,
-    rows: await res.json().then((d) => d?.rows?.length ?? 0).catch(() => null),
-  } : { errore: "nessuna risposta" };
+  if (res) {
+    const body = await res.text().catch((e) => "ERRORE " + e?.message);
+    let rows: any = null;
+    try { rows = JSON.parse(body)?.rows?.length ?? 0; } catch { /* */ }
+    const h = res.headers();
+    report.api = {
+      status: res.status(), edge: h["x-dg-edge"] || null, ms: Date.now() - t0, rows, bytes: body.length,
+      type: h["content-type"] || null, encoding: h["content-encoding"] || null, length: h["content-length"] || null,
+      inizio: body.slice(0, 160),
+    };
+  } else report.api = { errore: "nessuna risposta" };
+  const calls: any[] = [];
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
+  page.on("pageerror", (e) => errors.push("pageerror: " + String(e?.message).slice(0, 200)));
+  page.on("response", (r) => { if (r.url().includes("/api/")) calls.push({ url: r.url().replace(BASE, "").slice(0, 90), status: r.status(), edge: r.headers()["x-dg-edge"] || null }); });
+  page.on("requestfailed", (r) => calls.push({ url: r.url().replace(BASE, "").slice(0, 90), failed: r.failure()?.errorText }));
+  report.chiamate = calls;
+  report.errori = errors;
   await page.addInitScript(() => { try { localStorage.setItem("dg:welcome-seen-v3", "1"); localStorage.setItem("flixit:release-seen", "9.9.9"); } catch { /* */ } });
   await page.goto(BASE + "/", { waitUntil: "load" });
   await page.waitForTimeout(15_000);

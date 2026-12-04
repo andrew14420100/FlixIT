@@ -134,6 +134,10 @@ test("qualità adattiva dei trailer", async () => {
       await dismiss(page);
       if (sc.manual) {
         const play = page.getByTestId("dc-play").first();
+        // La sezione video si monta scorrendo: si scende finché il pulsante compare.
+        for (let i = 0; i < 20 && !(await play.isVisible().catch(() => false)); i++) {
+          await page.mouse.wheel(0, 700); await page.waitForTimeout(500);
+        }
         await play.scrollIntoViewIfNeeded({ timeout: 30_000 });
         await play.click({ timeout: 30_000 });
         await page.waitForSelector('[data-testid="dc-video"] video, video[data-testid="dc-video"]', { timeout: 30_000 }).catch(() => {});
