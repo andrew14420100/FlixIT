@@ -19,8 +19,8 @@ const TITLES: [string, number, string][] = JSON.parse(process.env.VIDEO_TITLES |
   ["tv", 1396, "Breaking Bad"],
 ];
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((version) => {
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript((version) => {
     try { localStorage.setItem("dg:welcome-seen-v3", "1"); localStorage.setItem("flixit:release-seen", version); } catch { /* */ }
   }, RELEASE);
 });
@@ -56,7 +56,10 @@ const videoState = (page: Page) => page.evaluate(() => {
   return v ? { w: v.videoWidth, h: v.videoHeight, t: Number(v.currentTime.toFixed(1)), paused: v.paused, muted: v.muted, volume: v.volume, duration: v.duration, controls: v.controls } : null;
 });
 
-test("player con playlist", async ({ page }, info) => {
+test("player con playlist", async ({ context }, info) => {
+  // Una pagina nuova per ogni titolo: se il motore del browser si blocca su un video, gli altri titoli
+  // si provano comunque (su WebKit per Linux succede dopo qualche video).
+  let page = await context.newPage();
   test.setTimeout(900_000);
   const report: any = { project: info.project.name, viewport: page.viewportSize(), titles: [] };
   const save = () => writeFileSync(path.join(OUT, `${info.project.name}.json`), JSON.stringify(report, null, 1));
@@ -64,10 +67,14 @@ test("player con playlist", async ({ page }, info) => {
   page.on("pageerror", (e) => pageErrors.push(String(e.message).slice(0, 200)));
 
   for (const [type, id, name] of TITLES) {
+    await page.close().catch(() => {});
+    page = await context.newPage();
+    page.on("pageerror", (e) => pageErrors.push(String(e.message).slice(0, 200)));
     const row: any = { type, id, name };
     report.titles.push(row);
     try {
       const t0 = Date.now();
+      row.viewport = page.viewportSize();
       if (!(await openVideos(page, type, id))) {
         row.noVideosSection = true;
         row.pageUsable = await page.locator("h1").first().isVisible();
@@ -89,7 +96,7 @@ test("player con playlist", async ({ page }, info) => {
       const clickAt = Date.now();
       await page.getByTestId("dc-play").click({ timeout: 20_000 });
       // Primo video solo su YouTube/Vimeo: lettore ufficiale della piattaforma.
-      if (await page.getByTestId("dc-embed").waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
+      if (await page.waitForFunction(() => !!document.querySelector('[data-testid="dc-embed"], [data-testid="dc-video"]'), null, { timeout: 5000 }).then(() => page.getByTestId("dc-embed").count()).catch(() => 0)) {
         row.embed = await page.getByTestId("dc-embed").locator("iframe").evaluate((f) => ({ host: new URL((f as HTMLIFrameElement).src).hostname, title: f.getAttribute("title") }));
         await page.waitForTimeout(4000);
         await shot(page, info, `${id}-incorporato`);
@@ -144,7 +151,8 @@ test("player con playlist", async ({ page }, info) => {
       if ((await page.getByTestId("dc-qitem").count()) > 1) {
         const at = Date.now();
         await page.getByTestId("dc-qitem").nth(1).click({ timeout: 20_000 });
-        if (await page.getByTestId("dc-embed").waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
+        await page.waitForTimeout(300);
+        if (await page.waitForFunction(() => !!document.querySelector('[data-testid="dc-embed"], [data-testid="dc-video"]'), null, { timeout: 5000 }).then(() => page.getByTestId("dc-embed").count()).catch(() => 0)) {
           row.secondItem = { embed: await page.getByTestId("dc-embed").locator("iframe").evaluate((f) => new URL((f as HTMLIFrameElement).src).hostname) };
         } else {
           const second = await waitPlaying(page);
