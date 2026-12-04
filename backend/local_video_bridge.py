@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 
-JACKETT_URL = os.getenv("JACKETT_URL", "https://jackett-latest-6e3x.onrender.com").rstrip("/")
+JACKETT_URL = os.getenv("https://jackett-latest-6e3x.onrender.com/", "https://jackett-latest-6e3x.onrender.com").rstrip("/")
 JACKETT_API_KEY = os.getenv("o4rvfckarb9az8h2z23ujfwcff7adct0", "").strip()
 REALDEBRID_TOKEN = os.getenv("JCTNAPFWXCZDQTABHCKQKIRVMETOXKMDESEYD6RKGJSBZ4FG23FA", "").strip()
 TMDB_API_KEY = os.getenv("4f153630f8d7e92d542dde3a38fbddf2", "").strip()
