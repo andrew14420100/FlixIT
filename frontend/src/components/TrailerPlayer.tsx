@@ -110,6 +110,7 @@ function DirectTrailerPlayer({
   const hlsRef = useRef<Hls | null>(null);
   const nativeUrlRef = useRef<string | null>(null);
   const startedRef = useRef(false);
+  const loadingRef = useRef(false);
   const playsRef = useRef(0);
   const releaseRef = useRef<null | (() => void)>(null);
   const callbacks = useRef({ onEnded, onPlaying, onError });
@@ -193,6 +194,7 @@ function DirectTrailerPlayer({
     const video = videoRef.current;
     if (!video) return undefined;
     startedRef.current = false;
+    loadingRef.current = false;
     playsRef.current = 0;
     setFailed(false);
     let cancelled = false;
@@ -292,11 +294,17 @@ function DirectTrailerPlayer({
     const hls = hlsRef.current;
     if (!active) {
       video.pause();
-      hls?.stopLoad();
+      // stopLoad prima del primo startLoad lascia hls.js senza caricare il livello scelto (verificato in
+      // Chrome: il trailer restava fermo). Si ferma solo un caricamento già avviato.
+      if (loadingRef.current) {
+        hls?.stopLoad();
+        loadingRef.current = false;
+      }
       return undefined;
     }
     if (hls) {
       hls.startLoad(video.currentTime > 0 ? video.currentTime : -1);
+      loadingRef.current = true;
     } else if (nativeUrlRef.current && video.getAttribute("src") !== nativeUrlRef.current) {
       video.src = nativeUrlRef.current;
     }
@@ -305,6 +313,7 @@ function DirectTrailerPlayer({
     const watchdog = window.setTimeout(() => {
       if (startedRef.current) return;
       hls?.stopLoad();
+      loadingRef.current = false;
       setFailed(true);
       callbacks.current.onError?.(504);
     }, START_TIMEOUT_MS);
@@ -326,6 +335,7 @@ function DirectTrailerPlayer({
       return;
     }
     hlsRef.current?.stopLoad();
+    loadingRef.current = false;
     release();
     callbacks.current.onEnded?.();
   };
