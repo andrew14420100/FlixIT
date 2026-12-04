@@ -74,6 +74,17 @@ export async function onRequest(context) {
     const res = await fetch(origin + "/api/public/sitemap.xml", { cf: { cacheTtl: 21600, cacheEverything: true } });
     return new Response(res.body, { status: res.status, headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=21600" } });
   }
+  // File con hash di /static/: se manca (per esempio mentre una nuova versione si sta pubblicando)
+  // Cloudflare risponderebbe con la pagina dell'app e la regola «immutable» di _headers la farebbe
+  // tenere per un anno nella cache del browser al posto dello script o del CSS: home rotta per sempre.
+  // Un file mancante risponde 404 e non si mette in cache.
+  if (path.startsWith("/static/")) {
+    const asset = await next();
+    if ((asset.headers.get("content-type") || "").includes("text/html")) {
+      return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+    return asset;
+  }
   if (/\.[a-z0-9]{2,5}$/i.test(path)) return next();
 
   const response = await next();

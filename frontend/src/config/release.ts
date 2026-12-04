@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.24.1",
+    releasedAt: "2026-12-04T17:55:00Z",
+    title: "Home di nuovo visibile per tutti",
+    changes: [
+      { text: "Chi ha aperto il sito proprio durante l'aggiornamento poteva vedere «Pagina non trovata» al posto della home: il browser aveva conservato una pagina al posto di un file del sito. Ora quei file hanno nomi nuovi e un file mancante non viene più conservato.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.24.0",
     releasedAt: "2026-12-04T17:20:00Z",
     title: "Tutti i trailer in un player, e un sito più leggero",

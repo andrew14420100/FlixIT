@@ -52,6 +52,10 @@ let webpackConfig = {
         ],
       };
 
+      // Sale degli hash dei file: cambiandolo cambiano i nomi di tutti gli script e i CSS, così i
+      // browser non riusano copie sbagliate rimaste nella cache (vedi functions/_middleware.js).
+      webpackConfig.output = { ...webpackConfig.output, hashSalt: 'dg-2.24.1' };
+
       // Add health check plugin to webpack if enabled
       if (config.enableHealthCheck && healthPluginInstance) {
         webpackConfig.plugins.push(healthPluginInstance);

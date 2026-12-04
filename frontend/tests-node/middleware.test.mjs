@@ -138,4 +138,21 @@ await check("tutte le rotte di src/routes/index.tsx rispondono 200", async () =>
   }
 });
 
+// Uno script o un CSS di /static/ che non esiste: 404 senza cache, mai la pagina dell'app
+// (con la regola «immutable» il browser la terrebbe un anno al posto del file).
+{
+  const missing = await visit("/static/js/540.nonesiste.chunk.js");
+  assert.equal(missing.status, 404);
+  assert.ok(!missing.html.includes("<html"));
+  const real = await onRequest({
+    request: new Request("https://doveguardarlo.eu/static/css/main.css"),
+    next: async () => new Response("body{}", { status: 200, headers: { "content-type": "text/css" } }),
+    env: { BACKEND_ORIGIN: "https://backend.test" },
+  });
+  assert.equal(real.status, 200);
+  assert.equal(await real.text(), "body{}");
+  passed += 1;
+  console.log("  ok  file mancanti di /static/: 404 non memorizzabile");
+}
+
 console.log("_middleware: " + passed + " controlli superati");
