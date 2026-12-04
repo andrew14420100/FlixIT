@@ -73,7 +73,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     const startHls = (Hls) => {
       if (cancelled) return;
       if (!Hls.isSupported()) { startNative(); return; }
-      hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false });
+      hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false, maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 30 });
       hls.__dgTrailer = true; // niente limite di qualità del piano: è un trailer (playerQualityBootstrap.js)
       hlsRef.current = hls;
       // Il menu usa l'elenco di livelli che hls.js tiene davvero (hls.levels): hls.js scarta da solo le

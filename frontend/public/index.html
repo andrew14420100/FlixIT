@@ -71,16 +71,13 @@
                     var mobile = window.innerWidth < 900;
                     var hero = data.hero || {};
                     var assets = hero.assets || {};
-                    if (mobile) {
-                        warm(hero.hero_poster_path || assets.poster_path, true, "w500");
-                    } else {
-                        var px = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
-                        warm(
-                            hero.customBackdrop || assets.hero_backdrop_path || assets.backdrop_path || assets.detail_backdrop_path || assets.titled_backdrop_path,
-                            true,
-                            px > 1440 ? "original" : "w1280"
-                        );
-                    }
+                    var px = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+                    var size = px <= 800 ? "w780" : px <= 1440 ? "w1280" : "original";
+                    var backdrop = hero.customBackdrop || assets.hero_backdrop_path || assets.backdrop_path || assets.detail_backdrop_path || assets.titled_backdrop_path;
+                    if (typeof backdrop === "string") backdrop = backdrop.replace(/(image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//i, "$1" + size + "/");
+                    var poster = mobile && (hero.hero_poster_path || assets.poster_path);
+                    if (poster) warm(poster, true, "w500");
+                    else warm(backdrop, true, size);
                     warm(assets.logo_path || assets.logo_url, true, "w500");
 
                     var rows = Array.isArray(data.rows) ? data.rows.slice(0, 3) : [];

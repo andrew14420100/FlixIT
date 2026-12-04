@@ -4,9 +4,9 @@ import { writeFileSync } from "node:fs";
 // Diagnostica: cosa fa il trailer della home (eventi del <video>, chiamate play/pause, stato data-active).
 test("diagnostica trailer home", async () => {
   test.setTimeout(240_000);
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({ channel: "chrome", args: ["--autoplay-policy=no-user-gesture-required"] });
   const out: any = {};
-  for (const [label, base] of [["anteprima", "https://lavoro-video.flixit-a28.pages.dev"], ["produzione", "https://doveguardarlo.eu"]]) {
+  for (const [label, base] of [["anteprima", "https://lavoro-video.flixit-a28.pages.dev"], ["anteprima-cdp", "https://lavoro-video.flixit-a28.pages.dev"]]) {
     const ctx = await browser.newContext({ ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } });
     await ctx.addInitScript(() => {
       try { localStorage.setItem("dg:welcome-seen-v3", "1"); } catch { /* */ }
@@ -24,6 +24,12 @@ test("diagnostica trailer home", async () => {
       setInterval(() => { const p = document.querySelector('[data-testid="trailer-player"]'); if (p) push("active=" + p.getAttribute("data-active")); }, 2000);
     });
     const page = await ctx.newPage();
+    if (label.endsWith("-cdp")) {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send("Performance.enable");
+      await cdp.send("Network.enable");
+      cdp.on("Network.loadingFinished", () => {});
+    }
     const consoleLines: string[] = [];
     page.on("console", (m) => consoleLines.push(m.type() + ": " + m.text().slice(0, 200)));
     page.on("pageerror", (e) => consoleLines.push("pageerror: " + String(e.message).slice(0, 200)));
@@ -35,7 +41,9 @@ test("diagnostica trailer home", async () => {
       if (!(await btn.isVisible().catch(() => false))) break;
       await btn.click().catch(() => {}); await page.waitForTimeout(400);
     }
-    await page.waitForTimeout(25_000);
+    await page.waitForTimeout(4000);
+    await page.evaluate(() => { (window as any).__perfProbe = true; });
+    await page.waitForTimeout(21_000);
     out[label] = {
       log: await page.evaluate(() => (window as any).__vlog),
       video: await page.evaluate(() => Array.from(document.querySelectorAll("video")).map((v) => ({ paused: v.paused, w: v.videoWidth, rs: v.readyState, ns: v.networkState, preload: v.preload, muted: v.muted, err: v.error?.message }))),

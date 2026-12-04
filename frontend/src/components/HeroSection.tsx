@@ -23,7 +23,7 @@ import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/
 import TrailerPlayer from "./TrailerPlayer";
 import { youTubeKey } from "./YouTubeTrailer";
 import { autoplayAllowed } from "src/utils/videoBudget";
-import { heroBackdropSize } from "src/utils/heroImage";
+import { heroBackdropSize, resizeTmdb } from "src/utils/heroImage";
 import "./NetflixHeroExact.css";
 
 const DEFAULT_FEATURED_ID = 202208;
@@ -383,7 +383,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   );
 
   const backdropUrl = useMemo(() => {
-    if (heroSettings?.customBackdrop) return heroSettings.customBackdrop;
+    if (heroSettings?.customBackdrop) return resizeTmdb(heroSettings.customBackdrop, heroBackdropSize());
 
     return tmdbImageUrl(
       assets?.hero_backdrop_path ||

@@ -197,6 +197,7 @@ function DirectTrailerPlayer({
     setFailed(false);
     let cancelled = false;
     let hls: Hls | null = null;
+    let resize: ResizeObserver | null = null;
 
     const fail = (code: number) => {
       if (cancelled) return;
@@ -206,6 +207,7 @@ function DirectTrailerPlayer({
 
     const cleanup = () => {
       cancelled = true;
+      resize?.disconnect();
       hls?.destroy();
       if (hlsRef.current === hls) hlsRef.current = null;
       nativeUrlRef.current = null;
@@ -232,9 +234,8 @@ function DirectTrailerPlayer({
         enableWorker: true,
         autoStartLoad: false,
         startLevel: -1,
-        // Qualità adattata al riquadro (densità di pixel fino a 2) e alla rete misurata.
-        capLevelToPlayerSize: true,
-        maxDevicePixelRatio: 2,
+        // Il tetto di qualità si calcola qui sotto sulla larghezza del riquadro (capToWidth).
+        capLevelToPlayerSize: false,
         abrEwmaDefaultEstimate: 2_500_000,
         testBandwidth: true,
         maxBufferLength: 12,
@@ -257,6 +258,25 @@ function DirectTrailerPlayer({
         }
         fail(500);
       });
+      // Qualità adatta alla larghezza del riquadro (densità di pixel fino a 2), non all'altezza: su un
+      // telefono in verticale lo sfondo «cover» mostra solo il centro del video, e il 1080p scelto in
+      // base all'altezza costerebbe il triplo dei dati senza vedersi. Sopra il tetto decide la rete.
+      const capToWidth = () => {
+        const levels = instance.levels || [];
+        if (!levels.length) return;
+        const need = (boxRef.current?.clientWidth || video.clientWidth || 0) * Math.min(window.devicePixelRatio || 1, 2);
+        let cap = -1;
+        levels.forEach((level, index) => {
+          if ((level.width || 0) >= need && (cap < 0 || (level.width || 0) < (levels[cap].width || 0))) cap = index;
+        });
+        if (cap < 0) cap = levels.reduce((best, level, index) => ((level.width || 0) > (levels[best].width || 0) ? index : best), 0);
+        instance.autoLevelCapping = cap;
+      };
+      instance.on(HlsClass.Events.MANIFEST_PARSED, capToWidth);
+      if (typeof ResizeObserver !== "undefined" && boxRef.current) {
+        resize = new ResizeObserver(capToWidth);
+        resize.observe(boxRef.current);
+      }
       instance.loadSource(playbackKey);
       instance.attachMedia(video);
       setSourceReady(true);
