@@ -49,7 +49,18 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
   let manual = -1;
   let lastDropped = 0, lastTotal = 0;
   let badTicks = 0;
-  const dropsByLevel: Record<number, number> = {};
+  // Fotogrammi persi per livello, con l'ora della misura: valgono 30 s, poi si riprova.
+  const dropStats: Record<number, { ratio: number; at: number }> = {};
+  const freshDrops = () => {
+    const out: Record<number, number> = {};
+    const now = Date.now();
+    for (const [k, v] of Object.entries(dropStats)) if (now - v.at < 30_000) out[Number(k)] = v.ratio;
+    return out;
+  };
+  let lastUpgrade = 0;
+  // Da dove è partita (o ripartita dopo pausa o ricerca) la riproduzione: il buffer si giudica dopo 5 s
+  // di video; un blocco a metà riproduzione invece conta subito.
+  let steadyFrom: number | null = null;
   let mode: Mode = opts.mode;
   let pendingJump = true;
   let destroyed = false;
@@ -83,13 +94,18 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       framesInWindow = Math.max(0, total);
       droppedRatio = total > 0 ? Math.max(0, dropped) / total : 0;
     }
+    if (video.paused || video.seeking) steadyFrom = null;
+    else if (steadyFrom == null) steadyFrom = video.currentTime;
+    const settled = steadyFrom != null && video.currentTime - steadyFrom >= 5;
     const playingLevel = hls.currentLevel;
     // Perdite a lungo e legate alla risoluzione: il dispositivo è meno potente del previsto.
+    const dropsByLevel = freshDrops();
     const tied = dropsTiedToResolution(dropsByLevel, playingLevel, droppedRatio);
     badTicks = framesInWindow >= 30 && droppedRatio > 0.15 && tied ? badTicks + 1 : 0;
-    if (framesInWindow >= 30 && playingLevel >= 0) {
+    // Si misura solo a riproduzione avviata: i primi fotogrammi dopo un avvio si perdono comunque.
+    if (settled && framesInWindow >= 30 && playingLevel >= 0) {
       const prev = dropsByLevel[playingLevel];
-      dropsByLevel[playingLevel] = prev == null ? droppedRatio : prev * 0.7 + droppedRatio * 0.3;
+      dropStats[playingLevel] = { ratio: prev == null ? droppedRatio : prev * 0.7 + droppedRatio * 0.3, at: Date.now() };
     }
     if (badTicks >= 3) { try { sessionStorage.setItem(TIER_KEY, "1"); } catch { /* */ } }
     const estimate = (hls as any).bandwidthEstimate || null;
@@ -99,12 +115,19 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       bandwidth: estimate && isFinite(estimate) ? estimate : null, samples,
       bufferAhead, droppedRatio, framesInWindow, tier: currentTier(), saveData: saveDataMode(),
       visibleRatio: opts.visibleRatio ? opts.visibleRatio() : 1,
-      pref: getQualityPref(), mode, playing: playingLevel, ceiling, jump: jump || pendingJump, dropsByLevel,
+      pref: getQualityPref(), mode, playing: playingLevel, ceiling, jump: jump || pendingJump, dropsByLevel, settled,
     });
     pendingJump = false;
     if (decision.ceiling !== ceiling) {
+      const rose = decision.ceiling > ceiling && ceiling >= 0;
       ceiling = decision.ceiling;
       hls.autoLevelCapping = ceiling;
+      // Il tetto è salito ma nel buffer ci sono molti secondi a qualità più bassa: senza intervento la
+      // nuova qualità si vedrebbe solo dopo. nextLevel = -1 lascia la scelta automatica e riscarica dal
+      // frammento successivo, senza fermare il video. Al massimo una volta ogni 15 s.
+      if (rose && (jump || ceiling - playingLevel >= 2)) upgradeBufferedQuality(playingLevel, bufferAhead, 8);
+    } else {
+      upgradeBufferedQuality(playingLevel, bufferAhead, 12);
     }
     if (estimate && isFinite(estimate) && estimate > 100_000) {
       try { localStorage.setItem(BW_KEY, String(Math.round(estimate))); } catch { /* */ }
@@ -114,11 +137,24 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       mode, pref: getQualityPref(), ceiling: l ? `${l.width}x${l.height}` : null,
       top: list.length ? `${list[list.length - 1].width}x${list[list.length - 1].height}` : null,
       playing: list[hls.currentLevel] ? `${list[hls.currentLevel].width}x${list[hls.currentLevel].height}` : null,
+      loading: list[hls.loadLevel] ? `${list[hls.loadLevel].width}x${list[hls.loadLevel].height}` : null,
       buffer: Number(bufferAhead.toFixed(1)), dropped: Number(droppedRatio.toFixed(3)), bw: estimate ? Math.round(estimate) : null,
       reasons: decision.reasons,
     });
     return decision;
   };
+
+  // Il buffer è pieno di frammenti a qualità più bassa di quella che ora la scelta automatica prenderebbe:
+  // nextLevel = -1 resta in automatico e riscarica dal frammento successivo, senza fermare il video.
+  // Non si interviene se i frammenti in arrivo sono già migliori, e al massimo una volta ogni 15 s.
+  function upgradeBufferedQuality(playingLevel: number, bufferAhead: number, minBuffer: number) {
+    if (manual >= 0 || playingLevel < 0 || bufferAhead <= minBuffer || Date.now() - lastUpgrade < 15_000) return;
+    const wanted = Math.min((hls as any).nextAutoLevel ?? -1, ceiling);
+    const queued = (hls as any).nextLevel ?? -1;
+    if (wanted < playingLevel + 2 || queued >= wanted - 1) return;
+    lastUpgrade = Date.now();
+    hls.nextLevel = -1;
+  }
 
   const onManifest = () => {
     const d = decide(true);
@@ -153,10 +189,11 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
       manual = index;
       if (index >= 0) {
         hls.autoLevelCapping = -1;
-        hls.currentLevel = index;
+        // Dal frammento successivo: la scelta a mano non interrompe la riproduzione.
+        hls.nextLevel = index;
         ceiling = -1;
       } else {
-        hls.currentLevel = -1;
+        hls.nextLevel = -1;
         decide(true);
       }
     },

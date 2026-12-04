@@ -67,6 +67,11 @@ describe("Qualità adattiva dei trailer", () => {
     expect(decide({ playing: 4, ceiling: 4, jump: false, bufferAhead: 1 }).ceiling).toBe(3);
   });
 
+  test("all'avvio un buffer corto è normale: non fa scendere la qualità", () => {
+    expect(decide({ playing: 4, ceiling: 4, jump: false, bufferAhead: 0.8, settled: false }).ceiling).toBe(4);
+    expect(decide({ playing: 4, ceiling: 4, jump: false, bufferAhead: 0.8, settled: true }).ceiling).toBe(3);
+  });
+
   test("risale un gradino alla volta e solo con buffer pieno, nessuna perdita e video visibile", () => {
     expect(decide({ playing: 2, ceiling: 2, jump: false }).ceiling).toBe(3);
     expect(decide({ playing: 2, ceiling: 2, jump: false, bufferAhead: 3 }).ceiling).toBe(2);

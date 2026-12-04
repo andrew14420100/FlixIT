@@ -90,7 +90,11 @@ function lastGoodKey(url) {
 
 async function store(cache, key, res, rule, pathname, lastKey) {
   if (!(await cacheable(res, pathname))) return;
-  const copy = new Response(res.clone().body, res);
+  // Il corpo letto da fetch è già decompresso: si salva così, senza Content-Encoding/Length dell'origine.
+  // Con quelle intestazioni la copia in cache tornava compressa due volte (risposte illeggibili).
+  const copy = new Response(await res.clone().arrayBuffer(), res);
+  copy.headers.delete("content-encoding");
+  copy.headers.delete("content-length");
   copy.headers.set(STORED_AT, String(Date.now()));
   // Durata nella cache di Cloudflare: fresca + utilizzabile mentre si aggiorna.
   copy.headers.set("cache-control", `public, max-age=${rule.fresh + rule.stale}`);

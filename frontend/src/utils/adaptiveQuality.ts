@@ -35,6 +35,11 @@ export interface Conditions {
   ceiling: number;
   /** Cambio di contesto (avvio, schermo intero, preferenza, dimensioni): il tetto può salire di colpo. */
   jump: boolean;
+  /**
+   * La riproduzione va avanti da qualche secondo senza ricerche: prima, un buffer corto è normale
+   * (avvio, cambio di livello, ripresa) e non deve far scendere la qualità.
+   */
+  settled?: boolean;
   /** Fotogrammi persi misurati finora per livello (media mobile): dicono se abbassare la risoluzione aiuta. */
   dropsByLevel?: Record<number, number>;
 }
@@ -145,7 +150,7 @@ export function decideCeiling(c: Conditions): Decision {
 
   // 4. Emergenze, rispetto al livello in riproduzione: buffer quasi vuoto o fotogrammi persi.
   if (c.playing >= 0) {
-    if (c.bufferAhead < 2 && c.playing > 0 && ceiling >= c.playing) {
+    if (c.settled !== false && c.bufferAhead < 2 && c.playing > 0 && ceiling >= c.playing) {
       ceiling = c.playing - 1; reasons.push("buffer basso");
     }
     if (c.framesInWindow >= 30 && c.droppedRatio > 0.08 && c.playing > 0 && ceiling >= c.playing) {

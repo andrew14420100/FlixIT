@@ -48,6 +48,21 @@ assert.equal(calls.length, 1);
 assert.deepEqual(await res.json(), { ok: true, n: 1 });
 assert.equal(res.headers.get("x-dg-stored-at"), null, "l'intestazione interna non arriva al browser");
 
+// Risposta dell'origine compressa (fetch la consegna già decompressa ma con Content-Encoding):
+// la copia in cache non deve portare con sé quell'intestazione, o tornerebbe compressa due volte.
+{
+  const before = reply;
+  reply = () => new Response(JSON.stringify({ rows: [{ id: 1 }] }), { headers: { "content-type": "application/json", "content-encoding": "gzip", "content-length": "999" } });
+  await run("/api/public/hero");
+  const saved = store.get("https://doveguardarlo.eu/api/public/hero?__dg_gen=0");
+  assert.equal(saved.headers.get("content-encoding"), null);
+  assert.equal(saved.headers.get("content-length"), null);
+  assert.deepEqual(await saved.clone().json(), { rows: [{ id: 1 }] });
+  assert.equal(store.get("https://doveguardarlo.eu/api/public/hero?__dg_last=1").headers.get("content-encoding"), null);
+  reply = before;
+  calls = calls.filter((c) => !c.url.endsWith("/api/public/hero"));
+}
+
 // Scaduta la freschezza: risposta immediata con la copia precedente, aggiornamento in background.
 const key = "https://doveguardarlo.eu/api/public/home-bootstrap-fast?__dg_gen=0";
 const old = store.get(key);
