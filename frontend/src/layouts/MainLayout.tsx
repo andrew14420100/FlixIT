@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -75,6 +75,18 @@ export default function MainLayout() {
     window.scrollTo(0, 0);
     recordVisit(location.pathname);
   }, [location.pathname]);
+
+  // Le classi del layout per telefono (le mette MobileSCExperience, che arriva in un pezzo separato)
+  // cambiano l'ordine delle file della home: messe prima del primo disegno, la fila «I titoli del
+  // momento» non scende più dopo il caricamento (spostamento del layout misurato: 0,25).
+  useLayoutEffect(() => {
+    // matchMedia diretto: useMediaQuery può valere false al primo disegno.
+    const phone = typeof window !== "undefined" && !!window.matchMedia?.("(max-width:899px)").matches;
+    if (!phone || isWatch || isDetail) return;
+    const root = document.documentElement;
+    root.classList.add("flixit-mobile-sc");
+    root.classList.toggle("flixit-home-reference", location.pathname === "/" || location.pathname === "/browse");
+  }, [isWatch, isDetail, location.pathname]);
 
   useEffect(() => {
     let raf = 0;

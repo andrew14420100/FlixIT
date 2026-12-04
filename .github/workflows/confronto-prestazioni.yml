@@ -18,6 +18,8 @@ permissions:
 env:
   TARGETS: produzione=https://doveguardarlo.eu,anteprima=https://lavoro-video.flixit-a28.pages.dev
   PREVIEW: https://lavoro-video.flixit-a28.pages.dev
+  # Revisione attesa nell'anteprima (meta dg-rev di public/index.html): si misura solo quella.
+  DG_REV: perf-4
 
 jobs:
   attesa-anteprima:
@@ -29,7 +31,7 @@ jobs:
         run: |
           for i in $(seq 1 80); do
             html=$(curl -fsSL "$PREVIEW/" || true)
-            if [ -n "$html" ] && ! echo "$html" | grep -q "flixit-watch-layout.js"; then echo "anteprima pronta"; exit 0; fi
+            if echo "$html" | grep -q "content=\"$DG_REV\""; then echo "anteprima pronta ($DG_REV)"; exit 0; fi
             sleep 15
           done
           echo "anteprima non aggiornata"; exit 1
@@ -98,7 +100,7 @@ jobs:
         env: { CI: 'false', GENERATE_SOURCEMAP: 'true' }
         run: |
           corepack enable
-          for d in prima dopo; do (cd $d/frontend && yarn install --frozen-lockfile --non-interactive >/dev/null && yarn build >/dev/null); done
+          for d in prima dopo; do (cd $d/frontend && yarn install --frozen-lockfile --non-interactive >/dev/null && yarn craco build >/dev/null); done
       - name: Analisi
         run: |
           npm i -g source-map-explorer@2.5.3 >/dev/null 2>&1

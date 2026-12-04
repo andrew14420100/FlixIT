@@ -46,6 +46,7 @@ test("diagnostica trailer home", async () => {
     const consoleLines: string[] = [];
     page.on("console", (m) => consoleLines.push(m.type() + ": " + m.text().slice(0, 200)));
     page.on("pageerror", (e) => consoleLines.push("pageerror: " + String(e.message).slice(0, 200)));
+    page.on("response", (r) => { if (r.status() >= 400) consoleLines.push("http " + r.status() + " " + r.url().slice(0, 140)); });
     const media: string[] = [];
     page.on("request", (r) => { if (/m3u8|itunes-assets|\.ts|\.mp4/.test(r.url())) media.push(r.url().slice(0, 110)); });
     await page.goto(base + "/", { waitUntil: "load" });

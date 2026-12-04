@@ -166,8 +166,9 @@ function canWarmLikelyNextRoutes() {
 if (typeof window !== "undefined" && isHomeRoute(window.location.pathname)) {
   const warmLikelyNextRoutes = () => {
     if (!canWarmLikelyNextRoutes() || document.visibilityState === "hidden") return;
+    // Solo la scheda: dalla home si passa quasi sempre da lì. La pagina di riproduzione porta con sé
+    // hls.js (176 kB compressi) e i moduli del player, inutili finché non si preme play.
     import("src/pages/DetailPage").catch(() => {});
-    import("src/pages/WatchPage").catch(() => {});
   };
 
   const scheduleWarm = () => {
