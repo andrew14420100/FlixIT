@@ -1,8 +1,9 @@
 // @ts-nocheck
 /**
  * Sorgenti torrent inserite a mano (pannello admin > Impostazioni > Streaming P2P).
- * Ogni sorgente collega un magnet autorizzato a un titolo TMDB: il pulsante «Guarda»
- * del sito compare da solo su quel titolo.
+ * Ogni sorgente collega un magnet a un titolo TMDB: il pulsante «Guarda» del sito compare da solo
+ * su quel titolo. La licenza non si scrive: la verifica il server (catalogo a licenza aperta o
+ * torrent ufficiale di Internet Archive) e rifiuta i torrent di cui non può verificare i diritti.
  */
 import React, { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
@@ -25,7 +26,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import TmdbPicker from './TmdbPicker';
 import { api, dialogPaper, fieldSx, fmt, ghostBtn, redBtn } from './shared';
 
-const EMPTY = { magnet: '', license: '', origin: '', file_hint: '', torrent_url: '', webseeds: '', season: '', episode: '' };
+const EMPTY = { magnet: '', origin: '', file_hint: '', torrent_url: '', webseeds: '', season: '', episode: '' };
 
 export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
@@ -45,14 +46,12 @@ export default function TorrentSourcesPanel({ notify }) {
     setError('');
     if (!picked) return setError('Scegli il titolo da TMDB.');
     if (!form.magnet.trim().startsWith('magnet:?')) return setError('Incolla un magnet link valido (inizia con magnet:?).');
-    if (!form.license.trim() || !form.origin.trim()) return setError('Licenza e fonte ufficiale sono obbligatorie.');
     const isTv = picked.type === 'tv';
     const body = {
       media_type: isTv ? 'tv' : 'movie',
       tmdb_id: Number(picked.tmdbId),
       title: picked.title,
       magnet: form.magnet.trim(),
-      license: form.license.trim(),
       origin: form.origin.trim(),
       file_hint: form.file_hint.trim(),
       torrent_url: form.torrent_url.trim(),
@@ -153,8 +152,8 @@ export default function TorrentSourcesPanel({ notify }) {
             </Box>
           ) : null}
           <TextField label="Magnet link" required multiline minRows={2} size="small" value={form.magnet} onChange={set('magnet')} sx={fieldSx} placeholder="magnet:?xt=urn:btih:..." inputProps={{ 'data-testid': 'torrent-source-magnet' }} />
-          <TextField label="Licenza" required size="small" value={form.license} onChange={set('license')} sx={fieldSx} placeholder="es. CC BY 4.0, Pubblico dominio" inputProps={{ 'data-testid': 'torrent-source-license' }} />
-          <TextField label="Fonte ufficiale" required size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore da cui hai preso il magnet" inputProps={{ 'data-testid': 'torrent-source-origin' }} />
+          <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore da cui hai preso il magnet" helperText="Se la lasci vuota la compila il sito con la fonte verificata." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
+          <Typography sx={{ fontSize: 12, color: 'grey.500' }}>I diritti li verifica il sito: accetta i torrent del catalogo a licenza aperta e i torrent ufficiali di Internet Archive con licenza libera o di pubblico dominio.</Typography>
           <Typography sx={{ fontSize: 12, color: 'grey.500', mt: 1 }}>Facoltativi</Typography>
           <TextField label="Nome del file video" size="small" value={form.file_hint} onChange={set('file_hint')} sx={fieldSx} placeholder="Se il torrent contiene più video, es. film.mp4" />
           <TextField label="File .torrent ufficiale (https)" size="small" value={form.torrent_url} onChange={set('torrent_url')} sx={fieldSx} helperText="Con questo e il web seed, il video parte anche sulle reti che bloccano i tracker." />

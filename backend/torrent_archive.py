@@ -406,3 +406,67 @@ class InternetArchiveProvider:
             if source:
                 return source, {"tmdb": {"title": detail.get("title"), "year": year, "imdb": imdb_id}, "chosen": doc, "tried": tried}
         return None, {"tmdb": {"title": detail.get("title"), "year": year, "imdb": imdb_id}, "tried": tried or "nessun risultato"}
+
+
+# --- Verifica automatica dei diritti per le sorgenti inserite dal pannello admin ---
+
+_ARCHIVE_TORRENT = re.compile(r"^https://(?:www\.)?archive\.org/download/([^/]+)/[^?#]+\.torrent$", re.I)
+
+
+async def _archive_rights(http: httpx.AsyncClient, ident: str, info_hash: str) -> Optional[dict]:
+    """Licenza dell'elemento di Internet Archive, se il suo .torrent ufficiale ha questo infohash."""
+    res = await http.get(METADATA_URL + quote(ident))
+    if res.status_code != 200:
+        return None
+    meta = res.json() or {}
+    reason = authorization(meta)
+    if not reason:
+        return None
+    files = meta.get("files") or []
+    torrent_file = next((f.get("name") for f in files if str(f.get("name", "")).endswith("_archive.torrent")), None)
+    if not torrent_file:
+        return None
+    tres = await http.get(DOWNLOAD_URL + ident + "/" + torrent_file)
+    if tres.status_code != 200 or len(tres.content) > 8 * 1024 * 1024:
+        return None
+    if info_hash_of(tres.content) != info_hash:
+        return None  # stesso elemento, ma il magnet non è il suo torrent ufficiale
+    return {"license": reason[:120], "origin": ("https://archive.org/details/" + ident)[:300],
+            "torrent_url": DOWNLOAD_URL + ident + "/" + torrent_file}
+
+
+async def verify_rights(http: httpx.AsyncClient, info_hash: str, torrent_url: str = "", known: dict = None) -> Optional[dict]:
+    """Diritti di distribuzione di un torrent, verificati dal server senza dati inseriti a mano.
+
+    Accetta il torrent solo se:
+      - è nel catalogo a licenza aperta già verificato del sito (`known`: infohash -> sorgente), oppure
+      - è il torrent ufficiale di un elemento di Internet Archive con licenza compatibile
+        (cercato dal link .torrent indicato o, se manca, dall'infohash con l'Advanced Search API).
+    Restituisce licenza, fonte e file .torrent; None se i diritti non sono verificabili.
+    """
+    info_hash = info_hash.lower()
+    if known and info_hash in known:
+        src = known[info_hash]
+        return {"license": src.license, "origin": src.origin, "torrent_url": src.torrent_url}
+    idents = []
+    match = _ARCHIVE_TORRENT.match(torrent_url or "")
+    if match:
+        idents.append(match.group(1))
+    try:
+        res = await http.get(SEARCH_URL, params=[("q", f"btih:{info_hash}"), ("fl[]", "identifier"),
+                                                  ("rows", "3"), ("output", "json")])
+        if res.status_code == 200:
+            for doc in ((res.json() or {}).get("response") or {}).get("docs") or []:
+                if doc.get("identifier") and doc["identifier"] not in idents:
+                    idents.append(doc["identifier"])
+    except Exception:
+        logger.info("ricerca per infohash non riuscita", exc_info=True)
+    for ident in idents[:3]:
+        try:
+            found = await _archive_rights(http, ident, info_hash)
+        except Exception:
+            logger.info("verifica di %s non riuscita", ident, exc_info=True)
+            found = None
+        if found:
+            return found
+    return None

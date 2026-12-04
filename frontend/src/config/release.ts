@@ -13,7 +13,7 @@
 export const RELEASES = [
   {
     version: "2.24.0",
-    releasedAt: "2026-12-05T09:00:00Z",
+    releasedAt: "2026-12-04T17:20:00Z",
     title: "Tutti i trailer in un player, e un sito più leggero",
     changes: [
       { text: "Nella scheda di film e serie un solo **player con playlist**: trailer, teaser e video extra delle fonti ufficiali, in italiano e in lingua originale.", kind: "major" },
@@ -28,6 +28,7 @@ export const RELEASES = [
       { text: "I trailer non sono più limitati a 720p per chi non ha Premium: il limite del piano vale solo per i contenuti.", kind: "fix" },
       { text: "Su iPhone, iPad e Safari i trailer usano ora il lettore video del sistema invece di quello del sito.", kind: "improve" },
       { text: "Il video della scheda si carica solo quando premi play, e se una fonte non risponde puoi riprovare o passare al successivo senza che la pagina si blocchi.", kind: "improve" },
+      { text: "Aggiungendo una sorgente torrent non si scrive più la licenza: il sito la verifica da solo e accetta i torrent del catalogo a licenza aperta e quelli ufficiali di Internet Archive con licenza libera o di pubblico dominio. La fonte ufficiale diventa facoltativa.", kind: "improve", admin: true },
     ],
   },
   {
