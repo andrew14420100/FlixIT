@@ -8,6 +8,10 @@ on:
     branches: [lavoro-video]
     paths: ['frontend/**', 'backend/**', 'e2e/video/**', 'e2e/playwright.video.config.ts', '.github/workflows/anteprima-video.yml']
   workflow_dispatch:
+    inputs:
+      projects:
+        description: "Progetti Playwright (vuoto = tutti), es. --project=desktop"
+        default: ""
 
 permissions:
   contents: write
@@ -55,7 +59,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium webkit
-          npx playwright test -c playwright.video.config.ts || true
+          npx playwright test -c playwright.video.config.ts ${{ inputs.projects }} || true
           cp ../backend.log video-out/backend.log || true
       - name: Pubblica sul ramo dati-anteprima
         if: always()

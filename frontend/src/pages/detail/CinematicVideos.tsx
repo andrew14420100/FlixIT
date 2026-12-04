@@ -139,8 +139,9 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       hls.capLevelToPlayerSize = n === -1;
       if (n !== -1) hls.autoLevelCapping = -1;
     } catch { /* versioni senza il setter */ }
+    const before = `len${(hls.levels || []).length}/man${hls.manualLevel}/cap${hls.autoLevelCapping}/max${hls.maxAutoLevel}/min${hls.minAutoLevel}`;
     hls.currentLevel = n; // -1 torna all'automatica
-    if (videoRef.current) videoRef.current.dataset.requested = `${n}->${hls.currentLevel}/${hls.nextLoadLevel}/${hls.autoLevelCapping}/${hls.maxAutoLevel}`;
+    if (videoRef.current) videoRef.current.dataset.requested = `${n}: ${before} -> man${hls.manualLevel}/load${hls.loadLevel}/next${hls.nextLoadLevel}/cur${hls.currentLevel}`;
   };
 
   const chooseSub = (value) => {
