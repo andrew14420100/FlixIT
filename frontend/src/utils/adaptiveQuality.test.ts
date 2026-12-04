@@ -111,6 +111,20 @@ describe("Qualità adattiva dei trailer", () => {
     expect(decide({ playing: 3, ceiling: 3, jump: false, droppedRatio: 0.05, framesInWindow: 50, dropsByLevel: drops }).ceiling).toBe(3);
   });
 
+  test("più varianti alla stessa risoluzione: anteprima la più leggera, schermo intero la più ricca", () => {
+    const ladder = [
+      { width: 1484, height: 618, bitrate: 3_000_000 },
+      { width: 1920, height: 800, bitrate: 4_000_000 },
+      { width: 1920, height: 800, bitrate: 5_200_000 },
+      { width: 1920, height: 800, bitrate: 6_900_000 },
+    ];
+    const bg = decideCeiling({ ...base, levels: ladder, box: { width: 1440, height: 900 } });
+    expect(ladder[bg.ceiling].width).toBe(1920);
+    expect(ladder[bg.ceiling].bitrate).toBe(4_000_000);
+    const fs = decideCeiling({ ...base, levels: ladder, mode: "fullscreen", cover: false, box: { width: 1920, height: 1080 } });
+    expect(ladder[fs.ceiling].bitrate).toBe(6_900_000);
+  });
+
   test("prestazioni del dispositivo dai suoi dati", () => {
     expect(deviceTier(4, 4)).toBe("low");
     expect(deviceTier(8, 8)).toBe("high");

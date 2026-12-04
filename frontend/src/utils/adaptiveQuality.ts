@@ -82,17 +82,34 @@ function top(levels: Level[]): number {
   return best;
 }
 
-/** Livello più piccolo i cui pixel coprono quelli fisici mostrati (a pari larghezza, il più ricco). */
-export function displayNeed(c: Pick<Conditions, "levels" | "box" | "dpr" | "zoom" | "cover">, dprCap: number): number {
+/**
+ * Livello più piccolo i cui pixel coprono quelli fisici mostrati. A pari risoluzione le fonti offrono
+ * più varianti (per Dune 1920×800 a 4,0, 5,2 e 6,9 Mbit/s medi): il più ricco per l'avvio manuale e lo
+ * schermo intero; per le anteprime di sfondo (`lean`) il più leggero, stessa risoluzione a metà dei dati.
+ */
+export function displayNeed(c: Pick<Conditions, "levels" | "box" | "dpr" | "zoom" | "cover">, dprCap: number, lean = false): number {
   const dpr = Math.min(Math.max(c.dpr || 1, 1), dprCap);
   let cap = -1;
   c.levels.forEach((level, index) => {
     const lw = level.width || 0, lh = level.height || 1;
     const aspect = lw / lh;
     const shown = (c.cover ? Math.max(c.box.width, c.box.height * aspect) : Math.min(c.box.width, c.box.height * aspect)) * (c.zoom || 1);
-    if (lw >= shown * dpr && (cap < 0 || lw <= (c.levels[cap].width || 0))) cap = index;
+    if (lw < shown * dpr) return;
+    if (cap < 0) { cap = index; return; }
+    const cw = c.levels[cap].width || 0;
+    const richer = (level.bitrate || 0) >= (c.levels[cap].bitrate || 0);
+    if (lw < cw || (lw === cw && (lean ? !richer : richer))) cap = index;
   });
-  return cap < 0 ? top(c.levels) : cap;
+  if (cap < 0) {
+    const best = top(c.levels);
+    if (!lean) return best;
+    // Nessun livello basta: la risoluzione più alta, nella variante più leggera.
+    const width = c.levels[best].width || 0;
+    let leanest = best;
+    c.levels.forEach((l, i) => { if ((l.width || 0) === width && (l.bitrate || 0) < (c.levels[leanest].bitrate || 0)) leanest = i; });
+    return leanest;
+  }
+  return cap;
 }
 
 /** Banda su cui contare: la stima, ridotta quanto più i frammenti recenti sono stati irregolari. */
@@ -128,7 +145,7 @@ export function decideCeiling(c: Conditions): Decision {
     reasons.push("massima qualità");
   } else {
     const dprCap = saver ? 1 : c.pref === "max" ? 3 : c.tier === "low" ? 1.5 : 2;
-    ceiling = c.pref === "max" && background && !saver ? top(c.levels) : displayNeed(c, dprCap);
+    ceiling = c.pref === "max" && background && !saver ? top(c.levels) : displayNeed(c, dprCap, background && c.pref !== "max");
     reasons.push(c.mode === "fullscreen" ? "schermo intero" : "pixel mostrati");
   }
   if (saver) {
