@@ -71,6 +71,11 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       });
       hls.on(Hls.Events.ERROR, (_e, data) => {
         if (!data.fatal) return;
+        // Manifest irraggiungibile o illeggibile: riprovare in automatico lascerebbe solo una rotellina.
+        if (/^manifest/i.test(String(data.details || ""))) {
+          fail("Il video non si raggiunge in questo momento.");
+          return;
+        }
         if (recovered.current < 2 && data.type === Hls.ErrorTypes.NETWORK_ERROR) { recovered.current += 1; hls.startLoad(); return; }
         if (recovered.current < 2 && data.type === Hls.ErrorTypes.MEDIA_ERROR) { recovered.current += 1; hls.recoverMediaError(); return; }
         fail(data.type === Hls.ErrorTypes.NETWORK_ERROR ? "Il video non si raggiunge in questo momento." : "Il video non si può riprodurre su questo dispositivo.");
@@ -83,8 +88,11 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       video.play().catch(() => setWaiting(false));
     }
 
+    // Se dopo 25 secondi non è partito nulla, si dice e si offrono le alternative invece di attendere per sempre.
+    let started = false;
+    const watchdog = window.setTimeout(() => { if (!started) fail("Il video non parte: la fonte non risponde."); }, 25_000);
     const onWaiting = () => setWaiting(true);
-    const onPlaying = () => { setWaiting(false); if (!hls) setPlayingLevel({ width: video.videoWidth, height: video.videoHeight }); };
+    const onPlaying = () => { started = true; window.clearTimeout(watchdog); setWaiting(false); if (!hls) setPlayingLevel({ width: video.videoWidth, height: video.videoHeight }); };
     const onError = () => { if (!hls) fail("Il video non si può riprodurre su questo dispositivo."); };
     const onTracks = () => {
       if (hls) return;
@@ -95,6 +103,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     video.addEventListener("error", onError);
     video.textTracks?.addEventListener?.("addtrack", onTracks);
     return () => {
+      window.clearTimeout(watchdog);
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("error", onError);

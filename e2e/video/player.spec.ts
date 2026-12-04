@@ -15,6 +15,7 @@ const TITLES: [string, number, string][] = JSON.parse(process.env.VIDEO_TITLES |
   ["movie", 872585, "Oppenheimer"],
   ["movie", 693134, "Dune - Parte due"],
   ["movie", 157336, "Interstellar"],
+  ["tv", 100088, "The Last of Us"],
   ["tv", 1396, "Breaking Bad"],
 ];
 
@@ -30,8 +31,10 @@ async function shot(page: Page, info: TestInfo, name: string) {
 
 async function openVideos(page: Page, type: string, id: number) {
   await page.goto(`/browse/${type}/${id}`, { waitUntil: "domcontentloaded" });
+  await page.locator("h1").first().waitFor({ timeout: 60_000 });
   const section = page.getByTestId("detail-videos");
-  await section.waitFor({ timeout: 60_000 });
+  // Nessun video ufficiale: la sezione non compare (comportamento voluto).
+  if (!(await section.waitFor({ timeout: 40_000 }).then(() => true).catch(() => false))) return null;
   await section.scrollIntoViewIfNeeded();
   // La playlist arriva dal backend (prima volta: qualche secondo).
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="dc-qitem"], [data-testid="dc-play"], [data-testid="dc-link"]').length > 0, null, { timeout: 60_000 });
@@ -65,7 +68,13 @@ test("player con playlist", async ({ page }, info) => {
     report.titles.push(row);
     try {
       const t0 = Date.now();
-      await openVideos(page, type, id);
+      if (!(await openVideos(page, type, id))) {
+        row.noVideosSection = true;
+        row.pageUsable = await page.locator("h1").first().isVisible();
+        await shot(page, info, `${id}-senza-video`);
+        save();
+        continue;
+      }
       row.playlistMs = Date.now() - t0;
       row.items = await page.getByTestId("dc-qitem").count() || (await page.getByTestId("dc-play").count());
       row.links = await page.getByTestId("dc-link").count();
@@ -89,10 +98,10 @@ test("player con playlist", async ({ page }, info) => {
       if (row.qualityOptions.length > 2) {
         const values = await page.getByTestId("dc-quality").locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
         await page.getByTestId("dc-quality").selectOption(values[1]);
-        await page.waitForTimeout(9000);
+        await page.waitForFunction((w) => (document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.videoWidth || 0) > w, row.afterStart?.w || 0, { timeout: 30_000 }).catch(() => {});
         row.manualTop = { label: row.qualityOptions[1], ...(await videoState(page)) };
         await page.getByTestId("dc-quality").selectOption(values[values.length - 1]);
-        await page.waitForTimeout(7000);
+        await page.waitForFunction((w) => (document.querySelector<HTMLVideoElement>('[data-testid="dc-video"]')?.videoWidth || 9999) < w, row.afterStart?.w || 9999, { timeout: 30_000 }).catch(() => {});
         row.manualLow = { label: row.qualityOptions[row.qualityOptions.length - 1], ...(await videoState(page)) };
         await page.getByTestId("dc-quality").selectOption("-1");
       }
@@ -138,9 +147,11 @@ test("player con playlist", async ({ page }, info) => {
     try {
       await openVideos(page, type, id);
       if (await page.getByTestId("dc-play").count()) {
+        const t0 = Date.now();
         await page.getByTestId("dc-play").click({ timeout: 20_000 });
         await page.getByTestId("dc-video-error").waitFor({ timeout: 45_000 });
         row.errorShown = true;
+        row.msToError = Date.now() - t0;
         row.retryButton = await page.getByTestId("dc-retry").isVisible();
         row.nextButton = await page.getByTestId("dc-next").isVisible().catch(() => false);
         await page.getByTestId("dc-retry").click({ timeout: 20_000 });
