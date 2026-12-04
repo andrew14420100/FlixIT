@@ -135,6 +135,9 @@ async function fetchBootstrapUrl(url: string, signal?: AbortSignal) {
   if (!response.ok) throw new Error(`Home bootstrap ${response.status}`);
   const data = await response.json();
   if (!Array.isArray(data?.rows)) throw new Error("Home bootstrap non valido");
+  // Backend appena riavviato: home vuota. È un errore da riprovare, non dati da mostrare: così resta
+  // visibile l'ultima home valida (copia nel browser) invece di una pagina vuota.
+  if (!data.rows.length) throw new Error("Home in preparazione");
   warmCriticalHero(data?.hero);
   return data;
 }
@@ -169,7 +172,7 @@ function fetchFastHomeBootstrap(signal?: AbortSignal) {
   const firstRequest = headPromise
     ? Promise.resolve(headPromise).then(async (data: any) => {
         try { (window as any).__FLIXIT_HOME_FAST_PROMISE__ = null; } catch {}
-        if (data?.rows) {
+        if (data?.rows?.length) {
           warmCriticalHero(data?.hero);
           return data;
         }
@@ -264,7 +267,7 @@ export function Component() {
       if (!earlyHomeBootstrapConsumed && EARLY_HOME_BOOTSTRAP_PROMISE) {
         earlyHomeBootstrapConsumed = true;
         const early = await EARLY_HOME_BOOTSTRAP_PROMISE;
-        if (early?.rows) return early;
+        if (early?.rows?.length) return early;
       }
       return fetchFastHomeBootstrap(signal);
     },
@@ -276,7 +279,10 @@ export function Component() {
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: true,
-    retry: 1,
+    // Durante un riavvio del backend si riprova con pause crescenti (1,5 s, 3 s, 6 s, 10 s...)
+    // mostrando intanto l'ultima home valida.
+    retry: 6,
+    retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 10_000),
   });
 
   useEffect(() => {

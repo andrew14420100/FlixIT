@@ -160,15 +160,27 @@ def install_user_features(app, core):
         users.update_one({"id": user["id"]}, {"$set": {"platforms": names}})
         return {"platforms": names}
 
+    # Qualità dei trailer scelta nelle impostazioni dell'account (vale su tutti i dispositivi).
+    VIDEO_QUALITY = ("auto", "max", "saver")
+
+    @app.put("/api/user/video-quality")
+    async def save_video_quality(data: dict = Body(...), user=Depends(core.get_current_user)):
+        value = str(data.get("quality") or "")
+        if value not in VIDEO_QUALITY:
+            raise HTTPException(400, "Preferenza non valida")
+        users.update_one({"id": user["id"]}, {"$set": {"video_quality": value}})
+        return {"quality": value}
+
     # ------------------------------------------------------------------ avvisi
     @app.get("/api/user/alerts")
     async def my_alerts(user=Depends(core.get_current_user)):
-        fresh = users.find_one({"id": user["id"]}, {"_id": 0, "platforms": 1}) or {}
+        fresh = users.find_one({"id": user["id"]}, {"_id": 0, "platforms": 1, "video_quality": 1}) or {}
         return {
             "release": [a["key"] for a in release_alerts.find({"user_id": user["id"], "notified": {"$ne": True}}, {"key": 1})],
             "price": [{"key": a["key"], "title": a.get("title"), "best": a.get("best")} for a in price_alerts.find({"user_id": user["id"]})],
             "telegram": bool(tg_links.find_one({"_id": user["id"]})),
             "platforms": fresh.get("platforms") or [],
+            "video_quality": fresh.get("video_quality") or "auto",
         }
 
     def alert_key(data: dict) -> tuple:

@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { API_URL } from "src/pages/detail/detailUtils";
 import { authHeaders } from "src/hooks/useNotifications";
 import { useAuthModal } from "src/store/authModal";
+import { setQualityPref } from "src/utils/qualityPreference";
 
 const PLATFORMS_KEY = "dg:my-platforms";
 const token = () => { try { return localStorage.getItem("user_token") || ""; } catch { return ""; } };
@@ -35,6 +36,8 @@ export const useUserFeatures = create((set, get) => ({
       const platforms = d.platforms?.length ? d.platforms : local;
       if (!d.platforms?.length && local.length) get().savePlatforms(local);
       set({ release: d.release || [], price: d.price || [], telegram: !!d.telegram, platforms });
+      // Qualità dei trailer scelta nell'account: vale anche su questo dispositivo.
+      if (d.video_quality) setQualityPref(d.video_quality, { sync: false });
       try { localStorage.setItem(PLATFORMS_KEY, JSON.stringify(platforms)); } catch {}
     } catch {}
   },

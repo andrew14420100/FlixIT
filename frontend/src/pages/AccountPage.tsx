@@ -25,6 +25,7 @@ import { useCurrentUser, userToken, premiumLabel, fmtDate } from "src/hooks/useC
 import { AVATARS, avatarSrc } from "src/config/avatars";
 import { MAIN_PATH } from "src/constant";
 import { openAdminPanel } from "src/utils/adminSession";
+import { getQualityPref, QUALITY_EVENT, setQualityPref, type QualityPref } from "src/utils/qualityPreference";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
 const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
@@ -132,6 +133,40 @@ function SettingsSection({ user, onSaved }) {
       {pwd.confirm && pwd.next !== pwd.confirm ? <Typography role="alert" sx={{ color: "#ff8a90", fontSize: 13, mt: 1 }}>Le due password non coincidono.</Typography> : null}
       <Box component="button" type="button" disabled={saving || !pwd.current || pwd.next.length < 8 || pwd.next !== pwd.confirm} onClick={() => submit({ password: pwd.next, current_password: pwd.current }, "Password aggiornata: le altre sessioni sono state chiuse").then(() => setPwd({ current: "", next: "", confirm: "" }))} data-testid="settings-password-save" sx={{ ...btnSx, mt: 2 }}>Aggiorna password</Box>
       <Typography sx={{ color: "#666", fontSize: 12.5, mt: 1 }}>Email: {user.email}</Typography>
+    </Box>
+  );
+}
+
+const QUALITY_OPTIONS: [QualityPref, string, string][] = [
+  ["auto", "Automatica intelligente", "Adatta la qualità a schermo, connessione e dispositivo, e la alza appena le condizioni lo permettono."],
+  ["max", "Massima qualità", "La risoluzione più alta che connessione e dispositivo reggono, fino al 4K quando la fonte lo offre."],
+  ["saver", "Risparmio dati", "Anteprime in qualità ridotta e video della scheda fino a 720p: molti meno dati, utile in mobilità."],
+];
+
+function VideoQualitySection() {
+  const [pref, setPref] = useState<QualityPref>(() => getQualityPref());
+  useEffect(() => {
+    const onChange = () => setPref(getQualityPref());
+    window.addEventListener(QUALITY_EVENT, onChange);
+    return () => window.removeEventListener(QUALITY_EVENT, onChange);
+  }, []);
+  return (
+    <Box sx={cardSx} data-testid="account-section-video-quality">
+      <SectionTitle sub="Vale per i trailer e i video delle schede, su tutti i tuoi dispositivi.">Qualità dei trailer</SectionTitle>
+      <Box role="radiogroup" aria-label="Qualità dei trailer" sx={{ display: "grid", gap: 1.2 }}>
+        {QUALITY_OPTIONS.map(([value, label, hint]) => {
+          const active = pref === value;
+          return (
+            <Box key={value} component="label" data-testid={`video-quality-${value}`} sx={{ display: "flex", gap: 1.5, alignItems: "flex-start", p: 1.75, borderRadius: "14px", cursor: "pointer", border: "1px solid", borderColor: active ? "rgba(229,9,20,0.75)" : "rgba(255,255,255,0.1)", bgcolor: active ? "rgba(229,9,20,0.08)" : "rgba(255,255,255,0.03)", transition: "border-color 160ms ease, background-color 160ms ease", "&:hover": { borderColor: active ? "rgba(229,9,20,0.9)" : "rgba(255,255,255,0.22)" }, "&:focus-within": { boxShadow: "0 0 0 3px rgba(229,9,20,0.3)" } }}>
+              <Box component="input" type="radio" name="video-quality" value={value} checked={active} onChange={() => { setPref(value); setQualityPref(value); }} sx={{ mt: "3px", accentColor: "#E50914", width: 18, height: 18, flexShrink: 0 }} />
+              <Box>
+                <Typography sx={{ color: "#fff", fontWeight: 600, fontSize: 15 }}>{label}{value === "auto" ? <Box component="span" sx={{ color: "#A3A3A3", fontWeight: 400 }}> · predefinita</Box> : null}</Typography>
+                <Typography sx={{ color: "#A3A3A3", fontSize: 13, mt: 0.4, lineHeight: 1.45 }}>{hint}</Typography>
+              </Box>
+            </Box>
+          );
+        })}
+      </Box>
     </Box>
   );
 }
@@ -270,7 +305,7 @@ export function Component() {
           {section === "profile" && <ProfileSection user={user} onSaved={refresh} />}
           {section === "list" && <Box sx={cardSx} data-testid="account-section-list"><SectionTitle sub={`${list.length} titoli salvati`}>La mia lista</SectionTitle><PosterGrid items={list} empty="Non hai ancora salvato nessun titolo." onOpen={openItem} /></Box>}
           {section === "watching" && <Box sx={cardSx} data-testid="account-section-watching"><SectionTitle sub="Riprendi la visione da dove l'avevi lasciata.">Continua a guardare</SectionTitle><PosterGrid progress items={(watchItems || []).map((w) => ({ ...w, media_id: w.tmdb_id }))} empty="Nessuna visione in corso." onOpen={resume} /></Box>}
-          {section === "settings" && <SettingsSection user={user} onSaved={refresh} />}
+          {section === "settings" && <Box sx={{ display: "grid", gap: 2.5 }}><SettingsSection user={user} onSaved={refresh} /><VideoQualitySection /></Box>}
           {section === "security" && <Box sx={cardSx} data-testid="account-section-security"><SectionTitle sub="Proteggi l'accesso al tuo account.">Sicurezza</SectionTitle><SecurityPanel /></Box>}
           {section === "notifications" && <NotificationsSection />}
           {section === "subscription" && <SubscriptionSection user={user} />}

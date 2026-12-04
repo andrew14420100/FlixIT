@@ -76,13 +76,38 @@ async function cacheable(res, pathname) {
   return true;
 }
 
-async function store(cache, key, res, rule, pathname) {
+// Ultima risposta valida di ogni indirizzo, tenuta 24 ore e usata solo se il backend non risponde,
+// risponde con un errore o restituisce dati vuoti (per esempio durante un riavvio su Render).
+const LAST_GOOD_SECONDS = 86400;
+const ORIGIN_TIMEOUT_MS = 4000;
+
+function lastGoodKey(url) {
+  const u = new URL(url);
+  u.searchParams.delete("__dg_gen");
+  u.searchParams.set("__dg_last", "1");
+  return new Request(u.toString(), { method: "GET" });
+}
+
+async function store(cache, key, res, rule, pathname, lastKey) {
   if (!(await cacheable(res, pathname))) return;
   const copy = new Response(res.clone().body, res);
   copy.headers.set(STORED_AT, String(Date.now()));
   // Durata nella cache di Cloudflare: fresca + utilizzabile mentre si aggiorna.
   copy.headers.set("cache-control", `public, max-age=${rule.fresh + rule.stale}`);
-  await cache.put(key, copy);
+  await cache.put(key, copy.clone());
+  if (lastKey) {
+    copy.headers.set("cache-control", `public, max-age=${LAST_GOOD_SECONDS}`);
+    await cache.put(lastKey, copy);
+  }
+}
+
+async function unusable(res) {
+  if (res.status >= 500) return true;
+  if (res.status !== 200) return false;
+  const length = Number(res.headers.get("content-length") || 0);
+  if (length && length >= 4096) return false;
+  const text = await res.clone().text();
+  return text.length < 4096 && isEmptyPayload(text);
 }
 
 function toClient(res, state) {
@@ -138,11 +163,12 @@ export async function onRequest({ request, env, waitUntil }) {
   const keyUrl = new URL(request.url);
   keyUrl.searchParams.set("__dg_gen", gen);
   const key = new Request(keyUrl.toString(), { method: "GET" });
+  const lastKey = lastGoodKey(request.url);
   const refresh = async () => {
     const res = await forward(request, env, origin);
     const kept = new Response(res.body, res);
     kept.headers.set("x-dg-origin-cache-control", res.headers.get("cache-control") || "no-cache");
-    try { await store(cache, key, kept, rule, pathname); } catch {}
+    try { await store(cache, key, kept, rule, pathname, lastKey); } catch {}
     return kept;
   };
 
@@ -156,6 +182,21 @@ export async function onRequest({ request, env, waitUntil }) {
       return toClient(hit, "STALE");
     }
   }
-  const fresh = await refresh();
+  // Nessuna copia recente: si chiede al backend. Se esiste un'ultima risposta valida, si aspetta al
+  // massimo 4 s (un riavvio di Render ne richiede di più) e la si usa anche se il backend risponde
+  // con un errore o con dati vuoti; intanto la richiesta al backend continua e aggiorna la cache.
+  const last = await cache.match(lastKey);
+  const pending = refresh();
+  let fresh = null;
+  if (last) {
+    fresh = await Promise.race([pending.catch(() => null), new Promise((r) => setTimeout(() => r(null), ORIGIN_TIMEOUT_MS))]);
+    if (!fresh) {
+      if (typeof waitUntil === "function") waitUntil(pending.catch(() => undefined));
+      return toClient(last, "FALLBACK");
+    }
+    if (await unusable(fresh)) return toClient(last, "FALLBACK");
+  } else {
+    fresh = await pending;
+  }
   return toClient(fresh, "MISS");
 }

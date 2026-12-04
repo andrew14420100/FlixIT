@@ -8,7 +8,7 @@
         <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
         <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
         <meta name="theme-color" content="#050505" />
-        <meta name="dg-rev" content="perf-9" />
+        <meta name="dg-rev" content="perf-10" />
         <meta name="description" content="doveguardarlo: scopri dove guardare film e serie TV, su quale piattaforma e a quale prezzo." />
         <meta name="apple-mobile-web-app-title" content="doveguardarlo" />
         <meta property="og:site_name" content="doveguardarlo" />
@@ -119,7 +119,7 @@
                     if (!response.ok) return null;
                     return response.json();
                 }).then(function (data) {
-                    var valid = data && Array.isArray(data.rows) ? data : null;
+                    var valid = data && Array.isArray(data.rows) && data.rows.length ? data : null;
                     warmPayload(valid);
                     return valid;
                 }).catch(function () { return null; });

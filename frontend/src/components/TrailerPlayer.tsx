@@ -6,6 +6,7 @@ import YouTubeTrailer, { isYouTubeKey } from "src/components/YouTubeTrailer";
 import { claimPlayback, pageSettled, prefersNativeHls } from "src/utils/videoBudget";
 
 import loadHls from "src/utils/loadHls";
+import { attachAdaptiveQuality, rememberedBandwidth, type Engine } from "src/utils/adaptiveEngine";
 
 interface Props {
   videoKey: string;
@@ -90,16 +91,6 @@ function GatedYouTubeTrailer(props: Props) {
   );
 }
 
-/**
- * Qualità dei trailer di sfondo.
- * - "piena": il livello copre i pixel fisici della parte visibile (riquadro, copertura e zoom).
- *   Mai sotto la produzione 2.23.5; su schede e TV più nitido, ma sulla scheda circa il doppio dei dati.
- * - "bilanciata": come "piena", ma non oltre la qualità che la 2.23.5 mostrava (1484 px di larghezza):
- *   stessa nitidezza della produzione dove serviva di più, dati in linea con la produzione.
- */
-const TRAILER_QUALITY: "piena" | "bilanciata" = "piena";
-const BALANCED_MAX_WIDTH = 1484;
-
 // Un trailer di sfondo gira al massimo due volte, poi torna l'immagine: dopo, guardarlo ancora è una scelta.
 const MAX_PLAYS = 2;
 // Se dopo tanto tempo non è partito nulla si smette di scaricare.
@@ -143,6 +134,7 @@ function DirectTrailerPlayer({
   // nessun altro video in primo piano.
   const [settledOk, setSettledOk] = useState(false);
   const [inView, setInView] = useState(true);
+  const visibleRatioRef = useRef(1);
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === "undefined" || document.visibilityState !== "hidden"
   );
@@ -161,8 +153,11 @@ function DirectTrailerPlayer({
     const box = boxRef.current;
     if (!box || typeof IntersectionObserver === "undefined") return undefined;
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(!!entry?.isIntersecting),
-      { threshold: 0.2 }
+      ([entry]) => {
+        visibleRatioRef.current = entry?.intersectionRatio || 0;
+        setInView(!!entry?.isIntersecting && entry.intersectionRatio >= 0.2);
+      },
+      { threshold: [0, 0.2, 0.5, 0.8, 1] }
     );
     observer.observe(box);
     return () => observer.disconnect();
@@ -209,7 +204,7 @@ function DirectTrailerPlayer({
     setFailed(false);
     let cancelled = false;
     let hls: Hls | null = null;
-    let resize: ResizeObserver | null = null;
+    let engine: Engine | null = null;
 
     const fail = (code: number) => {
       if (cancelled) return;
@@ -219,7 +214,7 @@ function DirectTrailerPlayer({
 
     const cleanup = () => {
       cancelled = true;
-      resize?.disconnect();
+      engine?.detach();
       hls?.destroy();
       if (hlsRef.current === hls) hlsRef.current = null;
       nativeUrlRef.current = null;
@@ -246,11 +241,10 @@ function DirectTrailerPlayer({
         enableWorker: true,
         autoStartLoad: false,
         startLevel: -1,
-        // Il tetto di qualità si calcola qui sotto sulla larghezza del riquadro (capToWidth).
+        // Il tetto di qualità lo decide il motore adattivo; si parte dalla banda misurata nelle visite
+        // precedenti, senza la prova sul livello più basso: i primi secondi non devono essere sfocati.
         capLevelToPlayerSize: false,
-        // Si parte direttamente dal livello del tetto (capToWidth), senza la prova di banda sul livello più
-        // basso: i primi secondi non devono essere sfocati. Se la rete non regge, l'ABR scende.
-        abrEwmaDefaultEstimate: 5_000_000,
+        abrEwmaDefaultEstimate: rememberedBandwidth(),
         testBandwidth: false,
         maxBufferLength: 12,
         maxMaxBufferLength: 24,
@@ -272,46 +266,15 @@ function DirectTrailerPlayer({
         }
         fail(500);
       });
-      // Qualità adatta alla larghezza del riquadro (densità di pixel fino a 2), non all'altezza: su un
-      // telefono in verticale lo sfondo «cover» mostra solo il centro del video, e il 1080p scelto in
-      // base all'altezza costerebbe il triplo dei dati senza vedersi. Sopra il tetto decide la rete.
-      const capToWidth = () => {
-        const levels = instance.levels || [];
-        if (!levels.length) return;
-        // Il video riempie il riquadro «a copertura» (object-fit: cover) e con lo zoom del componente:
-        // in un riquadro alto e stretto (telefono in verticale) si vede solo il centro del video, quindi
-        // conta anche l'altezza. Un livello va bene se i suoi pixel coprono quelli fisici mostrati
-        // (densità fino a 2). Qualità prima dei dati: nessuna tolleranza.
-        const box = boxRef.current || video;
-        const w = box.clientWidth || 0, h = box.clientHeight || 0;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const covers = (level) => {
-          const lw = level.width || 0, lh = level.height || 1;
-          const shownWidth = Math.max(w, h * (lw / lh)) * (zoom || 1);
-          return lw >= shownWidth * dpr;
-        };
-        let cap = -1;
-        levels.forEach((level, index) => {
-          if (covers(level) && (cap < 0 || (level.width || 0) <= (levels[cap].width || 0))) cap = index; // a pari larghezza, la variante con più bitrate
-        });
-        if (cap < 0) cap = levels.reduce((best, level, index) => ((level.width || 0) >= (levels[best].width || 0) ? index : best), 0);
-        if (TRAILER_QUALITY === "bilanciata" && (levels[cap]?.width || 0) > BALANCED_MAX_WIDTH) {
-          let below = -1;
-          levels.forEach((level, index) => {
-            const lw = level.width || 0;
-            if (lw <= BALANCED_MAX_WIDTH && (below < 0 || lw >= (levels[below].width || 0))) below = index;
-          });
-          if (below >= 0) cap = below;
-        }
-        instance.autoLevelCapping = cap;
-        if (!loadingRef.current) instance.startLevel = cap;
-        (video as any).dataset.cap = levels[cap] ? levels[cap].width + "x" + levels[cap].height : "";
-      };
-      instance.on(HlsClass.Events.MANIFEST_PARSED, capToWidth);
-      if (typeof ResizeObserver !== "undefined" && boxRef.current) {
-        resize = new ResizeObserver(capToWidth);
-        resize.observe(boxRef.current);
-      }
+      // Qualità adattiva (utils/adaptiveQuality.ts): pixel mostrati, rete e sua stabilità, buffer,
+      // fotogrammi persi, dispositivo, preferenza dell'utente e visibilità; cambia senza fermare il video.
+      engine = attachAdaptiveQuality(instance, video, HlsClass, {
+        box: () => boxRef.current,
+        mode: "background",
+        zoom,
+        cover: true,
+        visibleRatio: () => visibleRatioRef.current,
+      });
       instance.loadSource(playbackKey);
       instance.attachMedia(video);
       setSourceReady(true);

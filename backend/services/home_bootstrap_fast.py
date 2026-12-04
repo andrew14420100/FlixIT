@@ -72,6 +72,11 @@ def _read_hot(core, home, *, force: bool = False):
         return _hot_payload, _hot_generated
 
     payload, generated = home._read_snapshot(core)
+    if not payload and _hot_payload is None:
+        # Subito dopo un riavvio la prima lettura da MongoDB può fallire mentre la connessione si apre:
+        # un secondo tentativo evita di rispondere con una home vuota.
+        time.sleep(0.4)
+        payload, generated = home._read_snapshot(core)
     if payload:
         _hot_payload = payload
         _hot_generated = generated

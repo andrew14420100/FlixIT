@@ -1,0 +1,165 @@
+/**
+ * Collega la regola di utils/adaptiveQuality.ts a un'istanza di hls.js e al suo <video>.
+ * Ogni 2 secondi (e subito a ogni cambio di contesto) raccoglie banda, stabilità, buffer, fotogrammi
+ * persi, dimensioni e visibilità, e aggiorna `autoLevelCapping`: hls.js passa al nuovo livello dal
+ * frammento successivo, senza svuotare il buffer né fermare il video.
+ */
+import type Hls from "hls.js";
+import { decideCeiling, deviceTier, type Level, type Mode, type Tier } from "./adaptiveQuality";
+import { getQualityPref, QUALITY_EVENT } from "./qualityPreference";
+import { saveDataMode } from "./videoBudget";
+
+const BW_KEY = "dg:bw";
+const TIER_KEY = "dg:tier-demoted";
+
+/** Banda misurata nelle visite precedenti: hls.js parte da qui invece che da un valore fisso. */
+export function rememberedBandwidth(fallback = 5_000_000): number {
+  try {
+    const value = Number(localStorage.getItem(BW_KEY) || 0);
+    if (value > 100_000) return value;
+  } catch { /* */ }
+  const conn = (navigator as any)?.connection;
+  if (conn?.downlink) return Math.max(500_000, conn.downlink * 1_000_000 * 0.8);
+  return fallback;
+}
+
+function currentTier(): Tier {
+  try { if (sessionStorage.getItem(TIER_KEY)) return "low"; } catch { /* */ }
+  const nav = navigator as any;
+  return deviceTier(nav?.hardwareConcurrency, nav?.deviceMemory);
+}
+
+export interface EngineOptions {
+  box: () => HTMLElement | null;
+  mode: Mode;
+  zoom?: number;
+  cover?: boolean;
+  visibleRatio?: () => number;
+}
+
+export interface Engine {
+  /** Livello scelto a mano (-1 = automatico): finché è a mano il motore non interviene. */
+  setManual(index: number): void;
+  detach(): void;
+}
+
+export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClass: typeof Hls, opts: EngineOptions): Engine {
+  const samples: number[] = [];
+  let ceiling = -1;
+  let manual = -1;
+  let lastDropped = 0, lastTotal = 0;
+  let badTicks = 0;
+  let mode: Mode = opts.mode;
+  let pendingJump = true;
+  let destroyed = false;
+
+  const levels = (): Level[] => (hls.levels || []).map((l: any) => ({ width: l.width || 0, height: l.height || 0, bitrate: l.bitrate || l.averageBitrate || 0 }));
+
+  const fullscreenEl = () => (document as any).fullscreenElement || (document as any).webkitFullscreenElement || null;
+  const inFullscreen = () => { const el = fullscreenEl(); return !!el && (el === video || el.contains(video)); };
+
+  const decide = (jump: boolean) => {
+    if (destroyed || manual >= 0) return;
+    const list = levels();
+    if (!list.length) return;
+    const box = opts.box();
+    const fs = inFullscreen();
+    mode = fs ? "fullscreen" : opts.mode;
+    const rect = fs ? { width: window.screen?.width || window.innerWidth, height: window.screen?.height || window.innerHeight }
+      : { width: box?.clientWidth || video.clientWidth || 0, height: box?.clientHeight || video.clientHeight || 0 };
+    let bufferAhead = 0;
+    try {
+      const t = video.currentTime;
+      for (let i = 0; i < video.buffered.length; i++) {
+        if (video.buffered.start(i) <= t + 0.2 && video.buffered.end(i) > t) bufferAhead = video.buffered.end(i) - t;
+      }
+    } catch { /* */ }
+    let droppedRatio = 0, framesInWindow = 0;
+    const q = (video as any).getVideoPlaybackQuality?.();
+    if (q) {
+      const dropped = q.droppedVideoFrames - lastDropped, total = q.totalVideoFrames - lastTotal;
+      lastDropped = q.droppedVideoFrames; lastTotal = q.totalVideoFrames;
+      framesInWindow = Math.max(0, total);
+      droppedRatio = total > 0 ? Math.max(0, dropped) / total : 0;
+    }
+    // Fotogrammi persi a lungo anche a qualità bassa: il dispositivo è meno potente del previsto.
+    badTicks = framesInWindow >= 30 && droppedRatio > 0.15 ? badTicks + 1 : 0;
+    if (badTicks >= 3) { try { sessionStorage.setItem(TIER_KEY, "1"); } catch { /* */ } }
+    const estimate = (hls as any).bandwidthEstimate || null;
+    const decision = decideCeiling({
+      levels: list, box: rect, dpr: window.devicePixelRatio || 1, zoom: fs ? 1 : (opts.zoom || 1),
+      cover: fs ? false : opts.cover !== false,
+      bandwidth: estimate && isFinite(estimate) ? estimate : null, samples,
+      bufferAhead, droppedRatio, framesInWindow, tier: currentTier(), saveData: saveDataMode(),
+      visibleRatio: opts.visibleRatio ? opts.visibleRatio() : 1,
+      pref: getQualityPref(), mode, playing: hls.currentLevel, ceiling, jump: jump || pendingJump,
+    });
+    pendingJump = false;
+    if (decision.ceiling !== ceiling) {
+      ceiling = decision.ceiling;
+      hls.autoLevelCapping = ceiling;
+    }
+    if (estimate && isFinite(estimate) && estimate > 100_000) {
+      try { localStorage.setItem(BW_KEY, String(Math.round(estimate))); } catch { /* */ }
+    }
+    const l = list[ceiling];
+    video.dataset.aq = JSON.stringify({
+      mode, pref: getQualityPref(), ceiling: l ? `${l.width}x${l.height}` : null,
+      playing: list[hls.currentLevel] ? `${list[hls.currentLevel].width}x${list[hls.currentLevel].height}` : null,
+      buffer: Number(bufferAhead.toFixed(1)), dropped: Number(droppedRatio.toFixed(3)), bw: estimate ? Math.round(estimate) : null,
+      reasons: decision.reasons,
+    });
+    return decision;
+  };
+
+  const onManifest = () => {
+    const d = decide(true);
+    if (d && d.start >= 0 && !(hls as any).__dgStarted) hls.startLevel = d.start;
+  };
+  const onFrag = (_e: any, data: any) => {
+    const stats = data?.frag?.stats || data?.stats;
+    if (!stats || data?.frag?.type !== "main") return;
+    const bytes = stats.loaded || stats.total || 0;
+    const start = stats.loading?.first || stats.loading?.start || 0;
+    const end = stats.loading?.end || 0;
+    const ms = end - start;
+    if (bytes > 50_000 && ms > 0) {
+      samples.push((bytes * 8 * 1000) / ms);
+      if (samples.length > 8) samples.shift();
+    }
+  };
+  hls.on(HlsClass.Events.MANIFEST_PARSED, onManifest);
+  hls.on(HlsClass.Events.FRAG_LOADED, onFrag);
+
+  const jumpNow = () => decide(true);
+  const timer = window.setInterval(() => { if (!video.paused) decide(false); }, 2000);
+  const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(jumpNow) : null;
+  const target = opts.box();
+  if (resize && target) resize.observe(target);
+  document.addEventListener("fullscreenchange", jumpNow);
+  document.addEventListener("webkitfullscreenchange", jumpNow as EventListener);
+  window.addEventListener(QUALITY_EVENT, jumpNow);
+
+  return {
+    setManual(index: number) {
+      manual = index;
+      if (index >= 0) {
+        hls.autoLevelCapping = -1;
+        hls.currentLevel = index;
+        ceiling = -1;
+      } else {
+        hls.currentLevel = -1;
+        decide(true);
+      }
+    },
+    detach() {
+      destroyed = true;
+      window.clearInterval(timer);
+      resize?.disconnect();
+      document.removeEventListener("fullscreenchange", jumpNow);
+      document.removeEventListener("webkitfullscreenchange", jumpNow as EventListener);
+      window.removeEventListener(QUALITY_EVENT, jumpNow);
+      try { hls.off(HlsClass.Events.MANIFEST_PARSED, onManifest); hls.off(HlsClass.Events.FRAG_LOADED, onFrag); } catch { /* distrutto */ }
+    },
+  };
+}

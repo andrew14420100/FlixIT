@@ -13,6 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import loadHls from "src/utils/loadHls";
+import { attachAdaptiveQuality, rememberedBandwidth } from "src/utils/adaptiveEngine";
 import { prefersNativeHls } from "src/utils/videoBudget";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
@@ -46,6 +47,7 @@ const langName = (code) => LANG[String(code || "").slice(0, 2).toLowerCase()] ||
 function StreamPlayer({ item, onEnded, onNext, hasNext }) {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const engineRef = useRef(null);
   const recovered = useRef(0);
   const [levels, setLevels] = useState([]);
   const [level, setLevel] = useState(-1); // -1 = automatica
@@ -73,9 +75,13 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     const startHls = (Hls) => {
       if (cancelled) return;
       if (!Hls.isSupported()) { startNative(); return; }
-      hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false, maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 30 });
+      hls = new Hls({ enableWorker: true, capLevelToPlayerSize: false, startLevel: -1, subtitleDisplay: false, maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 30, abrEwmaDefaultEstimate: rememberedBandwidth(), testBandwidth: false });
       hls.__dgTrailer = true; // niente limite di qualità del piano: è un trailer (playerQualityBootstrap.js)
       hlsRef.current = hls;
+      // Avvio manuale: in automatico il tetto segue i pixel mostrati (a schermo intero quelli dello
+      // schermo, fino al 4K della fonte), la rete, il buffer e i fotogrammi persi; a mano si sceglie
+      // qualsiasi livello della fonte.
+      engineRef.current = attachAdaptiveQuality(hls, video, Hls, { box: () => video.parentElement, mode: "manual", cover: false });
       // Il menu usa l'elenco di livelli che hls.js tiene davvero (hls.levels): hls.js scarta da solo le
       // varianti che questo browser non può riprodurre, per esempio quelle con audio Dolby (ec-3) su Chrome.
       // Offrire un livello scartato porterebbe a una scelta che non cambia nulla.
@@ -142,6 +148,8 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("error", onError);
       video.textTracks?.removeEventListener?.("addtrack", onTracks);
+      engineRef.current?.detach();
+      engineRef.current = null;
       hls?.destroy();
       hlsRef.current = null;
       video.pause();
@@ -155,14 +163,10 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     setLevel(n);
     const hls = hlsRef.current;
     if (!hls) return;
-    // In automatico la qualità è limitata alle dimensioni del riquadro; una scelta a mano deve valere
-    // davvero (altrimenti «1080p» resterebbe 720p in un riquadro piccolo).
-    try {
-      hls.capLevelToPlayerSize = n === -1;
-      if (n !== -1) hls.autoLevelCapping = -1;
-    } catch { /* versioni senza il setter */ }
+    // A mano il livello vale davvero (nessun tetto); -1 torna alla qualità adattiva.
     const before = `len${(hls.levels || []).length}/man${hls.manualLevel}/cap${hls.autoLevelCapping}/max${hls.maxAutoLevel}/min${hls.minAutoLevel}`;
-    hls.currentLevel = n; // -1 torna all'automatica
+    if (engineRef.current) engineRef.current.setManual(n);
+    else hls.currentLevel = n;
     if (videoRef.current) videoRef.current.dataset.requested = `${n}: ${before} -> man${hls.manualLevel}/load${hls.loadLevel}/next${hls.nextLoadLevel}/cur${hls.currentLevel}`;
   };
 

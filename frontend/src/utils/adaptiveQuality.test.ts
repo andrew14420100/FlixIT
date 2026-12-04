@@ -1,0 +1,88 @@
+// @ts-nocheck
+import { decideCeiling, deviceTier, safeBandwidth } from "./adaptiveQuality";
+
+// Scala di livelli come quella delle anteprime Apple (2,39:1), dal più leggero al 4K.
+const LEVELS = [
+  { width: 556, height: 232, bitrate: 600_000 },
+  { width: 706, height: 294, bitrate: 1_100_000 },
+  { width: 864, height: 360, bitrate: 1_800_000 },
+  { width: 1186, height: 494, bitrate: 3_000_000 },
+  { width: 1484, height: 618, bitrate: 5_000_000 },
+  { width: 1920, height: 800, bitrate: 8_000_000 },
+  { width: 3840, height: 1600, bitrate: 20_000_000 },
+];
+const w = (i) => LEVELS[i].width;
+const base = {
+  levels: LEVELS, box: { width: 1347, height: 618 }, dpr: 1, zoom: 1, cover: true,
+  bandwidth: 40_000_000, samples: [], bufferAhead: 10, droppedRatio: 0, framesInWindow: 120,
+  tier: "high", saveData: false, visibleRatio: 1, pref: "auto", mode: "background",
+  playing: -1, ceiling: -1, jump: true,
+};
+const decide = (over) => decideCeiling({ ...base, ...over });
+
+describe("Qualità adattiva dei trailer", () => {
+  test("copertina desktop 1440: il livello che copre i pixel mostrati, non di più", () => {
+    expect(w(decide({}).ceiling)).toBe(1484);
+  });
+
+  test("schermo intero su un 4K: la massima risoluzione della fonte", () => {
+    expect(w(decide({ mode: "fullscreen", box: { width: 1920, height: 1080 }, dpr: 2, cover: false }).ceiling)).toBe(3840);
+  });
+
+  test("avvio manuale in massima qualità: il livello più alto anche in un riquadro piccolo", () => {
+    expect(w(decide({ mode: "manual", pref: "max", box: { width: 800, height: 450 }, cover: false }).ceiling)).toBe(3840);
+  });
+
+  test("telefono potente in verticale: nitido (Full HD) ma niente 4K di sfondo", () => {
+    expect(w(decide({ box: { width: 412, height: 804 }, dpr: 2.625, zoom: 1.2 }).ceiling)).toBe(1920);
+  });
+
+  test("televisore o monitor grande e potente: il 4K di sfondo è permesso", () => {
+    expect(w(decide({ box: { width: 1920, height: 880 }, dpr: 2 }).ceiling)).toBe(3840);
+  });
+
+  test("dispositivo poco potente: niente 4K, ma Full HD resta disponibile", () => {
+    expect(w(decide({ tier: "low", box: { width: 1920, height: 880 }, dpr: 2 }).ceiling)).toBe(1920);
+  });
+
+  test("risparmio dati: anteprime leggere, video della scheda fino a 720p", () => {
+    expect(w(decide({ pref: "saver" }).ceiling)).toBeLessThanOrEqual(854);
+    expect(w(decide({ saveData: true }).ceiling)).toBeLessThanOrEqual(854);
+    expect(w(decide({ pref: "saver", mode: "manual", box: { width: 1440, height: 810 }, cover: false }).ceiling)).toBeLessThanOrEqual(1280);
+  });
+
+  test("rete lenta: il tetto non supera ciò che la banda regge", () => {
+    expect(LEVELS[decide({ bandwidth: 2_500_000 }).ceiling].bitrate).toBeLessThanOrEqual(2_000_000);
+  });
+
+  test("rete irregolare: si conta su meno banda della media", () => {
+    const steady = safeBandwidth(6_000_000, [6e6, 6e6, 6e6, 6e6]);
+    const unstable = safeBandwidth(6_000_000, [12e6, 1e6, 9e6, 2e6]);
+    expect(unstable).toBeLessThan(steady);
+    expect(decide({ bandwidth: 6_000_000, samples: [12e6, 1e6, 9e6, 2e6] }).ceiling).toBeLessThan(decide({ bandwidth: 6_000_000, samples: [6e6, 6e6, 6e6, 6e6] }).ceiling);
+  });
+
+  test("fotogrammi persi o buffer quasi vuoto: scende di un gradino rispetto al livello in riproduzione", () => {
+    expect(decide({ playing: 4, ceiling: 4, jump: false, droppedRatio: 0.12, framesInWindow: 60 }).ceiling).toBe(3);
+    expect(decide({ playing: 4, ceiling: 4, jump: false, bufferAhead: 1 }).ceiling).toBe(3);
+  });
+
+  test("risale un gradino alla volta e solo con buffer pieno, nessuna perdita e video visibile", () => {
+    expect(decide({ playing: 2, ceiling: 2, jump: false }).ceiling).toBe(3);
+    expect(decide({ playing: 2, ceiling: 2, jump: false, bufferAhead: 3 }).ceiling).toBe(2);
+    expect(decide({ playing: 2, ceiling: 2, jump: false, visibleRatio: 0.3 }).ceiling).toBe(2);
+  });
+
+  test("avvio direttamente al livello che la banda regge", () => {
+    const d = decide({ bandwidth: 5_000_000 });
+    expect(LEVELS[d.start].bitrate).toBeLessThanOrEqual(4_000_000);
+    expect(d.start).toBeLessThanOrEqual(d.ceiling);
+  });
+
+  test("prestazioni del dispositivo dai suoi dati", () => {
+    expect(deviceTier(4, 4)).toBe("low");
+    expect(deviceTier(8, 8)).toBe("high");
+    expect(deviceTier(6, 6)).toBe("mid");
+    expect(deviceTier(8, undefined)).toBe("high");
+  });
+});

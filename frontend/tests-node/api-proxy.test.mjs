@@ -19,7 +19,7 @@ globalThis.caches = {
 };
 
 let calls = [];
-let reply = () => new Response(JSON.stringify({ ok: true, n: calls.length }), { headers: { "content-type": "application/json" } });
+let reply = (url, init) => new Response(JSON.stringify({ ok: true, n: calls.length }), { headers: { "content-type": "application/json" } });
 globalThis.fetch = async (url, init) => { calls.push({ url, init }); return reply(url, init); };
 
 const env = { BACKEND_ORIGIN: "https://backend.example" };
@@ -123,6 +123,32 @@ reply = () => new Response("{}", { headers: { "cache-control": "no-cache" } });
 await run("/api/public/menu?x=1");
 await run("/api/public/menu?x=1");
 assert.equal(calls.length, 2, "no-cache non conservata");
+
+// Backend in riavvio: si usa l'ultima risposta valida (vuota, errore o troppo lenta).
+calls = [];
+reply = () => new Response(JSON.stringify({ rows: [{ id: 1 }], hero: { id: 9 } }), { headers: { "content-type": "application/json" } });
+res = await run("/api/public/home-bootstrap-fast?v=fallback");
+assert.equal(res.headers.get("x-dg-edge"), "MISS");
+for (const k of [...store.keys()]) if (k.includes("v=fallback") && !k.includes("__dg_last")) store.delete(k); // scade la copia recente
+reply = () => new Response('{"compact":true,"hero":null,"rows":[],"row_count":0}', { headers: { "cache-control": "no-store" } });
+res = await run("/api/public/home-bootstrap-fast?v=fallback");
+assert.equal(res.headers.get("x-dg-edge"), "FALLBACK");
+assert.deepEqual((await res.json()).rows, [{ id: 1 }]);
+reply = () => new Response("errore", { status: 503 });
+res = await run("/api/public/home-bootstrap-fast?v=fallback");
+assert.equal(res.headers.get("x-dg-edge"), "FALLBACK");
+reply = () => new Promise((r) => setTimeout(() => r(new Response(JSON.stringify({ rows: [{ id: 2 }] }))), 4500));
+const t0 = Date.now();
+res = await run("/api/public/home-bootstrap-fast?v=fallback");
+assert.equal(res.headers.get("x-dg-edge"), "FALLBACK");
+assert.ok(Date.now() - t0 < 4400, "non aspetta il backend lento");
+await Promise.all(pending);
+res = await run("/api/public/home-bootstrap-fast?v=fallback");
+assert.deepEqual((await res.json()).rows, [{ id: 2 }], "il backend lento ha aggiornato la cache in background");
+// Senza copia valida si passa la risposta del backend com'è.
+reply = () => new Response("errore", { status: 503 });
+res = await run("/api/public/hero?nuovo=1");
+assert.equal(res.status, 503);
 
 // Le scritture passano con il corpo.
 calls = [];
