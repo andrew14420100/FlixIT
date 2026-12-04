@@ -2,7 +2,7 @@ import { test, chromium, devices } from "@playwright/test";
 
 // Diagnostica: telefono sull'anteprima e sulla produzione: file della home, schede del catalogo, errori.
 test("diagnostica telefono", async () => {
-  test.setTimeout(300_000);
+  test.setTimeout(900_000);
   const browser = await chromium.launch({ channel: "chrome" });
   const out: any = {};
   for (const [label, base] of [["anteprima", "https://lavoro-video.flixit-a28.pages.dev"], ["produzione", "https://doveguardarlo.eu"]]) {
@@ -14,7 +14,8 @@ test("diagnostica telefono", async () => {
     page.on("pageerror", (e) => logs.push("pageerror: " + String(e.message).slice(0, 200)));
     const r: any = {};
     for (const url of ["/", "/archivio", "/piattaforma/netflix"]) {
-      await page.goto(base + url, { waitUntil: "load" });
+      const t0 = Date.now();
+      await page.goto(base + url, { waitUntil: "domcontentloaded", timeout: 60_000 }).catch((e) => logs.push("goto: " + String(e).slice(0, 120)));
       await page.waitForTimeout(2000);
       for (let i = 0; i < 3; i++) {
         const btn = page.getByRole("button", { name: /^(Ho capito|Inizia|Chiudi|Continua)/i }).first();
@@ -30,7 +31,8 @@ test("diagnostica telefono", async () => {
         bodyText: document.body.innerText.slice(0, 200),
         htmlClass: document.documentElement.className,
       }));
-      await page.screenshot({ path: `diag-${label}${url.replace(/\//g, "_")}.png` });
+      r[url].ms = Date.now() - t0;
+      console.log(label, url, JSON.stringify(r[url]));
     }
     out[label] = { pages: r, logs: logs.slice(0, 20) };
     await ctx.close();
