@@ -40,8 +40,22 @@ function readHomeCache() {
   }
 }
 
+function isPriorityRow(row) {
+  if (row?.section_type === "top10") return true;
+  const name = String(row?.name || "").toLowerCase();
+  return name.includes("titoli del momento") || name.includes("hai guardato");
+}
+
 function writeHomeCache(data) {
   if (typeof window === "undefined" || !data?.rows?.length) return;
+  // La copia della home pesa circa 800 kB: serializzarla blocca il processore per decine di millisecondi
+  // (centinaia su un telefono lento). Si scrive quando il browser è libero, non durante il primo disegno.
+  const idle = (window as any).requestIdleCallback;
+  if (idle) idle(() => storeHomeCache(data), { timeout: 5000 });
+  else window.setTimeout(() => storeHomeCache(data), 2000);
+}
+
+function storeHomeCache(data) {
   try {
     // Store exactly what the page renders. Never truncate rows/items in the
     // persistence layer: refresh must start from the complete accepted snapshot.
@@ -307,7 +321,7 @@ export function Component() {
     requestProviders(rows.flatMap((row) => (row.items || []).map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId))));
     return onProviders(() => providersTick((n) => n + 1));
   }, [onlyMine, rows]);
-  const shownRows = !onlyMine ? rows : rows
+  const allShownRows = !onlyMine ? rows : rows
     .map((row) => ({
       ...row,
       items: (row.items || []).filter((item) => {
@@ -317,6 +331,27 @@ export function Component() {
       }),
     }))
     .filter((row) => row.items.length >= (row.section_type === "top10" ? 1 : 4));
+
+  // File disegnate a scaglioni: subito le prime quattro e quelle che il telefono mette in alto
+  // (mobile-home-reference.css le riordina con `order`), le altre a gruppi di quattro quando il
+  // browser è libero. Stanno tutte sotto la piega: nulla si sposta nello schermo, ma il primo
+  // disegno non deve più costruire 15 caroselli in un colpo solo.
+  const [rowBudget, setRowBudget] = useState(4);
+  const shownRows = useMemo(
+    () => allShownRows.filter((row, index) => index < rowBudget || isPriorityRow(row)),
+    [allShownRows, rowBudget]
+  );
+  useEffect(() => {
+    if (rowBudget >= allShownRows.length) return undefined;
+    const idle = (window as any).requestIdleCallback;
+    const grow = () => setRowBudget((value) => value + 4);
+    if (idle) {
+      const id = idle(grow, { timeout: 1200 });
+      return () => (window as any).cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(grow, 300);
+    return () => window.clearTimeout(id);
+  }, [rowBudget, allShownRows.length]);
 
   return (
     <Box

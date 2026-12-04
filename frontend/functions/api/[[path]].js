@@ -16,6 +16,8 @@ export const EDGE_RULES = [
 ];
 
 const STORED_AT = "x-dg-stored-at";
+// Parametri che potrebbero identificare una persona: con questi la richiesta non usa la cache condivisa.
+const PERSONAL_PARAM = /^(?:user|user_id|uid|guest|guest_id|token|access_token|session|email|profile|account)$/i;
 
 export function edgeRule(request) {
   if (request.method !== "GET") return null;
@@ -23,7 +25,8 @@ export function edgeRule(request) {
   // Richieste con un'identità (account o ospite) non passano dalla cache condivisa.
   if (headers.get("authorization") || headers.get("cookie")) return null;
   for (const name of headers.keys()) if (name.startsWith("x-flixit")) return null;
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
+  for (const key of searchParams.keys()) if (PERSONAL_PARAM.test(key)) return null;
   for (const [pattern, fresh, stale] of EDGE_RULES) {
     if (pattern.test(pathname)) return { fresh, stale };
   }
@@ -45,6 +48,8 @@ async function cacheable(res, pathname) {
   if (res.status !== 200 || res.headers.has("set-cookie")) return false;
   const control = String(res.headers.get("cache-control") || "").toLowerCase();
   if (/no-store|private/.test(control)) return false;
+  // Una risposta che dichiara di cambiare con l'utente non è condivisibile.
+  if (/\*|authorization|cookie/i.test(String(res.headers.get("vary") || ""))) return false;
   // La playlist video ancora in calcolo cambia tra pochi secondi: non si conserva.
   if (pathname.startsWith("/api/public/videos/")) {
     const text = await res.clone().text();
@@ -74,19 +79,47 @@ function toClient(res, state) {
   return out;
 }
 
+// Invalidazione: ogni modifica riuscita fatta da Admin (/api/admin/*, metodo diverso da GET) cambia la
+// «generazione», che entra nella chiave di cache. Le copie di prima non si usano più in questo data center
+// di Cloudflare; negli altri scadono entro il loro periodo di freschezza (15–120 s).
+const GENERATION_PATH = "/__dg_edge_generation";
+
+async function generation(cache, origin) {
+  const hit = await cache.match(new Request(origin + GENERATION_PATH));
+  return hit ? (await hit.text()) || "0" : "0";
+}
+
+async function bumpGeneration(cache, origin) {
+  const value = String(Date.now());
+  await cache.put(new Request(origin + GENERATION_PATH), new Response(value, { headers: { "cache-control": "public, max-age=86400" } }));
+  return value;
+}
+
+export function isAdminWrite(request) {
+  const { pathname } = new URL(request.url);
+  return request.method !== "GET" && request.method !== "HEAD" && pathname.startsWith("/api/admin/");
+}
+
 export async function onRequest({ request, env, waitUntil }) {
   const origin = String(env.BACKEND_ORIGIN || "").replace(/\/+$/, "");
   if (!origin) return new Response("BACKEND_ORIGIN non configurato", { status: 500 });
 
   const rule = edgeRule(request);
   const cache = typeof caches !== "undefined" ? caches.default : null;
+  const site = new URL(request.url).origin;
   if (!rule || !cache) {
     const res = await forward(request, env, origin);
+    if (cache && isAdminWrite(request) && res.status < 400) {
+      try { await bumpGeneration(cache, site); } catch {}
+    }
     return new Response(res.body, res);
   }
 
   const { pathname } = new URL(request.url);
-  const key = new Request(request.url, { method: "GET" });
+  const gen = await generation(cache, site);
+  const keyUrl = new URL(request.url);
+  keyUrl.searchParams.set("__dg_gen", gen);
+  const key = new Request(keyUrl.toString(), { method: "GET" });
   const refresh = async () => {
     const res = await forward(request, env, origin);
     const kept = new Response(res.body, res);

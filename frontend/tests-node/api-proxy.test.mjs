@@ -33,6 +33,9 @@ assert.equal(edgeRule(new Request("https://x/api/public/home-bootstrap-fast", { 
 assert.equal(edgeRule(new Request("https://x/api/public/visit", { method: "POST" })), null);
 assert.equal(edgeRule(new Request("https://x/api/user/list/abc")), null);
 assert.equal(edgeRule(new Request("https://x/api/public/trailer/movie/1")), null);
+assert.equal(edgeRule(new Request("https://x/api/public/search?q=dune&user_id=user_abc")), null, "parametri personali");
+assert.equal(edgeRule(new Request("https://x/api/public/home-bootstrap-fast", { headers: { cookie: "s=1" } })), null);
+assert.ok(edgeRule(new Request("https://x/api/public/search?q=dune")));
 
 // Prima richiesta: al backend. Seconda: dalla cache, senza chiamare Render.
 let res = await run("/api/public/home-bootstrap-fast");
@@ -46,7 +49,7 @@ assert.deepEqual(await res.json(), { ok: true, n: 1 });
 assert.equal(res.headers.get("x-dg-stored-at"), null, "l'intestazione interna non arriva al browser");
 
 // Scaduta la freschezza: risposta immediata con la copia precedente, aggiornamento in background.
-const key = "https://doveguardarlo.eu/api/public/home-bootstrap-fast";
+const key = "https://doveguardarlo.eu/api/public/home-bootstrap-fast?__dg_gen=0";
 const old = store.get(key);
 const aged = new Response(old.body, old);
 aged.headers.set("x-dg-stored-at", String(Date.now() - 60_000));
@@ -81,6 +84,29 @@ reply = () => new Response(JSON.stringify({ items: [], links: [], pending: true 
 await run("/api/public/videos/movie/1?wait=8");
 await run("/api/public/videos/movie/1?wait=8");
 assert.equal(calls.length, 2);
+
+// Risposta che varia con l'utente: mai condivisa.
+calls = [];
+reply = () => new Response("{}", { headers: { vary: "Authorization" } });
+await run("/api/public/sections/data");
+await run("/api/public/sections/data");
+assert.equal(calls.length, 2);
+
+// Una modifica da Admin invalida subito le copie (nuova generazione nella chiave).
+calls = [];
+reply = () => new Response(JSON.stringify({ hero: calls.length }));
+await run("/api/public/hero");
+res = await run("/api/public/hero");
+assert.equal(res.headers.get("x-dg-edge"), "HIT");
+await run("/api/admin/hero", { method: "PUT", body: "{}", headers: { authorization: "Bearer admin", "content-type": "application/json" } });
+res = await run("/api/public/hero");
+assert.equal(res.headers.get("x-dg-edge"), "MISS", "dopo la modifica si torna al backend");
+// Una modifica rifiutata non invalida nulla.
+reply = () => new Response("no", { status: 403 });
+await run("/api/admin/hero", { method: "PUT", body: "{}" });
+reply = () => new Response("{}");
+res = await run("/api/public/hero");
+assert.equal(res.headers.get("x-dg-edge"), "HIT");
 
 // Le scritture passano con il corpo.
 calls = [];

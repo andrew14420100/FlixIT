@@ -19,6 +19,7 @@ for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
     fcp: a["first-contentful-paint"]?.numericValue, lcp: a["largest-contentful-paint"]?.numericValue,
     tbt: a["total-blocking-time"]?.numericValue, cls: a["cumulative-layout-shift"]?.numericValue,
     si: a["speed-index"]?.numericValue, bytes: a["total-byte-weight"]?.numericValue,
+    bench: r.environment?.benchmarkIndex,
     requests: a["network-requests"]?.details?.items?.length,
     opportunities: Object.values(a).filter((x) => x.details?.type === "opportunity" && (x.details.overallSavingsMs || 0) > 100)
       .map((x) => ({ id: x.id, ms: Math.round(x.details.overallSavingsMs), kb: Math.round((x.details.overallSavingsBytes || 0) / 1024) })),
@@ -36,6 +37,8 @@ for (const [k, runs] of Object.entries(groups)) {
     fcpMs: Math.round(m("fcp") || 0), lcpMs: Math.round(m("lcp") || 0), tbtMs: Math.round(m("tbt") || 0),
     cls: Number((m("cls") || 0).toFixed(3)), speedIndexMs: Math.round(m("si") || 0),
     kb: Math.round((m("bytes") || 0) / 1024), requests: m("requests"),
+    // Velocità della macchina misurata da Lighthouse (più alto = più veloce): spiega le differenze tra giri.
+    benchmarkIndex: Math.round(m("bench") || 0), perfRuns: ok.map((r) => r.perf),
     lcpRange: ok.length ? [Math.round(Math.min(...ok.map((r) => r.lcp))), Math.round(Math.max(...ok.map((r) => r.lcp)))] : null,
     opportunities: ok[0]?.opportunities || [], failing: ok[0]?.failing || [],
   };

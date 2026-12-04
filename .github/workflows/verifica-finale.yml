@@ -1,0 +1,155 @@
+# Verifiche prima della pubblicazione della 2.24.0 (nessuna scrittura in produzione):
+# - compatibilità: ambiente separato con MongoDB, backend del ramo e sito servito da `wrangler pages dev`
+#   (le stesse Pages Functions della produzione: middleware e proxy /api con la cache);
+# - sessione lunga: memoria, player duplicati, MediaSource, timer, richieste residue (produzione e anteprima);
+# - qualità dei trailer automatici: livello scelto e confronto SSIM dello stesso fotogramma.
+# Risultati sul ramo `dati-verifica`.
+name: Verifica finale
+
+on:
+  push:
+    branches: [lavoro-video]
+    paths: ['e2e/verifica/**', 'e2e/playwright.verifica.config.ts', '.github/workflows/verifica-finale.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PREVIEW: https://lavoro-video.flixit-a28.pages.dev
+  DG_REV: perf-6
+
+jobs:
+  attesa-anteprima:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - run: |
+          for i in $(seq 1 80); do
+            curl -fsSL "$PREVIEW/" | grep -q "content=\"$DG_REV\"" && { echo pronta; exit 0; }
+            sleep 15
+          done
+          exit 1
+
+  compatibilita:
+    # nuovo = frontend del ramo; vecchio = frontend della produzione (main) sul backend nuovo, per il rollback.
+    strategy:
+      fail-fast: false
+      matrix:
+        frontend: [nuovo, vecchio]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: dg_ci_compat
+      JWT_SECRET: solo-per-i-test-ci
+      FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
+      PUBLIC_SITE_URL: http://127.0.0.1:8788
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: matrix.frontend == 'vecchio'
+        with: { ref: main, path: vecchio }
+      - name: Frontend della produzione al posto di quello del ramo
+        if: matrix.frontend == 'vecchio'
+        run: rm -rf frontend && mv vecchio/frontend frontend
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip, cache-dependency-path: backend/requirements-render.txt }
+      - run: python -m pip install -q -r backend/requirements-render.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: yarn, cache-dependency-path: frontend/yarn.lock }
+      - run: corepack enable
+      - name: Build del sito
+        working-directory: frontend
+        env: { CI: 'false', GENERATE_SOURCEMAP: 'false' }
+        run: yarn install --frozen-lockfile --non-interactive && yarn build
+      - name: Backend e sito con le Pages Functions
+        run: |
+          (cd backend && nohup python -m uvicorn server:app --host 127.0.0.1 --port 8001 > ../backend.log 2>&1 &)
+          (cd frontend && nohup npx -y wrangler@3 pages dev build --port 8788 --ip 127.0.0.1 --compatibility-date=2024-09-23 \
+             --binding BACKEND_ORIGIN=http://127.0.0.1:8001 > ../wrangler.log 2>&1 &)
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:8788/api/public/platforms/pages > /dev/null && curl -sf http://127.0.0.1:8788/ > /dev/null; then echo pronto; break; fi
+            sleep 2
+          done
+          # La home locale si costruisce dal catalogo: si lascia il tempo al primo calcolo.
+          curl -s http://127.0.0.1:8788/api/public/home-bootstrap-fast | head -c 300; echo
+          sleep 60
+      - name: Test di compatibilità
+        working-directory: e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test -c playwright.verifica.config.ts verifica/compat.spec.ts || echo "compat-fallito" > verifica-out/ESITO.txt
+          cp ../backend.log ../wrangler.log verifica-out/ 2>/dev/null || true
+          mkdir -p ../out/compat-${{ matrix.frontend }} && cp -r verifica-out/* ../out/compat-${{ matrix.frontend }}/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compatibilita-${{ matrix.frontend }}
+          path: out/
+
+  memoria:
+    needs: attesa-anteprima
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [produzione, anteprima]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults: { run: { working-directory: e2e } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Sessione lunga
+        run: |
+          BASE="https://doveguardarlo.eu"; [ "${{ matrix.target }}" = anteprima ] && BASE="$PREVIEW"
+          BASE_URL="$BASE" npx playwright test -c playwright.verifica.config.ts verifica/memoria.spec.ts || true
+          mkdir -p out/${{ matrix.target }} && cp verifica-out/memoria-*.json out/${{ matrix.target }}/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: memoria-${{ matrix.target }}
+          path: e2e/out/
+
+  qualita:
+    needs: attesa-anteprima
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults: { run: { working-directory: e2e } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.verifica.config.ts verifica/qualita.spec.ts --project=desktop || true
+      - run: pip install -q numpy pillow scikit-image scipy && python verifica/ssim.py verifica-out/qualita || true
+      - uses: actions/upload-artifact@v4
+        with: { name: qualita, path: e2e/verifica-out/ }
+
+  publish:
+    needs: [compatibilita, memoria, qualita]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/art, merge-multiple: true }
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dati-verifica
+          git rm -rq --cached . && git clean -fdxq
+          mkdir -p verifica && cp -r /tmp/art/* verifica/ 2>/dev/null || true
+          echo "run ${{ github.run_id }} commit ${{ github.sha }} $(date -u +%Y-%m-%dT%H:%MZ)" > verifica/RUN.txt
+          git add verifica && git commit -qm "Verifica finale (run ${{ github.run_id }})" && git push -f origin dati-verifica

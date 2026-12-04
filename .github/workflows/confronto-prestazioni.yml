@@ -19,7 +19,7 @@ env:
   TARGETS: produzione=https://doveguardarlo.eu,anteprima=https://lavoro-video.flixit-a28.pages.dev
   PREVIEW: https://lavoro-video.flixit-a28.pages.dev
   # Revisione attesa nell'anteprima (meta dg-rev di public/index.html): si misura solo quella.
-  DG_REV: perf-5
+  DG_REV: perf-6
 
 jobs:
   attesa-anteprima:
@@ -49,7 +49,7 @@ jobs:
         run: |
           npm i -g lighthouse@12.2.1 >/dev/null 2>&1
           IFS=',' read -ra T <<< "$TARGETS"
-          for run in 1 2 3; do
+          for run in 1 2 3 4 5; do
             for page in "home|/" "dettaglio|/browse/movie/438631" "catalogo|/archivio" "piattaforme|/piattaforme" "privacy|/privacy"; do
               name="${page%%|*}"; path="${page#*|}"
               for device in mobile desktop; do
@@ -65,7 +65,7 @@ jobs:
             done
           done
           for t in "${T[@]}"; do label="${t%%=*}"; node e2e/audit/lh-summary.mjs "out/lh/$label" "out/lighthouse-$label.json" > /dev/null; done
-          rm -f out/lh/*/*-2.json out/lh/*/*-3.json
+          rm -f out/lh/*/*-[2-5].json
           for f in out/lh/*/*.json; do gzip -9 "$f"; done
       - uses: actions/upload-artifact@v4
         with: { name: lighthouse, path: out/ }

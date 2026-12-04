@@ -238,8 +238,10 @@ function DirectTrailerPlayer({
         startLevel: -1,
         // Il tetto di qualità si calcola qui sotto sulla larghezza del riquadro (capToWidth).
         capLevelToPlayerSize: false,
-        abrEwmaDefaultEstimate: 2_500_000,
-        testBandwidth: true,
+        // Si parte direttamente dal livello del tetto (capToWidth), senza la prova di banda sul livello più
+        // basso: i primi secondi non devono essere sfocati. Se la rete non regge, l'ABR scende.
+        abrEwmaDefaultEstimate: 5_000_000,
+        testBandwidth: false,
         maxBufferLength: 12,
         maxMaxBufferLength: 24,
         backBufferLength: 10,
@@ -266,15 +268,16 @@ function DirectTrailerPlayer({
       const capToWidth = () => {
         const levels = instance.levels || [];
         if (!levels.length) return;
-        // Tolleranza del 15%: sotto le sfumature della copertina un 1280 px su un riquadro di 1440 non si
-        // distingue da un 1920 px, e costa circa metà dei dati.
-        const need = ((boxRef.current?.clientWidth || video.clientWidth || 0) * Math.min(window.devicePixelRatio || 1, 2)) / 1.15;
+        // Nessuna tolleranza: il livello copre sempre la larghezza fisica del riquadro (qualità prima dei dati).
+        const need = (boxRef.current?.clientWidth || video.clientWidth || 0) * Math.min(window.devicePixelRatio || 1, 2);
         let cap = -1;
         levels.forEach((level, index) => {
-          if ((level.width || 0) >= need && (cap < 0 || (level.width || 0) < (levels[cap].width || 0))) cap = index;
+          if ((level.width || 0) >= need && (cap < 0 || (level.width || 0) <= (levels[cap].width || 0))) cap = index; // a pari larghezza, la variante con più bitrate
         });
         if (cap < 0) cap = levels.reduce((best, level, index) => ((level.width || 0) > (levels[best].width || 0) ? index : best), 0);
         instance.autoLevelCapping = cap;
+        if (!loadingRef.current) instance.startLevel = cap;
+        (video as any).dataset.cap = levels[cap] ? levels[cap].width + "x" + levels[cap].height : "";
       };
       instance.on(HlsClass.Events.MANIFEST_PARSED, capToWidth);
       if (typeof ResizeObserver !== "undefined" && boxRef.current) {

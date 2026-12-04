@@ -398,6 +398,14 @@
     min-width: 0;
   }
 
+  /* Le file fuori schermo non si impaginano né si disegnano finché non si avvicinano: il browser
+     tiene l'altezza dell'ultima volta (o 270 px), così la barra di scorrimento non salta. Le file
+     visibili si disegnano come prima. */
+  [data-testid="home-rows"] > .dgr {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 270px;
+  }
+
   .dgr__head {
     display: flex;
     align-items: baseline;

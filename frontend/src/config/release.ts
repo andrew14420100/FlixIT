@@ -23,7 +23,7 @@ export const RELEASES = [
       { text: "Le **anteprime automatiche** restano, ma consumano molti meno dati: qualità adatta al riquadro, si fermano quando escono dallo schermo o cambi scheda, ne suona una alla volta e dopo due passaggi torna l'immagine.", kind: "improve" },
       { text: "Con «Riduci movimento» o il risparmio dati attivi le anteprime non partono da sole: un pulsante le avvia quando vuoi.", kind: "improve" },
       { text: "I trailer non sono più limitati a 720p per chi non ha Premium: il limite del piano vale solo per i contenuti.", kind: "fix" },
-      { text: "Su iPhone, iPad e Safari i trailer usano il lettore di sistema: risolto l'avvio che a volte non arrivava.", kind: "fix" },
+      { text: "Su iPhone, iPad e Safari i trailer usano ora il lettore video del sistema invece di quello del sito.", kind: "improve" },
       { text: "Il video della scheda si carica solo quando premi play, e se una fonte non risponde puoi riprovare o passare al successivo senza che la pagina si blocchi.", kind: "improve" },
     ],
   },
