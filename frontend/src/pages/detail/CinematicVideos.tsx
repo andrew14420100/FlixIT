@@ -127,7 +127,15 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
   const chooseLevel = (value) => {
     const n = Number(value);
     setLevel(n);
-    if (hlsRef.current) hlsRef.current.currentLevel = n; // -1 torna all'automatica
+    const hls = hlsRef.current;
+    if (!hls) return;
+    // In automatico la qualità è limitata alle dimensioni del riquadro; una scelta a mano deve valere
+    // davvero (altrimenti «1080p» resterebbe 720p in un riquadro piccolo).
+    try {
+      hls.capLevelToPlayerSize = n === -1;
+      if (n !== -1) hls.autoLevelCapping = -1;
+    } catch { /* versioni senza il setter */ }
+    hls.currentLevel = n; // -1 torna all'automatica
   };
 
   const chooseSub = (value) => {
