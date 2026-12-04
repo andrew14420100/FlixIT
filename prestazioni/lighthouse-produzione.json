@@ -1,0 +1,492 @@
+{
+ "catalogo__desktop": {
+  "runs": 5,
+  "errors": [],
+  "perf": 72,
+  "a11y": 96,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 1246,
+  "lcpMs": 3588,
+  "tbtMs": 41,
+  "cls": 0.088,
+  "speedIndexMs": 1822,
+  "kb": 1735,
+  "requests": 104,
+  "benchmarkIndex": 2932,
+  "perfRuns": [
+   75,
+   72,
+   65,
+   72,
+   76
+  ],
+  "lcpRange": [
+   2930,
+   4773
+  ],
+  "opportunities": [
+   {
+    "id": "unused-javascript",
+    "ms": 230,
+    "kb": 268
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 160,
+    "kb": 448
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "valid-source-maps",
+   "color-contrast"
+  ]
+ },
+ "catalogo__mobile": {
+  "runs": 5,
+  "errors": [],
+  "perf": 58,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 3072,
+  "lcpMs": 6577,
+  "tbtMs": 441,
+  "cls": 0.002,
+  "speedIndexMs": 4560,
+  "kb": 1165,
+  "requests": 58,
+  "benchmarkIndex": 2913,
+  "perfRuns": [
+   56,
+   53,
+   58,
+   59,
+   61
+  ],
+  "lcpRange": [
+   5867,
+   6750
+  ],
+  "opportunities": [
+   {
+    "id": "uses-rel-preconnect",
+    "ms": 313,
+    "kb": 0
+   },
+   {
+    "id": "unused-css-rules",
+    "ms": 350,
+    "kb": 45
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 1430,
+    "kb": 266
+   }
+  ],
+  "failing": [
+   "first-contentful-paint",
+   "largest-contentful-paint",
+   "valid-source-maps"
+  ]
+ },
+ "dettaglio__desktop": {
+  "runs": 5,
+  "errors": [],
+  "perf": 73,
+  "a11y": 96,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 1125,
+  "lcpMs": 4065,
+  "tbtMs": 2,
+  "cls": 0.002,
+  "speedIndexMs": 2144,
+  "kb": 17008,
+  "requests": 79,
+  "benchmarkIndex": 3003,
+  "perfRuns": [
+   75,
+   71,
+   70,
+   73,
+   75
+  ],
+  "lcpRange": [
+   3717,
+   4362
+  ],
+  "opportunities": [
+   {
+    "id": "server-response-time",
+    "ms": 384,
+    "kb": 0
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 130,
+    "kb": 197
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 1160,
+    "kb": 1842
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "valid-source-maps",
+   "color-contrast"
+  ]
+ },
+ "dettaglio__mobile": {
+  "runs": 5,
+  "errors": [],
+  "perf": 48,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 3492,
+  "lcpMs": 90019,
+  "tbtMs": 515,
+  "cls": 0.007,
+  "speedIndexMs": 6266,
+  "kb": 19786,
+  "requests": 77,
+  "benchmarkIndex": 3035,
+  "perfRuns": [
+   44,
+   50,
+   48,
+   48,
+   49
+  ],
+  "lcpRange": [
+   89910,
+   90299
+  ],
+  "opportunities": [
+   {
+    "id": "server-response-time",
+    "ms": 292,
+    "kb": 0
+   },
+   {
+    "id": "uses-rel-preconnect",
+    "ms": 342,
+    "kb": 0
+   },
+   {
+    "id": "unused-css-rules",
+    "ms": 240,
+    "kb": 46
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 930,
+    "kb": 199
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 9000,
+    "kb": 1758
+   }
+  ],
+  "failing": [
+   "first-contentful-paint",
+   "largest-contentful-paint",
+   "speed-index",
+   "total-blocking-time",
+   "max-potential-fid",
+   "interactive",
+   "valid-source-maps"
+  ]
+ },
+ "home__desktop": {
+  "runs": 5,
+  "errors": [],
+  "perf": 46,
+  "a11y": 96,
+  "bestPractices": 93,
+  "seo": 100,
+  "fcpMs": 890,
+  "lcpMs": 4640,
+  "tbtMs": 593,
+  "cls": 0.065,
+  "speedIndexMs": 2672,
+  "kb": 46524,
+  "requests": 217,
+  "benchmarkIndex": 2957,
+  "perfRuns": [
+   46,
+   41,
+   43,
+   48,
+   46
+  ],
+  "lcpRange": [
+   4434,
+   5907
+  ],
+  "opportunities": [
+   {
+    "id": "uses-rel-preconnect",
+    "ms": 114,
+    "kb": 0
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 140,
+    "kb": 186
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 670,
+    "kb": 1370
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "speed-index",
+   "total-blocking-time",
+   "max-potential-fid",
+   "errors-in-console",
+   "valid-source-maps",
+   "color-contrast",
+   "inspector-issues"
+  ]
+ },
+ "home__mobile": {
+  "runs": 5,
+  "errors": [],
+  "perf": 43,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 3185,
+  "lcpMs": 15747,
+  "tbtMs": 834,
+  "cls": 0.002,
+  "speedIndexMs": 6766,
+  "kb": 5133,
+  "requests": 99,
+  "benchmarkIndex": 2925,
+  "perfRuns": [
+   23,
+   45,
+   44,
+   43,
+   43
+  ],
+  "lcpRange": [
+   10475,
+   21967
+  ],
+  "opportunities": [
+   {
+    "id": "server-response-time",
+    "ms": 628,
+    "kb": 0
+   },
+   {
+    "id": "unused-css-rules",
+    "ms": 340,
+    "kb": 44
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 1710,
+    "kb": 264
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 1880,
+    "kb": 377
+   }
+  ],
+  "failing": [
+   "first-contentful-paint",
+   "largest-contentful-paint",
+   "speed-index",
+   "total-blocking-time",
+   "max-potential-fid",
+   "interactive",
+   "valid-source-maps"
+  ]
+ },
+ "piattaforme__desktop": {
+  "runs": 5,
+  "errors": [],
+  "perf": 95,
+  "a11y": 96,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 744,
+  "lcpMs": 1255,
+  "tbtMs": 0,
+  "cls": 0,
+  "speedIndexMs": 1443,
+  "kb": 634,
+  "requests": 38,
+  "benchmarkIndex": 2909,
+  "perfRuns": [
+   95,
+   96,
+   92,
+   94,
+   96
+  ],
+  "lcpRange": [
+   1218,
+   1425
+  ],
+  "opportunities": [
+   {
+    "id": "unused-javascript",
+    "ms": 250,
+    "kb": 274
+   }
+  ],
+  "failing": [
+   "valid-source-maps",
+   "color-contrast"
+  ]
+ },
+ "piattaforme__mobile": {
+  "runs": 5,
+  "errors": [],
+  "perf": 66,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 3013,
+  "lcpMs": 5462,
+  "tbtMs": 303,
+  "cls": 0,
+  "speedIndexMs": 4316,
+  "kb": 871,
+  "requests": 50,
+  "benchmarkIndex": 2954,
+  "perfRuns": [
+   69,
+   66,
+   64,
+   63,
+   66
+  ],
+  "lcpRange": [
+   4682,
+   5543
+  ],
+  "opportunities": [
+   {
+    "id": "unused-css-rules",
+    "ms": 150,
+    "kb": 46
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 1230,
+    "kb": 271
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "valid-source-maps"
+  ]
+ },
+ "privacy__desktop": {
+  "runs": 5,
+  "errors": [],
+  "perf": 94,
+  "a11y": 96,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 856,
+  "lcpMs": 1341,
+  "tbtMs": 0,
+  "cls": 0,
+  "speedIndexMs": 1565,
+  "kb": 580,
+  "requests": 19,
+  "benchmarkIndex": 2996,
+  "perfRuns": [
+   95,
+   94,
+   91,
+   93,
+   94
+  ],
+  "lcpRange": [
+   1269,
+   1523
+  ],
+  "opportunities": [
+   {
+    "id": "uses-rel-preconnect",
+    "ms": 102,
+    "kb": 0
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 230,
+    "kb": 280
+   }
+  ],
+  "failing": [
+   "valid-source-maps",
+   "color-contrast"
+  ]
+ },
+ "privacy__mobile": {
+  "runs": 5,
+  "errors": [],
+  "perf": 68,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 100,
+  "fcpMs": 4015,
+  "lcpMs": 5208,
+  "tbtMs": 191,
+  "cls": 0,
+  "speedIndexMs": 4156,
+  "kb": 838,
+  "requests": 33,
+  "benchmarkIndex": 2943,
+  "perfRuns": [
+   68,
+   71,
+   68,
+   70,
+   68
+  ],
+  "lcpRange": [
+   4851,
+   5545
+  ],
+  "opportunities": [
+   {
+    "id": "uses-rel-preconnect",
+    "ms": 240,
+    "kb": 0
+   },
+   {
+    "id": "unused-css-rules",
+    "ms": 310,
+    "kb": 46
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 1240,
+    "kb": 276
+   }
+  ],
+  "failing": [
+   "first-contentful-paint",
+   "largest-contentful-paint",
+   "valid-source-maps"
+  ]
+ }
+}

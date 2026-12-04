@@ -1,0 +1,1784 @@
+{
+ "startedAt": "2026-12-04T15:43:59.660Z",
+ "targets": [
+  {
+   "label": "produzione",
+   "url": "https://doveguardarlo.eu"
+  },
+  {
+   "label": "anteprima",
+   "url": "https://lavoro-video.flixit-a28.pages.dev"
+  }
+ ],
+ "rounds": 3,
+ "runs": [
+  {
+   "round": 1,
+   "profile": "desktop",
+   "target": "produzione",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 202,
+      "fcp": 800,
+      "lcp": 1904,
+      "cls": 0.0609,
+      "tbt": 346,
+      "longTasks": 4,
+      "load": 729
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 74,
+       "js": 561,
+       "font": 63,
+       "immagini": 5001,
+       "altro": 7,
+       "api": 191,
+       "video": 33692,
+       "totale": 39592
+      },
+      "edge": {}
+     },
+     "video": [
+      {
+       "playing": true,
+       "w": 1484,
+       "h": 618
+      }
+     ]
+    },
+    "memoriaIniziale": {
+     "heapMB": 16.6,
+     "nodes": 3026,
+     "listeners": 2002
+    },
+    "scorrimento": {
+     "frames": 99,
+     "fps": 34,
+     "over33ms": 49,
+     "worstMs": 83
+    },
+    "passi": {
+     "carosello": "ok",
+     "menu": {
+      "error": "oltre 30 s"
+     },
+     "ricerca": {
+      "msToResults": 2225
+     },
+     "play": {
+      "error": "oltre 30 s"
+     }
+    },
+    "inpHome": {
+     "count": 9,
+     "inp": 64,
+     "worst": [
+      {
+       "ms": 64,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 64,
+       "event": "keyup",
+       "target": "search-input"
+      },
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 56,
+       "event": "keyup",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 268,
+      "fcp": 552,
+      "lcp": 1344,
+      "cls": 0.0019,
+      "tbt": 91,
+      "longTasks": 1,
+      "load": 499
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 0,
+       "js": 0,
+       "font": 0,
+       "immagini": 9108,
+       "altro": 44,
+       "api": 37,
+       "video": 24109,
+       "totale": 33301
+      },
+      "edge": {}
+     },
+     "datiConPlay": {
+      "kb": {
+       "html": 0,
+       "css": 0,
+       "js": 0,
+       "font": 0,
+       "immagini": 0,
+       "altro": 0,
+       "api": 0,
+       "video": 13987,
+       "totale": 13987
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 0,
+     "inp": null,
+     "worst": []
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 9.3,
+      "nodes": 633,
+      "listeners": 345
+     },
+     "dati": {
+      "kb": {
+       "html": 25,
+       "css": 0,
+       "js": 0,
+       "font": 0,
+       "immagini": 10570,
+       "altro": 2846,
+       "api": 792,
+       "video": 131490,
+       "totale": 145723
+      },
+      "edge": {}
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 1,
+   "profile": "desktop",
+   "target": "anteprima",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 61,
+      "fcp": 316,
+      "lcp": 460,
+      "cls": 0.0637,
+      "tbt": 50,
+      "longTasks": 3,
+      "load": 515
+     },
+     "dati30s": {
+      "kb": {
+       "video": 21717,
+       "altro": 4,
+       "immagini": 1848,
+       "totale": 23569
+      },
+      "edge": {
+       "HIT": 8
+      }
+     },
+     "video": [
+      {
+       "playing": true,
+       "w": 1484,
+       "h": 618
+      }
+     ]
+    },
+    "memoriaIniziale": {
+     "heapMB": 16.9,
+     "nodes": 3110,
+     "listeners": 1987
+    },
+    "scorrimento": {
+     "frames": 113,
+     "fps": 41,
+     "over33ms": 36,
+     "worstMs": 67
+    },
+    "passi": {
+     "carosello": "ok",
+     "menu": {
+      "error": "oltre 30 s"
+     },
+     "ricerca": {
+      "msToResults": 2208
+     },
+     "play": {
+      "msToPlay": 514
+     }
+    },
+    "inpHome": {
+     "count": 9,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "keyup",
+       "target": "search-input"
+      },
+      {
+       "ms": 40,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 40,
+       "event": "keyup",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 308,
+      "fcp": 536,
+      "lcp": 1316,
+      "cls": 0.0019,
+      "tbt": 54,
+      "longTasks": 1,
+      "load": 482
+     },
+     "dati30s": {
+      "kb": {
+       "video": 23611,
+       "altro": 36,
+       "immagini": 6688,
+       "totale": 30335
+      },
+      "edge": {
+       "MISS": 10,
+       "STALE": 9,
+       "HIT": 5
+      }
+     },
+     "datiConPlay": {
+      "kb": {
+       "video": 15860,
+       "altro": 1,
+       "immagini": 214,
+       "totale": 16075
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 1,
+     "inp": 48,
+     "worst": [
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 7.8,
+      "nodes": 666,
+      "listeners": 275
+     },
+     "dati": {
+      "kb": {
+       "video": 12419,
+       "altro": 33,
+       "immagini": 1936,
+       "totale": 14388
+      },
+      "edge": {
+       "STALE": 8,
+       "HIT": 56,
+       "MISS": 4
+      }
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 1,
+   "profile": "android",
+   "target": "produzione",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 71,
+      "fcp": 832,
+      "lcp": 1308,
+      "cls": 0.2466,
+      "tbt": 498,
+      "longTasks": 3,
+      "load": 676
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 74,
+       "js": 570,
+       "font": 63,
+       "immagini": 4149,
+       "altro": 6,
+       "api": 193,
+       "video": 0,
+       "totale": 5058
+      },
+      "edge": {}
+     },
+     "video": []
+    },
+    "memoriaIniziale": {
+     "heapMB": 8.4,
+     "nodes": 600,
+     "listeners": 442
+    },
+    "scorrimento": {
+     "frames": 133,
+     "fps": 56,
+     "over33ms": 9,
+     "worstMs": 33
+    },
+    "passi": {
+     "ricerca": {
+      "msToResults": 1746
+     },
+     "play": {
+      "error": "oltre 30 s"
+     }
+    },
+    "inpHome": {
+     "count": 6,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 32,
+       "event": "keydown",
+       "target": "search-input"
+      },
+      {
+       "ms": 32,
+       "event": "keydown",
+       "target": "search-input"
+      },
+      {
+       "ms": 24,
+       "event": "keydown",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 215,
+      "fcp": 1040,
+      "lcp": 3924,
+      "cls": 0,
+      "tbt": 557,
+      "longTasks": 3,
+      "load": 1140
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 0,
+       "js": 0,
+       "font": 0,
+       "immagini": 5527,
+       "altro": 36,
+       "api": 192,
+       "video": 21335,
+       "totale": 27093
+      },
+      "edge": {}
+     },
+     "datiConPlay": {
+      "kb": {
+       "html": 0,
+       "css": 0,
+       "js": 0,
+       "font": 0,
+       "immagini": 302,
+       "altro": 0,
+       "api": 0,
+       "video": 13987,
+       "totale": 14289
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 0,
+     "inp": null,
+     "worst": []
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 9.9,
+      "nodes": 564,
+      "listeners": 306
+     },
+     "dati": {
+      "kb": {
+       "html": 25,
+       "css": 0,
+       "js": 0,
+       "font": 0,
+       "immagini": 90,
+       "altro": 6,
+       "api": 1508,
+       "video": 1653,
+       "totale": 3282
+      },
+      "edge": {}
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 1,
+   "profile": "android",
+   "target": "anteprima",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 42,
+      "fcp": 732,
+      "lcp": 904,
+      "cls": 0.0061,
+      "tbt": 359,
+      "longTasks": 3,
+      "load": 568
+     },
+     "dati30s": {
+      "kb": {
+       "video": 678,
+       "immagini": 947,
+       "altro": 1,
+       "totale": 1626
+      },
+      "edge": {
+       "STALE": 5,
+       "HIT": 3,
+       "MISS": 2
+      }
+     },
+     "video": []
+    },
+    "memoriaIniziale": {
+     "heapMB": 8,
+     "nodes": 595,
+     "listeners": 423
+    },
+    "scorrimento": {
+     "frames": 124,
+     "fps": 50,
+     "over33ms": 20,
+     "worstMs": 67
+    },
+    "passi": {
+     "ricerca": {
+      "msToResults": 1686
+     },
+     "play": {
+      "msToPlay": 616
+     }
+    },
+    "inpHome": {
+     "count": 6,
+     "inp": 32,
+     "worst": [
+      {
+       "ms": 32,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 24,
+       "event": "keydown",
+       "target": "search-input"
+      },
+      {
+       "ms": 16,
+       "event": "pointerdown",
+       "target": "search-input"
+      },
+      {
+       "ms": 16,
+       "event": "keydown",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 200,
+      "fcp": 936,
+      "lcp": 1104,
+      "cls": 0,
+      "tbt": 400,
+      "longTasks": 2,
+      "load": 934
+     },
+     "dati30s": {
+      "kb": {
+       "video": 23748,
+       "immagini": 5009,
+       "altro": 36,
+       "totale": 28793
+      },
+      "edge": {
+       "HIT": 13,
+       "MISS": 1,
+       "STALE": 1
+      }
+     },
+     "datiConPlay": {
+      "kb": {
+       "video": 2212,
+       "immagini": 302,
+       "altro": 1,
+       "totale": 2515
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 1,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 7.8,
+      "nodes": 597,
+      "listeners": 229
+     },
+     "dati": {
+      "kb": {
+       "video": 1532,
+       "immagini": 0,
+       "altro": 0,
+       "totale": 1532
+      },
+      "edge": {
+       "STALE": 17,
+       "HIT": 59,
+       "MISS": 4
+      }
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 2,
+   "profile": "desktop",
+   "target": "anteprima",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 66,
+      "fcp": 320,
+      "lcp": 464,
+      "cls": 0.061,
+      "tbt": 46,
+      "longTasks": 3,
+      "load": 486
+     },
+     "dati30s": {
+      "kb": {
+       "video": 20337,
+       "altro": 4,
+       "immagini": 1848,
+       "totale": 22189
+      },
+      "edge": {
+       "HIT": 6,
+       "STALE": 2
+      }
+     },
+     "video": [
+      {
+       "playing": true,
+       "w": 1484,
+       "h": 618
+      }
+     ]
+    },
+    "memoriaIniziale": {
+     "heapMB": 16.7,
+     "nodes": 2966,
+     "listeners": 1838
+    },
+    "scorrimento": {
+     "frames": 119,
+     "fps": 46,
+     "over33ms": 30,
+     "worstMs": 50
+    },
+    "passi": {
+     "carosello": "ok",
+     "menu": {
+      "error": "oltre 30 s"
+     },
+     "ricerca": {
+      "msToResults": 2188
+     },
+     "play": {
+      "msToPlay": 501
+     }
+    },
+    "inpHome": {
+     "count": 9,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 40,
+       "event": "keyup",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 215,
+      "fcp": 420,
+      "lcp": 1268,
+      "cls": 0.0019,
+      "tbt": 43,
+      "longTasks": 1,
+      "load": 455
+     },
+     "dati30s": {
+      "kb": {
+       "video": 25298,
+       "altro": 36,
+       "immagini": 6653,
+       "totale": 31987
+      },
+      "edge": {
+       "HIT": 13,
+       "STALE": 1,
+       "MISS": 1
+      }
+     },
+     "datiConPlay": {
+      "kb": {
+       "video": 10275,
+       "altro": 1,
+       "immagini": 214,
+       "totale": 10490
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 1,
+     "inp": 48,
+     "worst": [
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 7.8,
+      "nodes": 666,
+      "listeners": 275
+     },
+     "dati": {
+      "kb": {
+       "video": 12415,
+       "altro": 33,
+       "immagini": 1936,
+       "totale": 14384
+      },
+      "edge": {
+       "STALE": 16,
+       "HIT": 48,
+       "MISS": 4
+      }
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 2,
+   "profile": "desktop",
+   "target": "produzione",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 70,
+      "fcp": 364,
+      "lcp": 3212,
+      "cls": 0.063,
+      "tbt": 161,
+      "longTasks": 3,
+      "load": 311
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 74,
+       "font": 63,
+       "js": 561,
+       "immagini": 5001,
+       "altro": 7,
+       "api": 191,
+       "video": 31475,
+       "totale": 37375
+      },
+      "edge": {}
+     },
+     "video": [
+      {
+       "playing": true,
+       "w": 1484,
+       "h": 618
+      }
+     ]
+    },
+    "memoriaIniziale": {
+     "heapMB": 16.4,
+     "nodes": 2962,
+     "listeners": 1853
+    },
+    "scorrimento": {
+     "frames": 110,
+     "fps": 42,
+     "over33ms": 30,
+     "worstMs": 67
+    },
+    "passi": {
+     "carosello": "ok",
+     "menu": {
+      "error": "oltre 30 s"
+     },
+     "ricerca": {
+      "msToResults": 2179
+     },
+     "play": {
+      "error": "oltre 30 s"
+     }
+    },
+    "inpHome": {
+     "count": 9,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 239,
+      "fcp": 508,
+      "lcp": 1292,
+      "cls": 0.0019,
+      "tbt": 87,
+      "longTasks": 1,
+      "load": 461
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 7883,
+       "altro": 40,
+       "api": 19,
+       "video": 26325,
+       "totale": 34270
+      },
+      "edge": {}
+     },
+     "datiConPlay": {
+      "kb": {
+       "html": 0,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 0,
+       "altro": 0,
+       "api": 0,
+       "video": 13986,
+       "totale": 13986
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 0,
+     "inp": null,
+     "worst": []
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 9.3,
+      "nodes": 629,
+      "listeners": 346
+     },
+     "dati": {
+      "kb": {
+       "html": 25,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 5062,
+       "altro": 40,
+       "api": 792,
+       "video": 36219,
+       "totale": 42138
+      },
+      "edge": {}
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 2,
+   "profile": "android",
+   "target": "anteprima",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 49,
+      "fcp": 712,
+      "lcp": 864,
+      "cls": 0,
+      "tbt": 329,
+      "longTasks": 3,
+      "load": 554
+     },
+     "dati30s": {
+      "kb": {
+       "video": 676,
+       "immagini": 947,
+       "altro": 1,
+       "totale": 1624
+      },
+      "edge": {
+       "STALE": 10
+      }
+     },
+     "video": []
+    },
+    "memoriaIniziale": {
+     "heapMB": 8,
+     "nodes": 595,
+     "listeners": 423
+    },
+    "scorrimento": {
+     "frames": 131,
+     "fps": 52,
+     "over33ms": 17,
+     "worstMs": 50
+    },
+    "passi": {
+     "ricerca": {
+      "msToResults": 1696
+     },
+     "play": {
+      "msToPlay": 632
+     }
+    },
+    "inpHome": {
+     "count": 7,
+     "inp": 40,
+     "worst": [
+      {
+       "ms": 40,
+       "event": "pointerdown",
+       "target": ""
+      },
+      {
+       "ms": 32,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 32,
+       "event": "keyup",
+       "target": "search-input"
+      },
+      {
+       "ms": 32,
+       "event": "keydown",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 209,
+      "fcp": 876,
+      "lcp": 876,
+      "cls": 0,
+      "tbt": 425,
+      "longTasks": 2,
+      "load": 893
+     },
+     "dati30s": {
+      "kb": {
+       "video": 23749,
+       "immagini": 4992,
+       "altro": 36,
+       "totale": 28777
+      },
+      "edge": {
+       "STALE": 10,
+       "HIT": 5,
+       "MISS": 1
+      }
+     },
+     "datiConPlay": {
+      "kb": {
+       "video": 2212,
+       "immagini": 302,
+       "altro": 1,
+       "totale": 2515
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 1,
+     "inp": 64,
+     "worst": [
+      {
+       "ms": 64,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 7.8,
+      "nodes": 597,
+      "listeners": 229
+     },
+     "dati": {
+      "kb": {
+       "video": 1531,
+       "immagini": 0,
+       "altro": 0,
+       "totale": 1531
+      },
+      "edge": {
+       "STALE": 7,
+       "HIT": 69,
+       "MISS": 4
+      }
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 2,
+   "profile": "android",
+   "target": "produzione",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 72,
+      "fcp": 852,
+      "lcp": 1128,
+      "cls": 0.2466,
+      "tbt": 502,
+      "longTasks": 3,
+      "load": 656
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "font": 63,
+       "js": 570,
+       "css": 74,
+       "immagini": 4149,
+       "altro": 6,
+       "api": 193,
+       "video": 0,
+       "totale": 5058
+      },
+      "edge": {}
+     },
+     "video": []
+    },
+    "memoriaIniziale": {
+     "heapMB": 8.4,
+     "nodes": 600,
+     "listeners": 442
+    },
+    "scorrimento": {
+     "frames": 133,
+     "fps": 57,
+     "over33ms": 7,
+     "worstMs": 33
+    },
+    "passi": {
+     "ricerca": {
+      "msToResults": 1722
+     },
+     "play": {
+      "error": "oltre 30 s"
+     }
+    },
+    "inpHome": {
+     "count": 6,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": ""
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 32,
+       "event": "keydown",
+       "target": "search-input"
+      },
+      {
+       "ms": 32,
+       "event": "keyup",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 226,
+      "fcp": 1064,
+      "lcp": 3660,
+      "cls": 0.061,
+      "tbt": 536,
+      "longTasks": 4,
+      "load": 1060
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "font": 0,
+       "js": 0,
+       "css": 0,
+       "immagini": 3756,
+       "altro": 37,
+       "api": 192,
+       "video": 21335,
+       "totale": 25323
+      },
+      "edge": {}
+     },
+     "datiConPlay": {
+      "kb": {
+       "html": 0,
+       "font": 0,
+       "js": 0,
+       "css": 0,
+       "immagini": 302,
+       "altro": 0,
+       "api": 0,
+       "video": 13987,
+       "totale": 14289
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 0,
+     "inp": null,
+     "worst": []
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 10,
+      "nodes": 567,
+      "listeners": 317
+     },
+     "dati": {
+      "kb": {
+       "html": 25,
+       "font": 0,
+       "js": 0,
+       "css": 0,
+       "immagini": 90,
+       "altro": 6,
+       "api": 1508,
+       "video": 4087,
+       "totale": 5716
+      },
+      "edge": {}
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 3,
+   "profile": "desktop",
+   "target": "produzione",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 82,
+      "fcp": 356,
+      "lcp": 1376,
+      "cls": 0.063,
+      "tbt": 154,
+      "longTasks": 3,
+      "load": 317
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 73,
+       "font": 63,
+       "js": 561,
+       "immagini": 5001,
+       "altro": 7,
+       "api": 191,
+       "video": 33693,
+       "totale": 39592
+      },
+      "edge": {}
+     },
+     "video": [
+      {
+       "playing": true,
+       "w": 1484,
+       "h": 618
+      }
+     ]
+    },
+    "memoriaIniziale": {
+     "heapMB": 16.3,
+     "nodes": 2962,
+     "listeners": 1853
+    },
+    "scorrimento": {
+     "frames": 105,
+     "fps": 41,
+     "over33ms": 35,
+     "worstMs": 67
+    },
+    "passi": {
+     "carosello": "ok",
+     "menu": {
+      "error": "oltre 30 s"
+     },
+     "ricerca": {
+      "msToResults": 2198
+     },
+     "play": {
+      "error": "oltre 30 s"
+     }
+    },
+    "inpHome": {
+     "count": 9,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": ""
+      },
+      {
+       "ms": 40,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 40,
+       "event": "keyup",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 257,
+      "fcp": 528,
+      "lcp": 1324,
+      "cls": 0.0019,
+      "tbt": 87,
+      "longTasks": 1,
+      "load": 479
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 7883,
+       "altro": 40,
+       "api": 17,
+       "video": 24109,
+       "totale": 32052
+      },
+      "edge": {}
+     },
+     "datiConPlay": {
+      "kb": {
+       "html": 0,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 0,
+       "altro": 0,
+       "api": 0,
+       "video": 13987,
+       "totale": 13987
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 0,
+     "inp": null,
+     "worst": []
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 9.1,
+      "nodes": 476,
+      "listeners": 296
+     },
+     "dati": {
+      "kb": {
+       "html": 24,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 5062,
+       "altro": 37,
+       "api": 793,
+       "video": 29212,
+       "totale": 35128
+      },
+      "edge": {}
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 3,
+   "profile": "desktop",
+   "target": "anteprima",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 68,
+      "fcp": 312,
+      "lcp": 472,
+      "cls": 0.0648,
+      "tbt": 47,
+      "longTasks": 3,
+      "load": 557
+     },
+     "dati30s": {
+      "kb": {
+       "video": 20338,
+       "altro": 4,
+       "immagini": 1848,
+       "totale": 22190
+      },
+      "edge": {
+       "STALE": 8
+      }
+     },
+     "video": [
+      {
+       "playing": true,
+       "w": 1484,
+       "h": 618
+      }
+     ]
+    },
+    "memoriaIniziale": {
+     "heapMB": 16.7,
+     "nodes": 2966,
+     "listeners": 1838
+    },
+    "scorrimento": {
+     "frames": 104,
+     "fps": 42,
+     "over33ms": 34,
+     "worstMs": 67
+    },
+    "passi": {
+     "carosello": "ok",
+     "menu": {
+      "error": "oltre 30 s"
+     },
+     "ricerca": {
+      "msToResults": 2205
+     },
+     "play": {
+      "msToPlay": 518
+     }
+    },
+    "inpHome": {
+     "count": 9,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 48,
+       "event": "pointerdown",
+       "target": "ChevronRightRoundedIcon"
+      },
+      {
+       "ms": 40,
+       "event": "keydown",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 321,
+      "fcp": 540,
+      "lcp": 1312,
+      "cls": 0.0019,
+      "tbt": 44,
+      "longTasks": 1,
+      "load": 491
+     },
+     "dati30s": {
+      "kb": {
+       "video": 26460,
+       "altro": 36,
+       "immagini": 5813,
+       "totale": 32309
+      },
+      "edge": {
+       "STALE": 10,
+       "HIT": 4,
+       "MISS": 1
+      }
+     },
+     "datiConPlay": {
+      "kb": {
+       "video": 12992,
+       "altro": 1,
+       "immagini": 214,
+       "totale": 13207
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 1,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 7.8,
+      "nodes": 666,
+      "listeners": 275
+     },
+     "dati": {
+      "kb": {
+       "video": 12417,
+       "altro": 33,
+       "immagini": 1936,
+       "totale": 14386
+      },
+      "edge": {
+       "STALE": 7,
+       "HIT": 57,
+       "MISS": 4
+      }
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 3,
+   "profile": "android",
+   "target": "produzione",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 82,
+      "fcp": 820,
+      "lcp": 1320,
+      "cls": 0.2466,
+      "tbt": 499,
+      "longTasks": 3,
+      "load": 679
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 74,
+       "font": 63,
+       "js": 570,
+       "immagini": 4149,
+       "altro": 6,
+       "api": 193,
+       "video": 0,
+       "totale": 5058
+      },
+      "edge": {}
+     },
+     "video": []
+    },
+    "memoriaIniziale": {
+     "heapMB": 8.4,
+     "nodes": 600,
+     "listeners": 442
+    },
+    "scorrimento": {
+     "frames": 131,
+     "fps": 55,
+     "over33ms": 12,
+     "worstMs": 33
+    },
+    "passi": {
+     "ricerca": {
+      "msToResults": 1725
+     },
+     "play": {
+      "error": "oltre 30 s"
+     }
+    },
+    "inpHome": {
+     "count": 7,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": ""
+      },
+      {
+       "ms": 40,
+       "event": "keydown",
+       "target": "search-input"
+      },
+      {
+       "ms": 32,
+       "event": "pointerdown",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 450,
+      "fcp": 1268,
+      "lcp": 5160,
+      "cls": 0.0691,
+      "tbt": 530,
+      "longTasks": 2,
+      "load": 1253
+     },
+     "dati30s": {
+      "kb": {
+       "html": 3,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 5525,
+       "altro": 37,
+       "api": 193,
+       "video": 21335,
+       "totale": 27093
+      },
+      "edge": {}
+     },
+     "datiConPlay": {
+      "kb": {
+       "html": 0,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 302,
+       "altro": 0,
+       "api": 0,
+       "video": 13987,
+       "totale": 14289
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 0,
+     "inp": null,
+     "worst": []
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 9.7,
+      "nodes": 414,
+      "listeners": 263
+     },
+     "dati": {
+      "kb": {
+       "html": 25,
+       "css": 0,
+       "font": 0,
+       "js": 0,
+       "immagini": 86,
+       "altro": 6,
+       "api": 1332,
+       "video": 16,
+       "totale": 1465
+      },
+      "edge": {}
+     }
+    },
+    "erroriJs": []
+   }
+  },
+  {
+   "round": 3,
+   "profile": "android",
+   "target": "anteprima",
+   "result": {
+    "home": {
+     "load": {
+      "ttfb": 58,
+      "fcp": 720,
+      "lcp": 900,
+      "cls": 0,
+      "tbt": 333,
+      "longTasks": 3,
+      "load": 987
+     },
+     "dati30s": {
+      "kb": {
+       "video": 677,
+       "immagini": 947,
+       "altro": 1,
+       "totale": 1625
+      },
+      "edge": {
+       "STALE": 10
+      }
+     },
+     "video": []
+    },
+    "memoriaIniziale": {
+     "heapMB": 8,
+     "nodes": 595,
+     "listeners": 423
+    },
+    "scorrimento": {
+     "frames": 132,
+     "fps": 55,
+     "over33ms": 12,
+     "worstMs": 50
+    },
+    "passi": {
+     "ricerca": {
+      "msToResults": 1678
+     },
+     "play": {
+      "msToPlay": 616
+     }
+    },
+    "inpHome": {
+     "count": 6,
+     "inp": 32,
+     "worst": [
+      {
+       "ms": 32,
+       "event": "pointerdown",
+       "target": "SearchRoundedIcon"
+      },
+      {
+       "ms": 16,
+       "event": "pointerdown",
+       "target": "search-input"
+      },
+      {
+       "ms": 16,
+       "event": "keydown",
+       "target": "search-input"
+      },
+      {
+       "ms": 16,
+       "event": "keydown",
+       "target": "search-input"
+      }
+     ]
+    },
+    "scheda": {
+     "load": {
+      "ttfb": 225,
+      "fcp": 884,
+      "lcp": 4700,
+      "cls": 0,
+      "tbt": 408,
+      "longTasks": 3,
+      "load": 864
+     },
+     "dati30s": {
+      "kb": {
+       "video": 23942,
+       "immagini": 5009,
+       "altro": 36,
+       "totale": 28987
+      },
+      "edge": {
+       "STALE": 8,
+       "HIT": 5,
+       "MISS": 1
+      }
+     },
+     "datiConPlay": {
+      "kb": {
+       "video": 2018,
+       "immagini": 302,
+       "altro": 1,
+       "totale": 2321
+      },
+      "edge": {}
+     }
+    },
+    "inpScheda": {
+     "count": 1,
+     "inp": 56,
+     "worst": [
+      {
+       "ms": 56,
+       "event": "pointerdown",
+       "target": ""
+      }
+     ]
+    },
+    "prolungato": {
+     "memoria": {
+      "heapMB": 7.8,
+      "nodes": 597,
+      "listeners": 229
+     },
+     "dati": {
+      "kb": {
+       "video": 1533,
+       "immagini": 0,
+       "altro": 0,
+       "totale": 1533
+      },
+      "edge": {
+       "STALE": 7,
+       "HIT": 69,
+       "MISS": 4
+      }
+     }
+    },
+    "erroriJs": []
+   }
+  }
+ ],
+ "finishedAt": "2026-12-04T16:10:02.954Z"
+}
