@@ -124,13 +124,17 @@ if (!Hls.prototype[PATCH_FLAG]) {
   const originalLoadSource = Hls.prototype.loadSource;
   const originalStartLoad = Hls.prototype.startLoad;
 
+  // I trailer (player della scheda) sono materiale promozionale: il limite di qualità del piano vale
+  // solo per il player dei contenuti. Un'istanza con __dgTrailer = true non viene limitata.
   Hls.prototype.loadSource = function loadSourceWithPlanCap(url) {
+    if (this.__dgTrailer) return originalLoadSource.call(this, url);
     this[SOURCE_FLAG] = false;
     INSTANCES.add(this);
     return originalLoadSource.call(this, url);
   };
 
   Hls.prototype.startLoad = function startLoadWithPlanCap(startPosition = -1, skipSeekToStartPosition = false) {
+    if (this.__dgTrailer) return originalStartLoad.call(this, startPosition, skipSeekToStartPosition);
     const levels = Array.isArray(this.levels) ? this.levels : [];
     if (levels.length > 0) {
       applyCap(this);
@@ -153,6 +157,7 @@ if (!Hls.prototype[PATCH_FLAG]) {
       enumerable: descriptor.enumerable,
       get: descriptor.get,
       set(value) {
+        if (this.__dgTrailer) return descriptor.set.call(this, value);
         let nextValue = value;
         const numeric = Number(value);
         const cap = readCap();

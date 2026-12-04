@@ -56,6 +56,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
 
     if (isHls(item.url) && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false });
+      hls.__dgTrailer = true; // niente limite di qualità del piano: è un trailer (playerQualityBootstrap.js)
       hlsRef.current = hls;
       // Il menu usa l'elenco di livelli che hls.js tiene davvero (hls.levels): hls.js scarta da solo le
       // varianti che questo browser non può riprodurre, per esempio quelle con audio Dolby (ec-3) su Chrome.
