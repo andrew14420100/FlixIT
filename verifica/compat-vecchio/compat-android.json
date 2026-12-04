@@ -1,0 +1,101 @@
+{
+ "base": "http://127.0.0.1:8788",
+ "api": [],
+ "cache": [],
+ "pages": [
+  {
+   "url": "/",
+   "status": 200,
+   "title": "doveguardarlo – dove guardare film e serie TV in Italia",
+   "check": {
+    "rows": 22,
+    "hero": 1
+   },
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/browse/movie/438631",
+   "status": 200,
+   "title": "Dove guardare Dune (2021) in streaming in Italia | doveguardarlo",
+   "check": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/browse/tv/100088",
+   "status": 200,
+   "title": "Dove guardare The Last of Us (2023) in streaming in Italia | doveguardarlo",
+   "check": {
+    "items": 0,
+    "links": 0
+   },
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/browse/tv/1396",
+   "status": 200,
+   "title": "Dove guardare Breaking Bad (2008) in streaming in Italia | doveguardarlo",
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/archivio",
+   "status": 200,
+   "title": "Catalogo film e serie TV in streaming in Italia | doveguardarlo",
+   "check": {
+    "cards": 24
+   },
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/piattaforme",
+   "status": 200,
+   "title": "Piattaforme di streaming in Italia: novità e catalogo | doveguardarlo",
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/piattaforma/netflix",
+   "status": 200,
+   "title": "Novità su Netflix in Italia: film e serie da vedere | doveguardarlo",
+   "check": {
+    "cards": 93
+   },
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/privacy",
+   "status": 200,
+   "title": "Privacy e cookie | doveguardarlo",
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/my-list",
+   "status": 200,
+   "title": "doveguardarlo – dove guardare film e serie TV",
+   "consoleErrors": [],
+   "failed": []
+  },
+  {
+   "url": "/pagina-che-non-esiste",
+   "status": 404,
+   "title": "doveguardarlo – dove guardare film e serie TV",
+   "check": {
+    "notFound": 1
+   },
+   "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "failed": [
+    "404 /pagina-che-non-esiste"
+   ]
+  }
+ ]
+}

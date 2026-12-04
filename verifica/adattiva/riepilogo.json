@@ -1,0 +1,370 @@
+[
+ {
+  "scenario": "home-desktop-rete-variabile",
+  "pref": "auto",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 977,
+  "fotogrammiTotali": 2544,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "attende condizioni migliori",
+   "fotogrammi persi",
+   "fotogrammi persi non dovuti alla risoluzione",
+   "sale di un gradino",
+   "rete"
+  ],
+  "fasi": {
+   "veloce": {
+    "tetto": [
+     "706x294",
+     "630x262"
+    ],
+    "livelli": [
+     "706x294"
+    ],
+    "decodificato": [
+     "706x294"
+    ],
+    "mb": 1.48
+   },
+   "3-mbps": {
+    "tetto": [
+     "630x262",
+     "706x294",
+     "778x324",
+     "864x360",
+     "1186x494",
+     "1484x618"
+    ],
+    "livelli": [
+     "706x294",
+     "630x262",
+     "864x360"
+    ],
+    "decodificato": [
+     "706x294",
+     "630x262",
+     "864x360",
+     "1186x494"
+    ],
+    "mb": 5.09
+   },
+   "1-mbps": {
+    "tetto": [
+     "864x360",
+     "778x324",
+     "706x294",
+     "630x262"
+    ],
+    "livelli": [
+     "1186x494",
+     "864x360"
+    ],
+    "decodificato": [
+     "1186x494",
+     "864x360"
+    ],
+    "mb": 2.33
+   },
+   "veloce-di-nuovo": {
+    "tetto": [
+     "706x294",
+     "778x324",
+     "864x360",
+     "1186x494",
+     "1484x618"
+    ],
+    "livelli": [
+     "864x360",
+     "630x262"
+    ],
+    "decodificato": [
+     "864x360",
+     "630x262"
+    ],
+    "mb": 29.26
+   }
+  }
+ },
+ {
+  "scenario": "home-desktop-auto",
+  "pref": "auto",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 396,
+  "fotogrammiTotali": 978,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "fotogrammi persi",
+   "fotogrammi persi non dovuti alla risoluzione",
+   "sale di un gradino"
+  ],
+  "fasi": {
+   "veloce": {
+    "tetto": [
+     "1484x618",
+     "1186x494"
+    ],
+    "livelli": [
+     "1484x618",
+     "1186x494"
+    ],
+    "decodificato": [
+     "1484x618",
+     "1186x494"
+    ],
+    "mb": 13.25
+   }
+  }
+ },
+ {
+  "scenario": "home-desktop-massima",
+  "pref": "max",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 391,
+  "fotogrammiTotali": 978,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "fotogrammi persi",
+   "attende condizioni migliori",
+   "fotogrammi persi non dovuti alla risoluzione",
+   "sale di un gradino"
+  ],
+  "fasi": {
+   "veloce": {
+    "tetto": [
+     "1920x800",
+     "1484x618"
+    ],
+    "livelli": [
+     "1484x618",
+     "1920x800"
+    ],
+    "decodificato": [
+     "1484x618",
+     "1920x800"
+    ],
+    "mb": 47.72
+   }
+  }
+ },
+ {
+  "scenario": "home-desktop-risparmio",
+  "pref": "saver",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 369,
+  "fotogrammiTotali": 979,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "risparmio dati",
+   "fotogrammi persi",
+   "fotogrammi persi non dovuti alla risoluzione",
+   "sale di un gradino"
+  ],
+  "fasi": {
+   "veloce": {
+    "tetto": [
+     "706x294",
+     "778x324"
+    ],
+    "livelli": [
+     "778x324",
+     "706x294"
+    ],
+    "decodificato": [
+     "778x324",
+     "706x294"
+    ],
+    "mb": 2.96
+   }
+  }
+ },
+ {
+  "scenario": "home-retina-auto",
+  "pref": "auto",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 372,
+  "fotogrammiTotali": 978,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "fotogrammi persi",
+   "fotogrammi persi non dovuti alla risoluzione",
+   "sale di un gradino"
+  ],
+  "fasi": {
+   "veloce": {
+    "tetto": [
+     "1484x618",
+     "1920x800"
+    ],
+    "livelli": [
+     "1484x618",
+     "1920x800"
+    ],
+    "decodificato": [
+     "1484x618",
+     "1920x800"
+    ],
+    "mb": 41.78
+   }
+  }
+ },
+ {
+  "scenario": "scheda-telefono-4g",
+  "pref": "auto",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 2,
+  "fotogrammiTotali": 979,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati"
+  ],
+  "fasi": {
+   "4g": {
+    "tetto": [
+     "1920x800"
+    ],
+    "livelli": [
+     "1920x800"
+    ],
+    "decodificato": [
+     "1920x800"
+    ],
+    "mb": 15.63
+   }
+  }
+ },
+ {
+  "scenario": "scheda-telefono-cpu-lenta",
+  "pref": "auto",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 8,
+  "fotogrammiTotali": 1223,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "fotogrammi persi",
+   "sale di un gradino"
+  ],
+  "fasi": {
+   "cpu-6x": {
+    "tetto": [
+     "1484x618",
+     "1920x800"
+    ],
+    "livelli": [
+     "1920x800",
+     "1484x618"
+    ],
+    "decodificato": [
+     "1920x800",
+     "1484x618"
+    ],
+    "mb": 38.11
+   }
+  }
+ },
+ {
+  "scenario": "scheda-manuale",
+  "pref": "auto",
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 222,
+  "fotogrammiTotali": 589,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "pixel mostrati",
+   "fotogrammi persi"
+  ],
+  "fasi": {
+   "riquadro": {
+    "tetto": [
+     "1484x618",
+     "1186x494"
+    ],
+    "livelli": [
+     "1484x618"
+    ],
+    "decodificato": [
+     "1484x618"
+    ],
+    "mb": 13.95
+   }
+  }
+ },
+ {
+  "scenario": "scheda-manuale-schermo-intero",
+  "pref": "auto",
+  "schermoIntero": true,
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 37,
+  "fotogrammiTotali": 906,
+  "livelloMassimoFonte": "1920x800",
+  "motivi": [
+   "schermo intero"
+  ],
+  "fasi": {
+   "schermo-intero": {
+    "tetto": [
+     "1920x800"
+    ],
+    "livelli": [
+     "1920x800"
+    ],
+    "decodificato": [
+     "1920x800"
+    ],
+    "mb": 83.99
+   }
+  }
+ },
+ {
+  "scenario": "scheda-manuale-schermo-intero-parasite",
+  "pref": "auto",
+  "schermoIntero": true,
+  "secondiFermi": 0,
+  "interruzionePiuLunga": 0,
+  "eventiWaiting": 1,
+  "fotogrammiPersi": 35,
+  "fotogrammiTotali": 903,
+  "livelloMassimoFonte": "1918x802",
+  "motivi": [
+   "schermo intero"
+  ],
+  "fasi": {
+   "schermo-intero": {
+    "tetto": [
+     "1918x802"
+    ],
+    "livelli": [
+     "1918x802"
+    ],
+    "decodificato": [
+     "1918x802"
+    ],
+    "mb": 89.22
+   }
+  }
+ }
+]

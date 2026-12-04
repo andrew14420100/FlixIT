@@ -1,0 +1,146 @@
+[
+ {
+  "case": "home-desktop-1440",
+  "produzione": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 1,
+   "boxW": 1347,
+   "dpr": 1
+  },
+  "anteprima": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 1,
+   "boxW": 1347,
+   "dpr": 1,
+   "cap": null
+  },
+  "ssim": 0.9669,
+  "psnr": 42.43,
+  "nitidezza": {
+   "produzione": 121.4,
+   "anteprima": 118.9
+  }
+ },
+ {
+  "case": "home-retina-1440x2",
+  "produzione": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.5,
+   "boxW": 1347,
+   "dpr": 2
+  },
+  "anteprima": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.5,
+   "boxW": 1347,
+   "dpr": 2,
+   "cap": null
+  },
+  "ssim": 1.0,
+  "psnr": Infinity,
+  "nitidezza": {
+   "produzione": 17.8,
+   "anteprima": 17.8
+  }
+ },
+ {
+  "case": "home-tv-1920",
+  "produzione": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.75,
+   "boxW": 1795,
+   "dpr": 1
+  },
+  "anteprima": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.75,
+   "boxW": 1795,
+   "dpr": 1,
+   "cap": null
+  },
+  "ssim": 1.0,
+  "psnr": Infinity,
+  "nitidezza": {
+   "produzione": 40.4,
+   "anteprima": 40.4
+  }
+ },
+ {
+  "case": "scheda-android",
+  "produzione": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.29,
+   "boxW": 412,
+   "dpr": 2.625
+  },
+  "anteprima": {
+   "videoW": 1920,
+   "videoH": 800,
+   "ratio": 0.38,
+   "boxW": 412,
+   "dpr": 2.625,
+   "cap": null
+  },
+  "ssim": 0.9879,
+  "psnr": 46.03,
+  "nitidezza": {
+   "produzione": 1.0,
+   "anteprima": 1.1
+  }
+ },
+ {
+  "case": "scheda-desktop-1440",
+  "produzione": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.79,
+   "boxW": 1435,
+   "dpr": 1
+  },
+  "anteprima": {
+   "videoW": 1920,
+   "videoH": 800,
+   "ratio": 1.03,
+   "boxW": 1435,
+   "dpr": 1,
+   "cap": null
+  },
+  "ssim": 0.9819,
+  "psnr": 46.43,
+  "nitidezza": {
+   "produzione": 3.1,
+   "anteprima": 3.8
+  }
+ },
+ {
+  "case": "scheda-tablet",
+  "produzione": {
+   "videoW": 1484,
+   "videoH": 618,
+   "ratio": 0.4,
+   "boxW": 1180,
+   "dpr": 2
+  },
+  "anteprima": {
+   "videoW": 1920,
+   "videoH": 800,
+   "ratio": 0.51,
+   "boxW": 1180,
+   "dpr": 2,
+   "cap": null
+  },
+  "ssim": 0.9862,
+  "psnr": 46.31,
+  "nitidezza": {
+   "produzione": 1.2,
+   "anteprima": 1.4
+  }
+ }
+]

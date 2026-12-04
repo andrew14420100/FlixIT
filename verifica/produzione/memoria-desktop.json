@@ -1,0 +1,444 @@
+{
+ "project": "desktop",
+ "base": "https://doveguardarlo.eu",
+ "rounds": [
+  {
+   "round": 1,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 12.61,
+    "nodes": 272,
+    "listeners": 380,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 5,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 2,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 14.44,
+    "nodes": 272,
+    "listeners": 378,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 10,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 3,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 15.19,
+    "nodes": 272,
+    "listeners": 378,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 15,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 4,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 15.62,
+    "nodes": 272,
+    "listeners": 380,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 20,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 5,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 15.61,
+    "nodes": 272,
+    "listeners": 378,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 25,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 6,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 16.04,
+    "nodes": 272,
+    "listeners": 380,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 30,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 7,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 16.39,
+    "nodes": 272,
+    "listeners": 378,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 35,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 8,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 16.72,
+    "nodes": 272,
+    "listeners": 380,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 40,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 9,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 17.13,
+    "nodes": 272,
+    "listeners": 378,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 45,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 10,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 17.47,
+    "nodes": 272,
+    "listeners": 378,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 50,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 11,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 17.79,
+    "nodes": 272,
+    "listeners": 380,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 55,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 12,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 1,
+    "players": 1,
+    "videos": [
+     {
+      "playing": true,
+      "hero": true
+     }
+    ],
+    "after": 1
+   },
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n"
+   },
+   "snapshot": {
+    "heapMB": 18.09,
+    "nodes": 272,
+    "listeners": 380,
+    "documents": 2,
+    "frames": 2,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 60,
+    "intervals": 1
+   }
+  }
+ ],
+ "checks": {
+  "mediaAfterLeaving": [],
+  "afterLeaving": {
+   "heapMB": 18.18,
+   "nodes": 272,
+   "listeners": 380,
+   "documents": 2,
+   "frames": 2,
+   "videos": 0,
+   "playing": 0,
+   "players": 0,
+   "iframes": 0,
+   "mediaSourceOpen": 0,
+   "mediaSourceCreated": 61,
+   "intervals": 1
+  },
+  "mediaWhileHidden": [
+   "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/4a/ad/7d/4aad7df2-b819-6896-2309-3f",
+   "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview221/v4/c5/33/00/c5330021-db56-5819-0c89-e1",
+   "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/4a/ad/7d/4aad7df2-b819-6896-2309-3f",
+   "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview221/v4/c5/33/00/c5330021-db56-5819-0c89-e1"
+  ],
+  "playingWhileHidden": 1,
+  "playingAfterVisible": 1
+ },
+ "start": {
+  "heapMB": 16.49,
+  "nodes": 3026,
+  "listeners": 2005,
+  "documents": 2,
+  "frames": 2,
+  "videos": 1,
+  "playing": 1,
+  "players": 1,
+  "iframes": 0,
+  "mediaSourceOpen": 1,
+  "mediaSourceCreated": 2,
+  "intervals": 8
+ },
+ "end": {
+  "heapMB": 26.82,
+  "nodes": 3028,
+  "listeners": 2017,
+  "documents": 2,
+  "frames": 2,
+  "videos": 1,
+  "playing": 1,
+  "players": 1,
+  "iframes": 0,
+  "mediaSourceOpen": 1,
+  "mediaSourceCreated": 63,
+  "intervals": 8
+ },
+ "pageErrors": []
+}

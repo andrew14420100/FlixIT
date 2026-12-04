@@ -1,0 +1,90 @@
+{
+ "base": "http://127.0.0.1:8788",
+ "api": {
+  "status": 200,
+  "edge": "STALE",
+  "ms": 60,
+  "rows": 20,
+  "bytes": 731454,
+  "type": "application/json",
+  "encoding": "gzip",
+  "length": null,
+  "inizio": "{\"version\":\"instant-home-v11-tendenze\",\"structure\":\"sc-current\",\"generated_at\":\"2026-12-04T15:40:14.562728+00:00\",\"hero\":{\"contentId\":\"1137888\",\"mediaType\":\"mov"
+ },
+ "chiamate": [
+  {
+   "url": "/api/public/home-bootstrap-fast",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/platforms",
+   "status": 200,
+   "edge": "HIT"
+  },
+  {
+   "url": "/api/public/hero",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/local-video/available",
+   "status": 500,
+   "edge": null
+  },
+  {
+   "url": "/api/public/uhd-titles",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/official-artwork/movie/1137888",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/trailer/movie/1137888?hdr=false",
+   "status": 500,
+   "edge": null
+  },
+  {
+   "url": "/api/public/media-assets/movie/1137888",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/official-artwork/movie/1137888",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/menu",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/local-video/available",
+   "status": 500,
+   "edge": null
+  },
+  {
+   "url": "/api/public/sections",
+   "status": 200,
+   "edge": "STALE"
+  },
+  {
+   "url": "/api/public/available-sections",
+   "status": 200,
+   "edge": "STALE"
+  }
+ ],
+ "errori": [
+  "Failed to load resource: the server responded with a status of 500 ()",
+  "Failed to load resource: the server responded with a status of 500 ()",
+  "Failed to load resource: the server responded with a status of 500 ()"
+ ],
+ "pagina": {
+  "righe": 22,
+  "copertina": 1
+ }
+}

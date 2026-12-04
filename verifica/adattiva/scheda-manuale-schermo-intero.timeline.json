@@ -1,0 +1,912 @@
+[
+ {
+  "s": 1,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 3.49,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 87,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 47.4,
+   "dropped": 0,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 2,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 4.49,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 111,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 46.4,
+   "dropped": 0.038,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 3,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 5.49,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 135,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 46.4,
+   "dropped": 0.038,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 4,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 6.5,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 160,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 44.4,
+   "dropped": 0,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 5,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 7.5,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 184,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 44.4,
+   "dropped": 0,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 6,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 8.5,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 208,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 42.4,
+   "dropped": 0,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 7,
+  "phase": "schermo-intero",
+  "mb": 45.43,
+  "t": 9.51,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 232,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 40.4,
+   "dropped": 0,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 8,
+  "phase": "schermo-intero",
+  "mb": 45.75,
+  "t": 10.51,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 256,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1484x618",
+   "buffer": 40.4,
+   "dropped": 0,
+   "bw": 523792990,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 9,
+  "phase": "schermo-intero",
+  "mb": 49.44,
+  "t": 11.51,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 280,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 48.4,
+   "dropped": 0,
+   "bw": 539257697,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 10,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 12.52,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 304,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 48.4,
+   "dropped": 0,
+   "bw": 539257697,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 11,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 13.52,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 328,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 46.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 12,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 14.52,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 352,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 46.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 13,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 15.53,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 376,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 44.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 14,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 16.53,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 400,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 44.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 15,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 17.53,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 424,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 42.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 16,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 18.54,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 448,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 42.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 17,
+  "phase": "schermo-intero",
+  "mb": 111.27,
+  "t": 19.54,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 472,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 40.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 18,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 20.55,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 497,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 40.4,
+   "dropped": 0,
+   "bw": 790875750,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 19,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 21.55,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 521,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 47.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 20,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 22.55,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 545,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 47.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 21,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 23.56,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 569,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 45.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 22,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 24.56,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 593,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 45.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 23,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 25.56,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 617,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 43.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 24,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 26.56,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 641,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 43.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 25,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 27.57,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 665,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 41.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 26,
+  "phase": "schermo-intero",
+  "mb": 117.27,
+  "t": 28.57,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 689,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 41.9,
+   "dropped": 0,
+   "bw": 791408960,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 27,
+  "phase": "schermo-intero",
+  "mb": 129,
+  "t": 29.57,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 713,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 40.3,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 28,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 30.58,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 737,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 40.3,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 29,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 31.58,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 762,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 47.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 30,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 32.58,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 786,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 47.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 31,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 33.59,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 810,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 45.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 32,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 34.59,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 834,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 45.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 33,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 35.59,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 858,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 43.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 34,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 36.6,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 882,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 43.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ },
+ {
+  "s": 35,
+  "phase": "schermo-intero",
+  "mb": 129.42,
+  "t": 37.6,
+  "paused": false,
+  "decoded": "1920x800",
+  "dropped": 37,
+  "total": 906,
+  "waiting": 1,
+  "videos": 1,
+  "aq": {
+   "mode": "fullscreen",
+   "pref": "auto",
+   "ceiling": "1920x800",
+   "top": "1920x800",
+   "playing": "1920x800",
+   "loading": "1920x800",
+   "buffer": 41.2,
+   "dropped": 0,
+   "bw": 812405790,
+   "reasons": [
+    "schermo intero"
+   ]
+  }
+ }
+]

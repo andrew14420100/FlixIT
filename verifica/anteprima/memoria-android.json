@@ -1,0 +1,307 @@
+{
+ "project": "android",
+ "base": "https://lavoro-video.flixit-a28.pages.dev",
+ "rounds": [
+  {
+   "round": 1,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 11.34,
+    "nodes": 828,
+    "listeners": 412,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 1,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 2,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 12.6,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 2,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 3,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.14,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 3,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 4,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.31,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 4,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 5,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.53,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 5,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 6,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.64,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 6,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 7,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.75,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 7,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 8,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.83,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 8,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 9,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.86,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 9,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 10,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.9,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 10,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 11,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 13.98,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 11,
+    "intervals": 2
+   }
+  },
+  {
+   "round": 12,
+   "homePlaying": 0,
+   "detail": {
+    "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('dc-play')\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"but"
+   },
+   "snapshot": {
+    "heapMB": 14.04,
+    "nodes": 830,
+    "listeners": 414,
+    "documents": 1,
+    "frames": 1,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 12,
+    "intervals": 2
+   }
+  }
+ ],
+ "checks": {
+  "mediaAfterLeaving": [],
+  "afterLeaving": {
+   "heapMB": 14.07,
+   "nodes": 830,
+   "listeners": 414,
+   "documents": 1,
+   "frames": 1,
+   "videos": 0,
+   "playing": 0,
+   "players": 0,
+   "iframes": 0,
+   "mediaSourceOpen": 0,
+   "mediaSourceCreated": 13,
+   "intervals": 2
+  },
+  "mediaWhileHidden": [],
+  "playingWhileHidden": 0,
+  "playingAfterVisible": 1
+ },
+ "start": {
+  "heapMB": 8.31,
+  "nodes": 744,
+  "listeners": 574,
+  "documents": 1,
+  "frames": 1,
+  "videos": 0,
+  "playing": 0,
+  "players": 0,
+  "iframes": 0,
+  "mediaSourceOpen": 0,
+  "mediaSourceCreated": 0,
+  "intervals": 5
+ },
+ "end": {
+  "heapMB": 14.56,
+  "nodes": 1186,
+  "listeners": 489,
+  "documents": 1,
+  "frames": 1,
+  "videos": 1,
+  "playing": 1,
+  "players": 1,
+  "iframes": 0,
+  "mediaSourceOpen": 1,
+  "mediaSourceCreated": 14,
+  "intervals": 10
+ },
+ "pageErrors": []
+}

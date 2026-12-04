@@ -1,0 +1,475 @@
+{
+ "project": "desktop",
+ "base": "https://lavoro-video.flixit-a28.pages.dev",
+ "rounds": [
+  {
+   "round": 1,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 11.94,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 3,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 2,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 13.42,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 6,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 3,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.17,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 9,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 4,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.35,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 12,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 5,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.56,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 15,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 6,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.61,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 18,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 7,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.67,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 21,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 8,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.37,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 24,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 9,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.54,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 27,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 10,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.66,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 30,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 11,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.69,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 33,
+    "intervals": 1
+   }
+  },
+  {
+   "round": 12,
+   "homePlaying": 1,
+   "hover": {
+    "playingWhileHover": 0,
+    "players": 1,
+    "videos": [
+     {
+      "playing": false,
+      "hero": true
+     }
+    ],
+    "after": 0
+   },
+   "detail": {
+    "playingAfterPlay": 1,
+    "videosAfterPlay": 1,
+    "playingAfterSecond": 1,
+    "iframes": 0
+   },
+   "snapshot": {
+    "heapMB": 14.71,
+    "nodes": 429,
+    "listeners": 362,
+    "documents": 10,
+    "frames": 10,
+    "videos": 0,
+    "playing": 0,
+    "players": 0,
+    "iframes": 0,
+    "mediaSourceOpen": 0,
+    "mediaSourceCreated": 36,
+    "intervals": 1
+   }
+  }
+ ],
+ "checks": {
+  "mediaAfterLeaving": [],
+  "afterLeaving": {
+   "heapMB": 14.77,
+   "nodes": 429,
+   "listeners": 362,
+   "documents": 10,
+   "frames": 10,
+   "videos": 0,
+   "playing": 0,
+   "players": 0,
+   "iframes": 0,
+   "mediaSourceOpen": 0,
+   "mediaSourceCreated": 37,
+   "intervals": 1
+  },
+  "mediaWhileHidden": [],
+  "playingWhileHidden": 0,
+  "playingAfterVisible": 1
+ },
+ "start": {
+  "heapMB": 16.93,
+  "nodes": 3110,
+  "listeners": 1988,
+  "documents": 3,
+  "frames": 3,
+  "videos": 1,
+  "playing": 1,
+  "players": 1,
+  "iframes": 0,
+  "mediaSourceOpen": 1,
+  "mediaSourceCreated": 1,
+  "intervals": 9
+ },
+ "end": {
+  "heapMB": 23.32,
+  "nodes": 3185,
+  "listeners": 2006,
+  "documents": 10,
+  "frames": 10,
+  "videos": 1,
+  "playing": 1,
+  "players": 1,
+  "iframes": 0,
+  "mediaSourceOpen": 1,
+  "mediaSourceCreated": 38,
+  "intervals": 9
+ },
+ "pageErrors": []
+}
