@@ -18,6 +18,7 @@ export const RELEASES = [
     changes: [
       { text: "Nella scheda di film e serie un solo **player con playlist**: trailer, teaser e video extra delle fonti ufficiali, in italiano e in lingua originale.", kind: "major" },
       { text: "**Qualità automatica** o scelta a mano (fino al 4K quando la fonte lo offre), **sottotitoli** quando il video li ha, schermo intero e volume dai controlli del player.", kind: "improve" },
+      { text: "I trailer non sono più limitati a 720p per chi non ha Premium: il limite del piano vale solo per i contenuti.", kind: "fix" },
       { text: "Il video si carica solo quando premi play, e se una fonte non risponde puoi riprovare o passare al successivo senza che la pagina si blocchi.", kind: "improve" },
       { text: "I video pubblicati solo su YouTube o Vimeo non si aprono più dentro il sito: un collegamento porta alla fonte ufficiale.", kind: "improve" },
     ],
