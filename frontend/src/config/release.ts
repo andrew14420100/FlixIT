@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.23.6",
+    releasedAt: "2026-12-04T16:50:00Z",
+    title: "Sorgenti torrent solo automatiche",
+    changes: [
+      { text: "Le sorgenti torrent del player non si inseriscono più a mano: niente più modulo con magnet e licenza nel pannello e niente catalogo scritto nel codice. Restano le fonti di Internet Archive, di cui il sito legge la licenza dai metadati ufficiali.", kind: "improve", admin: true },
+    ],
+  },
+  {
     version: "2.23.5",
     releasedAt: "2026-12-03T20:50:00Z",
     title: "Telecomando più preciso",

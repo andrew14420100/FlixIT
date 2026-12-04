@@ -4,19 +4,14 @@ Modulo separato e disattivabile:
   - impostazione `webtorrent_enabled` (pannello admin > Impostazioni), oppure
   - variabile d'ambiente FLIXIT_WEBTORRENT=off, che lo spegne sempre.
 
-Le sorgenti arrivano da "fornitori" registrati in PROVIDERS. Ognuno risponde solo per i
-titoli che conosce, con un indice per id TMDB: il costo di una ricerca non cresce con la
-dimensione del catalogo. Per aggiungere una nuova sorgente autorizzata basta scrivere un
-nuovo fornitore (o inserire righe nella collezione MongoDB `torrent_sources`) senza
-toccare il player.
-
-Ogni sorgente deve avere una licenza che ne permetta la distribuzione (campo `license`).
+Le sorgenti arrivano solo da fornitori automatici registrati in PROVIDERS (oggi Internet
+Archive, con le sue API ufficiali). La licenza di ogni contenuto la legge il server dai metadati
+della fonte: non esiste alcun modo di inserire a mano sorgenti o licenze, né dal pannello admin
+né da file nel codice. Senza una licenza che ne permetta la distribuzione il contenuto non entra.
 """
-import json
 import os
 import re
 import time
-from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlparse
 
@@ -27,7 +22,6 @@ from pydantic import BaseModel, Field, field_validator
 
 SETTING_KEY = "webtorrent_enabled"
 MAGNET_RE = re.compile(r"^magnet:\?xt=urn:btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32})(&|$)")
-CATALOG_FILE = Path(__file__).with_name("torrent_catalog.json")
 
 
 class TorrentSource(BaseModel):
@@ -91,59 +85,6 @@ class TorrentSource(BaseModel):
         }
 
 
-class StaticCatalogProvider:
-    """Contenuti a licenza aperta verificati, dichiarati in torrent_catalog.json."""
-
-    name = "catalogo-aperto"
-
-    def __init__(self, path: Path):
-        self._index: dict = {}
-        try:
-            rows = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            rows = []
-        for row in rows:
-            source = TorrentSource(**row)
-            if source.enabled:
-                self._index.setdefault(_key(source.media_type, source.tmdb_id, source.season, source.episode), []).append(source)
-
-    def lookup(self, media_type, tmdb_id, season=None, episode=None) -> list:
-        return list(self._index.get(_key(media_type, tmdb_id, season, episode), []))
-
-
-class MongoProvider:
-    """Sorgenti autorizzate aggiunte dall'amministratore (collezione `torrent_sources`)."""
-
-    name = "admin"
-
-    def __init__(self, db):
-        self._col = db["torrent_sources"]
-        try:
-            self._col.create_index([("media_type", 1), ("tmdb_id", 1), ("season", 1), ("episode", 1)])
-        except Exception:
-            pass
-
-    def lookup(self, media_type, tmdb_id, season=None, episode=None) -> list:
-        query = {"media_type": media_type, "tmdb_id": tmdb_id, "enabled": True}
-        if media_type == "tv":
-            query.update({"season": season, "episode": episode})
-        out = []
-        for row in self._col.find(query, {"_id": 0}).limit(10):
-            try:
-                out.append(TorrentSource(**row))
-            except Exception:
-                continue
-        return out
-
-    def source_by_hash(self, info_hash: str):
-        """Per il ponte di riserva: anche le sorgenti inserite dall'admin possono usarlo."""
-        try:
-            row = self._col.find_one({"info_hash": info_hash.lower(), "enabled": True}, {"_id": 0})
-            return TorrentSource(**row) if row else None
-        except Exception:
-            return None
-
-
 def _key(media_type, tmdb_id, season=None, episode=None):
     if media_type == "tv":
         return (media_type, int(tmdb_id), int(season or 0), int(episode or 0))
@@ -188,7 +129,7 @@ async def find_sources(media_type, tmdb_id, season=None, episode=None) -> list:
 
 router = APIRouter()
 
-# --- Ponte HTTP per i soli contenuti del catalogo autorizzato (niente proxy aperto, niente salvataggi) ---
+# --- Ponte HTTP per i soli contenuti trovati dai fornitori automatici (niente proxy aperto, niente salvataggi) ---
 _http: Optional[httpx.AsyncClient] = None
 _torrent_cache: dict = {}
 _TORRENT_CACHE_SECONDS = 6 * 60 * 60
@@ -209,14 +150,6 @@ def _source_by_hash(info_hash: str):
             source = provider.source_by_hash(info_hash)
             if source:
                 return source
-            continue
-        index = getattr(provider, "_index", None)
-        if index is None:
-            continue
-        for rows in index.values():
-            for source in rows:
-                if source.info_hash == info_hash:
-                    return source
     return None
 
 
@@ -241,8 +174,6 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     global _get_setting, _set_setting
     _get_setting, _set_setting = get_setting, set_setting
     PROVIDERS.clear()
-    PROVIDERS.append(StaticCatalogProvider(CATALOG_FILE))
-    PROVIDERS.append(MongoProvider(db))
     archive = None
     if fetch_tmdb is not None:
         # Ricerca automatica su Internet Archive (API ufficiali), per i film non già nel registro.
@@ -326,49 +257,14 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             return Response(status_code=res.status_code, headers=out_headers)
         return StreamingResponse(body(), status_code=res.status_code, headers=out_headers)
 
-    # --- Gestione manuale delle sorgenti dal pannello admin (collezione torrent_sources) ---
     from datetime import datetime, timezone
     from bson import ObjectId
-
-    col = db["torrent_sources"]
 
     def _oid(source_id: str):
         try:
             return ObjectId(source_id)
         except Exception:
-            raise HTTPException(status_code=404, detail="Sorgente non trovata")
-
-    @router.get("/api/admin/torrent/sources")
-    async def admin_list_sources(_admin=Depends(get_current_admin)):
-        rows = [_admin_row(r) for r in col.find({"_test": {"$ne": True}}).sort("created_at", -1).limit(500)]
-        return {"items": rows}
-
-    @router.post("/api/admin/torrent/sources")
-    async def admin_add_source(data: TorrentSource, admin=Depends(get_current_admin)):
-        if data.media_type == "tv" and (not data.season or not data.episode):
-            raise HTTPException(status_code=422, detail="Per una serie indica stagione ed episodio")
-        if data.media_type == "movie":
-            data.season = None
-            data.episode = None
-        if col.find_one({"info_hash": data.info_hash, "media_type": data.media_type, "tmdb_id": data.tmdb_id,
-                         "season": data.season, "episode": data.episode}):
-            raise HTTPException(status_code=409, detail="Questa sorgente è già collegata a questo titolo")
-        now = datetime.now(timezone.utc)
-        doc = data.model_dump()
-        doc.update({"info_hash": data.info_hash, "created_at": now, "updated_at": now,
-                    "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")})
-        res = col.insert_one(doc)
-        doc["_id"] = res.inserted_id
-        return _admin_row(doc)
-
-    @router.patch("/api/admin/torrent/sources/{source_id}")
-    async def admin_toggle_source(source_id: str, data: SourceToggle, _admin=Depends(get_current_admin)):
-        res = col.find_one_and_update({"_id": _oid(source_id)},
-                                      {"$set": {"enabled": data.enabled, "updated_at": datetime.now(timezone.utc)}},
-                                      return_document=True)
-        if not res:
-            raise HTTPException(status_code=404, detail="Sorgente non trovata")
-        return _admin_row(res)
+            raise HTTPException(status_code=404, detail="Fonte non trovata")
 
     # --- Fonti automatiche: l'admin aggiunge solo la fonte, i torrent li trova il sito ---
     class FeedCreate(BaseModel):
@@ -442,12 +338,6 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=400, detail="La ricerca su tutto l'archivio si può solo disattivare")
         prov.feeds.delete_one({"_id": row["_id"]})
         prov.clear_cache()
-        return {"deleted": True}
-
-    @router.delete("/api/admin/torrent/sources/{source_id}")
-    async def admin_delete_source(source_id: str, _admin=Depends(get_current_admin)):
-        if col.delete_one({"_id": _oid(source_id)}).deleted_count == 0:
-            raise HTTPException(status_code=404, detail="Sorgente non trovata")
         return {"deleted": True}
 
     app.include_router(router)

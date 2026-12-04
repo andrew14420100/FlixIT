@@ -11,7 +11,6 @@ import CircularProgress from '@mui/material/CircularProgress';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import TorrentSourcesPanel from './TorrentSourcesPanel';
 import AutoFeedsPanel from './AutoFeedsPanel';
 
 const authHeaders = () => ({ Authorization: 'Bearer ' + localStorage.getItem('admin_token'), 'Content-Type': 'application/json' });
@@ -83,7 +82,7 @@ const SettingsPage: React.FC = () => {
         <Paper sx={{ p: 3 }} data-testid="webtorrent-settings-card">
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>Streaming P2P (WebTorrent)</Typography>
           <Typography sx={{ color: 'text.secondary', fontSize: 14, mb: 2 }}>
-            Riproduce nel player i titoli che hanno una sorgente torrent autorizzata (oggi: contenuti a licenza aperta come Big Buck Bunny). Quando è spento, il pulsante «Guarda» non compare e il player non usa mai il torrent.
+            Riproduce nel player i titoli che il sito trova da solo su Internet Archive con una licenza che ne permette la distribuzione, letta dai metadati ufficiali: non si inseriscono sorgenti né licenze a mano. Quando è spento, il pulsante «Guarda» non compare e il player non usa mai il torrent.
           </Typography>
           <FormControlLabel
             control={
@@ -100,7 +99,6 @@ const SettingsPage: React.FC = () => {
             <Alert severity="warning" sx={{ mt: 1 }}>Spento dal server (FLIXIT_WEBTORRENT=off).</Alert>
           ) : null}
           <AutoFeedsPanel notify={(message, severity = 'success') => setSnack({ open: true, message, severity })} />
-          <TorrentSourcesPanel notify={(message, severity = 'success') => setSnack({ open: true, message, severity })} />
         </Paper>
       </Stack>
 
