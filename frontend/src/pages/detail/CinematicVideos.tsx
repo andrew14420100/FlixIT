@@ -65,7 +65,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
           try { return !codec || !window.MediaSource || window.MediaSource.isTypeSupported(`video/mp4; codecs="${codec}"`); } catch { return true; }
         };
         const rows = (data.levels || hls.levels || []).map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate, codec: l.videoCodec || "", ok: canPlay(l) }));
-        video.dataset.levels = rows.map((r) => `${r.width}x${r.height}:${r.codec}:${r.ok ? "ok" : "no"}`).join(" ");
+        video.dataset.levels = (data.levels || hls.levels || []).map((l, i) => `${i}=${l.width}x${l.height}:${l.videoCodec || ""}:${l.bitrate}:${(l.attrs && (l.attrs["HDCP-LEVEL"] || "")) || ""}:${(l.attrs && l.attrs["VIDEO-RANGE"]) || ""}:${canPlay(l) ? "ok" : "no"}`).join(" ");
         setLevels(rows.filter((r) => r.ok));
         video.play().catch(() => setWaiting(false));
       });
@@ -78,6 +78,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
         setSubs((data.subtitleTracks || []).map((t, index) => ({ index, lang: t.lang, name: t.name })));
       });
       hls.on(Hls.Events.ERROR, (_e, data) => {
+        video.dataset.lastError = String(data.details || data.type || "");
         if (!data.fatal) return;
         // Manifest irraggiungibile o illeggibile: riprovare in automatico lascerebbe solo una rotellina.
         if (/^manifest/i.test(String(data.details || ""))) {
@@ -136,6 +137,7 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
       if (n !== -1) hls.autoLevelCapping = -1;
     } catch { /* versioni senza il setter */ }
     hls.currentLevel = n; // -1 torna all'automatica
+    if (videoRef.current) videoRef.current.dataset.requested = `${n}->${hls.currentLevel}/${hls.nextLoadLevel}/${hls.autoLevelCapping}/${hls.maxAutoLevel}`;
   };
 
   const chooseSub = (value) => {
