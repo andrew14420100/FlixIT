@@ -105,6 +105,7 @@ export function attachAdaptiveQuality(hls: Hls, video: HTMLVideoElement, HlsClas
     const l = list[ceiling];
     video.dataset.aq = JSON.stringify({
       mode, pref: getQualityPref(), ceiling: l ? `${l.width}x${l.height}` : null,
+      top: list.length ? `${list[list.length - 1].width}x${list[list.length - 1].height}` : null,
       playing: list[hls.currentLevel] ? `${list[hls.currentLevel].width}x${list[hls.currentLevel].height}` : null,
       buffer: Number(bufferAhead.toFixed(1)), dropped: Number(droppedRatio.toFixed(3)), bw: estimate ? Math.round(estimate) : null,
       reasons: decision.reasons,

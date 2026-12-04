@@ -17,7 +17,7 @@ permissions:
 
 env:
   PREVIEW: https://lavoro-video.flixit-a28.pages.dev
-  DG_REV: perf-10
+  DG_REV: perf-11
 
 jobs:
   attesa-anteprima:
@@ -88,6 +88,11 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           npx playwright test -c playwright.verifica.config.ts verifica/compat.spec.ts || echo "compat-fallito" > verifica-out/ESITO.txt
+          if [ "${{ matrix.frontend }}" = nuovo ]; then
+            # Riavvio simulato: backend fermo, la home deve restare piena con l'ultima copia pubblica.
+            pkill -f "uvicorn server:app" || true; sleep 3
+            npx playwright test -c playwright.verifica.config.ts verifica/riavvio.spec.ts || true
+          fi
           cp ../backend.log ../wrangler.log verifica-out/ 2>/dev/null || true
           mkdir -p ../out/compat-${{ matrix.frontend }} && cp -r verifica-out/* ../out/compat-${{ matrix.frontend }}/
       - uses: actions/upload-artifact@v4
@@ -137,8 +142,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: qualita, path: e2e/verifica-out/ }
 
+  adattiva:
+    needs: attesa-anteprima
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults: { run: { working-directory: e2e } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npx playwright install chrome || true
+      - run: BASE_URL="$PREVIEW" npx playwright test -c playwright.verifica.config.ts verifica/adattiva.spec.ts --project=desktop || true
+      - uses: actions/upload-artifact@v4
+        with: { name: adattiva, path: e2e/verifica-out/ }
+
   publish:
-    needs: [compatibilita, memoria, qualita]
+    needs: [compatibilita, memoria, qualita, adattiva]
     if: always()
     runs-on: ubuntu-24.04
     steps:
