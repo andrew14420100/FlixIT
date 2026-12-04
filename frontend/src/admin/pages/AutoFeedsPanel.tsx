@@ -30,6 +30,29 @@ export default function AutoFeedsPanel({ notify }) {
   const [value, setValue] = useState('');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
+  const [jackettStatus, setJackettStatus] = useState('');
+  const [jackettChecking, setJackettChecking] = useState(false);
+  const checkJackett = async () => {
+    setJackettChecking(true);
+    setJackettStatus('');
+    try {
+      const result = await api('/api/admin/torrent/jackett/status');
+      const labels = {
+        not_configured: 'Configurazione mancante sul server.',
+        invalid_configuration: 'URL Jackett non valido: usare un’origine HTTPS.',
+        access_denied: 'Accesso negato da Jackett.',
+        unexpected_http_status: 'Risposta HTTP inattesa.',
+        unexpected_response: 'Il server non ha restituito le capacità Torznab.',
+        unreachable: 'Jackett non raggiungibile o timeout.',
+        capabilities_reachable: 'Endpoint delle capacità raggiungibile; ricerca e validità delle sorgenti non verificate.',
+      };
+      setJackettStatus(labels[result.status] || 'Risposta non riconosciuta.');
+    } catch {
+      setJackettStatus('Controllo non disponibile. Verifica il backend e la sessione admin.');
+    } finally {
+      setJackettChecking(false);
+    }
+  };
 
   const load = () => api('/api/admin/torrent/feeds').then((d) => setItems(d.items || [])).catch((e) => { setItems([]); setError(e.message); });
   useEffect(() => { load(); }, []);
@@ -67,6 +90,16 @@ export default function AutoFeedsPanel({ notify }) {
 
   return (
     <Box sx={{ mt: 3 }} data-testid="auto-feeds-panel">
+      <Box sx={{ mb: 3, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }} data-testid="jackett-diagnostics">
+        <Typography sx={{ fontWeight: 600 }}>Jackett · Diagnostica sperimentale</Typography>
+        <Typography sx={{ color: 'text.secondary', fontSize: 13, mb: 1.5 }}>
+          Verifica la connessione al servizio configurato sul server. Non aggiunge fonti, non avvia ricerche e non modifica il catalogo.
+        </Typography>
+        <Button variant="outlined" disabled={jackettChecking} onClick={checkJackett} data-testid="jackett-check">
+          {jackettChecking ? 'Verifica in corso…' : 'Verifica connessione'}
+        </Button>
+        <Typography role="status" aria-live="polite" sx={{ mt: 1, fontSize: 13 }}>{jackettStatus}</Typography>
+      </Box>
       <Typography sx={{ fontWeight: 600 }}>Fonti automatiche</Typography>
       <Typography sx={{ color: 'text.secondary', fontSize: 13, mb: 1.5 }}>
         Inserisci solo la fonte: il sito cerca da solo i film del catalogo, controlla la licenza di ogni contenuto

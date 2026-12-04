@@ -296,6 +296,12 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     async def admin_torrent_settings(_admin=Depends(get_current_admin)):
         return {"enabled": is_enabled(), "forced_off_by_env": _env_off()}
 
+    @router.get("/api/admin/torrent/jackett/status")
+    async def admin_jackett_status(response: Response, _admin=Depends(get_current_admin)):
+        from jackett_diagnostics import connection_status
+        response.headers["Cache-Control"] = "no-store"
+        return await connection_status()
+
     @router.put("/api/admin/torrent/settings")
     async def admin_update_torrent_settings(data: SettingsUpdate, _admin=Depends(get_current_admin)):
         if _env_off() and data.enabled:

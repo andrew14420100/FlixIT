@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.25.0",
+    releasedAt: "2026-12-04T18:21:06Z",
+    title: "Diagnostica amministrativa Jackett",
+    changes: [
+      { text: "Nelle impostazioni amministrative è disponibile un controllo sperimentale della connessione a Jackett, senza ricerca o importazione automatica di torrent.", kind: "improve", admin: true },
+    ],
+  },
+  {
     version: "2.24.1",
     releasedAt: "2026-12-04T17:55:00Z",
     title: "Home di nuovo visibile per tutti",
