@@ -266,7 +266,9 @@ function DirectTrailerPlayer({
       const capToWidth = () => {
         const levels = instance.levels || [];
         if (!levels.length) return;
-        const need = (boxRef.current?.clientWidth || video.clientWidth || 0) * Math.min(window.devicePixelRatio || 1, 2);
+        // Tolleranza del 15%: sotto le sfumature della copertina un 1280 px su un riquadro di 1440 non si
+        // distingue da un 1920 px, e costa circa metà dei dati.
+        const need = ((boxRef.current?.clientWidth || video.clientWidth || 0) * Math.min(window.devicePixelRatio || 1, 2)) / 1.15;
         let cap = -1;
         levels.forEach((level, index) => {
           if ((level.width || 0) >= need && (cap < 0 || (level.width || 0) < (levels[cap].width || 0))) cap = index;

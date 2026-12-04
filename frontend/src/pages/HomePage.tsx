@@ -14,6 +14,7 @@ import HomepageSlider from "src/components/HomepageSlider";
 import Top10Row from "src/components/Top10Row";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { MEDIA_TYPE } from "src/types/Common";
+import { heroWarmUrls } from "src/utils/heroImage";
 
 const HOME_BOOTSTRAP_FAST_URL = "/api/public/home-bootstrap-fast";
 const HOME_BOOTSTRAP_FULL_URL = "/api/public/home-bootstrap";
@@ -67,14 +68,9 @@ function isScSource(value: any) {
 
 function warmCriticalHero(hero: any) {
   if (!hero) return;
-  const assets = hero?.assets || {};
-  if (isScSource(assets?.logo_source)) {
-    warmImage(assets?.logo_path || assets?.logo_url, "high");
-  }
-  warmImage(
-    hero?.customBackdrop || assets?.hero_backdrop_path || assets?.backdrop_path,
-    "high"
-  );
+  const { image, logo } = heroWarmUrls(hero);
+  if (isScSource(hero?.assets?.logo_source)) warmImage(logo, "high");
+  warmImage(image, "high");
 }
 
 function itemKey(item) {
@@ -276,12 +272,13 @@ export function Component() {
   const heroLogoUrl = isScSource(bootstrap?.hero?.assets?.logo_source)
     ? (bootstrap?.hero?.assets?.logo_path || bootstrap?.hero?.assets?.logo_url || null)
     : null;
-  const heroBackdropUrl = bootstrap?.hero?.customBackdrop || bootstrap?.hero?.assets?.hero_backdrop_path || bootstrap?.hero?.assets?.backdrop_path || null;
+  const heroWarm = useMemo(() => heroWarmUrls(bootstrap?.hero), [bootstrap?.hero]);
 
   useEffect(() => {
-    warmImage(heroLogoUrl, "high");
-    warmImage(heroBackdropUrl, "high");
-  }, [heroLogoUrl, heroBackdropUrl]);
+    // Stessi indirizzi di HeroSection (prima: il percorso TMDB nudo, che il browser chiedeva al sito).
+    if (heroLogoUrl) warmImage(heroWarm.logo, "high");
+    warmImage(heroWarm.image, "high");
+  }, [heroLogoUrl, heroWarm]);
 
   if (typeof window !== "undefined" && bootstrap?.hero?.contentId) {
     window.__flixitHomeHero = bootstrap.hero;

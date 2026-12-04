@@ -16,6 +16,6 @@ jobs:
         with: { node-version: 20 }
       - name: Attesa dell'anteprima con questa revisione
         run: |
-          for i in $(seq 1 60); do curl -fsSL https://lavoro-video.flixit-a28.pages.dev/ | grep -q 'content="perf-4"' && exit 0; sleep 15; done; exit 1
+          for i in $(seq 1 60); do curl -fsSL https://lavoro-video.flixit-a28.pages.dev/ | grep -q 'content="perf-5"' && exit 0; sleep 15; done; exit 1
       - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.diag.config.ts

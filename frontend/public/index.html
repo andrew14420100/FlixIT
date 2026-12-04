@@ -8,7 +8,7 @@
         <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
         <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
         <meta name="theme-color" content="#050505" />
-        <meta name="dg-rev" content="perf-4" />
+        <meta name="dg-rev" content="perf-5" />
         <meta name="description" content="doveguardarlo: scopri dove guardare film e serie TV, su quale piattaforma e a quale prezzo." />
         <meta name="apple-mobile-web-app-title" content="doveguardarlo" />
         <meta property="og:site_name" content="doveguardarlo" />
@@ -81,6 +81,8 @@
                     else warm(backdrop, true, size);
                     warm(assets.logo_path || assets.logo_url, true, "w500");
 
+                    var cardNeed = 150 * (window.devicePixelRatio || 1);
+                    var cardSize = cardNeed <= 185 ? "w185" : cardNeed <= 342 ? "w342" : cardNeed <= 500 ? "w500" : "w780";
                     var rows = Array.isArray(data.rows) ? data.rows.slice(0, 3) : [];
                     var count = 0;
                     rows.forEach(function (row, rowIndex) {
@@ -90,7 +92,13 @@
                             var value = mobile
                                 ? (art.poster_url || item.poster_path || item.poster)
                                 : (art.backdrop_url || art.titled_backdrop_url || item.titled_backdrop_path || item.backdrop_path);
-                            warm(value, false, mobile ? "w500" : "w780");
+                            if (mobile) {
+                                // Come lo srcset delle locandine (NetflixStandardCard): 150 px per la densità.
+                                if (typeof value === "string") value = value.replace(/(image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//i, "$1" + cardSize + "/");
+                                warm(value, false, cardSize);
+                            } else {
+                                warm(value, false, "w780");
+                            }
                             count += 1;
                         });
                     });

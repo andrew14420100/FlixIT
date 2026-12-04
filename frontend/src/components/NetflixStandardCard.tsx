@@ -39,7 +39,8 @@ function uniqueCandidates(values: Array<string | null | undefined>) {
 // per lo schermo) e una versione minuscola (w92) usata come anteprima sfocata.
 const TMDB_SIZED = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(w\d+|original)(\/.+)$/i;
 const POSTER_WIDTHS = ["w185", "w342", "w500", "w780"];
-const POSTER_SIZES = "(min-width: 1400px) 18vw, (min-width: 1100px) 22vw, (min-width: 900px) 26vw, (min-width: 600px) 32vw, 44vw";
+// Telefono: le locandine delle file sono larghe al massimo 150 px (styles/mobile-dg.css, .dgr__item).
+const POSTER_SIZES = "(max-width: 899px) 150px, (min-width: 1400px) 18vw, (min-width: 1100px) 22vw, (min-width: 900px) 26vw, (min-width: 600px) 32vw, 44vw";
 
 function tmdbSized(url: any, size: string) {
   const match = TMDB_SIZED.exec(String(url || ""));

@@ -1,3 +1,4 @@
+import { heroWarmUrls } from "src/utils/heroImage";
 // Netflix-style illustrated profile avatars (ids match the legacy color ids stored in profileImage)
 export const AVATARS = [
   { id: "red", label: "Mostro", src: "/avatars/red.webp", color: "#e50914" },
@@ -60,7 +61,11 @@ function scheduleVisibleCardWarm(data: any) {
         const value = mobile
           ? (art?.poster_url || item?.poster_path || item?.poster)
           : (art?.backdrop_url || art?.titled_backdrop_url || item?.titled_backdrop_path || item?.backdrop_path);
-        warmUrl(value, warmed < (mobile ? 4 : 7), mobile ? "w500" : "w780");
+        // Telefono: stessa misura dello srcset delle locandine (150 px per la densità dello schermo).
+        const need = 150 * (window.devicePixelRatio || 1);
+        const cardSize = need <= 185 ? "w185" : need <= 342 ? "w342" : need <= 500 ? "w500" : "w780";
+        const sized = mobile && typeof value === "string" ? value.replace(/(image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//i, "$1" + cardSize + "/") : value;
+        warmUrl(sized, false, mobile ? cardSize : "w780");
         warmed += 1;
       }
     }
@@ -78,13 +83,11 @@ function warmHomePayload(data: any) {
   const hero = data?.hero || {};
   const assets = hero?.assets || {};
 
-  // Hero is the visual LCP. It must own the first network slots.
-  warmUrl(
-    hero?.customBackdrop || assets?.hero_backdrop_path || assets?.detail_backdrop_path || assets?.backdrop_path,
-    true,
-    "original"
-  );
-  warmUrl(assets?.logo_path || assets?.logo_url, true, "original");
+  // Hero is the visual LCP. It must own the first network slots: same URLs HeroSection uses
+  // (utils/heroImage), never the 3840 px original on a phone.
+  const { image, logo } = heroWarmUrls(hero);
+  warmUrl(image, true);
+  warmUrl(logo, true);
   scheduleVisibleCardWarm(data);
 }
 
