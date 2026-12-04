@@ -57,26 +57,20 @@ function StreamPlayer({ item, onEnded, onNext, hasNext }) {
     if (isHls(item.url) && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true, startLevel: -1, subtitleDisplay: false });
       hlsRef.current = hls;
-      hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
-        // Solo le qualità che questo browser sa decodificare: un livello in un codec non supportato
-        // (per esempio HEVC su Chrome per Linux) comparirebbe nel menu senza poter partire.
-        const canPlay = (l) => {
-          const codec = l.videoCodec || (l.attrs && l.attrs.CODECS) || "";
-          try { return !codec || !window.MediaSource || window.MediaSource.isTypeSupported(`video/mp4; codecs="${codec}"`); } catch { return true; }
-        };
-        const rows = (data.levels || hls.levels || []).map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate, codec: l.videoCodec || "", ok: canPlay(l) }));
-        video.dataset.levels = (data.levels || hls.levels || []).map((l, i) => `${i}=${l.width}x${l.height}:${l.videoCodec || ""}:${l.bitrate}:${(l.attrs && (l.attrs["HDCP-LEVEL"] || "")) || ""}:${(l.attrs && l.attrs["VIDEO-RANGE"]) || ""}:${canPlay(l) ? "ok" : "no"}`).join(" ");
-        setLevels(rows.filter((r) => r.ok));
-      });
-      // hls.js toglie i livelli che non riesce a caricare (per esempio una variante 1080p che risponde con
-      // un errore): il menu segue l'elenco reale, così non offre una qualità che non può dare.
-      hls.on(Hls.Events.LEVELS_UPDATED, (_e, data) => {
-        const list = data.levels || hls.levels || [];
+      // Il menu usa l'elenco di livelli che hls.js tiene davvero (hls.levels): hls.js scarta da solo le
+      // varianti che questo browser non può riprodurre, per esempio quelle con audio Dolby (ec-3) su Chrome.
+      // Offrire un livello scartato porterebbe a una scelta che non cambia nulla.
+      const syncLevels = () => {
+        const list = hls.levels || [];
         video.dataset.hlsLevels = list.map((l) => `${l.width}x${l.height}`).join(" ");
-        setLevels(list.map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate, codec: l.videoCodec || "", ok: true })));
-        setLevel(-1);
+        setLevels(list.map((l, index) => ({ index, width: l.width, height: l.height, bitrate: l.bitrate })));
+      };
+      hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+        video.dataset.levels = (data.levels || []).map((l) => `${l.width}x${l.height}:${l.videoCodec || ""}/${l.audioCodec || ""}`).join(" ");
+        syncLevels();
         video.play().catch(() => setWaiting(false));
       });
+      hls.on(Hls.Events.LEVELS_UPDATED, () => { syncLevels(); setLevel(-1); });
       hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
         const l = hls.levels?.[data.level];
         if (l) setPlayingLevel({ width: l.width, height: l.height });
