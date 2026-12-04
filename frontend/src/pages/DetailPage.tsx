@@ -17,7 +17,6 @@ import useTitleExtras from "./detail/useTitleExtras";
 import useUserTitleState from "./detail/useUserTitleState";
 import CinematicHero from "./detail/CinematicHero";
 import { openWhereToWatch } from "src/components/whereToWatch/WhereToWatch";
-import { useTorrentAvailable } from "src/torrent/torrentStream";
 import CinematicVideos from "./detail/CinematicVideos";
 import CinematicEpisodes from "./detail/CinematicEpisodes";
 import DetailSimilar from "./detail/DetailSimilar";
@@ -200,12 +199,14 @@ export function Component() {
     showNotice({ title: data.title || "Questo titolo" });
   }, [showNotice, data.title]);
 
-  // «Guarda»: solo per i titoli con una sorgente WebTorrent autorizzata (funzione disattivabile).
-  const torrentAvailable = useTorrentAvailable(typeSlug, validType ? mediaId : 0);
-  const watchTorrent = useCallback(() => {
+  // Il player decide se una sorgente autorizzata è disponibile. Nessuna ricerca
+  // preventiva su ogni scheda: lo stesso pulsante è disponibile per tutti i titoli validi.
+  const watchTitle = useCallback(() => {
+    if (!validType || !mediaId) return;
+    if (canPlay) void warm();
     window.scrollTo(0, 0);
-    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? "?s=1&e=1" : ""));
-  }, [navigate, typeSlug, mediaId]);
+    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? "?s=" + playbackTarget.season + "&e=" + playbackTarget.episode : ""));
+  }, [navigate, typeSlug, mediaId, validType, canPlay, warm, playbackTarget.season, playbackTarget.episode]);
 
   const showWhereToWatch = useCallback(() => {
     openWhereToWatch({ mediaType: typeSlug, id: mediaId, title: data.title, backdrop: data.backdropUrl });
@@ -275,7 +276,7 @@ export function Component() {
         inList={userState.inList}
         liked={userState.liked}
         onWhereToWatch={showWhereToWatch}
-        onWatch={torrentAvailable ? watchTorrent : null}
+        onWatch={watchTitle}
         onToggleList={userState.toggleList}
         onToggleLike={userState.toggleLike}
         paused={videoActive}
