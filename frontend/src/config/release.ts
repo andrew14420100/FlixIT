@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.23.6",
+    releasedAt: "2026-12-04T17:30:00Z",
+    title: "Sorgenti torrent: la licenza la verifica il sito",
+    changes: [
+      { text: "Aggiungendo una sorgente torrent non si scrive più la licenza: il sito la verifica da solo e accetta i torrent del catalogo a licenza aperta e quelli ufficiali di Internet Archive con licenza libera o di pubblico dominio. La fonte ufficiale diventa facoltativa.", kind: "improve", admin: true },
+    ],
+  },
+  {
     version: "2.23.5",
     releasedAt: "2026-12-03T20:50:00Z",
     title: "Telecomando più preciso",

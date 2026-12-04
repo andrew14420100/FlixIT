@@ -220,6 +220,32 @@ def _source_by_hash(info_hash: str):
     return None
 
 
+class AdminSourceInput(BaseModel):
+    """Sorgente aggiunta dal pannello admin: niente licenza, la verifica il server."""
+    media_type: str = Field(pattern="^(movie|tv)$")
+    tmdb_id: int = Field(gt=0)
+    season: Optional[int] = None
+    episode: Optional[int] = None
+    title: str = Field(min_length=1, max_length=200)
+    magnet: str = Field(min_length=20, max_length=4000)
+    file_hint: str = Field(default="", max_length=200)
+    origin: str = Field(default="", max_length=300)
+    quality: str = Field(default="", max_length=20)
+    torrent_url: str = Field(default="", max_length=500)
+    webseeds: list = Field(default_factory=list)
+    enabled: bool = True
+
+
+def _known_open_sources() -> dict:
+    """Infohash -> sorgente del catalogo a licenza aperta già verificato nel codice."""
+    out = {}
+    for provider in PROVIDERS:
+        for rows in (getattr(provider, "_index", None) or {}).values():
+            for source in rows:
+                out[source.info_hash] = source
+    return out
+
+
 class SettingsUpdate(BaseModel):
     enabled: bool
 
@@ -344,7 +370,25 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         return {"items": rows}
 
     @router.post("/api/admin/torrent/sources")
-    async def admin_add_source(data: TorrentSource, admin=Depends(get_current_admin)):
+    async def admin_add_source(payload: AdminSourceInput, admin=Depends(get_current_admin)):
+        from torrent_archive import verify_rights
+        match = MAGNET_RE.match(payload.magnet.strip())
+        if not match:
+            raise HTTPException(status_code=422, detail="Magnet link non valido")
+        try:
+            rights = await verify_rights(_client(), match.group(1), payload.torrent_url.strip(), _known_open_sources())
+        except Exception:
+            raise HTTPException(status_code=502, detail="Verifica dei diritti non riuscita: Internet Archive non risponde, riprova tra poco")
+        if not rights:
+            raise HTTPException(status_code=422, detail="Diritti non verificabili automaticamente: il sito accetta solo torrent del catalogo a licenza aperta o torrent ufficiali di Internet Archive con licenza libera o di pubblico dominio.")
+        values = payload.model_dump()
+        values["license"] = rights["license"]
+        values["origin"] = values.get("origin") or rights["origin"]
+        values["torrent_url"] = values.get("torrent_url") or rights.get("torrent_url") or ""
+        try:
+            data = TorrentSource(**values)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=str(exc)[:300])
         if data.media_type == "tv" and (not data.season or not data.episode):
             raise HTTPException(status_code=422, detail="Per una serie indica stagione ed episodio")
         if data.media_type == "movie":
