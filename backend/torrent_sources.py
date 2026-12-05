@@ -169,34 +169,20 @@ def is_enabled() -> bool:
 
 
 async def find_sources(media_type, tmdb_id, season=None, episode=None) -> list:
-    """Prefer verified registered sources; never wait for remote discovery if playable ones exist."""
     seen, out = set(), []
-    remote = []
-
-    def collect(provider, found):
-        for source in found:
-            if not source.enabled or source.magnet in seen:
-                continue
-            seen.add(source.magnet)
-            out.append(dict(source.public(), provider=provider.name))
-
     for provider in PROVIDERS:
-        if hasattr(provider, "lookup_async"):
-            remote.append(provider)
-            continue
         try:
-            collect(provider, provider.lookup(media_type, tmdb_id, season, episode))
+            if hasattr(provider, "lookup_async"):
+                found = await provider.lookup_async(media_type, tmdb_id, season, episode)
+            else:
+                found = provider.lookup(media_type, tmdb_id, season, episode)
+            for source in found:
+                if source.magnet in seen:
+                    continue
+                seen.add(source.magnet)
+                out.append(dict(source.public(), provider=provider.name))
         except Exception:
             continue  # un fornitore guasto non blocca gli altri
-
-    if out:
-        return out
-
-    for provider in remote:
-        try:
-            collect(provider, await provider.lookup_async(media_type, tmdb_id, season, episode))
-        except Exception:
-            continue
     return out
 
 
@@ -309,12 +295,6 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     @router.get("/api/admin/torrent/settings")
     async def admin_torrent_settings(_admin=Depends(get_current_admin)):
         return {"enabled": is_enabled(), "forced_off_by_env": _env_off()}
-
-    @router.get("/api/admin/torrent/jackett/status")
-    async def admin_jackett_status(response: Response, _admin=Depends(get_current_admin)):
-        from jackett_diagnostics import connection_status
-        response.headers["Cache-Control"] = "no-store"
-        return await connection_status()
 
     @router.put("/api/admin/torrent/settings")
     async def admin_update_torrent_settings(data: SettingsUpdate, _admin=Depends(get_current_admin)):

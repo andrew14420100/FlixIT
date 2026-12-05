@@ -13,7 +13,6 @@ Nessun magnet scritto a mano. I risultati (anche quelli negativi) restano in cac
 collezione MongoDB `torrent_auto_sources`, così la ricerca non si ripete a ogni visita.
 """
 import asyncio
-import base64
 import hashlib
 import logging
 import os
@@ -436,63 +435,38 @@ async def _archive_rights(http: httpx.AsyncClient, ident: str, info_hash: str) -
             "torrent_url": DOWNLOAD_URL + ident + "/" + torrent_file}
 
 
-def normalize_btih(value: str) -> Optional[str]:
-    """Canonical BEP3 SHA-1: hexadecimal or unpadded base32, same 20 bytes."""
-    if not isinstance(value, str):
-        return None
-    if re.fullmatch(r"[0-9a-fA-F]{40}", value):
-        return value.lower()
-    if re.fullmatch(r"[A-Za-z2-7]{32}", value):
-        return base64.b32decode(value.upper()).hex()
-    return None
-
-
 async def verify_rights(http: httpx.AsyncClient, info_hash: str, torrent_url: str = "", known: dict = None) -> Optional[dict]:
-    """Verify content independently of where its magnet was discovered.
+    """Diritti di distribuzione di un torrent, verificati dal server senza dati inseriti a mano.
 
-    Both standard BTIH encodings are accepted. A source must still match an
-    independently verified open-catalog hash or an official, authorized
-    Internet Archive torrent. A supplied external URL is not proof of rights.
+    Accetta il torrent solo se:
+      - è nel catalogo a licenza aperta già verificato del sito (`known`: infohash -> sorgente), oppure
+      - è il torrent ufficiale di un elemento di Internet Archive con licenza compatibile
+        (cercato dal link .torrent indicato o, se manca, dall'infohash con l'Advanced Search API).
+    Restituisce licenza, fonte e file .torrent; None se i diritti non sono verificabili.
     """
-    info_hash = normalize_btih(info_hash)
-    if not info_hash:
-        return None
-    if known:
-        alternate = base64.b32encode(bytes.fromhex(info_hash)).decode("ascii").lower()
-        src = known.get(info_hash) or known.get(alternate)
-        if src:
-            return {"license": src.license, "origin": src.origin, "torrent_url": src.torrent_url}
-
-    async def verify_ident(ident):
-        try:
-            return await _archive_rights(http, ident, info_hash)
-        except Exception:
-            logger.info("verifica Internet Archive non riuscita", exc_info=True)
-            return None
-
-    # An official direct link can be verified without a redundant search.
-    tried = set()
+    info_hash = info_hash.lower()
+    if known and info_hash in known:
+        src = known[info_hash]
+        return {"license": src.license, "origin": src.origin, "torrent_url": src.torrent_url}
+    idents = []
     match = _ARCHIVE_TORRENT.match(torrent_url or "")
     if match:
-        ident = match.group(1)
-        tried.add(ident)
-        found = await verify_ident(ident)
-        if found:
-            return found
-
-    idents = []
+        idents.append(match.group(1))
     try:
         res = await http.get(SEARCH_URL, params=[("q", f"btih:{info_hash}"), ("fl[]", "identifier"),
                                                   ("rows", "3"), ("output", "json")])
         if res.status_code == 200:
             for doc in ((res.json() or {}).get("response") or {}).get("docs") or []:
-                ident = doc.get("identifier")
-                if ident and ident not in tried and ident not in idents:
-                    idents.append(ident)
+                if doc.get("identifier") and doc["identifier"] not in idents:
+                    idents.append(doc["identifier"])
     except Exception:
         logger.info("ricerca per infohash non riuscita", exc_info=True)
     for ident in idents[:3]:
-        found = await verify_ident(ident)
+        try:
+            found = await _archive_rights(http, ident, info_hash)
+        except Exception:
+            logger.info("verifica di %s non riuscita", ident, exc_info=True)
+            found = None
         if found:
             return found
     return None

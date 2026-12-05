@@ -15,7 +15,6 @@ import { adminSessionBase } from 'src/utils/adminSession';
 import { adminAPI } from '../services/api';
 import { APP_VERSION } from 'src/config/release';
 import VisitsPanel from './VisitsPanel';
-import { JackettDiagnosticsPanel } from './AutoFeedsPanel';
 import './dashboard-v2.css';
 
 async function overview() {
@@ -80,8 +79,6 @@ export default function DashboardPage() {
       </section>
 
       <VisitsPanel />
-
-      <JackettDiagnosticsPanel />
 
       <section className="axd-hero" onClick={() => go('hero')} role="button" tabIndex={0}>
         {hero.backdrop_path ? <img src={`https://image.tmdb.org/t/p/w780${hero.backdrop_path}`} alt="" /> : null}
