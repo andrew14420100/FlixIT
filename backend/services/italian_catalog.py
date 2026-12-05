@@ -12,6 +12,7 @@ se manca il logo italiano si usa quello inglese, poi quello originale o senza li
 from __future__ import annotations
 
 import asyncio
+import os
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -24,6 +25,8 @@ TTL_NO = timedelta(days=1)
 # Titoli senza logo (spesso usciti da poco): si ricontrolla TMDB dopo poche ore.
 TTL_NO_LOGO = timedelta(hours=6)
 MEM_MAX = 30000
+# Tempo massimo che una richiesta utente attende la verifica dei titoli di una riga.
+FILTER_WAIT_SECONDS = float(os.environ.get("ITALIAN_FILTER_WAIT_SECONDS", "2.0"))
 IMG = "https://image.tmdb.org/t/p/"
 
 
@@ -120,8 +123,8 @@ class ItalianIndex:
         self.col = core.db["italian_index"]
         try:
             self.col.create_index([("type", 1), ("tmdbId", 1)], unique=True)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("indice italiano: operazione non riuscita (%s)", exc.__class__.__name__)
         self.mem: dict = {}
         self.inflight: dict = {}
         self.tasks: set = set()
@@ -174,11 +177,13 @@ class ItalianIndex:
         extra = "release_dates,watch/providers,images" if media_type == "movie" else "watch/providers,images"
         async with self.sem:
             try:
+                # Il risultato resta in MongoDB e in self.mem: la scheda con immagini non serve nella cache TMDB.
                 data = await self.core.fetch_tmdb_data(f"/{media_type}/{tmdb_id}", {
                     "append_to_response": extra,
                     "include_image_language": "it,en,null",
-                })
-            except Exception:
+                }, cache=False)
+            except Exception as exc:
+                self.core.logger.warning("indice italiano: TMDB non disponibile per %s/%s (%s)", media_type, tmdb_id, exc.__class__.__name__)
                 data = None
         if not data or not data.get("id"):
             # TMDB non raggiungibile: non si blocca il titolo e non si salva nulla.
@@ -214,9 +219,10 @@ class ItalianIndex:
             "checked_at": datetime.now(timezone.utc),
         }
         try:
-            self.col.update_one({"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)
-        except Exception:
-            pass
+            # Scrittura sincrona di pymongo fuori dal ciclo degli eventi.
+            await asyncio.to_thread(self.col.update_one, {"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)
+        except Exception as exc:
+            self.core.logger.warning("indice italiano: salvataggio non riuscito (%s)", exc.__class__.__name__)
         self._remember((media_type, tmdb_id), doc)
         self._sync_assets(doc)
         return doc
@@ -229,8 +235,8 @@ class ItalianIndex:
             update["poster_path"] = poster
         try:
             self.core.media_assets.update_one({"type": doc["type"], "tmdbId": doc["tmdbId"]}, {"$set": update})
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("indice italiano: operazione non riuscita (%s)", exc.__class__.__name__)
 
 
 def _maybe_cinema(item) -> bool:
@@ -287,13 +293,23 @@ def install_italian_catalog(core, official_resolver=None) -> None:
             step = max(int(limit or 24), 20)
             for start in range(0, len(items), step):
                 chunk = items[start:start + step]
-                docs = await asyncio.gather(*(
-                    index.get(*ident) if ident else asyncio.sleep(0, result=None)
-                    for ident in (_item_identity(i) for i in chunk)
-                ), return_exceptions=True)
+                # Attesa limitata: i titoli non ancora verificati entro il tempo si trattano come «non
+                # verificabili adesso» (stessa regola di TMDB irraggiungibile) e la verifica continua in
+                # background per le richieste successive. Così una riga non aspetta decine di secondi.
+                jobs = [asyncio.ensure_future(index.get(*ident)) if ident else None
+                        for ident in (_item_identity(i) for i in chunk)]
+                live = [j for j in jobs if j is not None]
+                if live:
+                    await asyncio.wait(live, timeout=FILTER_WAIT_SECONDS)
+                docs = []
+                for job in jobs:
+                    if job is None or not job.done():
+                        docs.append(None)
+                    elif job.cancelled() or job.exception() is not None:
+                        docs.append(None)
+                    else:
+                        docs.append(job.result())
                 for item, doc in zip(chunk, docs):
-                    if isinstance(doc, Exception):
-                        doc = None
                     if doc and doc.get("ok") is False:
                         continue
                     if (not doc or doc.get("transient")) and _maybe_cinema(item):

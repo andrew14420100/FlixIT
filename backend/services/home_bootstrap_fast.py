@@ -8,7 +8,18 @@ reloaded. This keeps F5 latency stable even when Atlas/providers are slow.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
+
+_log = logging.getLogger("home_bootstrap")
+
+
+def _background_lane() -> None:
+    """Le ricostruzioni della home partono da una richiesta, ma non devono competere con gli utenti."""
+    import sys
+    core = sys.modules.get("server_core")
+    if core is not None and hasattr(core, "run_in_background_priority"):
+        core.run_in_background_priority()
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
@@ -96,11 +107,12 @@ def _schedule_hot_reload(core, home) -> None:
         return
 
     async def runner():
+        _background_lane()
         try:
             await asyncio.sleep(HOT_REFRESH_SETTLE_SECONDS)
             await asyncio.to_thread(_read_hot, core, home, force=True)
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
     task = asyncio.create_task(runner())
     _hot_reload_tasks.add(task)
@@ -128,8 +140,8 @@ def install_home_bootstrap_fast(app) -> bool:
                 if refreshed is not payload:
                     _store_hot(refreshed, generated)
                     payload = refreshed
-            except Exception:
-                pass
+            except Exception as exc:
+                _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
             try:
                 age = home._now() - generated if generated else None
                 stale = (
@@ -140,15 +152,15 @@ def install_home_bootstrap_fast(app) -> bool:
                 if stale:
                     home._schedule_refresh(app, core)
                     _schedule_hot_reload(core, home)
-            except Exception:
-                pass
+            except Exception as exc:
+                _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
             return _compact(payload)
 
         try:
             home._schedule_refresh(app, core)
             _schedule_hot_reload(core, home)
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
         # Home ancora in calcolo: nessuna cache (né del browser né condivisa), si riprova tra poco.
         return JSONResponse(content=_empty(), headers={"Cache-Control": "no-store"})
 
@@ -163,8 +175,8 @@ def install_home_bootstrap_fast(app) -> bool:
             ):
                 home._schedule_refresh(app, core)
                 _schedule_hot_reload(core, home)
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
     @app.on_event("startup")
     async def _prime_fast_home_snapshot_on_startup():
