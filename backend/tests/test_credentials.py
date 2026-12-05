@@ -125,3 +125,10 @@ def test_ponte_tmdb_senza_chiave_configurata(api, core, monkeypatch):
     tmdb_proxy._cache.clear()
     r = api.get("/api/tmdb/configuration")
     assert r.status_code == 503
+
+
+def test_token_negli_indirizzi_non_finisce_nei_log():
+    from secrets_config import redact
+    line = 'GET /api/files/abc?auth=eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiYWJjIn0.c2lnbmF0dXJlLXByb3Zh HTTP/1.1'
+    assert "eyJ" not in redact(line) and "auth=[nascosto]" in redact(line)
+    assert "eyJ" not in redact("utente eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoiYWJjIn0.c2lnbmF0dXJlLXByb3Zh")

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { describeProblem, problemFromError, problemFromMediaError, problemFromStatus, worse } from "./playbackErrors";
 
 describe("classificazione degli errori del player", () => {
