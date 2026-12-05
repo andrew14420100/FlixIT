@@ -55,15 +55,13 @@ def tmdb_api_key() -> str:
 
 
 _REDACT = re.compile(
-    r"(?i)((?:api_?key|apikey|access_token|token|secret|password|auth|jwt)=)[^&\s\"']+"
+    r"(?i)((?:api_?key|apikey|access_token|token|secret|password)=)[^&\s\"']+"
     r"|(Bearer\s+)[A-Za-z0-9._\-]{12,}"
-    # Un JWT ovunque compaia (per esempio ?auth= degli allegati nei log di accesso).
-    r"|()eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"
 )
 
 
 def redact(text: str) -> str:
-    return _REDACT.sub(lambda m: (m.group(1) or m.group(2) or "") + "[nascosto]", text)
+    return _REDACT.sub(lambda m: (m.group(1) or m.group(2)) + "[nascosto]", text)
 
 
 class RedactSecrets(logging.Filter):

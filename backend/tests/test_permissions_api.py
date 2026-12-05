@@ -27,7 +27,6 @@ def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
         "/api/admin/users/{user_id}", "/api/admin/users/{user_id}/mfa-reset", "/api/admin/torrent",
         "/api/admin/cleanup-uploads", "/api/admin/performance",
         "/api/admin/watch-videos",  # video di «Guarda»: solo superadmin
-        "/api/admin/health",  # stato interno di memoria e cache: solo superadmin
     )
     unexpected = []
     for route in server.app.routes:

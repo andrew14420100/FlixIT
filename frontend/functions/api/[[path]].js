@@ -20,7 +20,6 @@ export const EDGE_RULES = [
 ];
 
 const STORED_AT = "x-dg-stored-at";
-const refreshing = new Map();
 // Parametri che potrebbero identificare una persona: con questi la richiesta non usa la cache condivisa.
 const PERSONAL_PARAM = /^(?:user|user_id|uid|guest|guest_id|token|access_token|session|email|profile|account)$/i;
 
@@ -38,28 +37,7 @@ export function edgeRule(request) {
   return null;
 }
 
-// Oltre questo tempo una lettura senza copia di riserva risponde 503 JSON invece di restare appesa
-// (un avvio a freddo di Render Free supera il minuto; il browser riprova con il proprio backoff).
-const GET_TIMEOUT_MS = 25000;
-
-export function serviceUnavailable(reason, retryAfter = 20) {
-  const detail = reason === "timeout" ? "Il server non ha risposto in tempo" : "Il server si sta avviando";
-  return new Response(JSON.stringify({ detail, code: reason === "timeout" ? "backend_timeout" : "backend_starting" }), {
-    status: 503,
-    headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": String(retryAfter) },
-  });
-}
-
-// Render, durante un avvio o un riavvio, risponde con una pagina HTML («Application loading»).
-// Per il frontend /api/* deve restare JSON: un HTML con stato 5xx diventa un 503 JSON leggibile.
-export function normalizeOriginError(res) {
-  if (res.status < 500) return res;
-  const type = String(res.headers.get("content-type") || "").toLowerCase();
-  if (type.includes("application/json")) return res;
-  return serviceUnavailable("starting");
-}
-
-async function forward(request, env, origin) {
+function forward(request, env, origin) {
   const url = new URL(request.url);
   const headers = new Headers(request.headers);
   headers.delete("host");
@@ -67,20 +45,7 @@ async function forward(request, env, origin) {
   headers.set("x-forwarded-proto", "https");
   const init = { method: request.method, headers, redirect: "manual" };
   if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
-  let timer = null;
-  if (request.method === "GET" || request.method === "HEAD") {
-    const controller = new AbortController();
-    timer = setTimeout(() => controller.abort(), GET_TIMEOUT_MS);
-    init.signal = controller.signal;
-  }
-  try {
-    return normalizeOriginError(await fetch(origin + url.pathname + url.search, init));
-  } catch (error) {
-    if (error && error.name === "AbortError") return serviceUnavailable("timeout");
-    return serviceUnavailable("starting");
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  return fetch(origin + url.pathname + url.search, init);
 }
 
 export function isEmptyPayload(text) {
@@ -196,7 +161,7 @@ export async function onRequest({ request, env, waitUntil }) {
   if (!rule || !cache) {
     const res = await forward(request, env, origin);
     if (cache && isAdminWrite(request) && res.status < 400) {
-      try { await bumpGeneration(cache, site); } catch (error) { console.warn("edge cache: invalidazione non riuscita", String(error)); }
+      try { await bumpGeneration(cache, site); } catch {}
     }
     return new Response(res.body, res);
   }
@@ -211,18 +176,8 @@ export async function onRequest({ request, env, waitUntil }) {
     const res = await forward(request, env, origin);
     const kept = new Response(res.body, res);
     kept.headers.set("x-dg-origin-cache-control", res.headers.get("cache-control") || "no-cache");
-    try { await store(cache, key, kept, rule, pathname, lastKey); } catch (error) { console.warn("edge cache: salvataggio non riuscito", pathname, String(error)); }
+    try { await store(cache, key, kept, rule, pathname, lastKey); } catch {}
     return kept;
-  };
-  // Un solo aggiornamento in background per indirizzo in questa istanza: senza, ogni visita a una copia
-  // scaduta lanciava una richiesta in più verso Render.
-  const refreshOnce = () => {
-    const id = key.url;
-    if (!refreshing.has(id)) {
-      const job = refresh().catch(() => undefined).finally(() => refreshing.delete(id));
-      refreshing.set(id, job);
-    }
-    return refreshing.get(id);
   };
 
   const hit = await cache.match(key);
@@ -230,7 +185,7 @@ export async function onRequest({ request, env, waitUntil }) {
     const age = (Date.now() - Number(hit.headers.get(STORED_AT) || 0)) / 1000;
     if (age < rule.fresh) return toClient(hit, "HIT");
     if (age < rule.fresh + rule.stale) {
-      const later = refreshOnce();
+      const later = refresh().catch(() => undefined);
       if (typeof waitUntil === "function") waitUntil(later);
       return toClient(hit, "STALE");
     }

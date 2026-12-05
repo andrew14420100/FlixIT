@@ -60,17 +60,10 @@ jobs:
           curl -s "http://127.0.0.1:8001/api/public/videos/movie/438631?wait=25" | head -c 1500; echo
       - name: Test del player
         working-directory: e2e
-        env:
-          PROGETTI: ${{ inputs.projects }}
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium webkit
-          # Input validato: solo opzioni --project=nome separate da spazi (passato come variabile, mai nel comando).
-          if [ -n "$PROGETTI" ] && ! [[ "$PROGETTI" =~ ^(--project=[A-Za-z0-9_-]+)( --project=[A-Za-z0-9_-]+)*$ ]]; then
-            echo "Progetti non validi"; exit 1
-          fi
-          read -r -a args <<< "$PROGETTI"
-          npx playwright test -c playwright.video.config.ts "${args[@]}" || true
+          npx playwright test -c playwright.video.config.ts ${{ inputs.projects }} || true
           cp ../backend.log video-out/backend.log || true
       - name: Pubblica sul ramo dati-anteprima
         if: always()
@@ -82,5 +75,5 @@ jobs:
           git rm -rq --cached . && git clean -fdxq
           mkdir -p anteprima && cp -r /tmp/out/* anteprima/ 2>/dev/null || true
           git add anteprima
-          git commit -qm "Anteprima player $(date -u +%Y-%m-%dT%H:%MZ) (run $GITHUB_RUN_ID)" || exit 0
+          git commit -qm "Anteprima player $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})" || exit 0
           git push -f origin dati-anteprima

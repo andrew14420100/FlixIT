@@ -124,7 +124,7 @@ jobs:
           git checkout --orphan dati-prestazioni
           git rm -rq --cached . && git clean -fdxq
           mkdir -p prestazioni && cp -r /tmp/art/* prestazioni/ 2>/dev/null || true
-          echo "run $GITHUB_RUN_ID commit $GITHUB_SHA $(date -u +%Y-%m-%dT%H:%MZ)" > prestazioni/RUN.txt
+          echo "run ${{ github.run_id }} commit ${{ github.sha }} $(date -u +%Y-%m-%dT%H:%MZ)" > prestazioni/RUN.txt
           git add prestazioni
-          git commit -qm "Confronto prestazioni (run $GITHUB_RUN_ID)"
+          git commit -qm "Confronto prestazioni (run ${{ github.run_id }})"
           git push -f origin dati-prestazioni

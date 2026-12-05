@@ -15,8 +15,6 @@ import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
 import { fetchTorrentSources, startTorrentStream, torrentSupported } from "src/torrent/torrentStream";
 import { fetchWatchVideo, youtubeWatchUrl } from "src/utils/watchVideo";
-import { describeProblem, problemFromError, problemFromStatus, worse } from "src/utils/playbackErrors";
-import type { PlaybackProblem } from "src/utils/playbackErrors";
 
 const LOCAL_STORAGE_KEY = "netflix_continue_watching";
 const MIN_WATCH_SECONDS = 10;
@@ -114,10 +112,7 @@ function WatchPlayer() {
     type?: string;
     source?: string;
     message?: string;
-    kind?: PlaybackProblem;
   }>({ status: "resolving" });
-  // Incrementato da «Riprova»: rilancia la risoluzione della sorgente senza uscire dal player.
-  const [retryAttempt, setRetryAttempt] = useState(0);
   // WebTorrent (sorgenti P2P autorizzate): stato del caricamento e stream attivo.
   const [torrentStatus, setTorrentStatus] = useState(null);
   const torrentRef = useRef(null);
@@ -214,32 +209,16 @@ function WatchPlayer() {
     setStreamState({ status: "resolving" });
     setTorrentStatus(null);
     let cancelled = false;
-    let timedOut = false;
-    const controller = new AbortController();
     const torrentAbort = new AbortController();
-    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, STREAM_TIMEOUT_MS);
-    // Ogni esito passa da qui: le risposte di un episodio precedente (cancelled) non toccano lo stato attuale.
-    const settle = (next) => { if (!cancelled) setStreamState(next); };
-    const fail = (kind: PlaybackProblem, message?: string) => {
-      if (kind === "cancelled") return;
-      settle({ status: kind === "not_available" ? "unavailable" : "error", kind, message });
-    };
-
-    // Se la libreria non ha il video, prova le sorgenti P2P autorizzate. `previous` è l'esito della libreria:
-    // un guasto temporaneo lì non deve trasformarsi in «nessun video» se anche qui non c'è nulla.
-    const tryTorrentOr = async (previous: PlaybackProblem) => {
-      let info;
+    // Se la libreria locale non ha il video, prova le sorgenti torrent autorizzate.
+    const tryTorrentOr = async (fallbackState) => {
+      if (!torrentSupported()) { if (!cancelled) setStreamState(fallbackState); return; }
+      let info = { enabled: false, sources: [] };
       try {
         info = await fetchTorrentSources(isTv ? "tv" : "movie", tmdbId, season, episode, torrentAbort.signal);
-      } catch (err) {
-        if (cancelled) return;
-        const kind = err?.status ? problemFromStatus(err.status) || "server_unreachable" : problemFromError(err, false);
-        fail(worse(kind, previous));
-        return;
-      }
+      } catch {}
       if (cancelled) return;
-      if (!info.enabled || !info.sources.length) { fail(previous); return; }
-      if (!torrentSupported()) { fail("unsupported_format"); return; }
+      if (!info.enabled || !info.sources.length) { setStreamState(fallbackState); return; }
       setTorrentStatus({ phase: "metadata", peers: 0, speed: 0, progress: 0 });
       let lastError = null;
       for (const source of info.sources) {
@@ -251,52 +230,70 @@ function WatchPlayer() {
           if (cancelled) { stream.destroy(); return; }
           torrentRef.current = stream;
           if (typeof window !== "undefined") window.__flixitTorrent = stream; // diagnostica (test)
-          settle({ status: "ready", stream: stream.url, type: "mp4", source: "webtorrent" });
+          setStreamState({ status: "ready", stream: stream.url, type: "mp4", source: "webtorrent" });
           return;
         } catch (err) {
           if (cancelled || err?.name === "AbortError") return;
           lastError = err;
         }
       }
-      if (cancelled) return;
-      setTorrentStatus(null);
-      fail("server_unreachable", lastError?.message || "La sorgente P2P non è raggiungibile in questo momento.");
+      setStreamState({
+        status: "unavailable",
+        message: lastError?.message || "La sorgente torrent non è raggiungibile in questo momento.",
+      });
     };
-
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
     const resolveOwnSources = () => {
-      const url = isTv
-        ? `/api/local-video/resolve/tv/${tmdbId}/${season}/${episode}`
-        : `/api/local-video/resolve/movie/${tmdbId}`;
-      fetch(url, {
-        signal: controller.signal,
-        cache: "no-store",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${localStorage.getItem("user_token") || ""}`,
-        },
+    const url = isTv
+      ? `/api/local-video/resolve/tv/${tmdbId}/${season}/${episode}`
+      : `/api/local-video/resolve/movie/${tmdbId}`;
+
+    fetch(url, {
+      signal: controller.signal,
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${localStorage.getItem("user_token") || ""}`
+      },
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        if (response.status === 401 || response.status === 403) throw new Error("Accedi per guardare i video della tua libreria.");
+        if (!response.ok) return { success: false, reason: "no_source", message: "Nessuna fonte video disponibile per questo titolo." };
+        return data;
       })
-        .then(async (response) => {
-          if (cancelled) return;
-          const problem = problemFromStatus(response.status);
-          if (problem === "auth") { fail("auth"); return; }
-          if (problem) { void tryTorrentOr(problem); return; }
-          const data = await response.json().catch(() => null);
-          if (cancelled) return;
-          if (data?.success && data.stream) {
-            window.clearTimeout(timeout);
-            cacheStream(mediaType, tmdbId, season, episode, data);
-            settle({ status: "ready", stream: data.stream, type: data.type || "hls", source: data.source });
-          } else {
-            void tryTorrentOr(data?.reason === "temporary" ? "server_unreachable" : "not_available");
-          }
-        })
-        .catch((error) => {
-          if (cancelled) return;
-          const kind = problemFromError(error, timedOut);
-          if (kind === "timeout" || kind === "network_lost") { fail(kind); return; }
-          void tryTorrentOr(kind);
-        })
-        .finally(() => window.clearTimeout(timeout));
+      .then((data) => {
+        if (data?.success && data.stream) {
+          cacheStream(mediaType, tmdbId, season, episode, data);
+          setStreamState({
+            status: "ready",
+            stream: data.stream,
+            type: data.type || "hls",
+            source: data.source,
+          });
+        } else if (data?.reason === "temporary") {
+          void tryTorrentOr({
+            status: "error",
+            message: data?.message || "Sorgente momentaneamente non raggiungibile",
+          });
+        } else {
+          void tryTorrentOr({
+            status: "unavailable",
+            message: data?.message || "Stream non disponibile",
+          });
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        void tryTorrentOr({
+          status: "error",
+          message: controller.signal.aborted
+            ? "Tempo di attesa esaurito durante la preparazione dello stream"
+            : error?.message || "Impossibile contattare il server",
+        });
+      })
+      .finally(() => window.clearTimeout(timeout));
     };
 
     // Prima il video YouTube collegato dal pannello admin; se non c'è, le fonti di sempre.
@@ -305,16 +302,12 @@ function WatchPlayer() {
         if (cancelled) return;
         if (youtubeId) {
           window.clearTimeout(timeout);
-          settle({ status: "ready", stream: youtubeId, type: "youtube", source: "youtube" });
+          setStreamState({ status: "ready", stream: youtubeId, type: "youtube", source: "youtube" });
         } else {
           resolveOwnSources();
         }
       })
-      .catch((error) => {
-        if (cancelled) return;
-        if (problemFromError(error, timedOut) === "timeout") { fail("timeout"); return; }
-        resolveOwnSources();
-      });
+      .catch(() => { if (!cancelled) resolveOwnSources(); });
 
     return () => {
       cancelled = true;
@@ -325,7 +318,7 @@ function WatchPlayer() {
       torrentRef.current?.destroy?.();
       torrentRef.current = null;
     };
-  }, [tmdbId, mediaType, isTv, season, episode, isValidTmdbId, retryAttempt]);
+  }, [tmdbId, mediaType, isTv, season, episode, isValidTmdbId]);
 
   // Metadata/artwork load in parallel with stream resolution.
   useEffect(() => {
@@ -495,8 +488,6 @@ function WatchPlayer() {
     ? `S${season}:E${episode}${episodeInfo.name ? ` ${episodeInfo.name}` : ""}`
     : "";
   const playerReady = streamState.status === "ready";
-  const problemKind = streamState.kind || (streamState.status === "unavailable" ? "not_available" : "server_unreachable");
-  const problem = { kind: problemKind, ...describeProblem({ kind: problemKind, message: streamState.message }) };
   const effectiveStartAt = startAt ?? 0;
 
   const backButton = (
@@ -653,7 +644,6 @@ function WatchPlayer() {
       {(streamState.status === "unavailable" || streamState.status === "error") && (
         <Box
           data-testid="stream-unavailable"
-          data-kind={problem.kind}
           sx={{
             position: "absolute",
             inset: 0,
@@ -672,10 +662,9 @@ function WatchPlayer() {
           />
           <Typography
             variant="h4"
-            data-testid="stream-problem-title"
             sx={{ color: "#fff", fontWeight: 700, mb: 1.5, textAlign: "center" }}
           >
-            {problem.title}
+            Stream non disponibile
           </Typography>
           <Typography
             variant="body1"
@@ -686,31 +675,8 @@ function WatchPlayer() {
               maxWidth: 520,
             }}
           >
-            {problem.message}
+            {streamState.message || "La sorgente non è disponibile in questo momento."}
           </Typography>
-          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", justifyContent: "center" }}>
-          {problem.retry && (
-            <Button
-              variant="outlined"
-              onClick={() => setRetryAttempt((n) => n + 1)}
-              data-testid="watch-retry"
-              autoFocus
-              sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)", px: 4, py: 1.5, fontWeight: 600,
-                    "&:hover": { borderColor: "#fff", bgcolor: "rgba(255,255,255,0.06)" } }}
-            >
-              Riprova
-            </Button>
-          )}
-          {problem.kind === "auth" && (
-            <Button
-              variant="outlined"
-              onClick={() => navigate(`/accedi?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
-              data-testid="watch-login"
-              sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)", px: 4, py: 1.5, fontWeight: 600 }}
-            >
-              Accedi
-            </Button>
-          )}
           <Button
             variant="contained"
             onClick={handleGoBack}
@@ -728,7 +694,6 @@ function WatchPlayer() {
           >
             Indietro
           </Button>
-          </Box>
         </Box>
       )}
     </Box>

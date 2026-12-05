@@ -8,11 +8,6 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements-render.txt
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1
-    # Pubblicazione controllata: Render segue il ramo `produzione`, che solo il workflow «Pubblica in produzione»
-    # aggiorna, dopo Quality Gate, controllo credenziali e prova di compatibilità sull'esatto commit.
-    # Vale se il servizio è gestito da questo Blueprint; altrimenti si imposta in Settings (docs/DEPLOYMENT-AND-ROLLBACK.md).
-    branch: produzione
-    autoDeployTrigger: commit
     healthCheckPath: /api/health  # non dipende da moduli che si possono spegnere
     envVars:
       - key: PYTHON_VERSION

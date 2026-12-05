@@ -15,10 +15,7 @@ export default class GlobalErrorBoundary extends React.Component<any, any> {
   componentDidCatch(error: any, info: any) {
     try {
       console.error("[Dove Guardarlo] render crash recovered", error, info);
-      (window as any).__dgReportError?.("render", error, { source: String(info?.componentStack || "").trim().split("\n")[0] });
-    } catch {
-      // la console o la segnalazione non disponibili non devono impedire la schermata di recupero
-    }
+    } catch {}
   }
 
   render() {

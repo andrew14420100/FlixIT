@@ -455,7 +455,7 @@ async def _tmdb_card(candidate: dict) -> Optional[dict]:
 
     try:
         response = await _tmdb_http().get(
-            f"{os.environ.get('TMDB_BASE_URL', 'https://api.themoviedb.org/3')}/{media_type}/{tmdb_id}",
+            f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}",
             params=params,
             headers=headers,
         )

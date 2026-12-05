@@ -5,7 +5,6 @@ lifecycle management for optional runtimes plus low-priority daily artwork /
 trailer/catalog maintenance.
 """
 import asyncio
-import logging
 import math
 import os
 from contextlib import asynccontextmanager
@@ -45,8 +44,8 @@ app.state.official_artwork_resolver = _official_artwork
 # timestamp index as well. create_index is idempotent on startup.
 try:
     _core.db["watch_progress"].create_index([("updated_at", -1)])
-except Exception as exc:
-    logging.getLogger("server").warning("server: operazione non riuscita (%s)", exc.__class__.__name__)
+except Exception:
+    pass
 
 
 @app.get("/api/public/official-artwork/{media_type}/{tmdb_id}", tags=["artwork"])
@@ -146,8 +145,8 @@ def _media_identity(row: dict):
                 {"tmdbId": tmdb_id}, {"_id": 0, "type": 1}
             ) or {}
             media_type = "tv" if content.get("type") == "tv" else "movie"
-        except Exception as exc:
-            logging.getLogger("server").warning("server: operazione non riuscita (%s)", exc.__class__.__name__)
+        except Exception:
+            pass
     return media_type, tmdb_id
 
 
@@ -381,8 +380,8 @@ async def _daily_visual_maintenance(stop: asyncio.Event) -> None:
                 clear()
             await _warm_daily_catalog()
             await _official_artwork.refresh_daily(limit=600)
-        except Exception as exc:
-            logging.getLogger("server").warning("server: operazione non riuscita (%s)", exc.__class__.__name__)
+        except Exception:
+            pass
 
 
 
@@ -406,9 +405,6 @@ def _install_italian():
 
 @asynccontextmanager
 async def flixit_lifespan(app):
-    # Tutto ciò che parte dall'avvio (snapshot, cataloghi, cicli periodici) eredita la corsia a bassa
-    # priorità verso TMDB; le richieste degli utenti girano in task separati e non ne sono toccate.
-    _core.run_in_background_priority()
     _install_italian()
     async with _core_lifespan(app):
         _install_italian()

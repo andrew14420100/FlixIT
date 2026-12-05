@@ -33,31 +33,21 @@ jobs:
       - run: pip install -q httpx
       - name: Parametri
         id: cfg
-        env:
-          IN_MAX_PAGES: ${{ inputs.max_pages }}
-          IN_LIMIT: ${{ inputs.limit }}
-          IN_ALL_PROVIDERS: ${{ inputs.all_providers }}
         run: |
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, re
+          import json
           c = json.load(open("backend/tools/census-config.json"))
-          i = {"max_pages": os.environ.get("IN_MAX_PAGES"), "limit": os.environ.get("IN_LIMIT"),
-               "all_providers": os.environ.get("IN_ALL_PROVIDERS")}
+          i = json.loads(r'''${{ toJSON(inputs) }}''')
           for k in ("max_pages", "limit", "all_providers"):
-              v = str(i.get(k) or c.get(k)).lower()
-              ok = r"\d{1,6}" if k != "all_providers" else r"true|false"
-              if not re.fullmatch(ok, v):
-                  raise SystemExit(f"valore non valido per {k}")
-              print(f"{k}={v}")
+              v = (i or {}).get(k) or c.get(k)
+              print(f"{k}={str(v).lower()}")
           PY
       - name: Catalogo e campione dal sito
         working-directory: backend
-        env:
-          MAX_PAGES: ${{ steps.cfg.outputs.max_pages }}
         run: |
           mkdir -p ../data
           python -m tools.video_census sample --out ../data/sample.json
-          python -m tools.video_census catalog --out ../data/catalog.json --max-pages "$MAX_PAGES"
+          python -m tools.video_census catalog --out ../data/catalog.json --max-pages ${{ steps.cfg.outputs.max_pages }}
       - uses: actions/upload-artifact@v4
         with: { name: lists, path: data/ }
     outputs:
@@ -83,16 +73,12 @@ jobs:
         with: { name: lists, path: data }
       - name: Scansione
         working-directory: backend
-        env:
-          ALL_PROVIDERS: ${{ needs.prepare.outputs.all_providers }}
-          LIMIT: ${{ needs.prepare.outputs.limit }}
-          SHARD: ${{ matrix.shard }}
         run: |
           extra=""
-          if [ "$ALL_PROVIDERS" = "true" ]; then extra="--all-providers"; fi
+          if [ "${{ needs.prepare.outputs.all_providers }}" = "true" ]; then extra="--all-providers"; fi
           python -m tools.video_census scan --catalog ../data/catalog.json --deep ../data/sample.json \
-            --shard "$SHARD" --of 6 --limit "$LIMIT" --concurrency 4 $extra \
-            --out "../data/scan-$SHARD.json"
+            --shard ${{ matrix.shard }} --of 6 --limit ${{ needs.prepare.outputs.limit }} --concurrency 4 $extra \
+            --out ../data/scan-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         with: { name: "scan-${{ matrix.shard }}", path: "data/scan-${{ matrix.shard }}.json" }
 
@@ -119,5 +105,5 @@ jobs:
           git rm -rq --cached . && git clean -fdxq -e data
           rm -rf data && mkdir -p video-census && cp /tmp/out/* video-census/
           git add video-census
-          git commit -qm "Censimento video $(date -u +%Y-%m-%dT%H:%MZ) (run $GITHUB_RUN_ID)"
+          git commit -qm "Censimento video $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})"
           git push -f origin dati-video

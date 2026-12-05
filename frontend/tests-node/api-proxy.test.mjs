@@ -172,47 +172,4 @@ await run("/api/public/visit", { method: "POST", body: "{\"path\":\"/\"}", heade
 assert.equal(calls[0].init.method, "POST");
 assert.ok(calls[0].init.body);
 
-// Render in avvio risponde con una pagina HTML: per /api diventa un 503 JSON con Retry-After.
-calls = [];
-reply = () => new Response("<!DOCTYPE html><title>Render - Application loading</title>", { status: 503, headers: { "content-type": "text/html" } });
-res = await run("/api/public/hero?avvio=1");
-assert.equal(res.status, 503);
-assert.equal(res.headers.get("content-type"), "application/json");
-assert.equal(res.headers.get("retry-after"), "20");
-assert.equal((await res.json()).code, "backend_starting");
-// Anche fuori dalla cache (richieste personali).
-res = await run("/api/user/list", { headers: { authorization: "Bearer t" } });
-assert.equal(res.status, 503);
-assert.equal((await res.json()).code, "backend_starting");
-// Un errore JSON del backend passa invariato.
-reply = () => new Response(JSON.stringify({ detail: "x" }), { status: 500, headers: { "content-type": "application/json" } });
-res = await run("/api/user/list", { headers: { authorization: "Bearer t" } });
-assert.equal(res.status, 500);
-assert.equal((await res.json()).detail, "x");
-// Backend irraggiungibile: 503 JSON invece di un'eccezione della funzione.
-reply = () => { throw new TypeError("network"); };
-res = await run("/api/user/list", { headers: { authorization: "Bearer t" } });
-assert.equal(res.status, 503);
-
-// Copie scadute: un solo aggiornamento in background per indirizzo, anche con molte visite insieme.
-{
-  calls = [];
-  reply = () => new Response(JSON.stringify({ rows: [{ id: 9 }] }), { headers: { "content-type": "application/json" } });
-  await run("/api/public/menu?dedup=1");
-  const key = [...store.keys()].find((k) => k.startsWith("https://doveguardarlo.eu/api/public/menu?dedup=1&__dg_gen="));
-  const saved = store.get(key);
-  const old = new Response(await saved.clone().text(), saved);
-  old.headers.set("x-dg-stored-at", String(Date.now() - 120000)); // scaduta ma ancora utilizzabile
-  store.set(key, old);
-  calls = [];
-  let release;
-  const gate = new Promise((r) => { release = r; });
-  reply = async () => { await gate; return new Response(JSON.stringify({ rows: [{ id: 10 }] }), { headers: { "content-type": "application/json" } }); };
-  const answers = await Promise.all([1, 2, 3, 4, 5].map(() => run("/api/public/menu?dedup=1")));
-  assert.ok(answers.every((r) => r.headers.get("x-dg-edge") === "STALE"));
-  release();
-  await Promise.all(pending.splice(0));
-  assert.equal(calls.length, 1, "un solo aggiornamento verso Render");
-}
-
 console.log("proxy /api: tutti i controlli superati");

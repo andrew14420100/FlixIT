@@ -75,5 +75,5 @@ jobs:
           git rm -rq --cached . && git clean -fdxq
           mkdir -p audit && cp -r /tmp/art/* audit/
           git add audit
-          git commit -qm "Audit produzione $(date -u +%Y-%m-%dT%H:%MZ) (run $GITHUB_RUN_ID)"
+          git commit -qm "Audit produzione $(date -u +%Y-%m-%dT%H:%MZ) (run ${{ github.run_id }})"
           git push -f origin dati-audit

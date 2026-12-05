@@ -125,16 +125,3 @@ def test_ponte_tmdb_senza_chiave_configurata(api, core, monkeypatch):
     tmdb_proxy._cache.clear()
     r = api.get("/api/tmdb/configuration")
     assert r.status_code == 503
-
-
-def test_token_negli_indirizzi_non_finisce_nei_log():
-    import base64
-    from secrets_config import redact
-
-    def part(text):
-        return base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
-    # JWT finto costruito qui, così nel repository non compare nessuna stringa che sembri un token.
-    fake = ".".join((part('{"alg":"HS256"}'), part('{"user_id":"abc"}'), part("firma-di-prova")))
-    line = f"GET /api/files/abc?auth={fake} HTTP/1.1"
-    assert fake not in redact(line) and "auth=[nascosto]" in redact(line)
-    assert fake not in redact(f"utente {fake}")

@@ -13,7 +13,6 @@ toccare il player.
 Ogni sorgente deve avere una licenza che ne permetta la distribuzione (campo `license`).
 """
 import json
-import logging
 import os
 import re
 import time
@@ -26,7 +25,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-logger = logging.getLogger("torrent_sources")
 SETTING_KEY = "webtorrent_enabled"
 MAGNET_RE = re.compile(r"^magnet:\?xt=urn:btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32})(&|$)")
 CATALOG_FILE = Path(__file__).with_name("torrent_catalog.json")
@@ -334,11 +332,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             headers["Range"] = request.headers["range"]
         client = _client()
         req = client.build_request(request.method, upstream, headers=headers)
-        try:
-            res = await client.send(req, stream=True)
-        except httpx.HTTPError as exc:
-            logger.warning("web seed non raggiungibile (%s)", exc.__class__.__name__)
-            raise HTTPException(status_code=502, detail="Web seed non raggiungibile")
+        res = await client.send(req, stream=True)
         if res.status_code not in (200, 206):
             await res.aclose()
             raise HTTPException(status_code=502, detail="Web seed non raggiungibile")
@@ -350,10 +344,6 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             try:
                 async for chunk in res.aiter_bytes(64 * 1024):
                     yield chunk
-            except httpx.HTTPError as exc:
-                # A risposta già iniziata non si può più cambiare lo stato: si chiude il flusso
-                # e il player riprende con una nuova richiesta Range.
-                logger.warning("web seed interrotto (%s)", exc.__class__.__name__)
             finally:
                 await res.aclose()
 

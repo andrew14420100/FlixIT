@@ -53,7 +53,6 @@ jobs:
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      MATRICE_FRONTEND: ${{ matrix.frontend }}
       MONGO_URL: mongodb://localhost:27017
       DB_NAME: dg_ci_compat
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -99,13 +98,13 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           npx playwright test -c playwright.verifica.config.ts verifica/compat.spec.ts || echo "compat-fallito" > verifica-out/ESITO.txt
-          if [ "$MATRICE_FRONTEND" = nuovo ]; then
+          if [ "${{ matrix.frontend }}" = nuovo ]; then
             # Riavvio simulato: backend fermo, la home deve restare piena con l'ultima copia pubblica.
             pkill -f "uvicorn server:app" || true; sleep 3
             npx playwright test -c playwright.verifica.config.ts verifica/riavvio.spec.ts || true
           fi
           cp ../backend.log ../wrangler.log verifica-out/ 2>/dev/null || true
-          mkdir -p ../out/compat-$MATRICE_FRONTEND && cp -r verifica-out/* ../out/compat-$MATRICE_FRONTEND/
+          mkdir -p ../out/compat-${{ matrix.frontend }} && cp -r verifica-out/* ../out/compat-${{ matrix.frontend }}/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -121,8 +120,6 @@ jobs:
         target: [produzione, anteprima]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    env:
-      MATRICE_TARGET: ${{ matrix.target }}
     defaults: { run: { working-directory: e2e } }
     steps:
       - uses: actions/checkout@v4
@@ -131,9 +128,9 @@ jobs:
       - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Sessione lunga
         run: |
-          BASE="https://doveguardarlo.eu"; [ "$MATRICE_TARGET" = anteprima ] && BASE="$PREVIEW"
+          BASE="https://doveguardarlo.eu"; [ "${{ matrix.target }}" = anteprima ] && BASE="$PREVIEW"
           BASE_URL="$BASE" npx playwright test -c playwright.verifica.config.ts verifica/memoria.spec.ts || true
-          mkdir -p out/$MATRICE_TARGET && cp verifica-out/memoria-*.json out/$MATRICE_TARGET/ 2>/dev/null || true
+          mkdir -p out/${{ matrix.target }} && cp verifica-out/memoria-*.json out/${{ matrix.target }}/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: memoria-${{ matrix.target }}
@@ -187,5 +184,5 @@ jobs:
           git checkout --orphan dati-verifica
           git rm -rq --cached . && git clean -fdxq
           mkdir -p verifica && cp -r /tmp/art/* verifica/ 2>/dev/null || true
-          echo "run $GITHUB_RUN_ID commit $GITHUB_SHA $(date -u +%Y-%m-%dT%H:%MZ)" > verifica/RUN.txt
-          git add verifica && git commit -qm "Verifica finale (run $GITHUB_RUN_ID)" && git push -f origin dati-verifica
+          echo "run ${{ github.run_id }} commit ${{ github.sha }} $(date -u +%Y-%m-%dT%H:%MZ)" > verifica/RUN.txt
+          git add verifica && git commit -qm "Verifica finale (run ${{ github.run_id }})" && git push -f origin dati-verifica
