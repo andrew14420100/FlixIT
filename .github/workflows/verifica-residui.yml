@@ -2,7 +2,8 @@
 # nessun accesso, nessuna modifica. I risultati sono le righe «RESIDUI {...}» nel log.
 name: Verifica residui
 on:
-  workflow_dispatch:
+  push:
+    branches: [verifica-residui]
 jobs:
   residui:
     runs-on: ubuntu-24.04
