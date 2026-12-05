@@ -495,10 +495,8 @@ function WatchPlayer() {
     ? `S${season}:E${episode}${episodeInfo.name ? ` ${episodeInfo.name}` : ""}`
     : "";
   const playerReady = streamState.status === "ready";
-  const problem = describeProblem({
-    kind: streamState.kind || (streamState.status === "unavailable" ? "not_available" : "server_unreachable"),
-    message: streamState.message,
-  });
+  const problemKind = streamState.kind || (streamState.status === "unavailable" ? "not_available" : "server_unreachable");
+  const problem = { kind: problemKind, ...describeProblem({ kind: problemKind, message: streamState.message }) };
   const effectiveStartAt = startAt ?? 0;
 
   const backButton = (
@@ -655,7 +653,7 @@ function WatchPlayer() {
       {(streamState.status === "unavailable" || streamState.status === "error") && (
         <Box
           data-testid="stream-unavailable"
-          data-kind={streamState.kind || (streamState.status === "unavailable" ? "not_available" : "server_unreachable")}
+          data-kind={problem.kind}
           sx={{
             position: "absolute",
             inset: 0,
