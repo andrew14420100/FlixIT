@@ -49,3 +49,4 @@ export {
 
 export { default as StudioPage } from './pages/StudioPage';
 export { default as TelegramPage } from './pages/TelegramPage';
+export { default as WatchVideosPage } from './pages/WatchVideosPage';

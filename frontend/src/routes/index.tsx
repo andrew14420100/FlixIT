@@ -134,6 +134,7 @@ const router = createBrowserRouter([
           { path: "artwork", element: <Navigate to=".." replace relative="path" /> },
           { path: "trailers", element: <Navigate to=".." replace relative="path" /> },
           { path: "telegram", lazy: adminPage("TelegramPage") },
+          { path: "video-guarda", lazy: adminPage("WatchVideosPage") },
           { path: "logs", lazy: adminPage("LogsPage") },
           { path: "users", lazy: adminPage("UsersPage") },
           { path: "team", lazy: adminPage("TeamPage") },

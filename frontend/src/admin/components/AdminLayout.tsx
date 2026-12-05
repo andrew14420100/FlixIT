@@ -26,6 +26,7 @@ import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import SmartDisplayRoundedIcon from '@mui/icons-material/SmartDisplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import { api } from '../pages/shared';
 import SecurityPage from '../pages/SecurityPage';
@@ -55,6 +56,7 @@ export const ADMIN_SECTIONS = [
     label: 'Altro',
     items: [
       { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani (la pagina pubblica è ancora chiusa)', perm: 'plans_view' },
+      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video YouTube collegati al pulsante «Guarda»', perm: '__superadmin__' },
       { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
       { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro' },
     ],

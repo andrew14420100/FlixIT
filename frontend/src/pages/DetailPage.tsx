@@ -4,6 +4,7 @@
  * Hero con logo, info, azioni e crediti; sotto: episodi (serie), trailer e video, titoli simili.
  * Stili: pages/detail/detail-cinematic.css (prefisso dc-).
  */
+import { useWatchVideoAvailable } from "src/utils/watchVideo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -200,12 +201,15 @@ export function Component() {
     showNotice({ title: data.title || "Questo titolo" });
   }, [showNotice, data.title]);
 
-  // «Guarda»: solo per i titoli con una sorgente WebTorrent autorizzata (funzione disattivabile).
+  // «Guarda»: titoli con una sorgente WebTorrent autorizzata (funzione disattivabile) o con un
+  // video YouTube collegato dal pannello admin.
   const torrentAvailable = useTorrentAvailable(typeSlug, validType ? mediaId : 0);
+  const youtubeVideo = useWatchVideoAvailable(typeSlug, validType ? mediaId : 0);
   const watchTorrent = useCallback(() => {
     window.scrollTo(0, 0);
-    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? "?s=1&e=1" : ""));
-  }, [navigate, typeSlug, mediaId]);
+    const first = youtubeVideo.available && !torrentAvailable ? youtubeVideo : { season: 1, episode: 1 };
+    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? `?s=${first.season}&e=${first.episode}` : ""));
+  }, [navigate, typeSlug, mediaId, youtubeVideo, torrentAvailable]);
 
   const showWhereToWatch = useCallback(() => {
     openWhereToWatch({ mediaType: typeSlug, id: mediaId, title: data.title, backdrop: data.backdropUrl });
@@ -275,7 +279,7 @@ export function Component() {
         inList={userState.inList}
         liked={userState.liked}
         onWhereToWatch={showWhereToWatch}
-        onWatch={torrentAvailable ? watchTorrent : null}
+        onWatch={torrentAvailable || youtubeVideo.available ? watchTorrent : null}
         onToggleList={userState.toggleList}
         onToggleLike={userState.toggleLike}
         paused={videoActive}

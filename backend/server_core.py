@@ -3876,6 +3876,8 @@ from services.site_stats import register_site_stats  # noqa: E402
 register_site_stats(app, _this)
 from services.tmdb_proxy import register_tmdb_proxy  # noqa: E402
 register_tmdb_proxy(app, _this)
+from services.watch_videos import register_watch_videos  # noqa: E402
+register_watch_videos(app, _this)
 try:
     _hardening = account_security.harden_admin_accounts(SITE_URL, create_access_link)
     if _hardening["locked"] or _hardening["revoked"]:

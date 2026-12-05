@@ -14,6 +14,7 @@ import { MAIN_PATH } from "src/constant";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
 import { fetchTorrentSources, startTorrentStream, torrentSupported } from "src/torrent/torrentStream";
+import { fetchWatchVideo, youtubeWatchUrl } from "src/utils/watchVideo";
 
 const LOCAL_STORAGE_KEY = "netflix_continue_watching";
 const MIN_WATCH_SECONDS = 10;
@@ -243,6 +244,7 @@ function WatchPlayer() {
     };
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
+    const resolveOwnSources = () => {
     const url = isTv
       ? `/api/local-video/resolve/tv/${tmdbId}/${season}/${episode}`
       : `/api/local-video/resolve/movie/${tmdbId}`;
@@ -292,6 +294,20 @@ function WatchPlayer() {
         });
       })
       .finally(() => window.clearTimeout(timeout));
+    };
+
+    // Prima il video YouTube collegato dal pannello admin; se non c'è, le fonti di sempre.
+    fetchWatchVideo(isTv ? "tv" : "movie", tmdbId, season, episode, controller.signal)
+      .then((youtubeId) => {
+        if (cancelled) return;
+        if (youtubeId) {
+          window.clearTimeout(timeout);
+          setStreamState({ status: "ready", stream: youtubeId, type: "youtube", source: "youtube" });
+        } else {
+          resolveOwnSources();
+        }
+      })
+      .catch(() => { if (!cancelled) resolveOwnSources(); });
 
     return () => {
       cancelled = true;
@@ -583,7 +599,23 @@ function WatchPlayer() {
         </Box>
       )}
 
-      {playerReady && (
+      {playerReady && streamState.source === "youtube" && (
+        <Box sx={{ position: "absolute", inset: 0, bgcolor: "#000" }} data-testid="watch-youtube">
+          <Box
+            component="iframe"
+            key={`${storageKey}-${streamState.stream}`}
+            src={youtubeWatchUrl(streamState.stream, effectiveStartAt)}
+            title={title || (isTv ? "Serie TV" : "Film")}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+          />
+          {backButton}
+        </Box>
+      )}
+
+      {playerReady && streamState.source !== "youtube" && (
         <CustomVideoPlayer
           key={`${storageKey}-${streamState.stream}`}
           src={streamState.stream}

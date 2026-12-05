@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.25.0",
+    releasedAt: "2026-12-05T07:00:00Z",
+    title: "«Guarda» con i video di YouTube",
+    changes: [
+      { text: "Sui titoli collegati a un video, «Guarda» apre il video nel player ufficiale di YouTube, a tutto schermo.", kind: "major" },
+      { text: "Nuova sezione «Video Guarda» (solo superadmin): importazione da CSV fino a 100.000 righe per volta, ricerca, filtri, attivazione, eliminazione, verifica su YouTube ed esportazione.", kind: "improve", admin: true },
+    ],
+  },
+  {
     version: "2.24.2",
     releasedAt: "2026-12-05T05:30:00Z",
     title: "Credenziali solo sul server",

@@ -12,6 +12,8 @@ export const EDGE_RULES = [
   [/^\/api\/public\/home-bootstrap(?:-fast)?$/, 15, 600],
   [/^\/api\/public\/hero$/, 15, 600],
   [/^\/api\/public\/(?:sections|sections\/data|menu|available-sections|platforms|platforms\/pages|uhd-titles|top10|top10-italia|flixit-top10|archive|archive\/options|search)$/, 60, 900],
+  // Video YouTube collegati a «Guarda»: si invalidano da soli quando l'admin li cambia.
+  [/^\/api\/public\/watch-video\//, 60, 600],
   // Ponte verso TMDB: risposte pubbliche, uguali per tutti.
   [/^\/api\/tmdb\//, 600, 3600],
   [/^\/api\/public\/(?:homepage|tmdb|coming-streaming|platform|seo|seo-platform|official-artwork|media-assets|tv|videos)\//, 120, 3600],
