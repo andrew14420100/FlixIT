@@ -4,14 +4,19 @@ import json
 import os
 import re
 import shutil
+import time
 import uuid
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-BASE = Path(__file__).resolve().parents[1] / "local-video"
+BASE = Path(os.environ.get("STUDIO_DATA_DIR") or Path(__file__).resolve().parents[1] / "local-video")
 INBOX, MEDIA, JOBS = BASE / "inbox", BASE / "media", BASE / "studio-jobs"
+# L'importatore (local-video/importer.py) scrive un battito a ogni ciclo (JOBS/.importer-heartbeat)
+# e l'esito di ogni contenuto (BASE/studio-status/<chiave>.json).
+IMPORTER_STALE = 180          # secondi senza battito: importatore considerato fermo
+UPLOAD_IDLE = 10 * 60         # secondi senza blocchi ricevuti: caricamento considerato interrotto
 CHUNK = 16 * 1024**2
 MAX_SIZE = 20 * 1024**3
 RESERVE = 1024**3
@@ -85,13 +90,56 @@ def offset(job):
     return part.stat().st_size if part.exists() else 0
 
 
+def importer_alive():
+    try:
+        return time.time() - (JOBS / ".importer-heartbeat").stat().st_mtime < IMPORTER_STALE
+    except OSError:
+        return False
+
+
+def outcome_file(key):
+    return BASE / "studio-status" / (key.replace("/", "_") + ".json")
+
+
+def importer_outcome(key):
+    try:
+        return json.loads(outcome_file(key).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def storage_persistent():
+    """Su Render (piano gratuito) il disco del servizio si azzera a ogni riavvio o pubblicazione."""
+    if os.environ.get("STUDIO_DATA_DIR"):
+        return True
+    return not os.environ.get("RENDER")
+
+
 def job_status(job):
-    if job["state"] == "queued":
-        status = "ready" if metadata(job["key"]) else "processing"
-        count = job["size"]
+    """Stato veritiero di un caricamento: il completamento del trasferimento non significa video pronto."""
+    out = {**job}
+    if job["state"] == "uploading":
+        at = offset(job)
+        part = JOBS / (job["id"] + ".part")
+        last = part.stat().st_mtime if part.exists() else job.get("created", 0)
+        out.update(offset=at, state="interrupted" if time.time() - last > UPLOAD_IDLE else "uploading",
+                   last_activity=last)
+        return out
+    out["offset"] = job["size"]
+    if metadata(job["key"]):
+        out["state"] = "ready"
+        return out
+    outcome = importer_outcome(job["key"]) or {}
+    if outcome.get("state") == "failed":
+        out.update(state="failed", reason=outcome.get("reason") or "Elaborazione non riuscita")
+    elif outcome.get("state") in ("analyzing", "converting", "verifying"):
+        out["state"] = outcome["state"]
+    elif not importer_alive():
+        out.update(state="queued", blocked=True,
+                   reason="L'importatore non è attivo: il file resta in coda finché non viene avviato")
     else:
-        status, count = "uploading", offset(job)
-    return {**job, "state": status, "offset": count}
+        out["state"] = "queued"
+    return out
 
 
 def norm(text):
@@ -154,18 +202,28 @@ def install_studio_dashboard(app, core):
     async def list_jobs(admin=Depends(admin_only)):
         rows = sorted(jobs(), key=lambda j: j.get("created", 0), reverse=True)[:200]
         return {"items": [job_status(j) for j in rows],
-                "free": shutil.disk_usage(BASE).free, "chunk": CHUNK}
+                "free": shutil.disk_usage(BASE).free, "chunk": CHUNK,
+                "importer": importer_alive(), "persistent": storage_persistent()}
 
     @app.post("/api/admin/studio/v1/start")
     async def start(data: UploadStart, admin=Depends(admin_only)):
         if not data.authorized:
             fail(400, "Confermare i diritti di distribuzione del contenuto")
+        if not storage_persistent() and os.environ.get("STUDIO_ALLOW_EPHEMERAL") != "1":
+            # Su un disco che si azzera a ogni riavvio o pubblicazione il video andrebbe perso: meglio rifiutare.
+            fail(409, "Questo server non ha uno spazio permanente: il video andrebbe perso al prossimo riavvio. "
+                      "Configura STUDIO_DATA_DIR su un disco persistente prima di caricare.")
         key, name, title = await identify(core, data.filename)
         async with LOCK:
             if library_file(key) or any((INBOX / Path(name).with_suffix(ext)).exists() for ext in (".mp4", ".mkv")):
                 fail(409, "Questo contenuto è già presente o in importazione")
             existing = list(jobs())
-            if any(j["key"] == key for j in existing):
+            same = [j for j in existing if j["key"] == key]
+            for j in same:
+                # Ripresa senza dati del browser: stesso file (nome e dimensione) ancora da completare.
+                if j["state"] == "uploading" and j["name"] == data.filename and j["size"] == data.size:
+                    return {**job_status(j), "chunk": CHUNK, "resumed": True}
+            if same:
                 fail(409, "Caricamento già registrato: riprendere o annullare quello esistente")
             remaining = sum(max(0, j["size"] - offset(j)) + j["size"]
                             for j in existing if j["state"] == "uploading")
@@ -173,7 +231,6 @@ def install_studio_dashboard(app, core):
                              if j["state"] == "queued" and not library_file(j["key"]))
             if shutil.disk_usage(BASE).free < remaining + data.size * 2 + RESERVE:
                 fail(507, "Spazio insufficiente per originale e copia elaborata")
-            import time
             job = {"id": uuid.uuid4().hex, "name": data.filename, "canonical": name, "title": title,
                    "key": key, "size": data.size, "state": "uploading", "created": time.time()}
             store_job(job)
@@ -240,13 +297,21 @@ def install_studio_dashboard(app, core):
     async def discard(job_id: str, admin=Depends(admin_only)):
         async with LOCK:
             job = read_job(job_id)
-            if job["state"] != "uploading":
-                fail(409, "Non è possibile annullare un contenuto già acquisito")
+            status = job_status(job)["state"]
+            if status == "ready":
+                fail(409, "Non è possibile annullare un contenuto già pubblicato nell'archivio")
+            if status in ("analyzing", "converting", "verifying"):
+                fail(409, "Elaborazione in corso: attendere la fine o l'errore prima di annullare")
             part = JOBS / (job_id + ".part")
             target = INBOX / job["canonical"]
-            if part.exists() and target.exists() and os.path.samefile(part, target):
-                fail(409, "Importazione già avviata")
-            part.unlink(missing_ok=True)
+            if job["state"] == "uploading":
+                if part.exists() and target.exists() and os.path.samefile(part, target):
+                    fail(409, "Importazione già avviata")
+                part.unlink(missing_ok=True)
+            else:
+                # In coda o fallito: si toglie dalla cartella dell'importatore il file di questo caricamento.
+                target.unlink(missing_ok=True)
+                outcome_file(job["key"]).unlink(missing_ok=True)
             (JOBS / (job_id + ".json")).unlink(missing_ok=True)
             return {"success": True}
 

@@ -1,0 +1,119 @@
+# Collaudo del meccanismo di pubblicazione SENZA toccare produzione. Parte solo da un push su
+# stability-experience-update il cui messaggio contiene [prova-pubblicazione].
+#
+# Usa il ramo di collaudo `prova-pubblicazione` (nato da produzione): Cloudflare Pages ne fa una build di
+# anteprima, Render non lo pubblica. Prova:
+#   1. un push fatto da un workflow avvia davvero la build di Cloudflare Pages;
+#   2. il ritorno in sola prova calcola il commit giusto e non sposta il ramo;
+#   3. il ritorno vero a 9e05de5 (versione senza identificativo del commit) produce una build che serve
+#      gli stessi file con impronta di doveguardarlo.eu, cioè la verifica per file funziona su versioni vecchie;
+#   4. verifica_distribuzione.py riconosce la versione in produzione e rifiuta un commit che non lo è.
+name: Collaudo della pubblicazione
+
+on:
+  push:
+    branches: [stability-experience-update]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dg-collaudo-pubblicazione
+  cancel-in-progress: false
+
+jobs:
+  meccanismo:
+    if: contains(github.event.head_commit.message, '[prova-pubblicazione]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      checks: read
+      deployments: read
+    env:
+      RAMO: prova-pubblicazione
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      IN_PRODUZIONE: 9e05de5f7123f080c9f3c6a241c55116b9c37a93
+      NON_IN_PRODUZIONE: f89c50ab
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Ramo di collaudo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          if ! git ls-remote --exit-code origin "refs/heads/$RAMO" >/dev/null; then
+            git push -q origin "origin/produzione:refs/heads/$RAMO"
+            echo "creato $RAMO da produzione $(git rev-parse --short origin/produzione)"
+          fi
+          echo "- ramo di collaudo: $(git ls-remote origin refs/heads/$RAMO | cut -c1-8)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 1. Pubblicazione sul ramo di collaudo (push del workflow)
+        id: pubblica
+        env:
+          MOTIVO: collaudo del meccanismo di pubblicazione
+        run: |
+          new=$(scripts/pubblicazione/promuovi.sh "$GITHUB_SHA" "$GITHUB_REF_NAME" "$MOTIVO")
+          [ "$(git ls-remote origin refs/heads/$RAMO | cut -f1)" = "$new" ] || { echo "::error::push non riuscito"; exit 1; }
+          [ "$(git rev-parse "$new^{tree}")" = "$(git rev-parse "$GITHUB_SHA^{tree}")" ] || { echo "::error::contenuto diverso"; exit 1; }
+          echo "commit=$new" >> "$GITHUB_OUTPUT"
+          echo "- pubblicazione di collaudo: ${new::8} (contenuto di ${GITHUB_SHA::8})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 2. Ritorno in sola prova a 9e05de5
+        run: |
+          prima=$(git ls-remote origin refs/heads/$RAMO | cut -f1)
+          calc=$(scripts/pubblicazione/ritorna.sh "${IN_PRODUZIONE::8}" --prova)
+          dopo=$(git ls-remote origin refs/heads/$RAMO | cut -f1)
+          [ "$prima" = "$dopo" ] || { echo "::error::la prova ha spostato il ramo"; exit 1; }
+          [ "$(git rev-parse "$calc^{tree}")" = "$(git rev-parse "$IN_PRODUZIONE^{tree}")" ] || { echo "::error::albero calcolato diverso da 9e05de5"; exit 1; }
+          if git cat-file -e "$calc" 2>/dev/null && git ls-remote origin | grep -q "^$calc"; then echo "::error::il commit di prova è finito sul remoto"; exit 1; fi
+          echo "- prova di ritorno: commit ${calc::8} calcolato con il contenuto di 9e05de5, ramo rimasto su ${prima::8}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 3a. La build di Pages parte per il push del workflow
+        env:
+          ATTESO: ${{ steps.pubblica.outputs.commit }}
+        run: |
+          for i in $(seq 1 60); do
+            r=$(gh api "repos/$REPO/commits/$ATTESO/check-runs?check_name=Cloudflare%20Pages" --jq '.check_runs[0] | [.status, .conclusion // ""] | join(" ")' 2>/dev/null || true)
+            echo "$(date -u +%H:%M:%S) ${r:-nessun controllo}"
+            case "$r" in
+              "completed success") echo "- Cloudflare Pages ha costruito ${ATTESO::8} (push del workflow): riuscito" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              completed*) echo "::error::build di Pages: $r"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "::error::Cloudflare Pages non ha reagito al push del workflow in 20 minuti"; exit 1
+
+      - name: 3b. Ritorno vero a 9e05de5 sul ramo di collaudo
+        id: ritorno
+        run: |
+          new=$(scripts/pubblicazione/ritorna.sh "${IN_PRODUZIONE::8}")
+          [ "$(git ls-remote origin refs/heads/$RAMO | cut -f1)" = "$new" ] || { echo "::error::push non riuscito"; exit 1; }
+          echo "commit=$new" >> "$GITHUB_OUTPUT"
+          echo "- ritorno di collaudo: ${new::8} con il contenuto di 9e05de5" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 3c. La build del ritorno serve gli stessi file di doveguardarlo.eu
+        # 9e05de5 non dichiara il commit: la prova è che la build di Pages del ritorno contiene esattamente
+        # i file con impronta serviti oggi dal sito, che è in produzione proprio su 9e05de5.
+        env:
+          ATTESO: ${{ steps.ritorno.outputs.commit }}
+          SITE: https://doveguardarlo.eu
+        run: python3 scripts/pubblicazione/verifica_distribuzione.py --solo-pages --minuti 25
+
+      - name: 4a. Verifica completa sulla versione in produzione (deve riuscire)
+        env:
+          ATTESO: ${{ env.IN_PRODUZIONE }}
+        run: python3 scripts/pubblicazione/verifica_distribuzione.py --minuti 2
+
+      - name: 4b. Verifica su un commit non in produzione (deve fallire)
+        run: |
+          atteso=$(git rev-parse "$NON_IN_PRODUZIONE")
+          if ATTESO="$atteso" python3 scripts/pubblicazione/verifica_distribuzione.py --minuti 1 > esito.txt 2>&1; then
+            cat esito.txt; echo "::error::la verifica ha accettato ${atteso::8}, che non è in produzione"; exit 1
+          fi
+          cat esito.txt
+          # Deve fallire per il motivo giusto, non per un errore di rete.
+          motivo=$(grep -E "più recente|un'altra build|tempo scaduto" esito.txt | tail -1)
+          [ -n "$motivo" ] || { echo "::error::rifiutata per un motivo inatteso"; exit 1; }
+          echo "- verifica su ${atteso::8} (non in produzione): rifiutata — $motivo" >> "$GITHUB_STEP_SUMMARY"

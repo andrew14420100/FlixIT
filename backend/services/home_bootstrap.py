@@ -7,10 +7,21 @@ ready cards are published, so lower rows never collapse into blank placeholders.
 from __future__ import annotations
 
 import asyncio
+import logging
 import inspect
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
+
+_log = logging.getLogger("home_bootstrap")
+
+
+def _background_lane() -> None:
+    """Le ricostruzioni della home partono da una richiesta, ma non devono competere con gli utenti."""
+    import sys
+    core = sys.modules.get("server_core")
+    if core is not None and hasattr(core, "run_in_background_priority"):
+        core.run_in_background_priority()
 
 from fastapi import APIRouter
 
@@ -335,8 +346,8 @@ async def _hydrate_hero_artwork(hero: dict | None) -> dict | None:
                 "logo_source": artwork.get("logo_source") or existing.get("logo_source"),
                 "hero_backdrop_source": artwork.get("hero_backdrop_source") or existing.get("hero_backdrop_source"),
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
     return result
 
 
@@ -352,8 +363,8 @@ def _persist_snapshot_payload(core, payload: dict, generated: datetime | None) -
             {"$set": {"payload": payload, "generated_at": generated or _now()}},
             upsert=True,
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
 
 async def _refresh_cached_hero_if_needed(app, core, payload: dict, generated: datetime | None) -> dict:
@@ -398,8 +409,8 @@ async def _build_snapshot(app, core) -> dict:
                 {"key": SNAPSHOT_KEY, "generated_at": generated, "payload": payload},
                 upsert=True,
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
         return payload
 
 
@@ -418,10 +429,11 @@ def _schedule_refresh(app, core) -> None:
         return
 
     async def runner():
+        _background_lane()
         try:
             await _build_snapshot(app, core)
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
     task = asyncio.create_task(runner())
     _refresh_tasks.add(task)
@@ -436,8 +448,8 @@ def install_home_bootstrap(app) -> bool:
 
     try:
         core.db["home_snapshots"].create_index("key", unique=True)
-    except Exception:
-        pass
+    except Exception as exc:
+        _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
     router = APIRouter()
 

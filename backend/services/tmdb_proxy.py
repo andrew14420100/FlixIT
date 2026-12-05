@@ -11,10 +11,12 @@ Nella risposta non compaiono mai la chiave né l'URL di TMDB.
 """
 import asyncio
 import json
+import os
 import re
 import time
 from typing import Dict, Tuple
 
+from services.bounded_cache import BoundedCache
 from fastapi import HTTPException, Request
 from fastapi.responses import Response
 
@@ -42,8 +44,11 @@ _MAX_PARAMS = 20
 _MAX_VALUE = 300
 
 CACHE_SECONDS = 15 * 60
-CACHE_MAX = 4000
-_cache: Dict[Tuple, Tuple[float, int, bytes]] = {}
+CACHE_MAX = 3000
+# Corpi delle risposte in byte, con un tetto complessivo: prima erano 4000 voci di qualsiasi dimensione.
+# La gran parte delle richieste la serve comunque la cache di Cloudflare (Cache-Control pubblico).
+_cache = BoundedCache("proxy-tmdb", int(os.environ.get("TMDB_PROXY_CACHE_MAX_MB", "24")) * 1024 * 1024, CACHE_MAX,
+                      ttl=6 * 3600)
 _inflight: Dict[Tuple, asyncio.Future] = {}
 _limit = RateLimit(limit=240, window=60.0)
 
@@ -72,7 +77,8 @@ def register_tmdb_proxy(app, core) -> None:
             raise HTTPException(status_code=503, detail="Catalogo temporaneamente non disponibile")
         key = (path, params)
         now = time.monotonic()
-        hit = _cache.get(key)
+        stored = _cache.get_entry(key)
+        hit = (stored[0], *stored[1]) if stored else None
         if not hit or now - hit[0] > CACHE_SECONDS:
             # Solo le richieste che arrivano davvero a TMDB contano nel limite per IP.
             if not _limit.allow(client_ip(request)):
@@ -106,10 +112,7 @@ async def _load(core, key, path, params, old):
             raise HTTPException(status_code=502, detail="Catalogo non raggiungibile")
         if status in (200, 404):
             entry = (time.monotonic(), status, body)
-            if len(_cache) >= CACHE_MAX:
-                for k in sorted(_cache, key=lambda k: _cache[k][0])[: CACHE_MAX // 4]:
-                    _cache.pop(k, None)
-            _cache[key] = entry
+            _cache.set(key, (status, body), len(body) + 400)
         else:
             entry = old or (time.monotonic(), 502, json.dumps({"status_code": status}).encode())
         future.set_result(entry)
