@@ -8,6 +8,9 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements-render.txt
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1
+    # Pubblicazione solo dopo che tutti i controlli GitHub del commit sono verdi (Quality Gate compreso).
+    # Vale se il servizio è gestito da questo Blueprint; altrimenti: Settings → Auto-Deploy → «After CI Checks Pass».
+    autoDeployTrigger: checksPass
     healthCheckPath: /api/health  # non dipende da moduli che si possono spegnere
     envVars:
       - key: PYTHON_VERSION
