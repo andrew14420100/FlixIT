@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocca il commit se nei file ci sono credenziali. Attivazione (una volta per copia locale):
+#   git config core.hooksPath scripts/hooks
+exec python3 "$(git rev-parse --show-toplevel)/scripts/secret_scan.py"

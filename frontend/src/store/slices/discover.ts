@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { TMDB_V3_API_KEY } from "../../constant";
 import { tmdbApi } from "./apiSlice";
 import { MEDIA_TYPE, PaginatedMovieResult } from "src/types/Common";
 import { MovieDetail } from "src/types/Movie";
@@ -83,7 +82,6 @@ const extendedApi = tmdbApi.injectEndpoints({
       query: ({ mediaType, genreId, page }) => ({
         url: `/discover/${mediaType}`,
         params: {
-          api_key: TMDB_V3_API_KEY,
           with_genres: genreId,
           page,
           language: "it-IT",
@@ -102,7 +100,7 @@ const extendedApi = tmdbApi.injectEndpoints({
     >({
       query: ({ mediaType, apiString, page }) => ({
         url: `/${mediaType}/${apiString}`,
-        params: { api_key: TMDB_V3_API_KEY, page, language: "it-IT" },
+        params: { page, language: "it-IT" },
       }),
       transformResponse: (response: PaginatedMovieResult, _, { mediaType, apiString }) => ({
         ...response,
@@ -118,7 +116,6 @@ const extendedApi = tmdbApi.injectEndpoints({
       query: ({ mediaType, id }) => ({
         url: `/${mediaType}/${id}`,
         params: {
-          api_key: TMDB_V3_API_KEY,
           append_to_response: "credits,keywords",
           language: "it-IT",
         },
@@ -155,7 +152,7 @@ const extendedApi = tmdbApi.injectEndpoints({
     >({
       query: ({ mediaType, id }) => ({
         url: `/${mediaType}/${id}/similar`,
-        params: { api_key: TMDB_V3_API_KEY, language: "it-IT" },
+        params: { language: "it-IT" },
       }),
     }),
 
@@ -212,7 +209,7 @@ const extendedApi = tmdbApi.injectEndpoints({
     >({
       query: ({ seriesId, seasonNumber }) => ({
         url: `/tv/${seriesId}/season/${seasonNumber}`,
-        params: { api_key: TMDB_V3_API_KEY, language: "it-IT" },
+        params: { language: "it-IT" },
       }),
     }),
 

@@ -2,7 +2,7 @@
 /** Episodi della serie (TMDB, in italiano): selettore stagione + elenco episodi. */
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_ENDPOINT_URL } from "src/constant";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
 
@@ -28,7 +28,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
   const query = useQuery({
     queryKey: ["dc-tv-season-v1", mediaId, selected],
     queryFn: async ({ signal }) => {
-      const url = API_ENDPOINT_URL + "/tv/" + mediaId + "/season/" + selected + "?api_key=" + TMDB_V3_API_KEY + "&language=it-IT";
+      const url = API_ENDPOINT_URL + "/tv/" + mediaId + "/season/" + selected + "?language=it-IT";
       const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("tmdb " + response.status);
       return response.json();

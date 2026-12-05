@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useLazyGetSimilarVideosQuery } from "src/store/slices/discover";
 import { MEDIA_TYPE } from "src/types/Common";
-import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_ENDPOINT_URL } from "src/constant";
 import { filterAvailableAsync } from "src/hooks/useAvailability";
 import { API_URL, artUrl, formatCertification, genreNameFromIds } from "./detailUtils";
 
@@ -19,7 +19,6 @@ const MIN_AVAILABLE = 5;
 async function fetchGenrePage(typeSlug, genreId, page, signal) {
   try {
     const params = new URLSearchParams({
-      api_key: TMDB_V3_API_KEY,
       with_genres: String(genreId),
       page: String(page),
       language: "it-IT",

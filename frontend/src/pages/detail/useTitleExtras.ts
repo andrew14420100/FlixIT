@@ -5,7 +5,7 @@
  */
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_ENDPOINT_URL } from "src/constant";
 import { youTubeThumb } from "./imageQuality";
 
 const TYPE_RANK = { Trailer: 0, Teaser: 1, Clip: 2, Featurette: 3, "Behind the Scenes": 4, Bloopers: 5 };
@@ -47,8 +47,7 @@ export default function useTitleExtras(typeSlug, mediaId) {
     queryFn: async ({ signal }) => {
       const url =
         API_ENDPOINT_URL + "/" + typeSlug + "/" + mediaId +
-        "?api_key=" + TMDB_V3_API_KEY +
-        "&language=it-IT&append_to_response=credits,videos&include_video_language=it,en,null";
+        "?language=it-IT&append_to_response=credits,videos&include_video_language=it,en,null";
       const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("tmdb " + response.status);
       return response.json();

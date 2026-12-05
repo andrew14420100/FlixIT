@@ -1,0 +1,16 @@
+# Blocca le credenziali scritte nel codice: gira su ogni push e su ogni pull request, di qualsiasi
+# ramo e qualsiasi file. Nel log compaiono solo file, riga, tipo e impronta, mai i valori.
+name: Controllo credenziali
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  credenziali:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nessuna credenziale nei file del repository
+        run: python3 scripts/secret_scan.py

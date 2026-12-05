@@ -133,7 +133,7 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
         try:
             payload = jwt.decode(
                 token,
-                os.environ.get("JWT_SECRET", "netflix-admin-super-secret-key-2024"),
+                __import__("secrets_config").require_jwt_secret(),
                 algorithms=["HS256"],
             )
         except Exception:

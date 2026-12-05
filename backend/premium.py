@@ -29,7 +29,7 @@ ROLES = ("user", "admin", "superadmin")
 SUPERADMIN_EMAILS = ("andcolaz@gmail.com",)
 PREMIUM_CHECK_SECONDS = 600
 
-stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or "sk_test_emergent"
+stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "")  # solo da variabile d'ambiente
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 PAYPAL_BASE = "https://api-m.sandbox.paypal.com" if os.environ.get("PAYPAL_MODE", "sandbox") == "sandbox" else "https://api-m.paypal.com"
 
@@ -615,7 +615,7 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
             return None
         try:
             import jwt as _jwt
-            payload = _jwt.decode(header[7:], os.environ.get("JWT_SECRET", "netflix-admin-super-secret-key-2024"), algorithms=["HS256"])
+            payload = _jwt.decode(header[7:], __import__("secrets_config").require_jwt_secret(), algorithms=["HS256"])
         except Exception:
             return None
         return users.find_one({"id": payload.get("user_id")}, {"_id": 0, "password": 0})

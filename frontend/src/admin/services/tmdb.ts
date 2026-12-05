@@ -1,8 +1,8 @@
 // @ts-nocheck
 import type { TMDBSearchResult } from '../types';
 
-const TMDB_API_KEY = process.env.REACT_APP_TMDB_V3_API_KEY || "4f153630f8d7e92d542dde3a38fbddf2";
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+// Passa dal backend del sito, che aggiunge la chiave di TMDB.
+const TMDB_BASE_URL = '/api/tmdb';
 // Riquadro neutro per i titoli senza immagine (il vecchio via.placeholder.com non esiste più).
 const blank = (w: number, h: number) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#1a1a1a"/><text x="50%" y="50%" fill="#666" font-family="Inter,sans-serif" font-size="${Math.round(w / 14)}" text-anchor="middle" dominant-baseline="middle">Senza immagine</text></svg>`)}`;
@@ -24,7 +24,7 @@ export const tmdbService = {
   async getDetails(tmdbId: number, type: 'movie' | 'tv'): Promise<TMDBSearchResult | null> {
     try {
       const response = await fetch(
-        `${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${TMDB_API_KEY}&language=it-IT`
+        `${TMDB_BASE_URL}/${type}/${tmdbId}?language=it-IT`
       );
       if (!response.ok) return null;
       return response.json();
@@ -36,7 +36,7 @@ export const tmdbService = {
   async getImages(tmdbId: number, type: 'movie' | 'tv'): Promise<TMDBImages | null> {
     try {
       const response = await fetch(
-        `${TMDB_BASE_URL}/${type}/${tmdbId}/images?api_key=${TMDB_API_KEY}&include_image_language=it,en,null`
+        `${TMDB_BASE_URL}/${type}/${tmdbId}/images?include_image_language=it,en,null`
       );
       if (!response.ok) return null;
       return response.json();
@@ -48,7 +48,7 @@ export const tmdbService = {
   async search(query: string, type: 'movie' | 'tv'): Promise<TMDBSearchResult[]> {
     try {
       const response = await fetch(
-        `${TMDB_BASE_URL}/search/${type}?api_key=${TMDB_API_KEY}&language=it-IT&query=${encodeURIComponent(query)}&page=1`
+        `${TMDB_BASE_URL}/search/${type}?language=it-IT&query=${encodeURIComponent(query)}&page=1`
       );
       if (!response.ok) return [];
       const data = await response.json();
@@ -61,7 +61,7 @@ export const tmdbService = {
   async getPopular(type: 'movie' | 'tv', page = 1): Promise<TMDBSearchResult[]> {
     try {
       const response = await fetch(
-        `${TMDB_BASE_URL}/${type}/popular?api_key=${TMDB_API_KEY}&language=it-IT&page=${page}`
+        `${TMDB_BASE_URL}/${type}/popular?language=it-IT&page=${page}`
       );
       if (!response.ok) return [];
       const data = await response.json();
@@ -74,7 +74,7 @@ export const tmdbService = {
   async getTrending(type: 'movie' | 'tv' | 'all' = 'all', timeWindow: 'day' | 'week' = 'week'): Promise<TMDBSearchResult[]> {
     try {
       const response = await fetch(
-        `${TMDB_BASE_URL}/trending/${type}/${timeWindow}?api_key=${TMDB_API_KEY}&language=it-IT`
+        `${TMDB_BASE_URL}/trending/${type}/${timeWindow}?language=it-IT`
       );
       if (!response.ok) return [];
       const data = await response.json();

@@ -32,7 +32,7 @@ import httpx
 
 SITE = os.environ.get("SITE_URL", "https://doveguardarlo.eu")
 TMDB = "https://api.themoviedb.org/3"
-TMDB_KEY = os.environ.get("TMDB_API_KEY") or "4f153630f8d7e92d542dde3a38fbddf2"  # chiave pubblica già nel sito
+TMDB_KEY = os.environ.get("TMDB_API_KEY", "")  # solo da variabile d'ambiente
 VIDEO_LANGS = "it,en,es,fr,de,ja,ko,null"
 UA = {"User-Agent": "DoveGuardarlo-VideoCensus/1.0 (+https://doveguardarlo.eu)"}
 

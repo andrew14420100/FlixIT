@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_ENDPOINT_URL } from "src/constant";
 import { API_URL } from "src/pages/detail/detailUtils";
 import "./where-to-watch.css";
 import { useUserFeatures, keyOf as alertKey } from "src/store/userFeatures";
@@ -40,7 +40,7 @@ async function fetchProviders(mediaType, id, fallbackTitle) {
 
   // 1) TMDB: titolo, anno ed elenco delle piattaforme (usato se JustWatch non risponde).
   const url = API_ENDPOINT_URL + "/" + mediaType + "/" + id +
-    "?api_key=" + TMDB_V3_API_KEY + "&language=it-IT&append_to_response=watch/providers";
+    "?language=it-IT&append_to_response=watch/providers";
   const response = await fetch(url, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("tmdb " + response.status);
   const payload = await response.json();

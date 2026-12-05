@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.24.2",
+    releasedAt: "2026-12-05T05:30:00Z",
+    title: "Credenziali solo sul server",
+    changes: [
+      { text: "Nessuna chiave è più scritta nel codice: il backend non parte senza una JWT_SECRET robusta, le richieste a TMDB passano da un ponte del server con cache e limiti, i log nascondono chiavi e token e un controllo automatico blocca le credenziali nei commit e nelle build.", kind: "fix", admin: true },
+    ],
+  },
+  {
     version: "2.24.1",
     releasedAt: "2026-12-04T17:55:00Z",
     title: "Home di nuovo visibile per tutti",

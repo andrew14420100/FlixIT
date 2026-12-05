@@ -1,8 +1,8 @@
 // @ts-nocheck
 import { CustomGenre } from "src/types/Genre";
 
-export const API_ENDPOINT_URL = process.env.REACT_APP_API_ENDPOINT_URL || "https://api.themoviedb.org/3";
-export const TMDB_V3_API_KEY = process.env.REACT_APP_TMDB_V3_API_KEY || "4f153630f8d7e92d542dde3a38fbddf2";
+// Le richieste a TMDB passano dal backend del sito, che aggiunge la chiave: il browser non la vede mai.
+export const API_ENDPOINT_URL = "/api/tmdb";
 
 export const MAIN_PATH = {
   root: "",

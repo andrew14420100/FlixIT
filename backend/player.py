@@ -88,7 +88,7 @@ def _require_artwork_admin(
 ):
     if _db is None:
         raise HTTPException(status_code=503, detail="Backend non inizializzato")
-    secret = os.environ.get("JWT_SECRET", "netflix-admin-super-secret-key-2024")
+    secret = __import__("secrets_config").require_jwt_secret()
     try:
         payload = jwt.decode(credentials.credentials, secret, algorithms=["HS256"])
     except jwt.ExpiredSignatureError:

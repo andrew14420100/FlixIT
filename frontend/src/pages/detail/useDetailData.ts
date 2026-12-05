@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useGetAppendedVideosQuery, useGetTVSeasonDetailsQuery } from "src/store/slices/discover";
 import { MEDIA_TYPE } from "src/types/Common";
-import { API_ENDPOINT_URL, TMDB_V3_API_KEY } from "src/constant";
+import { API_ENDPOINT_URL } from "src/constant";
 import useAutomaticMediaAssets from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
@@ -175,7 +175,7 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     queryKey: ["dp-detail-en-fallback", typeSlug, mediaId],
     queryFn: async ({ signal }) => {
       const response = await fetch(
-        `${API_ENDPOINT_URL}/${typeSlug}/${mediaId}?api_key=${TMDB_V3_API_KEY}&language=en-US`,
+        `${API_ENDPOINT_URL}/${typeSlug}/${mediaId}?language=en-US`,
         { signal, headers: { Accept: "application/json" } }
       );
       return response.ok ? response.json() : {};

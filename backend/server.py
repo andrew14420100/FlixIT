@@ -16,8 +16,6 @@ from fastapi import Body, HTTPException, Query
 import server_core as _core
 from server_core import *  # noqa: F401,F403 - preserve existing imports/contracts
 
-if getattr(_core, "TMDB_API_KEY", None):
-    os.environ.setdefault("TMDB_API_KEY", str(_core.TMDB_API_KEY))
 
 from services.netflix_artwork_quality import install_netflix_artwork_quality
 from services.trailer_daily_policy import install_trailer_daily_policy

@@ -63,7 +63,9 @@ MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017").strip().str
 DB_NAME = os.environ.get("DB_NAME", "netflix_clone")
 
 # TMDB Configuration
-TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "4f153630f8d7e92d542dde3a38fbddf2")
+from secrets_config import install_log_redaction, require_jwt_secret, tmdb_api_key  # noqa: E402
+install_log_redaction()
+TMDB_API_KEY = tmdb_api_key()  # solo da variabile d'ambiente: nessun valore nel codice
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
 def _mask_mongo_url(url: str) -> str:
@@ -132,7 +134,7 @@ content_views = db["content_views"]  # Track views for Top 10
 watch_progress = db["watch_progress"]  # Track watch progress per user
 
 # JWT Configuration
-JWT_SECRET = os.environ.get("JWT_SECRET", "netflix-admin-super-secret-key-2024")
+JWT_SECRET = require_jwt_secret()  # il backend non parte senza una chiave robusta
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 
@@ -3872,6 +3874,8 @@ create_access_link = register_invites(app, _this, account_security, SITE_URL)
 authorize_admin, effective_admin_permissions = register_admin_permissions(app, _this, account_security)
 from services.site_stats import register_site_stats  # noqa: E402
 register_site_stats(app, _this)
+from services.tmdb_proxy import register_tmdb_proxy  # noqa: E402
+register_tmdb_proxy(app, _this)
 try:
     _hardening = account_security.harden_admin_accounts(SITE_URL, create_access_link)
     if _hardening["locked"] or _hardening["revoked"]:

@@ -55,10 +55,12 @@ jobs:
     env:
       MONGO_URL: mongodb://localhost:27017
       DB_NAME: dg_ci_compat
-      JWT_SECRET: solo-per-i-test-ci
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
       PUBLIC_SITE_URL: http://127.0.0.1:8788
     steps:
+      - name: Chiave JWT casuale solo per questa esecuzione
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         if: matrix.frontend == 'vecchio'

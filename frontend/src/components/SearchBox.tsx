@@ -15,8 +15,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import MovieIcon from "@mui/icons-material/Movie";
 import TvIcon from "@mui/icons-material/Tv";
 
-const TMDB_API = "https://api.themoviedb.org/3";
-const TMDB_KEY = "4f153630f8d7e92d542dde3a38fbddf2";
+import { API_ENDPOINT_URL as TMDB_API } from "src/constant";
 const SEARCH_CACHE_MS = 5 * 60 * 1000;
 const searchCache = new Map<string, { at: number; items: any[] }>();
 
@@ -68,7 +67,7 @@ export default function SearchBox() {
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`${TMDB_API}/search/multi?api_key=${TMDB_KEY}&query=${encodeURIComponent(key)}&language=it-IT&page=1`, {
+        const res = await fetch(`${TMDB_API}/search/multi?query=${encodeURIComponent(key)}&language=it-IT&page=1`, {
           signal: controller.signal,
           headers: { Accept: "application/json" },
         });

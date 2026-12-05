@@ -41,9 +41,11 @@ jobs:
       MONGO_URL: mongodb://localhost:27017
       DB_NAME: dg_ci_test
       DG_TEST_MONGO: '1'
-      JWT_SECRET: solo-per-i-test-ci
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
     steps:
+      - name: Chiave JWT casuale solo per questa esecuzione
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -92,6 +94,13 @@ jobs:
           CI: 'false'
           GENERATE_SOURCEMAP: 'false'
         run: yarn build
+      - name: Nessuna credenziale nella build pubblicata
+        working-directory: .
+        run: |
+          python3 scripts/secret_scan.py --build frontend/build
+          if grep -rIl --include=*.js --include=*.html "api_key=\|api.themoviedb.org/3" frontend/build; then
+            echo "La build contiene chiamate dirette a TMDB o una chiave API"; exit 1
+          fi
 
   # Stack completo (MongoDB + backend + sito) e browser veri: accesso, 2FA, inviti, ruoli.
   e2e-stack:
@@ -108,12 +117,14 @@ jobs:
     env:
       MONGO_URL: mongodb://localhost:27017
       DB_NAME: dg_ci_e2e
-      JWT_SECRET: solo-per-i-test-ci
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
       PUBLIC_SITE_URL: http://127.0.0.1:3000
       E2E_ADMIN_EMAIL: e2e-super@example.com
       E2E_ADMIN2_EMAIL: e2e-super2@example.com
     steps:
+      - name: Chiave JWT casuale solo per questa esecuzione
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
