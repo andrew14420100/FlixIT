@@ -1148,6 +1148,7 @@ async def health_details(admin=Depends(get_current_admin)):
         "richieste": _timing().total if _timing() else None,
         "richieste_lente": list(_timing().slow)[-20:] if _timing() else [],
         "errori_5xx": dict(sorted(_timing().errors.items(), key=lambda kv: -kv[1])[:30]) if _timing() else {},
+        "errori_browser": __import__("services.client_errors", fromlist=["stats"]).stats(),
     }
 
 
@@ -4122,6 +4123,8 @@ from services.tmdb_proxy import register_tmdb_proxy  # noqa: E402
 register_tmdb_proxy(app, _this)
 from services.watch_videos import register_watch_videos  # noqa: E402
 register_watch_videos(app, _this)
+from services.client_errors import register_client_errors  # noqa: E402
+register_client_errors(app)
 try:
     _hardening = account_security.harden_admin_accounts(SITE_URL, create_access_link)
     if _hardening["locked"] or _hardening["revoked"]:

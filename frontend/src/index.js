@@ -19,6 +19,7 @@ import { installTvNavigation } from "./utils/tvNavigation";
 import MainLoadingScreen from "./components/MainLoadingScreen";
 import GlobalErrorBoundary from "./components/GlobalErrorBoundary";
 import { createRequestMemo } from "./utils/requestMemo";
+import { installErrorReporting } from "./utils/errorReporting";
 
 // Tema dell'app. Gli indicatori di caricamento hanno un nome predefinito: senza, un lettore
 // di schermo annuncia una «barra di avanzamento» senza dire cosa (violazione WCAG segnalata da axe).
@@ -201,6 +202,7 @@ function installPlayerResolutionCoalescing() {
   };
 }
 
+installErrorReporting();
 installPublicCatalogueRequestBudget();
 installPlayerResolutionCoalescing();
 

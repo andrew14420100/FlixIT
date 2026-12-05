@@ -123,3 +123,22 @@ def test_lavori_in_background_non_bloccano_gli_utenti(api, core, monkeypatch):
 
     waited = api.loop.run_until_complete(scenario())
     assert waited < 0.9  # 40 richieste di servizio occupano al massimo 4 posti su 16
+
+
+def test_errori_del_browser_senza_dati_personali(api, make_user):
+    r = api.post("/api/public/client-errors", json={
+        "kind": "error", "message": "TypeError: x is undefined token=abc123", "line": 12,
+        "source": "https://doveguardarlo.eu/static/js/main.js?v=1&auth=segreto", "page": "/browse/movie/603?q=privato",
+        "release": "2.25.1", "browser": "Chrome 131"})
+    assert r.status_code == 204
+    _, token = make_user(role="superadmin")
+    data = api.get("/api/admin/health/details", token=token).json()["errori_browser"]
+    last = data["ultimi"][-1]
+    assert last["file"] == "/static/js/main.js" and last["pagina"] == "/browse/movie/603"
+    assert "abc123" not in last["messaggio"] and "segreto" not in str(data)
+    # Limite per IP: oltre 20 al minuto si risponde in silenzio senza registrare.
+    for _ in range(25):
+        api.post("/api/public/client-errors", json={"message": "ripetuto"}, headers={"cf-connecting-ip": "10.9.9.9"})
+    data = api.get("/api/admin/health/details", token=token).json()["errori_browser"]
+    assert sum(1 for e in data["piu_frequenti"] if e["messaggio"] == "ripetuto" for _ in [0]) <= 1
+    assert next(e for e in data["piu_frequenti"] if e["messaggio"] == "ripetuto")["volte"] == 20
