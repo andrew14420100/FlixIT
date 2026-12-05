@@ -56,7 +56,9 @@ jobs:
         with: { path: ramo }
       - uses: actions/checkout@v4
         if: steps.gate.outputs.salta == '0' && matrix.codice == 'base'
-        with: { path: base, ref: ${{ env.BASE_SHA }} }
+        with:
+          path: base
+          ref: ${{ env.BASE_SHA }}
       - name: Codice da misurare
         if: steps.gate.outputs.salta == '0'
         run: |
