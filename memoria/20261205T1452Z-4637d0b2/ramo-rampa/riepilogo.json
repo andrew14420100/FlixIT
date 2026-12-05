@@ -1,0 +1,117 @@
+{
+  "etichetta": "ramo-rampa",
+  "durata_s": 570,
+  "crawler_rps": 0.5,
+  "user_rps": 0.0,
+  "avvio_s": 1.0,
+  "rss_avvio_mib": 135.3,
+  "rss_max_mib": 227.6,
+  "rss_finale_mib": 227.6,
+  "rss_media_seconda_meta_mib": 221.0,
+  "processo_vivo_alla_fine": true,
+  "richieste": 6953,
+  "errori_5xx_o_rete": 0,
+  "stati": {
+    "200": 6329,
+    "429": 624
+  },
+  "latenza_ms": {
+    "archivio": {
+      "p50": 10.7,
+      "p95": 2025.3,
+      "n": 635
+    },
+    "crawler-seo": {
+      "p50": 55.5,
+      "p95": 93.1,
+      "n": 283
+    },
+    "home": {
+      "p50": 6.4,
+      "p95": 35.5,
+      "n": 1009
+    },
+    "ricerca": {
+      "p50": 290.7,
+      "p95": 2050.1,
+      "n": 810
+    },
+    "righe": {
+      "p50": 6.5,
+      "p95": 366.6,
+      "n": 1054
+    },
+    "scheda": {
+      "p50": 52.5,
+      "p95": 94.7,
+      "n": 1807
+    },
+    "seo-utente": {
+      "p50": 58.6,
+      "p95": 100.2,
+      "n": 696
+    },
+    "trailer": {
+      "p50": 8.2,
+      "p95": 43.4,
+      "n": 659
+    }
+  },
+  "limite_mib": 350.0,
+  "gradini": [
+    {
+      "richieste_al_secondo": 2.0,
+      "durata_s": 90.0,
+      "richieste": 221,
+      "errori": 0,
+      "p50_ms": 56.3,
+      "p95_ms": 2086.0,
+      "p99_ms": 2133.4
+    },
+    {
+      "richieste_al_secondo": 5.0,
+      "durata_s": 90.0,
+      "richieste": 493,
+      "errori": 0,
+      "p50_ms": 51.8,
+      "p95_ms": 2063.9,
+      "p99_ms": 2115.4
+    },
+    {
+      "richieste_al_secondo": 10.0,
+      "durata_s": 90.0,
+      "richieste": 937,
+      "errori": 0,
+      "p50_ms": 49.8,
+      "p95_ms": 254.1,
+      "p99_ms": 297.5
+    },
+    {
+      "richieste_al_secondo": 20.0,
+      "durata_s": 90.0,
+      "richieste": 1832,
+      "errori": 0,
+      "p50_ms": 20.8,
+      "p95_ms": 291.9,
+      "p99_ms": 423.0
+    },
+    {
+      "richieste_al_secondo": 35.0,
+      "durata_s": 90.0,
+      "richieste": 3169,
+      "errori": 0,
+      "p50_ms": 12.1,
+      "p95_ms": 353.1,
+      "p99_ms": 648.4
+    },
+    {
+      "richieste_al_secondo": 2.0,
+      "durata_s": 120.0,
+      "richieste": 301,
+      "errori": 0,
+      "p50_ms": 51.1,
+      "p95_ms": 238.2,
+      "p99_ms": 284.9
+    }
+  ]
+}
