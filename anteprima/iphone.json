@@ -1,0 +1,379 @@
+{
+ "project": "iphone",
+ "viewport": {
+  "width": 390,
+  "height": 664
+ },
+ "titles": [
+  {
+   "type": "movie",
+   "id": 438631,
+   "name": "Dune",
+   "viewport": {
+    "width": 390,
+    "height": 664
+   },
+   "playlistMs": 4236,
+   "items": 17,
+   "links": 0,
+   "linkHosts": [],
+   "iframes": 0,
+   "streamRequestsBeforePlay": 0,
+   "embedItems": 16,
+   "ytRequestsBeforePlay": [],
+   "timeToPlayingMs": 996,
+   "playing": true,
+   "afterStart": {
+    "w": 556,
+    "h": 232,
+    "t": 0.5,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 209.12559,
+    "controls": true
+   },
+   "qualityOptions": [
+    "Automatica · 232p",
+    "1080p",
+    "720p",
+    "480p",
+    "324p",
+    "294p",
+    "262p",
+    "232p"
+   ],
+   "qualityAuto": null,
+   "levels": "556x232:avc1.64001f/mp4a.40.5 556x232:avc1.64001f/ac-3 630x262:avc1.64001f/mp4a.40.5 630x262:avc1.64001f/ac-3 706x294:avc1.64001f/mp4a.40.5 706x294:avc1.64001f/ac-3 778x324:avc1.64001f/mp4a.40.5 778x324:avc1.64001f/ac-3 864x360:avc1.64001f/mp4a.40.5 864x360:avc1.64001f/ac-3 864x360:avc1.64001f/mp4a.40.5 864x360:avc1.64001f/ac-3 1186x494:avc1.64001f/mp4a.40.2 1186x494:avc1.64001f/ac-3 1484x618:avc1.640020/mp4a.40.2 1484x618:avc1.640020/ac-3 1920x800:avc1.640028/mp4a.40.2 1920x800:avc1.640028/ac-3 1920x800:avc1.640028/mp4a.40.2 1920x800:avc1.640028/ac-3 1920x800:avc1.640028/mp4a.40.2 1920x800:avc1.640028/ac-3",
+   "subtitleOptions": [],
+   "manualTop": {
+    "label": "1080p",
+    "value": "21",
+    "level": "1",
+    "requested": "21: len22/man-1/cap1/max1/min0 -> man21/load21/next21/cur1",
+    "lastError": "mediaSourceRequiresReset",
+    "errors": " bufferSeekOverHole mediaSourceRequiresReset",
+    "hlsLevels": "556x232 556x232 630x262 630x262 706x294 706x294 778x324 778x324 864x360 864x360 864x360 864x360 1186x494 1186x494 1484x618 1484x618 1920x800 1920x800 1920x800 1920x800 1920x800 1920x800",
+    "w": 1920,
+    "h": 800,
+    "t": 6,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 209.12559,
+    "controls": true
+   },
+   "manualLow": {
+    "label": "232p",
+    "w": 556,
+    "h": 232,
+    "t": 36,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 209.12559,
+    "controls": true
+   },
+   "controls": {
+    "paused": true,
+    "resumed": true,
+    "volume": true,
+    "seek": true,
+    "fullscreen": false
+   },
+   "secondItem": {
+    "embed": "www.youtube-nocookie.com"
+   }
+  },
+  {
+   "type": "movie",
+   "id": 872585,
+   "name": "Oppenheimer",
+   "viewport": {
+    "width": 390,
+    "height": 664
+   },
+   "playlistMs": 7151,
+   "items": 17,
+   "links": 0,
+   "linkHosts": [],
+   "iframes": 0,
+   "streamRequestsBeforePlay": 0,
+   "embedItems": 16,
+   "ytRequestsBeforePlay": [
+    "https://www.youtube-nocookie.com/embed/AByfwXr_JXs?autoplay=1&mute=1&controls=0&disablekb="
+   ],
+   "timeToPlayingMs": 940,
+   "playing": true,
+   "afterStart": {
+    "w": 534,
+    "h": 242,
+    "t": 0.5,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 118.91046000000001,
+    "controls": true
+   },
+   "qualityOptions": [
+    "Automatica · 242p",
+    "1080p",
+    "720p",
+    "480p",
+    "338p",
+    "306p",
+    "274p",
+    "242p"
+   ],
+   "qualityAuto": null,
+   "levels": "534x242:avc1.64001f/mp4a.40.29 606x274:avc1.64001f/mp4a.40.29 676x306:avc1.64001f/mp4a.40.29 746x338:avc1.64001f/mp4a.40.29 852x386:avc1.64001f/mp4a.40.5 864x392:avc1.64001f/mp4a.40.5 1140x516:avc1.64001f/mp4a.40.2 1426x646:avc1.640020/mp4a.40.2 1920x870:avc1.640028/mp4a.40.2 1920x870:avc1.640028/mp4a.40.2 1920x870:avc1.640028/mp4a.40.2",
+   "subtitleOptions": [],
+   "manualTop": {
+    "label": "1080p",
+    "value": "10",
+    "level": "0",
+    "requested": "10: len11/man-1/cap1/max1/min0 -> man10/load10/next10/cur0",
+    "lastError": "mediaSourceRequiresReset",
+    "errors": " bufferSeekOverHole mediaSourceRequiresReset",
+    "hlsLevels": "534x242 606x274 676x306 746x338 852x386 864x392 1140x516 1426x646 1920x870 1920x870 1920x870",
+    "w": 1920,
+    "h": 870,
+    "t": 4.5,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 118.91046000000001,
+    "controls": true
+   },
+   "manualLow": {
+    "label": "242p",
+    "w": 534,
+    "h": 242,
+    "t": 34.5,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 118.91046000000001,
+    "controls": true
+   },
+   "controls": {
+    "paused": true,
+    "resumed": true,
+    "volume": true,
+    "seek": true,
+    "fullscreen": false
+   },
+   "secondItem": {
+    "embed": "www.youtube-nocookie.com"
+   }
+  },
+  {
+   "type": "movie",
+   "id": 693134,
+   "name": "Dune - Parte due",
+   "viewport": {
+    "width": 390,
+    "height": 664
+   },
+   "playlistMs": 7095,
+   "items": 17,
+   "links": 0,
+   "linkHosts": [],
+   "iframes": 0,
+   "streamRequestsBeforePlay": 0,
+   "embedItems": 16,
+   "ytRequestsBeforePlay": [],
+   "timeToPlayingMs": 911,
+   "playing": true,
+   "afterStart": {
+    "w": 560,
+    "h": 294,
+    "t": 0.5,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 183.39155,
+    "controls": true
+   },
+   "qualityOptions": [
+    "Automatica · 294p",
+    "1080p",
+    "720p",
+    "480p",
+    "416p",
+    "364p",
+    "330p",
+    "294p",
+    "260p"
+   ],
+   "qualityAuto": null,
+   "levels": "494x260:avc1.64001f/mp4a.40.29 494x260:avc1.64001f/ac-3 560x294:avc1.64001f/mp4a.40.29 560x294:avc1.64001f/ac-3 628x330:avc1.64001f/mp4a.40.29 628x330:avc1.64001f/ac-3 692x364:avc1.64001f/mp4a.40.5 692x364:avc1.64001f/ac-3 792x416:avc1.64001f/mp4a.40.5 792x416:avc1.64001f/ac-3 864x454:avc1.64001f/mp4a.40.5 864x454:avc1.64001f/ac-3 1058x556:avc1.64001f/mp4a.40.2 1058x556:avc1.64001f/ac-3 1320x694:avc1.640020/mp4a.40.2 1320x694:avc1.640020/ac-3 1920x1010:avc1.640028/mp4a.40.2 1920x1010:avc1.640028/ac-3 1920x1010:avc1.640028/mp4a.40.2 1920x1010:avc1.640028/ac-3 1920x1010:avc1.640028/mp4a.40.2 1920x1010:avc1.640028/ac-3",
+   "subtitleOptions": [],
+   "manualTop": {
+    "label": "1080p",
+    "value": "21",
+    "level": "3",
+    "requested": "21: len22/man-1/cap3/max3/min0 -> man21/load21/next21/cur3",
+    "errors": "",
+    "hlsLevels": "494x260 494x260 560x294 560x294 628x330 628x330 692x364 692x364 792x416 792x416 864x454 864x454 1058x556 1058x556 1320x694 1320x694 1920x1010 1920x1010 1920x1010 1920x1010 1920x1010 1920x1010",
+    "w": 1920,
+    "h": 1010,
+    "t": 5.6,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 183.39155,
+    "controls": true
+   },
+   "manualLow": {
+    "label": "260p",
+    "w": 494,
+    "h": 260,
+    "t": 10.9,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 183.39155,
+    "controls": true
+   },
+   "controls": {
+    "paused": true,
+    "resumed": true,
+    "volume": true,
+    "seek": true,
+    "fullscreen": false
+   },
+   "secondItem": {
+    "embed": "www.youtube-nocookie.com"
+   }
+  },
+  {
+   "type": "movie",
+   "id": 157336,
+   "name": "Interstellar",
+   "viewport": {
+    "width": 390,
+    "height": 664
+   },
+   "playlistMs": 4069,
+   "items": 16,
+   "links": 1,
+   "linkHosts": [
+    "www.youtube.com"
+   ],
+   "iframes": 0,
+   "streamRequestsBeforePlay": 0,
+   "embedItems": 15,
+   "ytRequestsBeforePlay": [
+    "https://www.youtube-nocookie.com/embed/gnOCZhluoow?autoplay=1&mute=1&controls=0&disablekb="
+   ],
+   "timeToPlayingMs": 30423,
+   "playing": false,
+   "afterStart": {
+    "w": 556,
+    "h": 232,
+    "t": 0.1,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 0,
+    "controls": true
+   },
+   "qualityOptions": [
+    "Automatica",
+    "1080p",
+    "720p",
+    "480p",
+    "326p",
+    "294p",
+    "264p",
+    "232p"
+   ],
+   "qualityAuto": null,
+   "levels": "556x232:avc1.64001f/mp4a.40.5 556x232:avc1.64001f/ac-3 556x232:avc1.64001f/ec-3 632x264:avc1.64001f/mp4a.40.5 632x264:avc1.64001f/ac-3 632x264:avc1.64001f/ec-3 704x294:avc1.64001f/mp4a.40.5 704x294:avc1.64001f/ac-3 704x294:avc1.64001f/ec-3 780x326:avc1.64001f/mp4a.40.5 780x326:avc1.64001f/ac-3 780x326:avc1.64001f/ec-3 890x372:avc1.64001f/mp4a.40.5 890x372:avc1.64001f/ac-3 890x372:avc1.64001f/ec-3 1002x418:avc1.64001f/mp4a.40.5 1002x418:avc1.64001f/ac-3 1002x418:avc1.64001f/ec-3 1188x496:avc1.64001f/mp4a.40.2 1188x496:avc1.64001f/ac-3 1188x496:avc1.64001f/ec-3 1484x620:avc1.640020/mp4a.40.2 1484x620:avc1.640020/ac-3 1484x620:avc1.640020/ec-3 1916x800:avc1.640028/mp4a.40.2 1916x800:avc1.640028/ac-3 1916x800:avc1.640028/ec-3 1916x800:avc1.640028/mp4a.40.2 1916x800:avc1.640028/ac-3 1916x800:avc1.640028/ec-3 1916x800:avc1.640028/mp4a.40.2 1916x800:avc1.640028/ac-3 1916x800:avc1.640028/ec-3",
+   "subtitleOptions": [],
+   "manualTop": {
+    "label": "1080p",
+    "value": "31",
+    "requested": "31: len33/man-1/cap1/max1/min0 -> man31/load31/next31/cur1",
+    "lastError": "mediaSourceRequiresReset",
+    "errors": " bufferSeekOverHole mediaSourceRequiresReset aborted mediaSourceRequiresReset mediaSourceRequiresReset aborted aborted mediaSourceRequiresReset mediaSourceRequiresReset aborted mediaSourceRequiresReset",
+    "hlsLevels": "556x232 556x232 556x232 632x264 632x264 632x264 704x294 704x294 704x294 780x326 780x326 780x326 890x372 890x372 890x372 1002x418 1002x418 1002x418 1188x496 1188x496 1188x496 1484x620 1484x620 1484x620 1916x800 1916x800 1916x800 1916x800 1916x800 1916x800 1916x800 1916x800 1916x800",
+    "w": 556,
+    "h": 232,
+    "t": 0.1,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 0,
+    "controls": true
+   },
+   "manualLow": {
+    "label": "232p",
+    "w": 556,
+    "h": 232,
+    "t": 0.1,
+    "paused": false,
+    "muted": false,
+    "volume": 1,
+    "duration": 0,
+    "controls": true
+   },
+   "controls": {
+    "paused": true,
+    "resumed": true,
+    "volume": true,
+    "seek": false,
+    "fullscreen": false
+   },
+   "secondItem": {
+    "embed": "www.youtube-nocookie.com"
+   }
+  },
+  {
+   "type": "tv",
+   "id": 100088,
+   "name": "The Last of Us",
+   "viewport": {
+    "width": 390,
+    "height": 664
+   },
+   "playlistMs": 4169,
+   "items": 2,
+   "links": 0,
+   "linkHosts": [],
+   "iframes": 0,
+   "streamRequestsBeforePlay": 0,
+   "embedItems": 2,
+   "ytRequestsBeforePlay": [
+    "https://www.youtube-nocookie.com/embed/uLtkt8BonwM?autoplay=1&mute=1&controls=0&disablekb="
+   ],
+   "embed": {
+    "host": "www.youtube-nocookie.com",
+    "title": "Official Trailer (YouTube)"
+   }
+  },
+  {
+   "type": "tv",
+   "id": 1396,
+   "name": "Breaking Bad",
+   "viewport": {
+    "width": 390,
+    "height": 664
+   },
+   "noVideosSection": true,
+   "pageUsable": true
+  }
+ ],
+ "errorCase": {
+  "name": "errore simulato",
+  "type": "movie",
+  "id": 438631,
+  "errorShown": true,
+  "msToError": 190,
+  "retryButton": true,
+  "nextButton": true,
+  "pageStillUsable": true
+ },
+ "pageErrors": []
+}
