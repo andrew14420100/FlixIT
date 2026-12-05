@@ -99,8 +99,8 @@ def norm(text):
 
 
 async def identify(core, name):
-    if Path(name).name != name or "/" in name or "\\" in name or name.startswith(".") or not name.lower().endswith(".mp4"):
-        fail(400, "Sono ammessi solo file MP4 con nome valido")
+    if Path(name).name != name or "/" in name or "\\" in name or name.startswith(".") or Path(name).suffix.lower() not in {".mp4", ".mkv"}:
+        fail(400, "Sono ammessi solo file MP4 o MKV con nome valido")
     stem = Path(name).stem
     episode = re.search(r"S(\d+)E(\d+)", stem, re.I)
     kind = "tv" if episode else "movie"
@@ -135,7 +135,8 @@ async def identify(core, name):
     key = f"tv/{media_id}/{season}/{ep}" if episode else f"movie/{media_id}"
     if not KEY.fullmatch(key):
         fail(400, "Identificativo non valido")
-    canonical = f"Serie S{season:02d}E{ep:02d} [tmdb-{media_id}].mp4" if episode else f"Film [tmdb-{media_id}].mp4"
+    ext = Path(name).suffix.lower()
+    canonical = f"Serie S{season:02d}E{ep:02d} [tmdb-{media_id}]{ext}" if episode else f"Film [tmdb-{media_id}]{ext}"
     return key, canonical, details.get("title") or details.get("name") or str(media_id)
 
 
@@ -161,7 +162,7 @@ def install_studio_dashboard(app, core):
             fail(400, "Confermare i diritti di distribuzione del contenuto")
         key, name, title = await identify(core, data.filename)
         async with LOCK:
-            if library_file(key) or (INBOX / name).exists():
+            if library_file(key) or any((INBOX / Path(name).with_suffix(ext)).exists() for ext in (".mp4", ".mkv")):
                 fail(409, "Questo contenuto è già presente o in importazione")
             existing = list(jobs())
             if any(j["key"] == key for j in existing):
