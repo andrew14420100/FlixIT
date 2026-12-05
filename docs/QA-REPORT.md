@@ -28,7 +28,7 @@ Ramo `stability-experience-update`, PR #64 (bozza). Ultimo Quality Gate completo
 
 Nuovi test: `test_bounded_cache.py` (8), `test_memory_stability.py` (8: SEO senza schede in memoria, cache SEO,
 404 contro TMDB irraggiungibile, budget in byte, readiness, dettagli solo superadmin, corsia a bassa priorità,
-errori del browser), `test_ticket_attachments.py` (5), `test_studio_upload_blocks.py` (+4), `test_credentials.py`
+errori del browser), `test_ticket_attachments.py` (5), `test_studio_upload_blocks.py` (+5, compreso il rifiuto dei caricamenti su spazio effimero), `test_credentials.py`
 (+1), `playbackErrors.test.ts` (6), `requestMemo.test.js` (6), `errorReporting.test.js` (2),
 `e2e/stack/player.spec.ts` (3).
 
