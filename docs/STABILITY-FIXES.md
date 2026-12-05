@@ -21,10 +21,10 @@ diversi + 3 richieste/s di navigazione, stesso traffico per il codice in produzi
 
 | Codice | RSS dopo l'avvio | RSS massimo | Supera 512 MiB dopo |
 |---|---|---|---|
-| produzione `9e05de5` | 243–282 MiB | **874–877 MiB** (5 corse) | 15 s |
-| ramo | 131–166 MiB | **208–226 MiB** (5 corse) | mai |
+| produzione `9e05de5` | 243–285 MiB | **874–878 MiB** (6 corse) | 15 s |
+| ramo | 131–166 MiB | **208–226 MiB** (6 corse) | mai |
 
-Prova di durata (60 minuti, ritmo realistico): massimo 228 MiB, nessun riavvio (PERFORMANCE-REPORT).
+Prova di durata sulla versione definitiva (60 minuti, ritmo realistico): massimo 228 MiB, 0 errori, nessun riavvio (PERFORMANCE-REPORT).
 
 **Correzione.**
 - `backend/services/bounded_cache.py`: cache LRU con budget **in byte stimati**, numero massimo di voci e scadenza

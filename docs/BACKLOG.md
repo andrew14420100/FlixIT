@@ -11,8 +11,8 @@ Stato: **aperto** · **in corso** · **fatto (prova: …)**
 |---|---|---|
 | P-1 | Progetto Cloudflare Workers `flixit`: confermare dal pannello che non ha deployment né domini, poi scollegarlo (DEPLOYMENT-AND-ROLLBACK) | aperto — prova raccolta: 200 build su 200 fallite dal 2/12; manca la verifica nel pannello |
 | P-2 | Pubblicazione controllata per Pages e Render (ramo `produzione`) | preparato — da attivare con la tua conferma |
-| P-3 | Compatibilità frontend/backend durante la distribuzione | vedi QA-REPORT |
-| P-4 | Prova di durata di 60 minuti sulla versione definitiva | vedi QA-REPORT |
+| P-3 | Compatibilità frontend/backend durante la distribuzione | fatto (prova: run «Compatibilità frontend/backend» del 5/12, 8/8 e 5/5 test superati nelle due combinazioni miste, nessun errore dovuto al miscuglio; QA-REPORT) |
+| P-4 | Prova di durata di 60 minuti sulla versione definitiva | fatto (prova: run 47556772540 su `d3e23450`, 8.968 richieste, 0 errori, RSS max 228 MiB) |
 | P-5 | Studio: nessun video perso su spazio effimero | fatto nel codice (caricamenti rifiutati, test); da controllare prima di pubblicare che non ci siano caricamenti in corso |
 | P-6 | Ritorno sicuro a una versione precedente | preparato (workflow + script provati in locale); da provare in modalità «solo prova» dopo l'unione |
 

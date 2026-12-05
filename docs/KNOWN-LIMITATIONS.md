@@ -1,5 +1,7 @@
 # Limiti noti e lavoro non completato
 
+Lo stato aggiornato di ogni voce aperta è in [BACKLOG.md](BACKLOG.md).
+
 Elenco onesto di ciò che questo intervento **non** ha fatto o non ha potuto verificare.
 
 ## Verifiche non eseguite

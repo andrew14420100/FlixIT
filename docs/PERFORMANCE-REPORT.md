@@ -11,7 +11,7 @@ Tutti i valori sono misurati in GitHub Actions; i dati grezzi sono sul ramo `dat
 | Software | Python 3.11.9, uvicorn 1 worker, MongoDB 7 locale, TMDB finto (ritardo 40 ms) | Lighthouse 12.2.1, Chrome headless |
 | Rete | locale | mobile: Moto G Power simulato, 4G lenta, CPU ×4; desktop: preset desktop |
 | Cache | avvio a freddo, cache vuote | prima visita (cache del browser vuota) |
-| Codice | `9e05de5` contro il ramo: `ef26da28` (durata 60 min), `4637d0b2` (versione finale: carico e confronto) | `https://doveguardarlo.eu` contro l'anteprima del ramo, **stesso backend di produzione** |
+| Codice | `9e05de5` contro il ramo: `d3e23450` (versione definitiva: durata, carico e confronto), `4637d0b2` (carico) | `https://doveguardarlo.eu` contro l'anteprima del ramo, **stesso backend di produzione** |
 
 **Attenzione.** Il runner ha molta più CPU di Render Free (0,1 CPU condivisa): le latenze assolute e la capacità
 non valgono per Render. Valgono i confronti nelle stesse condizioni e l'andamento della memoria, che non dipende
@@ -21,23 +21,27 @@ dalla CPU. I dati di Render (metriche e log) non erano accessibili da qui.
 
 | | Prima | Dopo |
 |---|---|---|
-| RSS dopo l'avvio | 243–282 MiB (5 corse) | 131–166 MiB (5 corse) |
-| RSS massimo | **874–877 MiB** | **208–226 MiB** |
-| Errori (timeout 30 s), versione finale | 16 | **0** |
+| RSS dopo l'avvio | 243–285 MiB (6 corse) | 131–166 MiB (6 corse) |
+| RSS massimo | **874–878 MiB** | **208–226 MiB** |
+| Errori (timeout 30 s), ultime due corse | 16 e 2 | **0 e 0** |
 | Supera 512 MiB (limite Render) | dopo 15 s | mai |
 | Processo vivo alla fine | sì (in CI non c'è il limite) | sì |
 
-## Backend: prova di durata (60 minuti, 0,5 SEO/s + 2 richieste/s, codice `ef26da28`)
+## Backend: prova di durata (60 minuti, 0,5 SEO/s + 2 richieste/s)
+
+Versione definitiva `d3e23450` (run 47556772540, 5/12 sera):
 
 | Minuto | 0 | 5 | 10 | 20 | 30 | 40 | 50 | 58 |
 |---|---|---|---|---|---|---|---|---|
-| RSS (MiB) | 128 | 180 | 196 | 210 | 218 | 224 | 226 | 228 |
+| RSS (MiB) | 136 | 181 | 198 | 211 | 218 | 224 | 226 | 228 |
 
-8.965 richieste, nessun riavvio, nessun 5xx. 8 timeout del client, tutti su `/api/public/sections/data` nei primi
-3 minuti: corretti dopo questa prova (F-02); nel Quality Gate successivo gli errori sono 0.
-La crescita rallenta (ultimi 30 minuti: circa +10 MiB, ~18 MiB/h in calo): le cache si riempiono verso il loro
-budget. Massimo 228 MiB, sotto l'obiettivo di 350 MiB. **Una prova di 60 minuti non dimostra le 24 ore**: va
-osservata la produzione (vedi QA-REPORT).
+8.968 richieste, **0 errori**, nessun riavvio. p95 a regime: righe 0,25 s, ricerca 0,29 s, archivio 0,04 s.
+La crescita rallenta (+6, +2,4, +1,7 MiB negli ultimi tre intervalli di 10 minuti; ~18 MiB/h sull'ultima mezz'ora,
+in calo): le cache si riempiono verso il loro budget. Massimo 228 MiB, sotto l'obiettivo di 350 MiB.
+**Una prova di 60 minuti non dimostra le 24 ore**: va osservata la produzione (BACKLOG D-1).
+
+La prova precedente (`ef26da28`) aveva 8 timeout su `/api/public/sections/data` nei primi 3 minuti; la correzione
+successiva li ha eliminati, come conferma questa ripetizione.
 
 ## Backend: latenze dopo un avvio (stesso traffico, p95)
 
@@ -66,7 +70,7 @@ a regime (prova di durata) righe 0,30 s, ricerca 0,37 s, archivio 0,52 s al p95.
 | 35/s | 3.169 | 0 | 12 ms | 0,35 s | 0,65 s |
 | ritorno a 2/s | 301 | 0 | 51 ms | 0,24 s | 0,28 s |
 
-RSS massimo 228 MiB, nessun errore. Il p95 di ~2 s nei primi gradini è l'attesa limitata dopo l'avvio.
+Versione definitiva: RSS massimo 236 MiB, nessun errore (corsa precedente 228 MiB). Il p95 di ~2 s nei primi gradini è l'attesa limitata dopo l'avvio.
 Le 624 risposte 429 vengono dal limite per IP del proxy TMDB (240 al minuto): tutto il carico arriva da un solo IP,
 in produzione è distribuito. **Saturazione non raggiunta a 35 richieste/s su questa macchina**; su Render Free la
 capacità è molto più bassa e non è stata misurata. Recupero dopo il picco: immediato.
