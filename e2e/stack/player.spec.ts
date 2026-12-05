@@ -4,6 +4,8 @@ import { returningVisitor } from "./helpers";
 // Player: un guasto temporaneo non deve apparire come «contenuto mancante», si deve poter
 // riprovare senza uscire, e chiudendo il player non devono restare media o memoria trattenuta.
 test.beforeEach(async ({ context }) => { await returningVisitor(context); });
+// gc() esposto per misurare la memoria trattenuta dopo le chiusure del player (vale per tutto il file).
+test.use({ launchOptions: { args: ["--js-flags=--expose-gc"] } });
 
 const json = (status: number, body: unknown) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
 
@@ -40,8 +42,6 @@ test("sessione scaduta: «Accesso richiesto» con il collegamento all'accesso", 
 });
 
 test.describe("rilascio delle risorse", () => {
-  test.use({ launchOptions: { args: ["--js-flags=--expose-gc"] } });
-
   test("aperture e chiusure ripetute del player non lasciano media attivi né memoria trattenuta", async ({ page }) => {
     await page.route("**/api/public/watch-video/movie/**", (r) => r.fulfill(json(200, { found: true, provider: "youtube", youtube_id: "eRsGyueVLvQ" })));
     await page.route(/youtube(-nocookie)?\.com/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<html><body>video</body></html>" }));

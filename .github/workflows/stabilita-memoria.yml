@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: dg-stabilita-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false  # la prova di durata (60 min) non va interrotta da un push successivo
 
 env:
   BASE_SHA: 9e05de5f7123f080c9f3c6a241c55116b9c37a93
