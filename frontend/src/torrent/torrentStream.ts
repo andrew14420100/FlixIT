@@ -34,9 +34,12 @@ export async function fetchTorrentSources(mediaType, tmdbId, season, episode, si
     ? `${API_URL}/api/public/torrent/tv/${tmdbId}/${season || 1}/${episode || 1}`
     : `${API_URL}/api/public/torrent/movie/${tmdbId}`;
   const res = await fetch(url, { signal, cache: "no-store", headers: { Accept: "application/json" } });
-  if (!res.ok) return { enabled: false, sources: [] };
+  if (!res.ok) throw new Error("Il servizio delle sorgenti ha risposto con errore (" + res.status + ").");
   const data = await res.json().catch(() => null);
-  return { enabled: !!data?.enabled, sources: Array.isArray(data?.sources) ? data.sources : [] };
+  if (!data || typeof data.enabled !== "boolean" || !Array.isArray(data.sources)) {
+    throw new Error("Risposta non valida dal servizio delle sorgenti.");
+  }
+  return { enabled: data.enabled, sources: data.sources };
 }
 
 function controlledByOurWorker() {

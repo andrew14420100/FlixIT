@@ -115,6 +115,7 @@ function WatchPlayer() {
   }>({ status: "resolving" });
   // WebTorrent (sorgenti P2P autorizzate): stato del caricamento e stream attivo.
   const [torrentStatus, setTorrentStatus] = useState(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const torrentRef = useRef(null);
   const [title, setTitle] = useState("");
   const [backdrop, setBackdrop] = useState("");
@@ -212,13 +213,26 @@ function WatchPlayer() {
     const torrentAbort = new AbortController();
     // Se la libreria locale non ha il video, prova le sorgenti torrent autorizzate.
     const tryTorrentOr = async (fallbackState) => {
-      if (!torrentSupported()) { if (!cancelled) setStreamState(fallbackState); return; }
-      let info = { enabled: false, sources: [] };
+      let info;
       try {
         info = await fetchTorrentSources(isTv ? "tv" : "movie", tmdbId, season, episode, torrentAbort.signal);
-      } catch {}
+      } catch {
+        if (!cancelled) setStreamState({ status: "error", message: "Il servizio delle sorgenti non risponde correttamente. Riprova." });
+        return;
+      }
       if (cancelled) return;
-      if (!info.enabled || !info.sources.length) { setStreamState(fallbackState); return; }
+      if (!info.enabled) {
+        setStreamState({ ...fallbackState, message: fallbackState.status === "error" ? fallbackState.message : "La riproduzione dalle sorgenti P2P è disattivata e non è disponibile un video nella libreria." });
+        return;
+      }
+      if (!info.sources.length) {
+        setStreamState({ ...fallbackState, message: fallbackState.status === "error" ? "Nessuna sorgente autorizzata trovata; la libreria video è momentaneamente non raggiungibile. Riprova." : "Non è stata trovata una sorgente video autorizzata per questo titolo." });
+        return;
+      }
+      if (!torrentSupported()) {
+        setStreamState({ status: "error", message: "È disponibile una sorgente P2P, ma questo browser non supporta la riproduzione richiesta. Prova con un browser compatibile." });
+        return;
+      }
       setTorrentStatus({ phase: "metadata", peers: 0, speed: 0, progress: 0 });
       let lastError = null;
       for (const source of info.sources) {
@@ -237,6 +251,7 @@ function WatchPlayer() {
           lastError = err;
         }
       }
+      setTorrentStatus(null);
       setStreamState({
         status: "unavailable",
         message: lastError?.message || "La sorgente torrent non è raggiungibile in questo momento.",
@@ -260,10 +275,11 @@ function WatchPlayer() {
       .then(async (response) => {
         const data = await response.json().catch(() => null);
         if (response.status === 401 || response.status === 403) throw new Error("Accedi per guardare i video della tua libreria.");
-        if (!response.ok) return { success: false, reason: "no_source", message: "Nessuna fonte video disponibile per questo titolo." };
+        if (!response.ok) return { success: false, reason: response.status >= 500 ? "temporary" : "no_source", message: response.status >= 500 ? "Libreria video momentaneamente non raggiungibile." : "Nessuna fonte video disponibile per questo titolo." };
         return data;
       })
       .then((data) => {
+        if (cancelled) return;
         if (data?.success && data.stream) {
           cacheStream(mediaType, tmdbId, season, episode, data);
           setStreamState({
@@ -318,7 +334,7 @@ function WatchPlayer() {
       torrentRef.current?.destroy?.();
       torrentRef.current = null;
     };
-  }, [tmdbId, mediaType, isTv, season, episode, isValidTmdbId]);
+  }, [tmdbId, mediaType, isTv, season, episode, isValidTmdbId, retryAttempt]);
 
   // Metadata/artwork load in parallel with stream resolution.
   useEffect(() => {
@@ -664,7 +680,7 @@ function WatchPlayer() {
             variant="h4"
             sx={{ color: "#fff", fontWeight: 700, mb: 1.5, textAlign: "center" }}
           >
-            Stream non disponibile
+            {streamState.status === "error" ? "Riproduzione momentaneamente non disponibile" : "Stream non disponibile"}
           </Typography>
           <Typography
             variant="body1"
@@ -677,6 +693,14 @@ function WatchPlayer() {
           >
             {streamState.message || "La sorgente non è disponibile in questo momento."}
           </Typography>
+          <Button
+            variant="outlined"
+            onClick={() => setRetryAttempt((n) => n + 1)}
+            sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)", mb: 2, px: 4 }}
+            data-testid="watch-retry"
+          >
+            Riprova
+          </Button>
           <Button
             variant="contained"
             onClick={handleGoBack}
