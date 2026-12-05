@@ -1,6 +1,7 @@
 """Credenziali: niente valori di riserva, niente chiavi nelle risposte o nei log, ponte TMDB protetto."""
 import logging
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -41,8 +42,9 @@ def test_nessuna_chiave_scritta_nel_codice():
         if "tests" in path.parts:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        assert 'os.environ.get("JWT_SECRET", "' not in text, path
-        assert 'os.environ.get("TMDB_API_KEY", "' not in text or 'os.environ.get("TMDB_API_KEY", "")' in text, path
+        # Nessun valore di riserva non vuoto per le credenziali.
+        assert not re.search(r'(?:getenv|environ\.get)\(\s*"(?:JWT_SECRET|TMDB_API_KEY|STRIPE_SECRET_KEY)"\s*,\s*"[^"]+"', text), path
+        assert not re.search(r'(?:getenv|environ\.get)\(\s*"(?:JWT_SECRET|TMDB_API_KEY|STRIPE_SECRET_KEY)"\s*\)\s*or\s*"', text), path
 
 
 def test_log_senza_chiavi(caplog):
