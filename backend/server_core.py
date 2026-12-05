@@ -479,8 +479,11 @@ async def fetch_tmdb_data(endpoint: str, params: dict = None, cache: bool = True
     if entry and age < TMDB_CACHE_TTL.total_seconds():
         return entry[1]
     stale = entry[1] if entry else None
+    priority = TMDB_PRIORITY.get()
     pending = _tmdb_inflight.get(cache_key)
-    if pending is not None:
+    # Un utente non si accoda a una richiesta identica partita da un lavoro in background (corsia lenta):
+    # ne fa una propria. Il contrario va bene: il lavoro in background riusa quella dell'utente.
+    if pending is not None and not (priority == "user" and getattr(pending, "_dg_priority", "user") == "background"):
         return await asyncio.shield(pending)
 
     async def _load():
@@ -509,15 +512,17 @@ async def fetch_tmdb_data(endpoint: str, params: dict = None, cache: bool = True
         return stale
 
     task = asyncio.ensure_future(_load())
+    task._dg_priority = priority
     _tmdb_inflight[cache_key] = task
     try:
         # shield: se il client che ha avviato la richiesta si disconnette, gli altri in attesa la ricevono comunque.
         return await asyncio.shield(task)
     finally:
         if task.done():
-            _tmdb_inflight.pop(cache_key, None)
+            if _tmdb_inflight.get(cache_key) is task:
+                _tmdb_inflight.pop(cache_key, None)
         else:
-            task.add_done_callback(lambda _t, k=cache_key: _tmdb_inflight.pop(k, None))
+            task.add_done_callback(lambda t, k=cache_key: _tmdb_inflight.pop(k, None) if _tmdb_inflight.get(k) is t else None)
 
 
 # ---- Response cache for hot public endpoints (TTL + stale-while-revalidate) ----
