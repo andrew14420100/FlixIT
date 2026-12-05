@@ -144,14 +144,14 @@ def install_seo(app, core):
         try:
             for doc in core.db["coming_streaming"].find_one({"_id": "list-v2"}, {"items.type": 1, "items.tmdbId": 1}).get("items") or []:
                 add(doc["type"], doc["tmdbId"])
-        except Exception:
-            pass
+        except Exception as exc:
+            core.logger.warning("sitemap: operazione non riuscita (%s)", exc.__class__.__name__)
         try:
             cursor = core.db["italian_index"].find({"ok": True}, {"type": 1, "tmdbId": 1}).limit(20000)
             for doc in cursor:
                 add(doc.get("type") or "movie", doc.get("tmdbId"))
-        except Exception:
-            pass
+        except Exception as exc:
+            core.logger.warning("sitemap: operazione non riuscita (%s)", exc.__class__.__name__)
         for kind in ("movie", "tv"):
             for page in range(1, 11):
                 data = await tmdb(f"/discover/{kind}", {"watch_region": "IT", "with_watch_monetization_types": "flatrate|free|ads|rent|buy",

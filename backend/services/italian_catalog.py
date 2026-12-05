@@ -123,8 +123,8 @@ class ItalianIndex:
         self.col = core.db["italian_index"]
         try:
             self.col.create_index([("type", 1), ("tmdbId", 1)], unique=True)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("indice italiano: operazione non riuscita (%s)", exc.__class__.__name__)
         self.mem: dict = {}
         self.inflight: dict = {}
         self.tasks: set = set()
@@ -235,8 +235,8 @@ class ItalianIndex:
             update["poster_path"] = poster
         try:
             self.core.media_assets.update_one({"type": doc["type"], "tmdbId": doc["tmdbId"]}, {"$set": update})
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("indice italiano: operazione non riuscita (%s)", exc.__class__.__name__)
 
 
 def _maybe_cinema(item) -> bool:

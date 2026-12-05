@@ -1250,8 +1250,8 @@ def _admin_hidden_titles() -> dict:
         for doc in db["italian_index"].find({"ok": False}, {"_id": 0, "type": 1, "tmdbId": 1}):
             kind = "tv" if doc.get("type") == "tv" else "movie"
             hidden[kind].append(doc.get("tmdbId"))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("catalogo: operazione non riuscita (%s)", exc.__class__.__name__)
     return hidden
 
 
@@ -1533,8 +1533,8 @@ async def admin_hero_suggestions(admin = Depends(get_current_admin)):
             })
         try:
             items = await filter_available(items, limit=len(items) or 1)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("catalogo: operazione non riuscita (%s)", exc.__class__.__name__)
         return items[:limit]
 
     groups = [
