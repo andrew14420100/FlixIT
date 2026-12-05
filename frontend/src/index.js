@@ -18,6 +18,7 @@ import router from "./routes";
 import { installTvNavigation } from "./utils/tvNavigation";
 import MainLoadingScreen from "./components/MainLoadingScreen";
 import GlobalErrorBoundary from "./components/GlobalErrorBoundary";
+import { createRequestMemo } from "./utils/requestMemo";
 
 // Tema dell'app. Gli indicatori di caricamento hanno un nome predefinito: senza, un lettore
 // di schermo annuncia una «barra di avanzamento» senza dire cosa (violazione WCAG segnalata da axe).
@@ -34,8 +35,7 @@ function installPublicCatalogueRequestBudget() {
   window.__flixitCatalogueBudgetInstalled = true;
 
   const nativeFetch = window.fetch.bind(window);
-  const memo = new Map();
-  const MAX_HOME_TMDB_PAGE = 2;
+  const memo = createRequestMemo({ maxEntries: 150, maxBytes: 10 * 1024 * 1024 });
   const MAX_CATALOGUE_CONCURRENCY = 4;
   const queue = [];
   let activeCatalogueRequests = 0;
@@ -153,44 +153,13 @@ function installPublicCatalogueRequestBudget() {
       return nativeFetch(input, init);
     }
 
+    // In home le richieste del catalogo passano da una coda (massimo 4 insieme) per non saturare la
+    // connessione mentre si caricano le righe. Nessuna pagina viene più sostituita da una risposta vuota:
+    // lo scorrimento e la paginazione ricevono sempre i dati veri.
     const homeRequest = isHome();
-    if (homeRequest && url.pathname.startsWith("/api/public/tmdb/")) {
-      const page = Number(url.searchParams.get("page") || 1);
-      if (page > MAX_HOME_TMDB_PAGE) {
-        return new Response(
-          JSON.stringify({ items: [], results: [], page, total: 0, total_pages: MAX_HOME_TMDB_PAGE }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
-      }
-    }
-
-    const key = cacheKeyFor(url);
-    const now = Date.now();
-    const hit = memo.get(key);
-    if (hit && hit.expiresAt > now) {
-      try {
-        const response = await hit.promise;
-        return response.clone();
-      } catch {
-        memo.delete(key);
-      }
-    }
-
     const signal = init?.signal || (input instanceof Request ? input.signal : undefined);
     const request = () => nativeFetch(input, init);
-    const promise = (homeRequest ? runBudgeted(request, signal) : request())
-      .then((response) => {
-        if (!response.ok) memo.delete(key);
-        return response;
-      })
-      .catch((error) => {
-        memo.delete(key);
-        throw error;
-      });
-
-    memo.set(key, { expiresAt: now + ttlFor(url.pathname), promise });
-    const response = await promise;
-    return response.clone();
+    return memo.get(cacheKeyFor(url), ttlFor(url.pathname), () => (homeRequest ? runBudgeted(request, signal) : request()));
   };
 }
 
@@ -199,9 +168,8 @@ function installPlayerResolutionCoalescing() {
   window.__flixitPlayerRequestCacheInstalled = true;
 
   const nativeFetch = window.fetch.bind(window);
-  const memo = new Map();
+  const memo = createRequestMemo({ maxEntries: 40, maxBytes: 1024 * 1024 });
   const PLAYER_TTL_MS = 2 * 60 * 1000;
-  const MAX_ENTRIES = 40;
 
   const isPlayerResolution = (pathname) =>
     /^\/api\/player\/(?:movie\/\d+|tv\/\d+\/\d+\/\d+)$/.test(pathname);
@@ -220,18 +188,6 @@ function installPlayerResolutionCoalescing() {
       return nativeFetch(input, init);
     }
 
-    const key = url.pathname;
-    const now = Date.now();
-    const hit = memo.get(key);
-    if (hit && hit.expiresAt > now) {
-      try {
-        const response = await hit.promise;
-        return response.clone();
-      } catch {
-        memo.delete(key);
-      }
-    }
-
     // Deliberately do not share the caller's AbortSignal with the underlying
     // resolver. Hero/Detail may unmount immediately after navigation to Watch;
     // allowing that unmount to abort the shared request would force Watch to
@@ -241,27 +197,7 @@ function installPlayerResolutionCoalescing() {
       const { signal: _ignored, ...rest } = init;
       sharedInit = rest;
     }
-
-    const promise = nativeFetch(input, sharedInit)
-      .then((response) => {
-        if (!response.ok) memo.delete(key);
-        return response;
-      })
-      .catch((error) => {
-        memo.delete(key);
-        throw error;
-      });
-
-    memo.set(key, { expiresAt: now + PLAYER_TTL_MS, promise });
-    if (memo.size > MAX_ENTRIES) {
-      [...memo.entries()]
-        .sort((a, b) => a[1].expiresAt - b[1].expiresAt)
-        .slice(0, memo.size - MAX_ENTRIES)
-        .forEach(([oldKey]) => memo.delete(oldKey));
-    }
-
-    const response = await promise;
-    return response.clone();
+    return memo.get(url.pathname, PLAYER_TTL_MS, () => nativeFetch(input, sharedInit));
   };
 }
 
