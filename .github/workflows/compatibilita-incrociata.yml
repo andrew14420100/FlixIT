@@ -21,6 +21,8 @@ jobs:
         include:
           - { frontend: nuovo, backend: produzione }
           - { frontend: produzione, backend: nuovo }
+          # Riferimento: stesse versioni, per distinguere i 5xx attesi nello stack di prova da quelli dovuti al miscuglio.
+          - { frontend: nuovo, backend: nuovo }
     services:
       mongo:
         image: mongo:7
@@ -87,7 +89,9 @@ jobs:
       - name: Errori del backend durante la prova
         if: always()
         run: |
-          echo "5xx: $(grep -cE '" 5[0-9][0-9]' backend.log || true)"; grep -E 'Traceback|Exception in ASGI' backend.log | head -20 || true
+          echo "5xx: $(grep -cE '" 5[0-9][0-9]' backend.log || true)"
+          grep -E '" 5[0-9][0-9]' backend.log | sed -E 's/.*"(GET|POST|PUT|PATCH|DELETE) ([^? ]*)[^"]*" ([0-9]+).*/\1 \2 \3/' | sed -E 's#/[0-9]+#/N#g' | sort | uniq -c | sort -rn | tee -a "$GITHUB_STEP_SUMMARY" || true
+          grep -E 'Traceback|Exception in ASGI' backend.log | head -20 || true
           ! grep -q 'Exception in ASGI' backend.log
       - uses: actions/upload-artifact@v4
         if: failure()

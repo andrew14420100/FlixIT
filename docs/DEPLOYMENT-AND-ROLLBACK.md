@@ -1,70 +1,131 @@
 # Pubblicazione e ritorno alla versione precedente
 
-## Come funziona oggi
+## Situazione attuale (5 dicembre 2026)
 
-| Servizio | Ramo | Quando pubblica |
+| Servizio | Ramo pubblicato | Quando pubblica |
 |---|---|---|
 | Render `flixit-backend` (Free, 512 MiB, Francoforte) | `integrazione-webtorrent` | a ogni push, senza attendere i controlli |
 | Cloudflare Pages `flixit` | `integrazione-webtorrent` (produzione), altri rami in anteprima | a ogni push, build propria |
-| GitHub Actions | push su `main`/`integrazione-webtorrent` e PR | Quality Gate, credenziali, (sul ramo di lavoro) memoria e prestazioni |
+| Cloudflare **Workers** `flixit` (progetto distinto) | tutti i rami | build fallita su ogni commit (sotto) |
 
 Il 5 dicembre Render ha pubblicato alle 06:01:41 e il Quality Gate è terminato alle 06:04:16: i controlli non
 erano vincolanti.
 
-## Processo proposto
+## Il controllo rosso «Workers Builds: flixit»
 
-1. Lavoro su un ramo dedicato, PR verso `integrazione-webtorrent`.
-2. Sulla PR girano: controllo credenziali; Quality Gate (`backend-tests` con MongoDB vero, `frontend-tests` con
-   Jest, test del middleware e del proxy Cloudflare, build di produzione, ricerca di credenziali nella build;
-   **`memoria-backend`**, 4 minuti di carico con limite 350 MiB; `e2e-stack` con Playwright sullo stack completo).
-3. Sul ramo di stabilizzazione, a richiesta: prova di memoria di 10 minuti contro il codice in produzione e prova di
-   durata di 60 minuti (`[durata]` nel messaggio del commit); Lighthouse produzione/anteprima (`[prestazioni]`).
-4. Revisione dei risultati (ramo `dati-stabilita`) e approvazione del proprietario.
-5. Unione nella PR. **Render pubblica solo quando tutti i controlli del commit sono verdi** (vedi sotto).
-6. Smoke test di produzione (elenco qui sotto).
-7. Osservazione: `/api/health/ready` e `/api/admin/health/details`, metriche di Render per 24 ore.
+| Dato | Valore |
+|---|---|
+| Primo commit con questo controllo | 2 dicembre 2026, 21:31 UTC (prima non esisteva) |
+| Commit esaminati con il controllo | 200, su tutti i rami |
+| Build riuscite | **0** |
+| Durata di ogni build | meno di un secondo (fallisce prima di costruire qualcosa) |
+| Configurazione Workers nel repository (`wrangler.toml/json`) | nessuna |
 
-## Da attivare con la tua autorizzazione
+È un progetto **Cloudflare Workers** chiamato come il progetto Pages, collegato al repository il 2 dicembre
+(probabilmente dal nuovo pannello unificato «Workers & Pages»). Non ha mai completato una build da Git, quindi non
+può aver pubblicato nulla da Git. Il sito è servito da **Pages** (le anteprime e la produzione funzionano e il proxy
+`/api` è una Pages Function).
 
-Queste modifiche toccano la configurazione di produzione e non sono state applicate.
+**Non l'ho scollegato.** Mancano due prove che si vedono solo nel pannello Cloudflare, e Claude in Chrome non era
+raggiungibile:
+1. Workers & Pages → `flixit` (icona Worker, non Pages) → **Deployments**: nessuna versione attiva, oppure una caricata a mano?
+2. Stesso progetto → **Settings → Domains & Routes**: nessun dominio o route su `doveguardarlo.eu`?
 
-1. **Render → flixit-backend → Settings → Build & Deploy → Auto-Deploy: «After CI Checks Pass»**.
-   `render.yaml` sul ramo contiene già `autoDeployTrigger: checksPass`, ma vale solo se il servizio è gestito dal
-   Blueprint. Con questa impostazione Render non pubblica se un controllo fallisce o se non ne trova nessuno.
-2. **GitHub → Settings → Branches → regola per `integrazione-webtorrent`**: richiedere i controlli
-   «backend-tests», «frontend-tests», «memoria-backend», «e2e-stack», «Controllo credenziali» prima dell'unione.
-3. **Cloudflare Pages** non attende GitHub. Due possibilità senza costi:
-   - lasciare la pubblicazione automatica (il frontend è statico e il rollback è immediato dal pannello), oppure
-   - disattivare le pubblicazioni automatiche di produzione e pubblicare con `wrangler pages deploy` da un job
-     GitHub che parte dopo il Quality Gate (serve un token API Cloudflare come secret del repository).
-4. Variabili su Render, facoltative: `MEMORY_SOFT_LIMIT_MIB` (predefinito 380), `TMDB_CACHE_MAX_MB` (48),
-   `TMDB_PROXY_CACHE_MAX_MB` (24), `RESPONSE_CACHE_MAX_MB` (24), `ITALIAN_FILTER_WAIT_SECONDS` (2),
-   `CORS_ORIGIN_REGEX`. I valori predefiniti sono quelli provati.
+Se entrambe sono vuote il progetto è inutilizzato: **Settings → Build → Disconnect** (stacca solo Git) o
+**Delete** il Worker. Il progetto Pages `flixit` **non va toccato**. Costo: zero.
 
-## Smoke test dopo la pubblicazione
+Con il processo qui sotto questo controllo non blocca più le pubblicazioni, ma va comunque rimosso: tiene rosse le PR.
 
-Senza credenziali e senza scritture:
+## Processo di pubblicazione controllata (preparato, da attivare)
 
-```
-GET https://flixit-backend.onrender.com/api/health          → 200 healthy
-GET https://flixit-backend.onrender.com/api/health/ready    → 200, checks.database = ok
-GET https://doveguardarlo.eu/                                → 200, meta dg-rev del commit
-GET https://doveguardarlo.eu/api/public/home-bootstrap-fast  → 200, righe presenti
-GET https://doveguardarlo.eu/api/tmdb/genre/movie/list       → 200
-GET https://doveguardarlo.eu/api/public/seo/movie/603        → 200 con titolo
-GET https://doveguardarlo.eu/api/public/sitemap.xml          → 200, XML valido
-```
+Il ramo **`produzione`** è l'unico che Pages e Render pubblicano. Lo aggiorna soltanto il workflow
+**«Pubblica in produzione»** (`.github/workflows/pubblica-produzione.yml`):
 
-Con l'account superadmin: `/api/admin/health/details` (RSS, cache, richieste lente), apertura di Studio,
-apertura di un ticket con un'immagine.
+1. Lo avvii tu da GitHub → Actions → «Pubblica in produzione» → «Run workflow» sul ramo
+   `integrazione-webtorrent`, con un motivo e la parola `PUBBLICA`.
+2. Sull'**esatto commit** girano: Quality Gate completo (backend, Jest, proxy e middleware Cloudflare, build,
+   memoria sotto carico, end-to-end), controllo credenziali e **compatibilità incrociata** (frontend nuovo con il
+   backend in produzione e viceversa).
+3. Solo se tutto è verde, `produzione` riceve un nuovo commit con il contenuto verificato e il riferimento
+   all'origine (`Origine: integrazione-webtorrent@<sha>`). Nessuna cronologia viene riscritta.
+4. Pages e Render pubblicano lo stesso commit. Il workflow attende che **entrambi** lo servano
+   (`<meta name="dg-commit">` nel sito, campo `commit` di `/api/health`) e poi esegue i controlli di fumo.
 
-## Ritorno alla versione precedente
+Rispetto a «After CI Checks Pass» di Render questo processo: vale anche per Cloudflare Pages, che non sa attendere
+GitHub; non dipende dal controllo Workers rosso (che con «After CI Checks Pass» bloccherebbe ogni pubblicazione);
+pubblica frontend e backend dallo stesso commit; costa zero (nessun token Cloudflare, nessun servizio nuovo).
 
-La 2.25.1 non cambia lo schema del database e non migra dati. Aggiunge soltanto:
-la collezione GridFS `ticket_files` (solo nuovi allegati) e la cartella `studio-status` dell'importatore.
+Stato: il ramo `produzione` esiste (commit `7d14cb8`, stesso contenuto di `9e05de5` in produzione).
+I workflow sono sulla PR #64 e funzionano solo quando sono sul ramo predefinito (`main`).
 
-- **Backend**: Render → Deploys → «Rollback» sul deploy di `9e05de5`. Oppure, da Git, un commit di ripristino
-  sul ramo (non riscrivere la cronologia): `git revert -m 1 <merge della PR #64>` e push.
+### Da attivare con la tua conferma finale, in quest'ordine
+
+1. Unire la PR #64 in `integrazione-webtorrent` e allineare `main` (i workflow «Run workflow» devono stare sul ramo predefinito).
+   Fino al passo 3 questo pubblica ancora nel modo attuale: è la pubblicazione della 2.25.1.
+2. **Cloudflare Pages** → progetto `flixit` → Settings → Builds & deployments → **Production branch: `produzione`**.
+3. **Render** → flixit-backend → Settings → Build & Deploy → **Branch: `produzione`**, Auto-Deploy: **On Commit**.
+   (Se il servizio è gestito dal Blueprint, `render.yaml` sul ramo contiene già queste due impostazioni.)
+4. **GitHub** → Settings → Branches → regola per `produzione`: solo GitHub Actions può aggiornarlo (nessun push diretto,
+   niente force push). Facoltativo ma consigliato: regola per `integrazione-webtorrent` che richiede le PR.
+5. Dal passo 3 in poi ogni pubblicazione passa da «Pubblica in produzione».
+
+Hai già approvato «After CI Checks Pass»: con il ramo `produzione` il controllo avviene prima, nel workflow, e
+quell'impostazione non serve. Se preferisci tenerla in aggiunta, funziona solo dopo aver rimosso il progetto Workers.
+
+## Compatibilità durante la distribuzione
+
+Pages e Render finiscono la build in momenti diversi: per qualche minuto convivono versioni diverse.
+Analisi delle differenze 2.25.0 → 2.25.1 e prova automatica (`compatibilita-incrociata.yml`, risultati in QA-REPORT):
+
+| Combinazione | Cosa cambia | Esito atteso |
+|---|---|---|
+| Frontend nuovo + backend vecchio | `/api/public/client-errors` non esiste ancora (404 al `sendBeacon`, ignorato); nessun altro endpoint nuovo usato dal sito pubblico; lo Studio legge `importer`/`persistent` assenti (avvisi non mostrati) | funziona |
+| Frontend vecchio + backend nuovo | SEO risponde 503 invece di 404 se TMDB non risponde (il middleware lo tratta come errore temporaneo); allegati ora su GridFS (stesse API); CORS ristretto (il sito usa lo stesso dominio) | funziona |
+| Proxy `/api` (Pages Function) | viaggia con il frontend | — |
+
+Nessuna migrazione di dati: il database è compatibile in entrambe le direzioni (sotto).
+
+## Ritorno a una versione precedente
+
+**Workflow «Torna a una versione pubblicata»** (`ritorna-versione.yml`): indichi la versione (le prime lettere del
+commit di origine) e la parola `RIPRISTINA`. Accetta solo versioni pubblicate davvero su `produzione`, crea un nuovo
+commit con quel contenuto (nessun force push), attende Pages e Render e ripete i controlli di fumo. Ha una modalità
+«solo prova» che calcola il ritorno senza applicarlo. Gli script (`scripts/pubblicazione/`) sono stati provati in
+locale: pubblicazione, ripubblicazione dello stesso contenuto (nessun commit), prova senza push, ritorno, versione
+inesistente rifiutata, nuova pubblicazione dopo il ritorno, cronologia conservata.
+
+Prima dell'attivazione del ramo `produzione` il ritorno si fa così:
+- **Backend**: Render → Deploys → «Rollback» sul deploy di `9e05de5`.
 - **Frontend**: Cloudflare Pages → Deployments → deploy precedente → «Rollback to this deployment».
-- Allegati caricati con la 2.25.1 in GridFS: dopo un rollback la 2.25.0 non sa leggerli (risponde 502).
-  Restano nel database e tornano visibili ripubblicando la 2.25.1.
+
+### Dati
+
+La 2.25.1 non cambia lo schema e non migra dati. Aggiunge soltanto la collezione GridFS `ticket_files` (solo nuovi
+allegati) e, dove c'è l'importatore, la cartella `studio-status`. Dopo un ritorno alla 2.25.0 gli allegati caricati
+con la 2.25.1 non si vedono (la 2.25.0 risponde 502) ma restano nel database e tornano visibili ripubblicando.
+Account, abbonamenti, preferiti, cronologia e impostazioni non vengono toccati.
+
+### Studio e video
+
+Su Render Free il disco del servizio si azzera a ogni riavvio e a ogni pubblicazione. **Ogni video caricato finora
+con lo Studio sul backend di Render è già stato perso al riavvio successivo** e una nuova pubblicazione cancella
+anche ciò che fosse stato caricato dall'ultimo riavvio. La 2.25.1 **rifiuta** i caricamenti dove lo spazio non è
+permanente (prima li accettava). Prima di pubblicare conviene controllare nello Studio che non ci siano caricamenti
+in corso. Le soluzioni senza costi sono in BACKLOG (S-1).
+
+## Smoke test (eseguiti in automatico da «Verifica della pubblicazione»)
+
+```
+GET https://flixit-backend.onrender.com/api/health          → 200, commit = produzione
+GET https://flixit-backend.onrender.com/api/health/ready    → 200, checks.database = ok
+GET https://doveguardarlo.eu/                                → 200, meta dg-commit = produzione
+GET https://doveguardarlo.eu/api/public/home-bootstrap-fast  → 200
+GET https://doveguardarlo.eu/api/tmdb/genre/movie/list       → 200 con generi
+GET https://doveguardarlo.eu/api/public/seo/movie/603        → 200
+GET https://doveguardarlo.eu/api/public/sitemap.xml          → 200, XML valido con indirizzi
+GET https://doveguardarlo.eu/browse/movie/603                → 200
+```
+
+Variabili facoltative su Render (valori predefiniti già provati): `MEMORY_SOFT_LIMIT_MIB` (380),
+`TMDB_CACHE_MAX_MB` (48), `TMDB_PROXY_CACHE_MAX_MB` (24), `RESPONSE_CACHE_MAX_MB` (24),
+`ITALIAN_FILTER_WAIT_SECONDS` (2), `CORS_ORIGIN_REGEX`, `STUDIO_DATA_DIR`.
