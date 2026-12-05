@@ -1,40 +1,40 @@
-# Dopo una pubblicazione o un ritorno: attende che Cloudflare Pages e Render servano lo stesso commit di
-# `produzione`, poi esegue i controlli di fumo in sola lettura (nessuna credenziale, nessuna scrittura).
+# Dopo una pubblicazione o un ritorno: prova che Cloudflare Pages e Render servano davvero il commit atteso,
+# poi controlli di fumo in sola lettura (nessuna credenziale, nessuna scrittura).
+#
+# Prove usate, valide anche per versioni precedenti alla 2.25.1 (senza identificativo del commit):
+#   - Pages: il controllo «Cloudflare Pages» del commit è riuscito; la pagina servita da doveguardarlo.eu carica
+#     gli stessi file JS/CSS (nomi con impronta) della distribuzione di quel commit indicata nel controllo.
+#   - Render: esiste una distribuzione GitHub creata da render[bot] per quel commit con stato «success» e non ce n'è
+#     una più recente; il backend risponde. Se la versione dichiara il commit, deve coincidere.
 name: Verifica della pubblicazione
 
 on:
   workflow_call:
     inputs:
       commit: { required: true, type: string }
-  workflow_dispatch:
-    inputs:
-      commit: { description: "Commit di produzione atteso", required: true }
+
+permissions:
+  contents: read
+  checks: read
+  deployments: read
 
 jobs:
   fumo:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
       SITE: https://doveguardarlo.eu
       BACKEND: https://flixit-backend.onrender.com
       ATTESO: ${{ inputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
     steps:
+      - name: Commit atteso valido
+        run: '[[ "$ATTESO" =~ ^[0-9a-f]{40}$ ]] || { echo "commit non valido"; exit 1; }'
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.commit }}" }
-      - name: Stesso commit su frontend e backend
-        run: |
-          if ! grep -q 'dg-commit' frontend/public/index.html; then
-            # Versioni precedenti alla 2.25.1 non dichiarano il commit: si attende la fine delle build e si prosegue.
-            echo "Versione senza indicatore di commit: attesa fissa di 8 minuti"; sleep 480; exit 0
-          fi
-          for i in $(seq 1 120); do
-            fe=$(curl -fsS "$SITE/?v=$i" | grep -o 'name="dg-commit" content="[0-9a-f]*"' | sed 's/.*content="//;s/"//' || true)
-            be=$(curl -fsS "$BACKEND/api/health" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("commit",""))' 2>/dev/null || true)
-            echo "frontend=${fe:0:8} backend=${be:0:8} atteso=${ATTESO:0:8}"
-            [ "$fe" = "$ATTESO" ] && [ "$be" = "$ATTESO" ] && exit 0
-            sleep 15
-          done
-          echo "Dopo 30 minuti frontend e backend non servono ancora il commit atteso"; exit 1
+      - name: Pages e Render servono il commit atteso
+        run: python3 scripts/pubblicazione/verifica_distribuzione.py --minuti 40
       - name: Controlli di fumo
         run: |
           set -e
@@ -52,4 +52,4 @@ jobs:
           check "$SITE/api/public/sitemap.xml" 200
           python3 -c 'import xml.dom.minidom as m;d=m.parse("/tmp/r");n=len(d.getElementsByTagName("url"));print(n,"indirizzi");assert n>10'
           check "$SITE/browse/movie/603" 200
-          echo "Pubblicazione verificata" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pubblicazione verificata: ${ATTESO::8}" >> "$GITHUB_STEP_SUMMARY"

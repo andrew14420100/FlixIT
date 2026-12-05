@@ -42,6 +42,12 @@ jobs:
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
+      CODICE: ${{ matrix.codice }}
+      PROFILO: ${{ matrix.profilo }}
+      DURATA: ${{ matrix.durata }}
+      CRAWLER: ${{ matrix.crawler }}
+      UTENTI: ${{ matrix.utenti }}
+      RAMPA: ${{ matrix.rampa }}
       MONGO_URL: mongodb://localhost:27017
       DB_NAME: dg_ci_mem_${{ matrix.codice }}_${{ matrix.profilo }}
       TMDB_API_KEY: chiave-finta-solo-per-il-tmdb-locale
@@ -50,8 +56,11 @@ jobs:
     steps:
       - name: Salta la prova di durata senza [durata]
         id: gate
+        env:
+          PROFILO: ${{ matrix.profilo }}
+          MESSAGGIO: ${{ github.event.head_commit.message }}
         run: |
-          if [ "${{ matrix.profilo }}" = durata ] && ! echo "${{ github.event.head_commit.message }}" | grep -q '\[durata\]'; then
+          if [ "$PROFILO" = durata ] && ! printf '%s' "$MESSAGGIO" | grep -qF '[durata]'; then
             echo "salta=1" >> "$GITHUB_OUTPUT"; else echo "salta=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.salta == '0'
@@ -64,7 +73,7 @@ jobs:
       - name: Codice da misurare
         if: steps.gate.outputs.salta == '0'
         run: |
-          if [ "${{ matrix.codice }}" = base ]; then
+          if [ "$CODICE" = base ]; then
             mkdir -p base/backend/tools/stress && cp -r ramo/backend/tools/stress/. base/backend/tools/stress/
             # Solo per la prova: il codice in produzione ha l'indirizzo di TMDB scritto nel codice.
             sed -i 's#^TMDB_BASE_URL = "https://api.themoviedb.org/3"#TMDB_BASE_URL = os.environ["TMDB_BASE_URL"]#' base/backend/server_core.py
@@ -96,12 +105,12 @@ jobs:
         if: steps.gate.outputs.salta == '0'
         run: |
           cd "$DIR"
-          python -m tools.stress.memory_soak --duration ${{ matrix.durata }} --crawler-rps ${{ matrix.crawler }} \
-            --user-rps ${{ matrix.utenti }} --limit-mib 350 --label "${{ matrix.codice }}-${{ matrix.profilo }}" \
-            --ramp "${{ matrix.rampa }}" \
-            --out "/tmp/out/${{ matrix.codice }}-${{ matrix.profilo }}" || echo "LIMITE_SUPERATO=1" >> "$GITHUB_ENV"
-          curl -fs http://127.0.0.1:8090/__calls > "/tmp/out/${{ matrix.codice }}-${{ matrix.profilo }}/tmdb_finto.json" || true
-          gzip -9 "/tmp/out/${{ matrix.codice }}-${{ matrix.profilo }}/backend.log"
+          out="/tmp/out/$CODICE-$PROFILO"
+          python -m tools.stress.memory_soak --duration "$DURATA" --crawler-rps "$CRAWLER" \
+            --user-rps "$UTENTI" --limit-mib 350 --label "$CODICE-$PROFILO" \
+            --ramp "$RAMPA" --out "$out" || echo "LIMITE_SUPERATO=1" >> "$GITHUB_ENV"
+          curl -fs http://127.0.0.1:8090/__calls > "$out/tmdb_finto.json" || true
+          gzip -9 "$out/backend.log"
       - uses: actions/upload-artifact@v4
         if: always() && steps.gate.outputs.salta == '0'
         with:
@@ -127,4 +136,4 @@ jobs:
           if git fetch -q origin dati-stabilita; then git checkout -q -B dati-stabilita origin/dati-stabilita;
           else git checkout -q --orphan dati-stabilita && git rm -rqf --cached . && git clean -fdxq; fi
           mkdir -p "$dest" && cp -r /tmp/art/. "$dest/" 2>/dev/null || true
-          git add memoria && git commit -qm "Memoria backend ${GITHUB_SHA::8} (run ${{ github.run_id }})" && git push -q origin dati-stabilita
+          git add memoria && git commit -qm "Memoria backend ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)" && git push -q origin dati-stabilita

@@ -19,21 +19,78 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: dg-pubblicazione
   cancel-in-progress: false
 
 jobs:
-  ripristina:
+  conferma:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      CONFERMA: ${{ inputs.conferma }}
+      VERSIONE: ${{ inputs.versione }}
+      PROVA: ${{ inputs.prova }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Conferma e formato della versione
+        run: |
+          [ "$CONFERMA" = "RIPRISTINA" ] || { echo "Conferma mancante: scrivi RIPRISTINA"; exit 1; }
+          [[ "$VERSIONE" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Versione non valida: 7-40 caratteri esadecimali"; exit 1; }
+          [[ "$PROVA" =~ ^(true|false)$ ]] || { echo "Valore di prova non valido"; exit 1; }
+      - uses: actions/checkout@v4
+      - name: Ramo produzione e ambiente protetti davvero
+        if: ${{ !inputs.prova }}
+        run: python3 scripts/pubblicazione/controlla_protezioni.py --ramo produzione --ambiente produzione --revisore andrew14420100
+
+  prova:
+    # Sola prova: calcola il commit di ritorno e ne controlla il contenuto, senza spingere nulla.
+    needs: conferma
+    if: ${{ inputs.prova }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Commit di ritorno calcolato, ramo invariato
+        env:
+          VERSIONE: ${{ inputs.versione }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          prima=$(git ls-remote origin refs/heads/produzione | cut -f1)
+          new=$(scripts/pubblicazione/ritorna.sh "$VERSIONE" --prova)
+          dopo=$(git ls-remote origin refs/heads/produzione | cut -f1)
+          [ "$prima" = "$dopo" ] || { echo "::error::produzione è cambiato durante la prova"; exit 1; }
+          echo "### Prova di ritorno a $VERSIONE: commit calcolato ${new::8}, produzione invariato su ${prima::8}" >> "$GITHUB_STEP_SUMMARY"
+
+  ripristina:
+    needs: conferma
+    if: ${{ !inputs.prova }}
+    runs-on: ubuntu-24.04
+    # Il token del workflow non può scrivere: il push su produzione passa solo dalla chiave di pubblicazione,
+    # segreto dell'ambiente «produzione» (disponibile dopo l'approvazione) e unica eccezione al ruleset.
+    permissions:
+      contents: read
+    # Approvazione del proprietario prima di spingere su produzione.
+    environment: produzione
     outputs:
       commit: ${{ steps.r.outputs.commit }}
     steps:
-      - run: '[ "${{ inputs.conferma }}" = "RIPRISTINA" ] || { echo "Conferma mancante: scrivi RIPRISTINA"; exit 1; }'
+      - name: Chiave di pubblicazione presente
+        env:
+          CHIAVE: ${{ secrets.PUBBLICAZIONE_DEPLOY_KEY }}
+        run: '[ -n "$CHIAVE" ] || { echo "::error::manca il segreto PUBBLICAZIONE_DEPLOY_KEY nell ambiente produzione"; exit 1; }'
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.PUBBLICAZIONE_DEPLOY_KEY }}
       - name: Nuovo commit con il contenuto della versione scelta
         id: r
         env:
@@ -42,13 +99,16 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          flag=""; [ "${{ inputs.prova }}" = "true" ] && flag="--prova"
-          new=$(scripts/pubblicazione/ritorna.sh "$VERSIONE" $flag)
+          new=$(scripts/pubblicazione/ritorna.sh "$VERSIONE")
           echo "commit=$new" >> "$GITHUB_OUTPUT"
-          echo "### Ritorno a $VERSIONE: ${new::8}${flag:+ (solo prova)}" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Ritorno a $VERSIONE: ${new::8}" >> "$GITHUB_STEP_SUMMARY"
 
   verifica:
     needs: ripristina
+    permissions:
+      contents: read
+      checks: read
+      deployments: read
     if: ${{ !inputs.prova }}
     uses: ./.github/workflows/verifica-pubblicazione.yml
     with:

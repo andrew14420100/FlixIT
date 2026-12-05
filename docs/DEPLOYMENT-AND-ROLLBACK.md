@@ -1,76 +1,115 @@
 # Pubblicazione e ritorno alla versione precedente
 
-## Situazione attuale (5 dicembre 2026)
+## Situazione attuale (5 dicembre 2026, sera)
 
 | Servizio | Ramo pubblicato | Quando pubblica |
 |---|---|---|
-| Render `flixit-backend` (Free, 512 MiB, Francoforte) | `integrazione-webtorrent` | a ogni push, senza attendere i controlli |
+| Render `flixit-backend` (Free, 512 MiB, Francoforte) | `integrazione-webtorrent` | a ogni push («On Commit»), senza attendere i controlli |
 | Cloudflare Pages `flixit` | `integrazione-webtorrent` (produzione), altri rami in anteprima | a ogni push, build propria |
-| Cloudflare **Workers** `flixit` (progetto distinto) | tutti i rami | build fallita su ogni commit (sotto) |
+| Cloudflare **Workers** `flixit` (progetto distinto) | nessuno | build fallita su ogni commit (sotto) |
 
-Il 5 dicembre Render ha pubblicato alle 06:01:41 e il Quality Gate è terminato alle 06:04:16: i controlli non
-erano vincolanti.
+In produzione c'è `9e05de5`. Il ramo `produzione` esiste (`7d14cb8`, stesso contenuto di `9e05de5`) ma nessun
+servizio lo pubblica ancora. Studio: `GET /api/admin/studio/v1/jobs` in produzione → 0 lavori, ~66 GB liberi
+(5/12, ~20:15 UTC).
 
-## Il controllo rosso «Workers Builds: flixit»
+## Il progetto Cloudflare Workers «flixit»: inutilizzato (verificato)
 
-| Dato | Valore |
+Verifica in sola lettura nel pannello Cloudflare, 5 dicembre 2026:
+
+| Prova | Esito |
 |---|---|
-| Primo commit con questo controllo | 2 dicembre 2026, 21:31 UTC (prima non esisteva) |
-| Commit esaminati con il controllo | 200, su tutti i rami |
-| Build riuscite | **0** |
-| Durata di ogni build | meno di un secondo (fallisce prima di costruire qualcosa) |
-| Configurazione Workers nel repository (`wrangler.toml/json`) | nessuna |
+| Domini personalizzati | 0 |
+| Route | nessuna |
+| Sottodominio `flixit.andcolaz13.workers.dev` | disattivato |
+| Versione attiva | una, caricata 3 giorni prima, 0 richieste/s |
+| Invocazioni negli ultimi 7 giorni | **0** (errori 0) |
+| Build da Git | tutte «Non riuscito», dalla prima (2/12/2026 20:10 UTC) |
 
-È un progetto **Cloudflare Workers** chiamato come il progetto Pages, collegato al repository il 2 dicembre
-(probabilmente dal nuovo pannello unificato «Workers & Pages»). Non ha mai completato una build da Git, quindi non
-può aver pubblicato nulla da Git. Il sito è servito da **Pages** (le anteprime e la produzione funzionano e il proxy
-`/api` è una Pages Function).
+Nessun visitatore può raggiungerlo e non ha mai pubblicato nulla da Git. Il sito è servito da **Pages**
+(il proxy `/api` è una Pages Function). Il Worker separato **`doveguardarlo-keepalive` è un'altra cosa e non va
+toccato**.
 
-**Non l'ho scollegato.** Mancano due prove che si vedono solo nel pannello Cloudflare, e Claude in Chrome non era
-raggiungibile:
-1. Workers & Pages → `flixit` (icona Worker, non Pages) → **Deployments**: nessuna versione attiva, oppure una caricata a mano?
-2. Stesso progetto → **Settings → Domains & Routes**: nessun dominio o route su `doveguardarlo.eu`?
-
-Se entrambe sono vuote il progetto è inutilizzato: **Settings → Build → Disconnect** (stacca solo Git) o
-**Delete** il Worker. Il progetto Pages `flixit` **non va toccato**. Costo: zero.
-
-Con il processo qui sotto questo controllo non blocca più le pubblicazioni, ma va comunque rimosso: tiene rosse le PR.
+**Non è stato scollegato né eliminato**: serve la tua approvazione. Con il processo qui sotto il controllo rosso
+non blocca più le pubblicazioni, ma tiene rosse le PR. Rimozione a costo zero: Workers & Pages → `flixit` (icona
+Worker) → Settings → Build → **Disconnect** (stacca solo Git) oppure **Delete**. Il progetto Pages `flixit` non va
+toccato.
 
 ## Processo di pubblicazione controllata (preparato, da attivare)
 
-Il ramo **`produzione`** è l'unico che Pages e Render pubblicano. Lo aggiorna soltanto il workflow
-**«Pubblica in produzione»** (`.github/workflows/pubblica-produzione.yml`):
+Il ramo **`produzione`** diventa l'unico che Pages e Render pubblicano.
 
-1. Lo avvii tu da GitHub → Actions → «Pubblica in produzione» → «Run workflow» sul ramo
-   `integrazione-webtorrent`, con un motivo e la parola `PUBBLICA`.
-2. Sull'**esatto commit** girano: Quality Gate completo (backend, Jest, proxy e middleware Cloudflare, build,
-   memoria sotto carico, end-to-end), controllo credenziali e **compatibilità incrociata** (frontend nuovo con il
-   backend in produzione e viceversa).
-3. Solo se tutto è verde, `produzione` riceve un nuovo commit con il contenuto verificato e il riferimento
-   all'origine (`Origine: integrazione-webtorrent@<sha>`). Nessuna cronologia viene riscritta.
-4. Pages e Render pubblicano lo stesso commit. Il workflow attende che **entrambi** lo servano
-   (`<meta name="dg-commit">` nel sito, campo `commit` di `/api/health`) e poi esegue i controlli di fumo.
+1. Avvii tu GitHub → Actions → **«Pubblica in produzione»** → «Run workflow» sul ramo `integrazione-webtorrent`,
+   con un motivo (una riga, 5-200 caratteri) e la parola `PUBBLICA`. Gli input arrivano agli script solo come
+   variabili d'ambiente e vengono validati.
+2. Prima di tutto il workflow controlla, via API, che `produzione` abbia davvero le regole del ruleset
+   (cancellazione, force push e aggiornamenti bloccati) e che l'ambiente `produzione` abbia te come revisore
+   obbligatorio. Se manca qualcosa si ferma.
+3. Sull'**esatto commit** girano: Quality Gate completo, controllo credenziali e **compatibilità incrociata**
+   (frontend nuovo con backend in produzione e viceversa; falliscono con qualunque 5xx e con test saltati).
+4. Il job di pubblicazione resta **in attesa della tua approvazione** (ambiente `produzione`). Solo dopo
+   l'approvazione riceve la **chiave di pubblicazione** (segreto dell'ambiente) e crea su `produzione` un nuovo
+   commit con il contenuto verificato e la riga `Origine: integrazione-webtorrent@<sha>`. Nessuna cronologia
+   riscritta. Il token ordinario dei workflow non può scrivere su `produzione`.
+5. **Verifica della pubblicazione** (`scripts/pubblicazione/verifica_distribuzione.py`, fino a 40 minuti):
+   - Pages: il controllo «Cloudflare Pages» del nuovo commit è riuscito e `doveguardarlo.eu` serve **gli stessi
+     file JS/CSS con impronta** della build di quel commit (vale anche per versioni senza identificativo);
+   - Render: esiste una distribuzione di `render[bot]` per quel commit, riuscita, e nessuna più recente di un altro
+     commit; se la versione espone `commit` in `/api/health`, deve coincidere;
+   - poi i controlli di fumo. Se Pages o Render non reagiscono, il workflow fallisce: è anche la prova, alla prima
+     pubblicazione reale, che il push del workflow avvia Render.
+6. Da quel momento il **monitoraggio delle prime 24 ore** (`monitoraggio-24h.yml`) campiona ogni 30 minuti.
 
-Rispetto a «After CI Checks Pass» di Render questo processo: vale anche per Cloudflare Pages, che non sa attendere
-GitHub; non dipende dal controllo Workers rosso (che con «After CI Checks Pass» bloccherebbe ogni pubblicazione);
-pubblica frontend e backend dallo stesso commit; costa zero (nessun token Cloudflare, nessun servizio nuovo).
+### Preparazione una tantum (azioni tue, gratuite)
 
-Stato: il ramo `produzione` esiste (commit `7d14cb8`, stesso contenuto di `9e05de5` in produzione).
-I workflow sono sulla PR #64 e funzionano solo quando sono sul ramo predefinito (`main`).
+Le API di scrittura di GitHub e le modifiche ai pannelli non sono disponibili da qui: questi passi li fai tu.
 
-### Da attivare con la tua conferma finale, in quest'ordine
+1. **Chiave di pubblicazione** (sul tuo computer): `ssh-keygen -t ed25519 -N "" -C pubblicazione-doveguardarlo -f chiave-pubblicazione`.
+   - GitHub → Settings → **Deploy keys** → Add: incolla `chiave-pubblicazione.pub`, spunta **Allow write access**.
+   - La chiave privata va **solo** nei due ambienti del passo 2 come segreto `PUBBLICAZIONE_DEPLOY_KEY`, mai come
+     segreto del repository. Poi cancella il file locale.
+2. **Ambienti** (Settings → Environments):
+   - `produzione`: Required reviewers = `andrew14420100`, «Prevent self-review» **non** spuntato (sei l'unico
+     revisore); Deployment branches = Selected → `integrazione-webtorrent`, `main`; segreto `PUBBLICAZIONE_DEPLOY_KEY`.
+   - `collaudo-pubblicazione`: stessi revisore e segreto; Deployment branches → `stability-experience-update`.
+     Serve solo al collaudo delle protezioni; lo elimini dopo.
+3. **Rulesets** (Settings → Rules → Rulesets → New branch ruleset), entrambi «Active», target
+   `produzione` e `prova-pubblicazione`:
+   - «pubblicazione-integrita»: **Restrict deletions**, **Block force pushes**. Bypass list **vuota**.
+   - «pubblicazione-solo-workflow»: **Restrict updates**. Bypass list: **Deploy keys** (sempre).
+   Nessuno, nemmeno tu da amministratore, aggiorna `produzione` a mano; la chiave (che esiste solo dopo
+   l'approvazione) può solo aggiungere commit; nessuno può forzare o cancellare il ramo.
+4. **Secret `TMDB_API_KEY`** (Settings → Secrets → Actions): serve alla compatibilità incrociata.
 
-1. Unire la PR #64 in `integrazione-webtorrent` e allineare `main` (i workflow «Run workflow» devono stare sul ramo predefinito).
-   Fino al passo 3 questo pubblica ancora nel modo attuale: è la pubblicazione della 2.25.1.
-2. **Cloudflare Pages** → progetto `flixit` → Settings → Builds & deployments → **Production branch: `produzione`**.
-3. **Render** → flixit-backend → Settings → Build & Deploy → **Branch: `produzione`**, Auto-Deploy: **On Commit**.
-   (Se il servizio è gestito dal Blueprint, `render.yaml` sul ramo contiene già queste due impostazioni.)
-4. **GitHub** → Settings → Branches → regola per `produzione`: solo GitHub Actions può aggiornarlo (nessun push diretto,
-   niente force push). Facoltativo ma consigliato: regola per `integrazione-webtorrent` che richiede le PR.
-5. Dal passo 3 in poi ogni pubblicazione passa da «Pubblica in produzione».
+### Ordine di attivazione (con la tua conferma finale)
 
-Hai già approvato «After CI Checks Pass»: con il ramo `produzione` il controllo avviene prima, nel workflow, e
-quell'impostazione non serve. Se preferisci tenerla in aggiunta, funziona solo dopo aver rimosso il progetto Workers.
+Render oggi pubblica `integrazione-webtorrent` a ogni push: unire la PR prima di cambiare ramo pubblicherebbe la
+2.25.1 con il vecchio sistema. Quindi:
+
+1. **Pausa di Render**: Settings → Build & Deploy → Auto-Deploy → **After CI Checks Pass**. Con il controllo
+   Workers rosso nessun commit lo supera: equivale a una pausa (non esiste «Off» nel pannello). Per questo il
+   progetto Workers va rimosso solo **dopo** il passo 5.
+2. **Pausa di Pages**: Settings → Builds & deployments → Production branch → **disattiva le distribuzioni
+   automatiche** del ramo di produzione.
+3. **Nessun caricamento Studio in corso**: pannello Studio, oppure `GET /api/admin/studio/v1/jobs` = 0 lavori attivi.
+4. Preparazione una tantum (sopra) e **collaudo delle protezioni**: push su `stability-experience-update` con
+   `[prova-protezioni]` nel messaggio, approvazione del job → il token dei workflow viene rifiutato, la chiave
+   aggiorna, force push e cancellazione rifiutati.
+5. **Render** → Branch: `produzione`. Il contenuto è identico a quello in produzione: al massimo un riavvio
+   dello stesso codice. **Pages** → Production branch: `produzione`. Poi riattiva i due automatismi
+   (Render: «On Commit»; Pages: distribuzioni automatiche attive). Da qui pubblicano solo commit di `produzione`.
+6. Unire la PR #64 in `integrazione-webtorrent` e allineare `main` (i workflow manuali e la pianificazione del
+   monitoraggio funzionano solo dal ramo predefinito). Nessuna pubblicazione parte.
+7. «Pubblica in produzione» da `integrazione-webtorrent`, approvazione, verifica automatica, monitoraggio 24 ore.
+
+## Collaudi già disponibili
+
+- **«Collaudo della pubblicazione»** (`prova-pubblicazione.yml`, `[prova-pubblicazione]` nel messaggio): sul ramo
+  `prova-pubblicazione` prova che il push di un workflow avvia Cloudflare Pages, il ritorno in sola prova, il
+  ritorno vero a `9e05de5` riconosciuto per file con impronta, la verifica positiva su `9e05de5` e quella negativa
+  su `f89c50a`. Va eseguito **prima** dei rulesets (usa il token dei workflow, che dopo sarà rifiutato).
+- **«Collaudo delle protezioni»** (`prova-protezioni.yml`, `[prova-protezioni]`): dopo la preparazione una tantum.
+- **«Torna a una versione pubblicata»** con «Solo prova»: calcola il ritorno su `produzione` senza spingerlo e
+  controlla che il ramo non si sia mosso; non richiede approvazione. Disponibile quando il file è su `main`.
 
 ## Compatibilità durante la distribuzione
 
@@ -88,9 +127,10 @@ Nessuna migrazione di dati: il database è compatibile in entrambe le direzioni 
 ## Ritorno a una versione precedente
 
 **Workflow «Torna a una versione pubblicata»** (`ritorna-versione.yml`): indichi la versione (le prime lettere del
-commit di origine) e la parola `RIPRISTINA`. Accetta solo versioni pubblicate davvero su `produzione`, crea un nuovo
-commit con quel contenuto (nessun force push), attende Pages e Render e ripete i controlli di fumo. Ha una modalità
-«solo prova» che calcola il ritorno senza applicarlo. Gli script (`scripts/pubblicazione/`) sono stati provati in
+commit di origine) e la parola `RIPRISTINA`. Accetta solo versioni pubblicate davvero su `produzione`, chiede la tua
+approvazione, crea un nuovo commit con quel contenuto (nessun force push) e lo verifica come una pubblicazione:
+nessuna attesa fissa, ma il confronto dei file serviti con la build di Pages di quel commit e la distribuzione di
+Render per quel commit. La modalità «solo prova» calcola il ritorno senza applicarlo. Gli script (`scripts/pubblicazione/`) sono stati provati in
 locale: pubblicazione, ripubblicazione dello stesso contenuto (nessun commit), prova senza push, ritorno, versione
 inesistente rifiutata, nuova pubblicazione dopo il ritorno, cronologia conservata.
 

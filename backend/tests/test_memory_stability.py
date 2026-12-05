@@ -78,7 +78,10 @@ def test_cache_tmdb_rispetta_il_budget_in_byte(api, core, tmdb):
 
 
 def test_salute_distingue_processo_e_dipendenze(api):
-    assert api.get("/api/health").json()["status"] == "healthy"
+    salute = api.get("/api/health").json()
+    assert salute["status"] == "healthy"
+    # L'istante di avvio resta fisso finché il processo vive: il monitoraggio lo usa per riconoscere i riavvii.
+    assert salute["avviato"] and api.get("/api/health").json()["avviato"] == salute["avviato"]
     r = api.get("/api/health/ready")
     body = r.json()
     assert r.status_code == 200 and body["checks"]["database"] == "ok"

@@ -39,6 +39,8 @@ jobs:
       E2E_ADMIN_EMAIL: e2e-super@example.com
       E2E_ADMIN2_EMAIL: e2e-super2@example.com
       BASE_REF: ${{ inputs.base || '9e05de5f7123f080c9f3c6a241c55116b9c37a93' }}
+      FE: ${{ matrix.frontend }}
+      BE: ${{ matrix.backend }}
     steps:
       - uses: actions/checkout@v4
         with: { path: nuovo }
@@ -48,10 +50,10 @@ jobs:
           ref: ${{ env.BASE_REF }}
       - name: Combinazione
         run: |
-          echo "FE=${{ matrix.frontend }}" >> "$GITHUB_ENV"
-          echo "BE=${{ matrix.backend }}" >> "$GITHUB_ENV"
+          # Senza la chiave TMDB lo stack risponde 503 sulle pagine del catalogo: la prova non sarebbe valida.
+          [ -n "$TMDB_API_KEY" ] || { echo "::error::manca il secret TMDB_API_KEY: prova non valida"; exit 1; }
           echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
-          echo "frontend: ${{ matrix.frontend }} ($(git -C ${{ matrix.frontend }} rev-parse --short HEAD)), backend: ${{ matrix.backend }} ($(git -C ${{ matrix.backend }} rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+          echo "frontend: $FE ($(git -C "$FE" rev-parse --short HEAD)), backend: $BE ($(git -C "$BE" rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@v5
         with: { python-version: '3.11', cache: pip, cache-dependency-path: '*/backend/requirements-render.txt' }
       - run: python -m pip install -q -r "$BE/backend/requirements-render.txt"
@@ -85,7 +87,34 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
-          npx playwright test -c playwright.stack.config.ts
+          # Rapporto JSON accanto a quello leggibile: un test saltato non conta come superato.
+          PLAYWRIGHT_JSON_OUTPUT_NAME="$GITHUB_WORKSPACE/risultati.json" npx playwright test -c playwright.stack.config.ts --reporter=list,json
+      - name: Nessun test saltato
+        if: always()
+        run: |
+          [ -f risultati.json ] || { echo "::error::rapporto dei test assente"; exit 1; }
+          python3 - <<'PY'
+          import json, os, sys
+          r = json.load(open("risultati.json"))
+          st = r.get("stats", {})
+          saltati = []
+          def giro(suite, percorso=""):
+              for spec in suite.get("specs", []):
+                  for t in spec.get("tests", []):
+                      if t.get("status") == "skipped" or any(x.get("status") == "skipped" for x in t.get("results", [])):
+                          saltati.append(f"{suite.get('file', percorso)} › {spec.get('title')}")
+              for sub in suite.get("suites", []):
+                  giro(sub, suite.get("file", percorso))
+          for s in r.get("suites", []):
+              giro(s)
+          riga = f"test: {st.get('expected', 0)} superati, {st.get('unexpected', 0)} falliti, {st.get('flaky', 0)} instabili, {st.get('skipped', 0)} saltati"
+          print(riga)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
+              fh.write(riga + "\n" + "".join(f"- saltato: {x}\n" for x in saltati))
+          for x in saltati:
+              print(f"::error::test saltato: {x}")
+          sys.exit(1 if (saltati or st.get("skipped", 0) or st.get("unexpected", 0) or st.get("flaky", 0)) else 0)
+          PY
       - name: Errori del backend durante la prova
         if: always()
         run: |
@@ -93,12 +122,15 @@ jobs:
           grep -E '" 5[0-9][0-9]' backend.log | sed -E 's/.*"(GET|POST|PUT|PATCH|DELETE) ([^? ]*)[^"]*" ([0-9]+).*/\1 \2 \3/' | sed -E 's#/[0-9]+#/N#g' | sort | uniq -c | sort -rn | tee -a "$GITHUB_STEP_SUMMARY" || true
           grep -E 'Traceback|Exception in ASGI' backend.log | head -20 || true
           ! grep -q 'Exception in ASGI' backend.log
+          # Nessun 5xx è accettato, nemmeno nella combinazione di riferimento.
+          n=$(grep -cE '" 5[0-9][0-9]' backend.log || true)
+          [ "${n:-0}" -eq 0 ] || { echo "::error::$n risposte 5xx durante la prova"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: compatibilita-${{ matrix.frontend }}-${{ matrix.backend }}
           path: |
-            ${{ matrix.frontend }}/e2e/playwright-report-stack
+            risultati.json
             backend.log
             site.log
           retention-days: 7

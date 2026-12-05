@@ -9,19 +9,23 @@ Stato: **aperto** · **in corso** · **fatto (prova: …)**
 
 | ID | Voce | Stato |
 |---|---|---|
-| P-1 | Progetto Cloudflare Workers `flixit`: confermare dal pannello che non ha deployment né domini, poi scollegarlo (DEPLOYMENT-AND-ROLLBACK) | aperto — prova raccolta: 200 build su 200 fallite dal 2/12; manca la verifica nel pannello |
-| P-2 | Pubblicazione controllata per Pages e Render (ramo `produzione`) | preparato — da attivare con la tua conferma |
-| P-3 | Compatibilità frontend/backend durante la distribuzione | fatto (prova: run «Compatibilità frontend/backend» del 5/12, 8/8 e 5/5 test superati nelle due combinazioni miste, nessun errore dovuto al miscuglio; QA-REPORT) |
-| P-4 | Prova di durata di 60 minuti sulla versione definitiva | fatto (prova: run 47556772540 su `d3e23450`, 8.968 richieste, 0 errori, RSS max 228 MiB) |
-| P-5 | Studio: nessun video perso su spazio effimero | fatto nel codice (caricamenti rifiutati, test); da controllare prima di pubblicare che non ci siano caricamenti in corso |
-| P-6 | Ritorno sicuro a una versione precedente | preparato (workflow + script provati in locale); da provare in modalità «solo prova» dopo l'unione |
+| P-1 | Progetto Cloudflare Workers `flixit` | verificato inutilizzato (0 invocazioni in 7 giorni, 0 domini e route, workers.dev disattivato, build tutte fallite); **da rimuovere con la tua approvazione, dopo l'attivazione** |
+| P-2 | Pubblicazione controllata per Pages e Render (ramo `produzione`) | preparato — da attivare nell'ordine di DEPLOYMENT-AND-ROLLBACK con la tua conferma |
+| P-3 | Compatibilità frontend/backend durante la distribuzione | **aperto**: l'esito del 5/12 non vale, i 5xx su `/api/tmdb/configuration` erano dovuti alla chiave TMDB mancante. Il workflow ora fallisce con qualunque 5xx e con test saltati; da ripetere dopo l'inserimento di `TMDB_API_KEY` |
+| P-4 | Prova di durata di 60 minuti sulla versione definitiva | fatto (prova: run 47556772540 su `d3e23450`, 8.968 richieste, 0 errori, RSS max 228 MiB); va ripetuta se il codice del backend cambia ancora prima della pubblicazione |
+| P-5 | Studio: nessun video perso su spazio effimero | fatto nel codice (caricamenti rifiutati, test); 0 lavori in produzione il 5/12 ~20:15 UTC; **da ricontrollare subito prima di cambiare ramo** |
+| P-6 | Ritorno sicuro a una versione precedente | in corso: script provati in locale; «Collaudo della pubblicazione» sul ramo di prova; la «solo prova» su `produzione` dopo l'unione |
+| P-7 | Protezione reale di `produzione` (rulesets, chiave di pubblicazione, ambiente con approvazione) | preparato nel codice; **da creare da te** e da provare con «Collaudo delle protezioni» |
+| P-8 | Il push del workflow avvia Pages e Render | Pages: da «Collaudo della pubblicazione»; Render: si prova solo alla prima pubblicazione reale (verifica automatica, fallisce se Render non pubblica) |
+| P-9 | Monitoraggio 24 ore pronto prima della pubblicazione | preparato (`monitoraggio-24h.yml`, provato in locale con un server finto); funziona solo da `main` |
 
 ## Dopo la pubblicazione
 
 | ID | Voce | Come si verifica | Stato |
 |---|---|---|---|
-| D-1 | **24 ore di stabilità in produzione** | `/api/admin/health/details` ogni poche ore (RSS, richieste lente, 5xx, errori del browser), metriche e eventi di Render (nessun «Out of Memory», nessun riavvio non voluto), `/api/health/ready` | aperto |
+| D-1 | **24 ore di stabilità in produzione** | «Monitoraggio delle prime 24 ore»: ogni 30 minuti RSS, riavvii (campo `avviato`), stato e tempi di `/api/health` e `/ready`, sito, 4 controlli di fumo, 5xx; campioni su `dati-stabilita`. In più, a mano: `/api/admin/health/details` (richieste lente, errori del browser) ed eventi di Render («Out of Memory») | aperto |
 | D-2 | Smoke test dopo la pubblicazione | automatico nel workflow; esito da riportare qui | aperto |
+| D-3 | Prova che Render pubblica il commit spinto dal workflow | prima pubblicazione: passo Render di «Verifica della pubblicazione» | aperto |
 
 ## Prestazioni
 

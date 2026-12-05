@@ -1081,12 +1081,17 @@ def init_default_sections():
 init_default_admin()
 
 # Health Check
+_PROCESS_STARTED = datetime.now(timezone.utc).isoformat()
+
+
 @app.get("/api/health")
 def health_check():
     """Liveness: il processo risponde. Resta leggero e senza dipendenze (lo usa Render per i riavvii)."""
     # commit: fornito da Render (RENDER_GIT_COMMIT); serve a verificare che frontend e backend siano allineati.
     return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat(),
-            "commit": os.environ.get("RENDER_GIT_COMMIT", "")}
+            "commit": os.environ.get("RENDER_GIT_COMMIT", ""),
+            # avvio del processo: se cambia senza una nuova distribuzione, il servizio è ripartito (crash o memoria).
+            "avviato": _PROCESS_STARTED}
 
 
 def process_rss_mib() -> Optional[float]:

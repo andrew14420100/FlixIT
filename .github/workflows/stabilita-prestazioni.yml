@@ -103,6 +103,6 @@ jobs:
           git fetch -q origin dati-stabilita && git checkout -q -B dati-stabilita origin/dati-stabilita
           mkdir -p "$dest" && cp -r /tmp/art/. "$dest/" 2>/dev/null || true
           for i in 1 2 3; do
-            git add prestazioni && git commit -qm "Prestazioni ${GITHUB_SHA::8} (run ${{ github.run_id }})" && git push -q origin dati-stabilita && break
+            git add prestazioni && git commit -qm "Prestazioni ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)" && git push -q origin dati-stabilita && break
             git fetch -q origin dati-stabilita && git rebase -q origin/dati-stabilita || true
           done
