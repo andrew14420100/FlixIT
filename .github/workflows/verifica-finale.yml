@@ -59,9 +59,11 @@ jobs:
       FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
       PUBLIC_SITE_URL: http://127.0.0.1:8788
     steps:
-      - name: Chiave JWT casuale solo per questa esecuzione
-        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+      - name: Chiave JWT casuale solo per questa esecuzione
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         if: matrix.frontend == 'vecchio'
         with: { ref: main, path: vecchio }

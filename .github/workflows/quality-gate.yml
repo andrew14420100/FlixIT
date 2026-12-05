@@ -44,9 +44,11 @@ jobs:
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
     steps:
-      - name: Chiave JWT casuale solo per questa esecuzione
-        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+      - name: Chiave JWT casuale solo per questa esecuzione
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -123,9 +125,11 @@ jobs:
       E2E_ADMIN_EMAIL: e2e-super@example.com
       E2E_ADMIN2_EMAIL: e2e-super2@example.com
     steps:
-      - name: Chiave JWT casuale solo per questa esecuzione
-        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+      - name: Chiave JWT casuale solo per questa esecuzione
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
