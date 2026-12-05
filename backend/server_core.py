@@ -1646,6 +1646,7 @@ def create_section(data: SectionCreateFull, admin = Depends(get_current_admin)):
         "updatedAt": now
     }
     sections.insert_one(section)
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     
     log_admin_action("CREATE_SECTION", data.name, {"section_type": data.section_type})
     
@@ -1663,6 +1664,7 @@ def reorder_sections(orders: List[dict], admin = Depends(get_current_admin)):
             {"$set": {"order": item["order"], "updatedAt": datetime.now(timezone.utc).isoformat()}}
         )
     
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     log_admin_action("REORDER_SECTIONS")
     return {"success": True}
 
@@ -1689,6 +1691,7 @@ def update_section(section_id: str, data: SectionUpdateFull, admin = Depends(get
         update_data["order"] = data.order
     
     sections.update_one({"name": section_id}, {"$set": update_data})
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     log_admin_action("UPDATE_SECTION", section_id, update_data)
     
     updated = sections.find_one({"name": data.name if data.name else section_id}, {"_id": 0})
@@ -1699,6 +1702,7 @@ def update_section(section_id: str, data: SectionUpdateFull, admin = Depends(get
 def delete_section(section_id: str, admin = Depends(get_current_admin)):
     """Delete section by id/name"""
     result = sections.delete_one({"name": section_id})
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Section not found")
     
@@ -1905,6 +1909,7 @@ def add_predefined_section(data: AddPredefinedSection, admin = Depends(get_curre
         "updatedAt": now,
     }
     sections.insert_one(section)
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     section.pop("_id", None)
     section["id"] = template["name"]
     log_admin_action("ADD_PREDEFINED_SECTION", template["name"])
@@ -2953,14 +2958,26 @@ async def check_content_availability(media_type: str, tmdb_id: int):
         "warning_message": "Questo contenuto potrebbe non essere disponibile per la visione" if not vixsrc_result else None
     }
 
+async def _listed_within(item_id, item_type, seconds: float = 2.0) -> bool:
+    """Verifica della disponibilità con attesa limitata: se non arriva in tempo vale la regola di
+    is_title_listed per i titoli non ancora verificati (mostrati), e la verifica continua in background."""
+    job = asyncio.ensure_future(is_title_listed(item_id, item_type))
+    done, _ = await asyncio.wait({job}, timeout=seconds)
+    if job in done and not job.cancelled() and job.exception() is None:
+        return bool(job.result())
+    return True
+
+
 @app.get("/api/public/sections/data")
+@cached_response()
 async def get_sections_with_content():
     """
     Get all active sections with their content filtered by vixsrc availability.
-    This is the main endpoint for the home page.
+    Non più usato dal frontend (la home usa home-bootstrap-fast), ma pubblico: memorizzato e con verifiche
+    in parallelo e attesa limitata (prima: verifiche in serie, fino a 30 s dopo un avvio).
     """
     # Get active sections from database ordered by order field
-    active_sections = list(sections.find({"active": True}, {"_id": 0}).sort("order", 1))
+    active_sections = await asyncio.to_thread(lambda: list(sections.find({"active": True}, {"_id": 0}).sort("order", 1)))
     
     if not active_sections:
         return {"sections": [], "message": "No sections configured. Admin must create sections."}
@@ -2999,12 +3016,11 @@ async def get_sections_with_content():
         
         # Filter by vixsrc availability
         items = []
-        for item in tmdb_data["results"][:20]:
+        candidates = tmdb_data["results"][:20]
+        kinds = [c.get("media_type", media_type if media_type not in ["mixed", "all"] else "movie") for c in candidates]
+        listed = await asyncio.gather(*(_listed_within(c.get("id"), k) for c, k in zip(candidates, kinds)))
+        for item, item_type, is_available in zip(candidates, kinds, listed):
             item_id = item.get("id")
-            item_type = item.get("media_type", media_type if media_type not in ["mixed", "all"] else "movie")
-            
-            # Check vixsrc availability
-            is_available = await is_title_listed(item_id, item_type)
             if not is_available:
                 continue
             
