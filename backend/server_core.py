@@ -66,7 +66,8 @@ DB_NAME = os.environ.get("DB_NAME", "netflix_clone")
 from secrets_config import install_log_redaction, require_jwt_secret, tmdb_api_key  # noqa: E402
 install_log_redaction()
 TMDB_API_KEY = tmdb_api_key()  # solo da variabile d'ambiente: nessun valore nel codice
-TMDB_BASE_URL = "https://api.themoviedb.org/3"
+# Sovrascrivibile solo per le prove isolate (TMDB finto); in produzione resta l'API ufficiale.
+TMDB_BASE_URL = os.environ.get("TMDB_BASE_URL", "https://api.themoviedb.org/3")
 
 def _mask_mongo_url(url: str) -> str:
     """Hide the password in a Mongo URL before logging it."""
