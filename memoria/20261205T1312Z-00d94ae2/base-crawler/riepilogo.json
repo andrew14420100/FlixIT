@@ -1,0 +1,61 @@
+{
+  "etichetta": "base-crawler",
+  "durata_s": 600,
+  "crawler_rps": 4.0,
+  "user_rps": 3.0,
+  "avvio_s": 1.1,
+  "rss_avvio_mib": 281.8,
+  "rss_max_mib": 875.9,
+  "rss_finale_mib": 875.9,
+  "rss_media_seconda_meta_mib": 812.7,
+  "processo_vivo_alla_fine": true,
+  "richieste": 4175,
+  "errori_5xx_o_rete": 2,
+  "stati": {
+    "200": 4173,
+    "exc": 2
+  },
+  "latenza_ms": {
+    "archivio": {
+      "p50": 9.1,
+      "p95": 21885.2,
+      "n": 195
+    },
+    "crawler-seo": {
+      "p50": 52.7,
+      "p95": 89.7,
+      "n": 2386
+    },
+    "home": {
+      "p50": 4.3,
+      "p95": 93.8,
+      "n": 282
+    },
+    "ricerca": {
+      "p50": 247.2,
+      "p95": 22564.5,
+      "n": 206
+    },
+    "righe": {
+      "p50": 4.6,
+      "p95": 22773.0,
+      "n": 297
+    },
+    "scheda": {
+      "p50": 53.7,
+      "p95": 80.1,
+      "n": 464
+    },
+    "seo-utente": {
+      "p50": 52.8,
+      "p95": 82.0,
+      "n": 181
+    },
+    "trailer": {
+      "p50": 6.4,
+      "p95": 10.3,
+      "n": 164
+    }
+  },
+  "limite_mib": 350.0
+}
