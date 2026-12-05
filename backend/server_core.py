@@ -15,6 +15,8 @@ import jwt
 import re
 import httpx
 import asyncio
+import time
+from services.bounded_cache import BoundedCache, json_weight
 import random
 import json
 import ssl
@@ -332,11 +334,19 @@ def is_anime_content(item: dict) -> bool:
 
 TMDB_CACHE_TTL = timedelta(hours=1)
 TMDB_STALE_TTL = timedelta(hours=12)  # stale-if-error: keep serving old data while TMDB is unreachable
-TMDB_CACHE_MAX = 4000
-_tmdb_cache: dict = {}
+# Budget in byte stimati (vedi services/bounded_cache.py). Prima: 4000 risposte complete senza limite di peso,
+# che con i crawler SEO arrivavano a centinaia di MiB e facevano chiudere il processo per memoria esaurita.
+TMDB_CACHE_MAX_BYTES = int(os.environ.get("TMDB_CACHE_MAX_MB", "48")) * 1024 * 1024
+TMDB_CACHE_MAX = 3000
+_tmdb_cache = BoundedCache("tmdb", TMDB_CACHE_MAX_BYTES, TMDB_CACHE_MAX, ttl=TMDB_STALE_TTL.total_seconds())
 _tmdb_inflight: dict = {}  # coalesce identical concurrent TMDB requests into one upstream call
 _tmdb_client: Optional[httpx.AsyncClient] = None
 _tmdb_semaphore = asyncio.Semaphore(16)
+# Circuit breaker: dopo errori consecutivi di rete/5xx non si insiste su TMDB per qualche secondo;
+# si servono le copie in cache (anche scadute) e le richieste non restano appese.
+_tmdb_breaker = {"failures": 0, "open_until": 0.0}
+TMDB_BREAKER_THRESHOLD = 8
+TMDB_BREAKER_COOLDOWN = 15.0
 
 
 def tmdb_client() -> httpx.AsyncClient:
@@ -344,37 +354,68 @@ def tmdb_client() -> httpx.AsyncClient:
     global _tmdb_client
     if _tmdb_client is None or _tmdb_client.is_closed:
         _tmdb_client = httpx.AsyncClient(
-            timeout=httpx.Timeout(12.0, connect=5.0),
+            timeout=httpx.Timeout(10.0, connect=4.0, pool=5.0),
             limits=httpx.Limits(max_connections=32, max_keepalive_connections=16, keepalive_expiry=60.0),
         )
     return _tmdb_client
 
 
+def tmdb_breaker_open() -> bool:
+    return time.monotonic() < _tmdb_breaker["open_until"]
+
+
+def _tmdb_result(ok: bool) -> None:
+    if ok:
+        _tmdb_breaker["failures"] = 0
+        return
+    _tmdb_breaker["failures"] += 1
+    if _tmdb_breaker["failures"] >= TMDB_BREAKER_THRESHOLD:
+        _tmdb_breaker["open_until"] = time.monotonic() + TMDB_BREAKER_COOLDOWN
+        _tmdb_breaker["failures"] = 0
+        logger.warning("TMDB: troppi errori consecutivi, pausa di %.0f s", TMDB_BREAKER_COOLDOWN)
+
+
+class TMDBUnavailable(httpx.TransportError):
+    """Il circuit breaker è aperto: TMDB non viene contattato per qualche secondo."""
+
+
 async def _tmdb_get(endpoint: str, params: dict, headers: dict):
+    if tmdb_breaker_open():
+        raise TMDBUnavailable("circuit breaker aperto")
     last_exc = None
     for attempt in range(2):
         try:
             async with _tmdb_semaphore:
-                return await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+                response = await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+            _tmdb_result(response.status_code < 500 and response.status_code != 429)
+            return response
         except httpx.HTTPError as e:  # transport/timeout: one quick retry
             last_exc = e
-            await asyncio.sleep(0.3 * (attempt + 1))
+            _tmdb_result(False)
+            if attempt == 0 and not tmdb_breaker_open():
+                await asyncio.sleep(0.3)
+            else:
+                break
     raise last_exc
 
 
-async def fetch_tmdb_data(endpoint: str, params: dict = None) -> dict:
-    """Fetch data from TMDB API (1h in-memory cache, request coalescing, retry, stale-if-error). Never raises."""
+async def fetch_tmdb_data(endpoint: str, params: dict = None, cache: bool = True) -> dict:
+    """Fetch data from TMDB API (1h in-memory cache, request coalescing, retry, stale-if-error). Never raises.
+
+    cache=False: la risposta non entra nella cache condivisa (es. SEO con crediti completi, chiesta
+    una volta da un crawler e poi ridotta a pochi KB dal chiamante)."""
     if params is None:
         params = {}
     params["language"] = "it-IT"
     cache_key = (endpoint, tuple(sorted((k, str(v)) for k, v in params.items())))
-    hit = _tmdb_cache.get(cache_key)
-    now = datetime.now(timezone.utc)
-    if hit and now - hit[0] < TMDB_CACHE_TTL:
-        return hit[1]
+    entry = _tmdb_cache.get_entry(cache_key)
+    age = time.monotonic() - entry[0] if entry else None
+    if entry and age < TMDB_CACHE_TTL.total_seconds():
+        return entry[1]
+    stale = entry[1] if entry else None
     pending = _tmdb_inflight.get(cache_key)
     if pending is not None:
-        return await pending
+        return await asyncio.shield(pending)
 
     async def _load():
         headers = {}
@@ -387,30 +428,39 @@ async def fetch_tmdb_data(endpoint: str, params: dict = None) -> dict:
             response = await _tmdb_get(endpoint, q, headers)
         except httpx.HTTPError as e:
             logger.warning(f"TMDB unreachable for {endpoint}: {e.__class__.__name__}")
-            return hit[1] if hit and now - hit[0] < TMDB_STALE_TTL else None
+            return stale
         if response.status_code == 200:
-            data = response.json()
-            if len(_tmdb_cache) >= TMDB_CACHE_MAX:
-                for k in sorted(_tmdb_cache, key=lambda k: _tmdb_cache[k][0])[: TMDB_CACHE_MAX // 4]:
-                    _tmdb_cache.pop(k, None)
-            _tmdb_cache[cache_key] = (now, data)
+            try:
+                data = response.json()
+            except ValueError:
+                logger.warning(f"TMDB: risposta non JSON per {endpoint}")
+                return stale
+            if cache:
+                _tmdb_cache.set(cache_key, data, json_weight(len(response.content)))
             return data
-        logger.error(f"TMDB API error: {response.status_code} - {response.text[:200]}")
-        return hit[1] if hit and now - hit[0] < TMDB_STALE_TTL else None
+        if response.status_code != 404:
+            logger.error(f"TMDB API error: {response.status_code} for {endpoint}")
+        return stale
 
     task = asyncio.ensure_future(_load())
     _tmdb_inflight[cache_key] = task
     try:
-        return await task
+        # shield: se il client che ha avviato la richiesta si disconnette, gli altri in attesa la ricevono comunque.
+        return await asyncio.shield(task)
     finally:
-        _tmdb_inflight.pop(cache_key, None)
+        if task.done():
+            _tmdb_inflight.pop(cache_key, None)
+        else:
+            task.add_done_callback(lambda _t, k=cache_key: _tmdb_inflight.pop(k, None))
 
 
 # ---- Response cache for hot public endpoints (TTL + stale-while-revalidate) ----
 RESPONSE_CACHE_TTL = timedelta(minutes=10)
 RESPONSE_STALE_TTL = timedelta(hours=3)
-_response_cache: dict = {}
+_response_cache = BoundedCache("risposte", int(os.environ.get("RESPONSE_CACHE_MAX_MB", "24")) * 1024 * 1024, 1500,
+                               ttl=RESPONSE_STALE_TTL.total_seconds())
 _response_refreshing: set = set()
+_RESPONSE_REFRESH_LIMIT = asyncio.Semaphore(3)
 
 
 def clear_response_cache() -> None:
@@ -426,32 +476,34 @@ def cached_response(ttl: timedelta = RESPONSE_CACHE_TTL):
         @functools.wraps(fn)
         async def wrapper(*args, **kwargs):
             key = (fn.__name__, tuple(sorted((k, str(v)) for k, v in kwargs.items())))
-            now = datetime.now(timezone.utc)
-            hit = _response_cache.get(key)
-            if hit:
-                age = now - hit[0]
-                if age < ttl:
-                    return hit[1]
-                if age < RESPONSE_STALE_TTL:
+            entry = _response_cache.get_entry(key)
+            if entry:
+                age = time.monotonic() - entry[0]
+                old = entry[1]
+                if age < ttl.total_seconds():
+                    return old
+                if age < RESPONSE_STALE_TTL.total_seconds():
                     if key not in _response_refreshing:
                         _response_refreshing.add(key)
 
                         async def refresh():
                             try:
-                                data = await fn(*args, **kwargs)
-                                if data and (not isinstance(data, dict) or data.get("items") or not hit[1].get("items")):
-                                    _response_cache[key] = (datetime.now(timezone.utc), data)
+                                async with _RESPONSE_REFRESH_LIMIT:
+                                    data = await fn(*args, **kwargs)
+                                if data and (not isinstance(data, dict) or data.get("items") or not (isinstance(old, dict) and old.get("items"))):
+                                    _response_cache.set(key, data)
                             except Exception as e:
                                 logger.warning(f"background refresh failed for {fn.__name__}: {e}")
                             finally:
                                 _response_refreshing.discard(key)
                         asyncio.ensure_future(refresh())
-                    return hit[1]
+                    return old
+            hit = entry[1] if entry else None
             data = await fn(*args, **kwargs)
             if data and not (isinstance(data, dict) and "items" in data and not data["items"] and hit):
-                _response_cache[key] = (now, data)
+                _response_cache.set(key, data)
             elif hit:
-                return hit[1]
+                return hit
             return data
         return wrapper
     return deco
@@ -766,6 +818,7 @@ async def _startup_catalog():
                 logger.warning(f"home warmup error: {e}")
             await asyncio.sleep(6 * 3600)
     asyncio.create_task(loop())
+    asyncio.create_task(memory_guard_loop())
 
 
 async def warm_home_rows():
@@ -953,7 +1006,91 @@ init_default_admin()
 # Health Check
 @app.get("/api/health")
 def health_check():
+    """Liveness: il processo risponde. Resta leggero e senza dipendenze (lo usa Render per i riavvii)."""
     return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
+
+
+def process_rss_mib() -> Optional[float]:
+    """Memoria residente del processo (Linux), senza dipendenze esterne."""
+    try:
+        with open("/proc/self/status") as fh:
+            for line in fh:
+                if line.startswith("VmRSS:"):
+                    return round(int(line.split()[1]) / 1024, 1)
+    except OSError:
+        return None
+    return None
+
+
+MEMORY_SOFT_LIMIT_MIB = float(os.environ.get("MEMORY_SOFT_LIMIT_MIB", "380"))
+_health_memo = {"at": 0.0, "data": None}
+_memory_events = {"riduzioni": 0, "ultima": None}
+
+
+def _db_ping() -> bool:
+    try:
+        client.admin.command("ping", maxTimeMS=1500)
+        return True
+    except Exception:
+        return False
+
+
+@app.get("/api/health/ready")
+async def health_ready():
+    """Readiness: database, TMDB e memoria. Risultato memorizzato 15 s, così il controllo non pesa."""
+    now = time.monotonic()
+    if _health_memo["data"] is None or now - _health_memo["at"] > 15:
+        try:
+            db_ok = await asyncio.wait_for(asyncio.to_thread(_db_ping), timeout=2.5)
+        except asyncio.TimeoutError:
+            db_ok = False
+        rss = process_rss_mib()
+        checks = {
+            "database": "ok" if db_ok else "non raggiungibile",
+            "tmdb": "in pausa dopo errori" if tmdb_breaker_open() else ("ok" if TMDB_API_KEY else "chiave mancante"),
+            "memoria": "ok" if rss is None or rss < MEMORY_SOFT_LIMIT_MIB else "alta",
+        }
+        degraded = [k for k, v in checks.items() if v != "ok"]
+        status = "unavailable" if not db_ok else ("degraded" if degraded else "ready")
+        _health_memo.update(at=now, data={"status": status, "checks": checks, "rss_mib": rss,
+                                          "timestamp": datetime.now(timezone.utc).isoformat()})
+    data = _health_memo["data"]
+    from fastapi.responses import JSONResponse
+    return JSONResponse(data, status_code=503 if data["status"] == "unavailable" else 200,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/admin/health/details")
+async def health_details(admin=Depends(get_current_admin)):
+    """Stato interno per il superadmin: cache (peso stimato, hit, espulsioni), memoria, TMDB, task attivi."""
+    from services.bounded_cache import all_stats
+    return {
+        "rss_mib": process_rss_mib(), "soglia_mib": MEMORY_SOFT_LIMIT_MIB, "riduzioni_memoria": _memory_events,
+        "cache": all_stats(), "tmdb_in_corso": len(_tmdb_inflight), "tmdb_pausa": tmdb_breaker_open(),
+        "task_asyncio": len(asyncio.all_tasks()), "aggiornamenti_in_corso": len(_response_refreshing),
+    }
+
+
+async def memory_guard_loop():
+    """Ogni minuto: rimuove le voci scadute e, se la memoria supera la soglia, alleggerisce le cache.
+    Non riavvia nulla: evita di arrivare al limite di 512 MiB di Render Free."""
+    import gc
+    from services.bounded_cache import purge_all, _registry
+    while True:
+        await asyncio.sleep(60)
+        try:
+            purge_all()
+            rss = process_rss_mib()
+            if rss is not None and rss > MEMORY_SOFT_LIMIT_MIB:
+                for cache in list(_registry.values()):
+                    cache.shrink_to(0.5)
+                gc.collect()
+                _memory_events["riduzioni"] += 1
+                _memory_events["ultima"] = datetime.now(timezone.utc).isoformat()
+                logger.warning("memoria alta (%.0f MiB > %.0f): cache dimezzate, ora %.0f MiB",
+                               rss, MEMORY_SOFT_LIMIT_MIB, process_rss_mib() or -1)
+        except Exception as e:
+            logger.warning("memory guard: %s", e.__class__.__name__)
 
 # =====================
 # ADMIN AUTH ENDPOINTS

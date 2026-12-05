@@ -4,25 +4,35 @@ SEO: dati per titolo, anteprime social e sitemap.
   usati dalla funzione Cloudflare che riscrive l'HTML di ogni pagina (Google, WhatsApp, Telegram...).
 - /api/public/sitemap.xml: home, catalogo, piattaforme e i titoli disponibili in Italia.
 """
+import asyncio
 import html
-import json
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 from fastapi.responses import Response
+
+from services.bounded_cache import BoundedCache
 
 SITE = "https://doveguardarlo.eu"
 IMG = "https://image.tmdb.org/t/p/"
 
 
 def install_seo(app, core):
-    cache: dict = {}
+    # Solo il risultato ridotto (pochi KB) resta in memoria: la scheda TMDB completa con i crediti
+    # (fino a ~250 KB di JSON, ~800 KB in Python) non entra nella cache condivisa. I crawler chiedono
+    # migliaia di titoli diversi: tenerle tutte era la causa degli arresti per memoria esaurita.
+    cache = BoundedCache("seo", 8 * 1024 * 1024, 4000, ttl=12 * 3600)
+    missing = BoundedCache("seo-404", 512 * 1024, 4000, ttl=3600)
+    # Al massimo 4 schede complete in elaborazione insieme: un picco di crawler attende invece di gonfiare la RAM.
+    slots = asyncio.Semaphore(4)
     sitemap_cache = {"at": None, "xml": ""}
+    sitemap_lock = asyncio.Lock()
 
-    async def tmdb(endpoint, params=None):
+    async def tmdb(endpoint, params=None, keep=True):
         try:
-            return await core.fetch_tmdb_data(endpoint, dict(params or {})) or {}
-        except Exception:
+            return await core.fetch_tmdb_data(endpoint, dict(params or {}), cache=keep) or {}
+        except Exception as e:  # fetch_tmdb_data non solleva; resta una rete di sicurezza registrata
+            core.logger.warning("SEO: errore TMDB %s per %s", e.__class__.__name__, endpoint)
             return {}
 
     def platforms_of(data: dict) -> list:
@@ -51,11 +61,29 @@ def install_seo(app, core):
         kind = "tv" if media_type == "tv" else "movie"
         key = (kind, tmdb_id)
         hit = cache.get(key)
-        if hit and datetime.now(timezone.utc) - hit[0] < timedelta(hours=12):
-            return hit[1]
-        data = await tmdb(f"/{kind}/{tmdb_id}", {"append_to_response": "watch/providers,credits"})
-        if not data.get("id"):
+        if hit is not None:
+            return hit
+        if missing.get(key) is not None:
             raise HTTPException(404, "Titolo non trovato")
+        async with slots:
+            data = await tmdb(f"/{kind}/{tmdb_id}", {"append_to_response": "watch/providers,credits"}, keep=False)
+            if not data.get("id"):
+                if core.tmdb_breaker_open() or not data and await _tmdb_down():
+                    # TMDB irraggiungibile: errore temporaneo, non «titolo inesistente» (niente 404 in cache).
+                    raise HTTPException(503, "Servizio temporaneamente non disponibile", headers={"Retry-After": "30"})
+                missing.set(key, True, 64)
+                raise HTTPException(404, "Titolo non trovato")
+            payload = _build(kind, tmdb_id, data)
+            del data
+        cache.set(key, payload)
+        return payload
+
+    async def _tmdb_down() -> bool:
+        """Distinguere un 404 vero da TMDB irraggiungibile: una richiesta leggera e già in cache."""
+        probe = await tmdb("/configuration")
+        return not probe
+
+    def _build(kind, tmdb_id, data):
         name = data.get("title") or data.get("name") or ""
         year = str(data.get("release_date") or data.get("first_air_date") or "")[:4]
         platforms = platforms_of(data)
@@ -86,9 +114,6 @@ def install_seo(app, core):
             "description": description, "image": image, "url": url, "name": name, "platforms": platforms,
             "type": "video.tv_show" if kind == "tv" else "video.movie", "schema": schema,
         }
-        cache[key] = (datetime.now(timezone.utc), payload)
-        if len(cache) > 5000:
-            cache.clear()
         return payload
 
     @app.get("/api/public/seo-platform/{slug}")
@@ -143,7 +168,11 @@ def install_seo(app, core):
     @app.get("/api/public/sitemap.xml")
     async def sitemap():
         if not sitemap_cache["at"] or datetime.now(timezone.utc) - sitemap_cache["at"] > timedelta(hours=6):
-            sitemap_cache["xml"] = await build_sitemap()
-            sitemap_cache["at"] = datetime.now(timezone.utc)
+            async with sitemap_lock:  # una sola generazione alla volta, anche con richieste simultanee
+                if not sitemap_cache["at"] or datetime.now(timezone.utc) - sitemap_cache["at"] > timedelta(hours=6):
+                    xml = await build_sitemap()
+                    if xml.count("<url>") > 3 or not sitemap_cache["xml"]:
+                        sitemap_cache["xml"] = xml
+                    sitemap_cache["at"] = datetime.now(timezone.utc)
         return Response(content=sitemap_cache["xml"], media_type="application/xml",
                         headers={"Cache-Control": "public, max-age=21600"})
