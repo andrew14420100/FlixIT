@@ -33,14 +33,64 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Dove Guardarlo API")
 
-# CORS
+# CORS: il sito chiama /api dallo stesso dominio (proxy Cloudflare). Le chiamate da altri siti con
+# credenziali non sono previste: prima «*» con allow_credentials accettava qualsiasi origine.
+CORS_ORIGIN_REGEX = os.environ.get(
+    "CORS_ORIGIN_REGEX",
+    r"^https://((www\.)?doveguardarlo\.eu|[a-z0-9-]+\.flixit-a28\.pages\.dev|flixit-a28\.pages\.dev)$"
+    r"|^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class RequestTiming:
+    """Registra le richieste lente e gli errori 5xx per percorso (senza parametri né dati personali).
+    Memoria fissa: ultime 100 richieste lente e un contatore per percorso."""
+
+    SLOW_SECONDS = float(os.environ.get("SLOW_REQUEST_SECONDS", "2.5"))
+
+    def __init__(self, app):
+        from collections import deque
+        self.app = app
+        self.slow = deque(maxlen=100)
+        self.errors: dict = {}
+        self.total = 0
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        start = time.perf_counter()
+        status = {"code": 500}
+
+        async def wrapped_send(message):
+            if message["type"] == "http.response.start":
+                status["code"] = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, wrapped_send)
+        finally:
+            self.total += 1
+            elapsed = time.perf_counter() - start
+            route = scope.get("route")
+            path = getattr(route, "path", None) or scope.get("path", "")[:80]
+            if status["code"] >= 500:
+                key = f'{scope.get("method")} {path} {status["code"]}'
+                if key in self.errors or len(self.errors) < 200:
+                    self.errors[key] = self.errors.get(key, 0) + 1
+            if elapsed >= self.SLOW_SECONDS:
+                self.slow.append({"percorso": f'{scope.get("method")} {path}', "secondi": round(elapsed, 2),
+                                  "stato": status["code"], "alle": datetime.now(timezone.utc).isoformat()})
+                logger.warning("richiesta lenta: %s %s %.1f s (stato %s)", scope.get("method"), path, elapsed, status["code"])
+
+
+app.add_middleware(RequestTiming)
 
 # GZip for JSON APIs (row payloads shrink ~4-5x); media proxied segments are never compressed.
 from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
@@ -579,7 +629,9 @@ def _pick_trailer(videos: Optional[list]) -> Optional[str]:
 
 async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -> Optional[dict]:
     media_type = "tv" if media_type == "tv" else "movie"
-    cached = media_assets.find_one({"type": media_type, "tmdbId": tmdb_id}, {"_id": 0})
+    # Le letture e scritture MongoDB (sincrone) vanno in un thread: nelle righe sono 24 per richiesta
+    # e con Atlas bloccavano il ciclo degli eventi per tutte le altre richieste.
+    cached = await asyncio.to_thread(media_assets.find_one, {"type": media_type, "tmdbId": tmdb_id}, {"_id": 0})
     if cached and not force:
         fetched_at = cached.get("fetched_at")
         ttl = ASSETS_TTL_HOURS if cached.get("logo_path") else ASSETS_MISSING_LOGO_TTL_HOURS
@@ -587,11 +639,12 @@ async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -
             return cached
     extra = "release_dates" if media_type == "movie" else "content_ratings"
     async with _assets_semaphore:
+        # Il risultato utile resta in MongoDB (media_assets): la scheda con immagini e video non serve in RAM.
         data = await fetch_tmdb_data(f"/{media_type}/{tmdb_id}", {
             "append_to_response": f"images,videos,{extra}",
             "include_image_language": "it,en,null",
             "include_video_language": "it,en,null",
-        })
+        }, cache=False)
     if not data:
         return cached
     images = data.get("images") or {}
@@ -615,7 +668,7 @@ async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -
         "genre_ids": [g["id"] for g in data.get("genres") or []],
         "fetched_at": datetime.now(timezone.utc).isoformat(),
     }
-    media_assets.update_one({"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)
+    await asyncio.to_thread(media_assets.update_one, {"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)
     return doc
 
 
@@ -1068,7 +1121,20 @@ async def health_details(admin=Depends(get_current_admin)):
         "rss_mib": process_rss_mib(), "soglia_mib": MEMORY_SOFT_LIMIT_MIB, "riduzioni_memoria": _memory_events,
         "cache": all_stats(), "tmdb_in_corso": len(_tmdb_inflight), "tmdb_pausa": tmdb_breaker_open(),
         "task_asyncio": len(asyncio.all_tasks()), "aggiornamenti_in_corso": len(_response_refreshing),
+        "richieste": _timing().total if _timing() else None,
+        "richieste_lente": list(_timing().slow)[-20:] if _timing() else [],
+        "errori_5xx": dict(sorted(_timing().errors.items(), key=lambda kv: -kv[1])[:30]) if _timing() else {},
     }
+
+
+def _timing():
+    """Istanza del middleware RequestTiming nella catena costruita da Starlette."""
+    stack = getattr(app, "middleware_stack", None)
+    while stack is not None:
+        if isinstance(stack, RequestTiming):
+            return stack
+        stack = getattr(stack, "app", None)
+    return None
 
 
 async def memory_guard_loop():

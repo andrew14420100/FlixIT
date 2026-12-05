@@ -46,8 +46,13 @@ class Stats:
         self.by_status = {}
         self.errors = 0
         self.lat = {}
+        self.slow = []
+        self.t0 = time.monotonic()
 
-    def add(self, kind, status, ms):
+    def add(self, kind, status, ms, url=""):
+        if ms > 3000 and len(self.slow) < 2000:
+            self.slow.append({"t": round(time.monotonic() - self.t0 - ms / 1000, 1), "tipo": kind, "url": url,
+                              "ms": round(ms), "stato": status})
         self.count += 1
         self.by_status[str(status)] = self.by_status.get(str(status), 0) + 1
         if status == "exc" or (isinstance(status, int) and status >= 500):
@@ -63,7 +68,7 @@ async def hit(client, stats, kind, url):
         status = r.status_code
     except Exception:
         status = "exc"
-    stats.add(kind, status, (time.perf_counter() - start) * 1000)
+    stats.add(kind, status, (time.perf_counter() - start) * 1000, url)
 
 
 def user_url(rnd):
@@ -170,6 +175,7 @@ async def main():
         await asyncio.sleep(10)  # warm-up della home (job di avvio)
         idle = rss_mib(ps)
         started = time.monotonic()
+        stats.t0 = started
         sam = asyncio.create_task(sampler(ps, rows, stats, stop, started))
         await traffic(base, args.duration, args.crawler_rps, args.user_rps, stats, stop)
         await asyncio.sleep(20)  # la memoria si assesta dopo le ultime risposte
@@ -200,6 +206,7 @@ async def main():
         "latenza_ms": {k: {"p50": pct(v, .5), "p95": pct(v, .95), "n": len(v)} for k, v in sorted(stats.lat.items())},
         "limite_mib": args.limit_mib,
     }
+    (out / "lente.json").write_text(json.dumps(stats.slow, indent=1, ensure_ascii=False))
     (out / "riepilogo.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     if not alive or (rss and max(rss) > args.limit_mib):
