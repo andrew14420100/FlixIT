@@ -48,8 +48,16 @@ class Stats:
         self.lat = {}
         self.slow = []
         self.t0 = time.monotonic()
+        self.step = None
+        self.steps = {}
 
     def add(self, kind, status, ms, url=""):
+        if self.step is not None:
+            bucket = self.steps.setdefault(self.step, {"n": 0, "errori": 0, "ms": []})
+            bucket["n"] += 1
+            bucket["ms"].append(ms)
+            if status == "exc" or (isinstance(status, int) and status >= 500):
+                bucket["errori"] += 1
         if ms > 3000 and len(self.slow) < 2000:
             self.slow.append({"t": round(time.monotonic() - self.t0 - ms / 1000, 1), "tipo": kind, "url": url,
                               "ms": round(ms), "stato": status})
@@ -91,7 +99,19 @@ def user_url(rnd):
     return "seo-utente", f"/api/public/seo/{kind}/{rnd.randint(100, 2000)}"
 
 
-async def traffic(base, duration, crawler_rps, user_rps, stats, stop):
+def rates_at(elapsed, ramp, user_rps):
+    """Ritmo degli utenti nel momento dato: costante, oppure a gradini (--ramp "60:2,60:5,...")."""
+    if not ramp:
+        return user_rps, None
+    t = 0.0
+    for i, (seconds, rps) in enumerate(ramp):
+        t += seconds
+        if elapsed < t:
+            return rps, i
+    return ramp[-1][1], len(ramp) - 1
+
+
+async def traffic(base, duration, crawler_rps, user_rps, stats, stop, ramp=None):
     limits = httpx.Limits(max_connections=64)
     async with httpx.AsyncClient(base_url=base, timeout=30, limits=limits) as client:
         pending = set()
@@ -101,8 +121,10 @@ async def traffic(base, duration, crawler_rps, user_rps, stats, stop):
         tick = 0.1
         acc_c = acc_u = 0.0
         while time.monotonic() - start < duration and not stop.is_set():
+            current, step = rates_at(time.monotonic() - start, ramp, user_rps)
+            stats.step = step
             acc_c += crawler_rps * tick
-            acc_u += user_rps * tick
+            acc_u += current * tick
             while acc_c >= 1:
                 acc_c -= 1
                 next_id += 1
@@ -159,7 +181,11 @@ async def main():
     ap.add_argument("--port", type=int, default=8011)
     ap.add_argument("--out", required=True)
     ap.add_argument("--label", default="")
+    ap.add_argument("--ramp", default="", help='gradini "secondi:richieste_al_secondo,..." per la navigazione')
     args = ap.parse_args()
+    ramp = [tuple(float(x) for x in part.split(":")) for part in args.ramp.split(",") if part] or None
+    if ramp:
+        args.duration = int(sum(sec for sec, _ in ramp))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "PYTHONUNBUFFERED": "1"}
@@ -177,7 +203,7 @@ async def main():
         started = time.monotonic()
         stats.t0 = started
         sam = asyncio.create_task(sampler(ps, rows, stats, stop, started))
-        await traffic(base, args.duration, args.crawler_rps, args.user_rps, stats, stop)
+        await traffic(base, args.duration, args.crawler_rps, args.user_rps, stats, stop, ramp)
         await asyncio.sleep(20)  # la memoria si assesta dopo le ultime risposte
         stop.set()
         await sam
@@ -205,6 +231,9 @@ async def main():
         "stati": stats.by_status,
         "latenza_ms": {k: {"p50": pct(v, .5), "p95": pct(v, .95), "n": len(v)} for k, v in sorted(stats.lat.items())},
         "limite_mib": args.limit_mib,
+        "gradini": [{"richieste_al_secondo": ramp[i][1], "durata_s": ramp[i][0], "richieste": b["n"], "errori": b["errori"],
+                     "p50_ms": pct(b["ms"], .5), "p95_ms": pct(b["ms"], .95), "p99_ms": pct(b["ms"], .99)}
+                    for i, b in sorted(stats.steps.items())] if ramp else None,
     }
     (out / "lente.json").write_text(json.dumps(stats.slow, indent=1, ensure_ascii=False))
     (out / "riepilogo.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))

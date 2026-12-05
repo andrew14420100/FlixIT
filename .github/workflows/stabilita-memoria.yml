@@ -32,6 +32,8 @@ jobs:
           - { codice: base, profilo: crawler, durata: 600, crawler: 4, utenti: 3 }
           - { codice: ramo, profilo: crawler, durata: 600, crawler: 4, utenti: 3 }
           - { codice: ramo, profilo: durata, durata: 3600, crawler: 0.5, utenti: 2 }
+          # Carico crescente sulla navigazione (con il crawler di sottofondo): saturazione e recupero.
+          - { codice: ramo, profilo: rampa, durata: 0, crawler: 0.5, utenti: 0, rampa: "90:2,90:5,90:10,90:20,90:35,120:2" }
     services:
       mongo:
         image: mongo:7
@@ -96,6 +98,7 @@ jobs:
           cd "$DIR"
           python -m tools.stress.memory_soak --duration ${{ matrix.durata }} --crawler-rps ${{ matrix.crawler }} \
             --user-rps ${{ matrix.utenti }} --limit-mib 350 --label "${{ matrix.codice }}-${{ matrix.profilo }}" \
+            --ramp "${{ matrix.rampa }}" \
             --out "/tmp/out/${{ matrix.codice }}-${{ matrix.profilo }}" || echo "LIMITE_SUPERATO=1" >> "$GITHUB_ENV"
           curl -fs http://127.0.0.1:8090/__calls > "/tmp/out/${{ matrix.codice }}-${{ matrix.profilo }}/tmdb_finto.json" || true
           gzip -9 "/tmp/out/${{ matrix.codice }}-${{ matrix.profilo }}/backend.log"
