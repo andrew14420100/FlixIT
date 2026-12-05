@@ -29,6 +29,7 @@ import FullscreenExitRoundedIcon from "@mui/icons-material/FullscreenExitRounded
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
 import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 
 const CONTROLS_HIDE_MS = 3000;
 const SKIP_SECONDS = 10;
@@ -402,7 +403,11 @@ export default function CustomVideoPlayer({
       if (hlsRef.current) return;
       clearFatalTimer();
       fatalErrorTimerRef.current = setTimeout(() => {
-        if (video.error) reportFatal("Il browser non riesce a caricare questo stream.");
+        if (video.error) {
+          // MediaError: 4 = formato o codec non supportati da questo browser, 2 = rete.
+          const { title, message } = describeProblem({ kind: problemFromMediaError(video.error.code) });
+          reportFatal(`${title}. ${message}`);
+        }
       }, NATIVE_ERROR_GRACE_MS);
     };
 

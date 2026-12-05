@@ -1,4 +1,6 @@
+import logging
 import re
+
 import httpx
 
 from fastapi import Depends, HTTPException, Request
@@ -6,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 
 BASE = "http://127.0.0.1:8095"
+logger = logging.getLogger("local_video_bridge")
 
 KEY = re.compile(
     r"(movie/[1-9]\d{0,11}|tv/[1-9]\d{0,11}/[1-9]\d{0,11}/[1-9]\d{0,11})"
@@ -28,11 +31,16 @@ def install_local_video_bridge(app, get_current_user):
         except httpx.HTTPError:
             raise HTTPException(503, "Server video non disponibile")
 
-        if response.status_code != 200:
+        if response.status_code == 404:
             raise HTTPException(404, "Video non presente")
+        if response.status_code != 200:
+            raise HTTPException(502, "Server video in errore")
 
-        data = response.json()
-        query = data["stream"].partition("?")[2]
+        try:
+            data = response.json()
+            query = str(data["stream"]).partition("?")[2]
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(502, "Risposta del server video non valida")
         data["stream"] = f"/api/local-video/media/{key}.mp4?{query}"
         data["streamUrl"] = data["stream"]
         return data
@@ -70,6 +78,14 @@ def install_local_video_bridge(app, get_current_user):
             await client.aclose()
             raise HTTPException(503, "Server video non disponibile")
 
+        async def body():
+            try:
+                async for chunk in upstream.aiter_raw():
+                    yield chunk
+            except httpx.HTTPError as exc:
+                # Stato già inviato: si chiude il flusso, il player riprende con una nuova richiesta Range.
+                logger.warning("flusso video interrotto (%s)", exc.__class__.__name__)
+
         async def close():
             await upstream.aclose()
             await client.aclose()
@@ -81,7 +97,7 @@ def install_local_video_bridge(app, get_current_user):
         }
 
         return StreamingResponse(
-            upstream.aiter_raw(),
+            body(),
             status_code=upstream.status_code,
             headers={
                 k: v for k, v in upstream.headers.items()

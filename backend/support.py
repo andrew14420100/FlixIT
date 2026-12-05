@@ -1,5 +1,10 @@
 """Dove Guardarlo support module: admin user management, forced password reset, tickets with screenshot
-attachments (Emergent Object Storage), and bell notifications for users and admins."""
+attachments, and bell notifications for users and admins.
+
+Allegati: se è configurato EMERGENT_LLM_KEY si usa l'Object Storage di Emergent (com'era prima);
+altrimenti, su Render, MongoDB GridFS nello stesso database (nessun servizio aggiuntivo, immagini
+fino a 5 MB). Gli allegati già salvati su Emergent restano leggibili solo con quella chiave."""
+import asyncio
 import os
 import uuid
 import logging
@@ -50,6 +55,64 @@ def init_storage(force: bool = False):
     resp.raise_for_status()
     _storage_key["value"] = resp.json()["storage_key"]
     return _storage_key["value"]
+
+
+class StorageUnavailable(RuntimeError):
+    """Archivio degli allegati non configurato o non raggiungibile."""
+
+
+def storage_backend() -> str:
+    return "emergent" if os.environ.get("EMERGENT_LLM_KEY") else "gridfs"
+
+
+def _gridfs():
+    import gridfs
+    return gridfs.GridFS(ctx["db"], collection="ticket_files")
+
+
+IMAGE_SIGNATURES = (
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"GIF87a", "image/gif"),
+    (b"GIF89a", "image/gif"),
+)
+
+
+def sniff_image(head: bytes) -> Optional[str]:
+    """Tipo reale dell'immagine dai primi byte: il Content-Type dichiarato dal browser non basta."""
+    for magic, ctype in IMAGE_SIGNATURES:
+        if head.startswith(magic):
+            return ctype
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def store_attachment(path: str, data: bytes, content_type: str) -> dict:
+    if storage_backend() == "gridfs":
+        file_id = _gridfs().put(data, filename=path, contentType=content_type)
+        return {"path": f"gridfs:{file_id}", "size": len(data)}
+    try:
+        return put_object(path, data, content_type)
+    except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as exc:
+        raise StorageUnavailable(exc.__class__.__name__) from exc
+
+
+def load_attachment(path: str):
+    if path.startswith("gridfs:"):
+        from bson import ObjectId
+        from gridfs.errors import NoFile
+        try:
+            grid_out = _gridfs().get(ObjectId(path[len("gridfs:"):]))
+        except (NoFile, ValueError):
+            raise FileNotFoundError(path)
+        return grid_out.read(), grid_out.content_type or "application/octet-stream"
+    if not os.environ.get("EMERGENT_LLM_KEY"):
+        raise StorageUnavailable("allegato salvato su Emergent, chiave non configurata")
+    try:
+        return get_object(path)
+    except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as exc:
+        raise StorageUnavailable(exc.__class__.__name__) from exc
 
 
 def put_object(path: str, data: bytes, content_type: str) -> dict:
@@ -291,21 +354,33 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
     # ---- files ----
     @r.post("/api/tickets/upload")
     async def upload_attachment(file: UploadFile = File(...), user=Depends(get_current_user)):
-        ctype = file.content_type or "application/octet-stream"
+        # Lettura a blocchi con limite: un file enorme non viene caricato tutto in memoria.
+        chunks, size = [], 0
+        while True:
+            part = await file.read(256 * 1024)
+            if not part:
+                break
+            size += len(part)
+            if size > MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=413, detail="Immagine troppo grande (max 5 MB)")
+            chunks.append(part)
+        data = b"".join(chunks)
+        if not data:
+            raise HTTPException(status_code=400, detail="File vuoto")
+        ctype = sniff_image(data[:16])
         if ctype not in ALLOWED_IMAGE_TYPES:
             raise HTTPException(status_code=400, detail="Sono ammesse solo immagini (png, jpg, webp, gif)")
-        data = await file.read()
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise HTTPException(status_code=400, detail="Immagine troppo grande (max 5 MB)")
-        ext = (file.filename or "img").rsplit(".", 1)[-1].lower() if "." in (file.filename or "") else "png"
+        ext = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}[ctype]
         path = f"{APP_NAME}/tickets/{user['id']}/{uuid.uuid4()}.{ext}"
         try:
-            result = put_object(path, data, ctype)
-        except Exception as e:
-            logger.error(f"upload failed: {e}")
-            raise HTTPException(status_code=502, detail="Caricamento non riuscito, riprova")
-        doc = {"id": str(uuid.uuid4()), "storage_path": result["path"], "original_filename": file.filename, "content_type": ctype,
-               "size": result.get("size", len(data)), "owner_id": user["id"], "ticket_id": None, "is_deleted": False, "created_at": now_iso()}
+            # Fuori dal ciclo degli eventi: un archivio lento non deve bloccare tutte le altre richieste.
+            result = await asyncio.to_thread(store_attachment, path, data, ctype)
+        except StorageUnavailable as e:
+            logger.error("caricamento allegato non riuscito (%s)", e)
+            raise HTTPException(status_code=503, detail="Archivio degli allegati momentaneamente non disponibile, riprova più tardi")
+        doc = {"id": str(uuid.uuid4()), "storage_path": result["path"], "original_filename": (file.filename or "")[:180],
+               "content_type": ctype, "size": result.get("size", len(data)), "owner_id": user["id"], "ticket_id": None,
+               "is_deleted": False, "created_at": now_iso()}
         files.insert_one(doc)
         return file_public(doc)
 
@@ -320,11 +395,15 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
             if not t:
                 raise HTTPException(status_code=403, detail="Accesso negato")
         try:
-            data, ctype = get_object(f["storage_path"])
-        except Exception as e:
-            logger.error(f"download failed: {e}")
-            raise HTTPException(status_code=502, detail="File non disponibile")
-        return Response(content=data, media_type=f.get("content_type") or ctype, headers={"Cache-Control": "private, max-age=3600"})
+            data, ctype = load_attachment(f["storage_path"])
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="File non trovato")
+        except StorageUnavailable as e:
+            logger.error("lettura allegato non riuscita (%s)", e)
+            raise HTTPException(status_code=503, detail="Archivio degli allegati momentaneamente non disponibile")
+        return Response(content=data, media_type=f.get("content_type") or ctype,
+                        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
+                                 "Content-Disposition": "inline"})
 
     # ---- tickets: shared ----
     def add_message(ticket: dict, sender: str, sender_name: str, text: str, attachment_ids: list, owner_id: str):
@@ -490,8 +569,11 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
         return {"ok": True, "recipients": len(targets)}
 
     app.include_router(r)
-    try:
-        init_storage()
-        logger.info("Object storage initialized")
-    except Exception as e:
-        logger.warning(f"Object storage init failed (uploads will retry lazily): {e}")
+    if storage_backend() == "gridfs":
+        logger.info("Allegati dei ticket: archiviazione su MongoDB (GridFS)")
+    else:
+        try:
+            init_storage()
+            logger.info("Allegati dei ticket: Object Storage Emergent pronto")
+        except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as e:
+            logger.warning("Allegati dei ticket: Object Storage Emergent non raggiungibile (%s), nuovo tentativo al primo caricamento", e.__class__.__name__)

@@ -15,6 +15,8 @@ import jwt
 import re
 import httpx
 import asyncio
+import time
+from services.bounded_cache import BoundedCache, json_weight
 import random
 import json
 import ssl
@@ -31,14 +33,64 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Dove Guardarlo API")
 
-# CORS
+# CORS: il sito chiama /api dallo stesso dominio (proxy Cloudflare). Le chiamate da altri siti con
+# credenziali non sono previste: prima «*» con allow_credentials accettava qualsiasi origine.
+CORS_ORIGIN_REGEX = os.environ.get(
+    "CORS_ORIGIN_REGEX",
+    r"^https://((www\.)?doveguardarlo\.eu|[a-z0-9-]+\.flixit-a28\.pages\.dev|flixit-a28\.pages\.dev)$"
+    r"|^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class RequestTiming:
+    """Registra le richieste lente e gli errori 5xx per percorso (senza parametri né dati personali).
+    Memoria fissa: ultime 100 richieste lente e un contatore per percorso."""
+
+    SLOW_SECONDS = float(os.environ.get("SLOW_REQUEST_SECONDS", "2.5"))
+
+    def __init__(self, app):
+        from collections import deque
+        self.app = app
+        self.slow = deque(maxlen=100)
+        self.errors: dict = {}
+        self.total = 0
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        start = time.perf_counter()
+        status = {"code": 500}
+
+        async def wrapped_send(message):
+            if message["type"] == "http.response.start":
+                status["code"] = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, wrapped_send)
+        finally:
+            self.total += 1
+            elapsed = time.perf_counter() - start
+            route = scope.get("route")
+            path = getattr(route, "path", None) or scope.get("path", "")[:80]
+            if status["code"] >= 500:
+                key = f'{scope.get("method")} {path} {status["code"]}'
+                if key in self.errors or len(self.errors) < 200:
+                    self.errors[key] = self.errors.get(key, 0) + 1
+            if elapsed >= self.SLOW_SECONDS:
+                self.slow.append({"percorso": f'{scope.get("method")} {path}', "secondi": round(elapsed, 2),
+                                  "stato": status["code"], "alle": datetime.now(timezone.utc).isoformat()})
+                logger.warning("richiesta lenta: %s %s %.1f s (stato %s)", scope.get("method"), path, elapsed, status["code"])
+
+
+app.add_middleware(RequestTiming)
 
 # GZip for JSON APIs (row payloads shrink ~4-5x); media proxied segments are never compressed.
 from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
@@ -66,7 +118,8 @@ DB_NAME = os.environ.get("DB_NAME", "netflix_clone")
 from secrets_config import install_log_redaction, require_jwt_secret, tmdb_api_key  # noqa: E402
 install_log_redaction()
 TMDB_API_KEY = tmdb_api_key()  # solo da variabile d'ambiente: nessun valore nel codice
-TMDB_BASE_URL = "https://api.themoviedb.org/3"
+# Sovrascrivibile solo per le prove isolate (TMDB finto); in produzione resta l'API ufficiale.
+TMDB_BASE_URL = os.environ.get("TMDB_BASE_URL", "https://api.themoviedb.org/3")
 
 def _mask_mongo_url(url: str) -> str:
     """Hide the password in a Mongo URL before logging it."""
@@ -331,11 +384,30 @@ def is_anime_content(item: dict) -> bool:
 
 TMDB_CACHE_TTL = timedelta(hours=1)
 TMDB_STALE_TTL = timedelta(hours=12)  # stale-if-error: keep serving old data while TMDB is unreachable
-TMDB_CACHE_MAX = 4000
-_tmdb_cache: dict = {}
+# Budget in byte stimati (vedi services/bounded_cache.py). Prima: 4000 risposte complete senza limite di peso,
+# che con i crawler SEO arrivavano a centinaia di MiB e facevano chiudere il processo per memoria esaurita.
+TMDB_CACHE_MAX_BYTES = int(os.environ.get("TMDB_CACHE_MAX_MB", "48")) * 1024 * 1024
+TMDB_CACHE_MAX = 3000
+_tmdb_cache = BoundedCache("tmdb", TMDB_CACHE_MAX_BYTES, TMDB_CACHE_MAX, ttl=TMDB_STALE_TTL.total_seconds())
 _tmdb_inflight: dict = {}  # coalesce identical concurrent TMDB requests into one upstream call
 _tmdb_client: Optional[httpx.AsyncClient] = None
 _tmdb_semaphore = asyncio.Semaphore(16)
+# Priorità: i lavori in background (avvio, snapshot della home, cataloghi, aggiornamenti) passano da un
+# limite più stretto, così non occupano tutti i posti verso TMDB mentre un utente aspetta una pagina.
+# Misurato in CI: nei primi ~100 s dopo un avvio righe, ricerca e archivio attendevano fino a 27 s.
+import contextvars  # noqa: E402
+TMDB_PRIORITY = contextvars.ContextVar("tmdb_priority", default="user")
+_tmdb_bg_semaphore = asyncio.Semaphore(4)
+
+
+def run_in_background_priority() -> None:
+    """Da chiamare all'inizio di un task di servizio: lui e i task che crea usano la corsia lenta."""
+    TMDB_PRIORITY.set("background")
+# Circuit breaker: dopo errori consecutivi di rete/5xx non si insiste su TMDB per qualche secondo;
+# si servono le copie in cache (anche scadute) e le richieste non restano appese.
+_tmdb_breaker = {"failures": 0, "open_until": 0.0}
+TMDB_BREAKER_THRESHOLD = 8
+TMDB_BREAKER_COOLDOWN = 15.0
 
 
 def tmdb_client() -> httpx.AsyncClient:
@@ -343,37 +415,76 @@ def tmdb_client() -> httpx.AsyncClient:
     global _tmdb_client
     if _tmdb_client is None or _tmdb_client.is_closed:
         _tmdb_client = httpx.AsyncClient(
-            timeout=httpx.Timeout(12.0, connect=5.0),
+            timeout=httpx.Timeout(10.0, connect=4.0, pool=5.0),
             limits=httpx.Limits(max_connections=32, max_keepalive_connections=16, keepalive_expiry=60.0),
         )
     return _tmdb_client
 
 
+def tmdb_breaker_open() -> bool:
+    return time.monotonic() < _tmdb_breaker["open_until"]
+
+
+def _tmdb_result(ok: bool) -> None:
+    if ok:
+        _tmdb_breaker["failures"] = 0
+        return
+    _tmdb_breaker["failures"] += 1
+    if _tmdb_breaker["failures"] >= TMDB_BREAKER_THRESHOLD:
+        _tmdb_breaker["open_until"] = time.monotonic() + TMDB_BREAKER_COOLDOWN
+        _tmdb_breaker["failures"] = 0
+        logger.warning("TMDB: troppi errori consecutivi, pausa di %.0f s", TMDB_BREAKER_COOLDOWN)
+
+
+class TMDBUnavailable(httpx.TransportError):
+    """Il circuit breaker è aperto: TMDB non viene contattato per qualche secondo."""
+
+
 async def _tmdb_get(endpoint: str, params: dict, headers: dict):
+    if tmdb_breaker_open():
+        raise TMDBUnavailable("circuit breaker aperto")
     last_exc = None
+    background = TMDB_PRIORITY.get() == "background"
     for attempt in range(2):
         try:
-            async with _tmdb_semaphore:
-                return await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+            if background:
+                async with _tmdb_bg_semaphore, _tmdb_semaphore:
+                    response = await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+            else:
+                async with _tmdb_semaphore:
+                    response = await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+            _tmdb_result(response.status_code < 500 and response.status_code != 429)
+            return response
         except httpx.HTTPError as e:  # transport/timeout: one quick retry
             last_exc = e
-            await asyncio.sleep(0.3 * (attempt + 1))
+            _tmdb_result(False)
+            if attempt == 0 and not tmdb_breaker_open():
+                await asyncio.sleep(0.3)
+            else:
+                break
     raise last_exc
 
 
-async def fetch_tmdb_data(endpoint: str, params: dict = None) -> dict:
-    """Fetch data from TMDB API (1h in-memory cache, request coalescing, retry, stale-if-error). Never raises."""
+async def fetch_tmdb_data(endpoint: str, params: dict = None, cache: bool = True) -> dict:
+    """Fetch data from TMDB API (1h in-memory cache, request coalescing, retry, stale-if-error). Never raises.
+
+    cache=False: la risposta non entra nella cache condivisa (es. SEO con crediti completi, chiesta
+    una volta da un crawler e poi ridotta a pochi KB dal chiamante)."""
     if params is None:
         params = {}
     params["language"] = "it-IT"
     cache_key = (endpoint, tuple(sorted((k, str(v)) for k, v in params.items())))
-    hit = _tmdb_cache.get(cache_key)
-    now = datetime.now(timezone.utc)
-    if hit and now - hit[0] < TMDB_CACHE_TTL:
-        return hit[1]
+    entry = _tmdb_cache.get_entry(cache_key)
+    age = time.monotonic() - entry[0] if entry else None
+    if entry and age < TMDB_CACHE_TTL.total_seconds():
+        return entry[1]
+    stale = entry[1] if entry else None
+    priority = TMDB_PRIORITY.get()
     pending = _tmdb_inflight.get(cache_key)
-    if pending is not None:
-        return await pending
+    # Un utente non si accoda a una richiesta identica partita da un lavoro in background (corsia lenta):
+    # ne fa una propria. Il contrario va bene: il lavoro in background riusa quella dell'utente.
+    if pending is not None and not (priority == "user" and getattr(pending, "_dg_priority", "user") == "background"):
+        return await asyncio.shield(pending)
 
     async def _load():
         headers = {}
@@ -386,30 +497,41 @@ async def fetch_tmdb_data(endpoint: str, params: dict = None) -> dict:
             response = await _tmdb_get(endpoint, q, headers)
         except httpx.HTTPError as e:
             logger.warning(f"TMDB unreachable for {endpoint}: {e.__class__.__name__}")
-            return hit[1] if hit and now - hit[0] < TMDB_STALE_TTL else None
+            return stale
         if response.status_code == 200:
-            data = response.json()
-            if len(_tmdb_cache) >= TMDB_CACHE_MAX:
-                for k in sorted(_tmdb_cache, key=lambda k: _tmdb_cache[k][0])[: TMDB_CACHE_MAX // 4]:
-                    _tmdb_cache.pop(k, None)
-            _tmdb_cache[cache_key] = (now, data)
+            try:
+                data = response.json()
+            except ValueError:
+                logger.warning(f"TMDB: risposta non JSON per {endpoint}")
+                return stale
+            if cache:
+                _tmdb_cache.set(cache_key, data, json_weight(len(response.content)))
             return data
-        logger.error(f"TMDB API error: {response.status_code} - {response.text[:200]}")
-        return hit[1] if hit and now - hit[0] < TMDB_STALE_TTL else None
+        if response.status_code != 404:
+            logger.error(f"TMDB API error: {response.status_code} for {endpoint}")
+        return stale
 
     task = asyncio.ensure_future(_load())
+    task._dg_priority = priority
     _tmdb_inflight[cache_key] = task
     try:
-        return await task
+        # shield: se il client che ha avviato la richiesta si disconnette, gli altri in attesa la ricevono comunque.
+        return await asyncio.shield(task)
     finally:
-        _tmdb_inflight.pop(cache_key, None)
+        if task.done():
+            if _tmdb_inflight.get(cache_key) is task:
+                _tmdb_inflight.pop(cache_key, None)
+        else:
+            task.add_done_callback(lambda t, k=cache_key: _tmdb_inflight.pop(k, None) if _tmdb_inflight.get(k) is t else None)
 
 
 # ---- Response cache for hot public endpoints (TTL + stale-while-revalidate) ----
 RESPONSE_CACHE_TTL = timedelta(minutes=10)
 RESPONSE_STALE_TTL = timedelta(hours=3)
-_response_cache: dict = {}
+_response_cache = BoundedCache("risposte", int(os.environ.get("RESPONSE_CACHE_MAX_MB", "24")) * 1024 * 1024, 1500,
+                               ttl=RESPONSE_STALE_TTL.total_seconds())
 _response_refreshing: set = set()
+_RESPONSE_REFRESH_LIMIT = asyncio.Semaphore(3)
 
 
 def clear_response_cache() -> None:
@@ -425,32 +547,35 @@ def cached_response(ttl: timedelta = RESPONSE_CACHE_TTL):
         @functools.wraps(fn)
         async def wrapper(*args, **kwargs):
             key = (fn.__name__, tuple(sorted((k, str(v)) for k, v in kwargs.items())))
-            now = datetime.now(timezone.utc)
-            hit = _response_cache.get(key)
-            if hit:
-                age = now - hit[0]
-                if age < ttl:
-                    return hit[1]
-                if age < RESPONSE_STALE_TTL:
+            entry = _response_cache.get_entry(key)
+            if entry:
+                age = time.monotonic() - entry[0]
+                old = entry[1]
+                if age < ttl.total_seconds():
+                    return old
+                if age < RESPONSE_STALE_TTL.total_seconds():
                     if key not in _response_refreshing:
                         _response_refreshing.add(key)
 
                         async def refresh():
+                            run_in_background_priority()
                             try:
-                                data = await fn(*args, **kwargs)
-                                if data and (not isinstance(data, dict) or data.get("items") or not hit[1].get("items")):
-                                    _response_cache[key] = (datetime.now(timezone.utc), data)
+                                async with _RESPONSE_REFRESH_LIMIT:
+                                    data = await fn(*args, **kwargs)
+                                if data and (not isinstance(data, dict) or data.get("items") or not (isinstance(old, dict) and old.get("items"))):
+                                    _response_cache.set(key, data)
                             except Exception as e:
                                 logger.warning(f"background refresh failed for {fn.__name__}: {e}")
                             finally:
                                 _response_refreshing.discard(key)
                         asyncio.ensure_future(refresh())
-                    return hit[1]
+                    return old
+            hit = entry[1] if entry else None
             data = await fn(*args, **kwargs)
             if data and not (isinstance(data, dict) and "items" in data and not data["items"] and hit):
-                _response_cache[key] = (now, data)
+                _response_cache.set(key, data)
             elif hit:
-                return hit[1]
+                return hit
             return data
         return wrapper
     return deco
@@ -464,6 +589,7 @@ ASSETS_TTL_HOURS = 24 * 14
 # Se TMDB non aveva ancora il logo (titoli nuovi), si ricontrolla molto prima.
 ASSETS_MISSING_LOGO_TTL_HOURS = 6
 _assets_semaphore = asyncio.Semaphore(8)
+_assets_bg_semaphore = asyncio.Semaphore(3)
 
 US_MOVIE_CERT = {"G": "T", "PG": "7+", "PG-13": "13+", "R": "16+", "NC-17": "18+"}
 US_TV_CERT = {"TV-Y": "T", "TV-Y7": "7+", "TV-G": "T", "TV-PG": "12+", "TV-14": "14+", "TV-MA": "18+"}
@@ -526,19 +652,23 @@ def _pick_trailer(videos: Optional[list]) -> Optional[str]:
 
 async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -> Optional[dict]:
     media_type = "tv" if media_type == "tv" else "movie"
-    cached = media_assets.find_one({"type": media_type, "tmdbId": tmdb_id}, {"_id": 0})
+    # Le letture e scritture MongoDB (sincrone) vanno in un thread: nelle righe sono 24 per richiesta
+    # e con Atlas bloccavano il ciclo degli eventi per tutte le altre richieste.
+    cached = await asyncio.to_thread(media_assets.find_one, {"type": media_type, "tmdbId": tmdb_id}, {"_id": 0})
     if cached and not force:
         fetched_at = cached.get("fetched_at")
         ttl = ASSETS_TTL_HOURS if cached.get("logo_path") else ASSETS_MISSING_LOGO_TTL_HOURS
         if fetched_at and datetime.fromisoformat(fetched_at) > datetime.now(timezone.utc) - timedelta(hours=ttl):
             return cached
     extra = "release_dates" if media_type == "movie" else "content_ratings"
-    async with _assets_semaphore:
+    lane = _assets_bg_semaphore if TMDB_PRIORITY.get() == "background" else _assets_semaphore
+    async with lane:
+        # Il risultato utile resta in MongoDB (media_assets): la scheda con immagini e video non serve in RAM.
         data = await fetch_tmdb_data(f"/{media_type}/{tmdb_id}", {
             "append_to_response": f"images,videos,{extra}",
             "include_image_language": "it,en,null",
             "include_video_language": "it,en,null",
-        })
+        }, cache=False)
     if not data:
         return cached
     images = data.get("images") or {}
@@ -562,7 +692,7 @@ async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -
         "genre_ids": [g["id"] for g in data.get("genres") or []],
         "fetched_at": datetime.now(timezone.utc).isoformat(),
     }
-    media_assets.update_one({"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)
+    await asyncio.to_thread(media_assets.update_one, {"type": media_type, "tmdbId": tmdb_id}, {"$set": doc}, upsert=True)
     return doc
 
 
@@ -765,6 +895,7 @@ async def _startup_catalog():
                 logger.warning(f"home warmup error: {e}")
             await asyncio.sleep(6 * 3600)
     asyncio.create_task(loop())
+    asyncio.create_task(memory_guard_loop())
 
 
 async def warm_home_rows():
@@ -950,9 +1081,114 @@ def init_default_sections():
 init_default_admin()
 
 # Health Check
+_PROCESS_STARTED = datetime.now(timezone.utc).isoformat()
+
+
 @app.get("/api/health")
 def health_check():
-    return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
+    """Liveness: il processo risponde. Resta leggero e senza dipendenze (lo usa Render per i riavvii)."""
+    # commit: fornito da Render (RENDER_GIT_COMMIT); serve a verificare che frontend e backend siano allineati.
+    return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat(),
+            "commit": os.environ.get("RENDER_GIT_COMMIT", ""),
+            # avvio del processo: se cambia senza una nuova distribuzione, il servizio è ripartito (crash o memoria).
+            "avviato": _PROCESS_STARTED}
+
+
+def process_rss_mib() -> Optional[float]:
+    """Memoria residente del processo (Linux), senza dipendenze esterne."""
+    try:
+        with open("/proc/self/status") as fh:
+            for line in fh:
+                if line.startswith("VmRSS:"):
+                    return round(int(line.split()[1]) / 1024, 1)
+    except OSError:
+        return None
+    return None
+
+
+MEMORY_SOFT_LIMIT_MIB = float(os.environ.get("MEMORY_SOFT_LIMIT_MIB", "380"))
+_health_memo = {"at": 0.0, "data": None}
+_memory_events = {"riduzioni": 0, "ultima": None}
+
+
+def _db_ping() -> bool:
+    try:
+        client.admin.command("ping", maxTimeMS=1500)
+        return True
+    except Exception:
+        return False
+
+
+@app.get("/api/health/ready")
+async def health_ready():
+    """Readiness: database, TMDB e memoria. Risultato memorizzato 15 s, così il controllo non pesa."""
+    now = time.monotonic()
+    if _health_memo["data"] is None or now - _health_memo["at"] > 15:
+        try:
+            db_ok = await asyncio.wait_for(asyncio.to_thread(_db_ping), timeout=2.5)
+        except asyncio.TimeoutError:
+            db_ok = False
+        rss = process_rss_mib()
+        checks = {
+            "database": "ok" if db_ok else "non raggiungibile",
+            "tmdb": "in pausa dopo errori" if tmdb_breaker_open() else ("ok" if TMDB_API_KEY else "chiave mancante"),
+            "memoria": "ok" if rss is None or rss < MEMORY_SOFT_LIMIT_MIB else "alta",
+        }
+        degraded = [k for k, v in checks.items() if v != "ok"]
+        status = "unavailable" if not db_ok else ("degraded" if degraded else "ready")
+        _health_memo.update(at=now, data={"status": status, "checks": checks, "rss_mib": rss,
+                                          "timestamp": datetime.now(timezone.utc).isoformat()})
+    data = _health_memo["data"]
+    from fastapi.responses import JSONResponse
+    return JSONResponse(data, status_code=503 if data["status"] == "unavailable" else 200,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/admin/health/details")
+async def health_details(admin=Depends(get_current_admin)):
+    """Stato interno per il superadmin: cache (peso stimato, hit, espulsioni), memoria, TMDB, task attivi."""
+    from services.bounded_cache import all_stats
+    return {
+        "rss_mib": process_rss_mib(), "soglia_mib": MEMORY_SOFT_LIMIT_MIB, "riduzioni_memoria": _memory_events,
+        "cache": all_stats(), "tmdb_in_corso": len(_tmdb_inflight), "tmdb_pausa": tmdb_breaker_open(),
+        "task_asyncio": len(asyncio.all_tasks()), "aggiornamenti_in_corso": len(_response_refreshing),
+        "richieste": _timing().total if _timing() else None,
+        "richieste_lente": list(_timing().slow)[-20:] if _timing() else [],
+        "errori_5xx": dict(sorted(_timing().errors.items(), key=lambda kv: -kv[1])[:30]) if _timing() else {},
+        "errori_browser": __import__("services.client_errors", fromlist=["stats"]).stats(),
+    }
+
+
+def _timing():
+    """Istanza del middleware RequestTiming nella catena costruita da Starlette."""
+    stack = getattr(app, "middleware_stack", None)
+    while stack is not None:
+        if isinstance(stack, RequestTiming):
+            return stack
+        stack = getattr(stack, "app", None)
+    return None
+
+
+async def memory_guard_loop():
+    """Ogni minuto: rimuove le voci scadute e, se la memoria supera la soglia, alleggerisce le cache.
+    Non riavvia nulla: evita di arrivare al limite di 512 MiB di Render Free."""
+    import gc
+    from services.bounded_cache import purge_all, _registry
+    while True:
+        await asyncio.sleep(60)
+        try:
+            purge_all()
+            rss = process_rss_mib()
+            if rss is not None and rss > MEMORY_SOFT_LIMIT_MIB:
+                for cache in list(_registry.values()):
+                    cache.shrink_to(0.5)
+                gc.collect()
+                _memory_events["riduzioni"] += 1
+                _memory_events["ultima"] = datetime.now(timezone.utc).isoformat()
+                logger.warning("memoria alta (%.0f MiB > %.0f): cache dimezzate, ora %.0f MiB",
+                               rss, MEMORY_SOFT_LIMIT_MIB, process_rss_mib() or -1)
+        except Exception as e:
+            logger.warning("memory guard: %s", e.__class__.__name__)
 
 # =====================
 # ADMIN AUTH ENDPOINTS
@@ -1022,8 +1258,8 @@ def _admin_hidden_titles() -> dict:
         for doc in db["italian_index"].find({"ok": False}, {"_id": 0, "type": 1, "tmdbId": 1}):
             kind = "tv" if doc.get("type") == "tv" else "movie"
             hidden[kind].append(doc.get("tmdbId"))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("catalogo: operazione non riuscita (%s)", exc.__class__.__name__)
     return hidden
 
 
@@ -1305,8 +1541,8 @@ async def admin_hero_suggestions(admin = Depends(get_current_admin)):
             })
         try:
             items = await filter_available(items, limit=len(items) or 1)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("catalogo: operazione non riuscita (%s)", exc.__class__.__name__)
         return items[:limit]
 
     groups = [
@@ -1418,6 +1654,7 @@ def create_section(data: SectionCreateFull, admin = Depends(get_current_admin)):
         "updatedAt": now
     }
     sections.insert_one(section)
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     
     log_admin_action("CREATE_SECTION", data.name, {"section_type": data.section_type})
     
@@ -1435,6 +1672,7 @@ def reorder_sections(orders: List[dict], admin = Depends(get_current_admin)):
             {"$set": {"order": item["order"], "updatedAt": datetime.now(timezone.utc).isoformat()}}
         )
     
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     log_admin_action("REORDER_SECTIONS")
     return {"success": True}
 
@@ -1461,6 +1699,7 @@ def update_section(section_id: str, data: SectionUpdateFull, admin = Depends(get
         update_data["order"] = data.order
     
     sections.update_one({"name": section_id}, {"$set": update_data})
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     log_admin_action("UPDATE_SECTION", section_id, update_data)
     
     updated = sections.find_one({"name": data.name if data.name else section_id}, {"_id": 0})
@@ -1471,6 +1710,7 @@ def update_section(section_id: str, data: SectionUpdateFull, admin = Depends(get
 def delete_section(section_id: str, admin = Depends(get_current_admin)):
     """Delete section by id/name"""
     result = sections.delete_one({"name": section_id})
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Section not found")
     
@@ -1677,6 +1917,7 @@ def add_predefined_section(data: AddPredefinedSection, admin = Depends(get_curre
         "updatedAt": now,
     }
     sections.insert_one(section)
+    clear_response_cache()  # le sezioni pubbliche si aggiornano subito
     section.pop("_id", None)
     section["id"] = template["name"]
     log_admin_action("ADD_PREDEFINED_SECTION", template["name"])
@@ -2725,14 +2966,26 @@ async def check_content_availability(media_type: str, tmdb_id: int):
         "warning_message": "Questo contenuto potrebbe non essere disponibile per la visione" if not vixsrc_result else None
     }
 
+async def _listed_within(item_id, item_type, seconds: float = 2.0) -> bool:
+    """Verifica della disponibilità con attesa limitata: se non arriva in tempo vale la regola di
+    is_title_listed per i titoli non ancora verificati (mostrati), e la verifica continua in background."""
+    job = asyncio.ensure_future(is_title_listed(item_id, item_type))
+    done, _ = await asyncio.wait({job}, timeout=seconds)
+    if job in done and not job.cancelled() and job.exception() is None:
+        return bool(job.result())
+    return True
+
+
 @app.get("/api/public/sections/data")
+@cached_response()
 async def get_sections_with_content():
     """
     Get all active sections with their content filtered by vixsrc availability.
-    This is the main endpoint for the home page.
+    Non più usato dal frontend (la home usa home-bootstrap-fast), ma pubblico: memorizzato e con verifiche
+    in parallelo e attesa limitata (prima: verifiche in serie, fino a 30 s dopo un avvio).
     """
     # Get active sections from database ordered by order field
-    active_sections = list(sections.find({"active": True}, {"_id": 0}).sort("order", 1))
+    active_sections = await asyncio.to_thread(lambda: list(sections.find({"active": True}, {"_id": 0}).sort("order", 1)))
     
     if not active_sections:
         return {"sections": [], "message": "No sections configured. Admin must create sections."}
@@ -2771,12 +3024,11 @@ async def get_sections_with_content():
         
         # Filter by vixsrc availability
         items = []
-        for item in tmdb_data["results"][:20]:
+        candidates = tmdb_data["results"][:20]
+        kinds = [c.get("media_type", media_type if media_type not in ["mixed", "all"] else "movie") for c in candidates]
+        listed = await asyncio.gather(*(_listed_within(c.get("id"), k) for c, k in zip(candidates, kinds)))
+        for item, item_type, is_available in zip(candidates, kinds, listed):
             item_id = item.get("id")
-            item_type = item.get("media_type", media_type if media_type not in ["mixed", "all"] else "movie")
-            
-            # Check vixsrc availability
-            is_available = await is_title_listed(item_id, item_type)
             if not is_available:
                 continue
             
@@ -3878,6 +4130,8 @@ from services.tmdb_proxy import register_tmdb_proxy  # noqa: E402
 register_tmdb_proxy(app, _this)
 from services.watch_videos import register_watch_videos  # noqa: E402
 register_watch_videos(app, _this)
+from services.client_errors import register_client_errors  # noqa: E402
+register_client_errors(app)
 try:
     _hardening = account_security.harden_admin_accounts(SITE_URL, create_access_link)
     if _hardening["locked"] or _hardening["revoked"]:
