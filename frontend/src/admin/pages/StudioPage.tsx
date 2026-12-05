@@ -35,8 +35,8 @@ export default function StudioPage() {
   const key = f => f.name + "|" + f.size + "|" + f.lastModified;
   function add(files) {
     if (busy) return;
-    const candidates = Array.from(files || []).filter(f => /\.mp4$/i.test(f.name));
-    if (candidates.length !== files.length) setError("Sono accettati soltanto file MP4.");
+    const candidates = Array.from(files || []).filter(f => /\.(mp4|mkv)$/i.test(f.name));
+    if (candidates.length !== files.length) setError("Sono accettati soltanto file MP4 e MKV.");
     setSelected(old => [...new Map([...old, ...candidates].map(f => [key(f), f])).values()]);
   }
   const patch = (f, data) => setProgress(p => ({ ...p, [key(f)]: { ...p[key(f)], ...data } }));
@@ -105,7 +105,7 @@ export default function StudioPage() {
   return <Stack spacing={3}>
     <Box><Typography variant="overline" color="text.secondary">GESTIONE MULTIMEDIALE</Typography>
       <Typography variant="h4" fontWeight={800}>Studio</Typography>
-      <Typography color="text.secondary">Caricamento multiplo MP4 · due file in parallelo · blocchi negoziati con il server · ripresa automatica dei blocchi già ricevuti</Typography>
+      <Typography color="text.secondary">Caricamento multiplo MP4 e MKV · due file in parallelo · blocchi negoziati con il server · ripresa automatica dei blocchi già ricevuti</Typography>
     </Box>
     {error && <Alert severity="warning">{error}</Alert>}
     <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
@@ -117,9 +117,9 @@ export default function StudioPage() {
       sx={{ p: 5, textAlign: "center", borderStyle: "dashed", borderColor: drag ? "#e50914" : "divider", bgcolor: drag ? "action.hover" : "background.paper" }}>
       <CloudUploadOutlinedIcon sx={{ fontSize: 48, color: "text.secondary" }} />
       <Typography variant="h6" fontWeight={700}>Trascina qui i video</Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>MP4 · fino a 20 GB per file, se lo spazio lo consente</Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>MP4 e MKV · fino a 20 GB per file, se lo spazio lo consente</Typography>
       <Button variant="contained" disabled={busy} onClick={() => input.current?.click()}>Seleziona file</Button>
-      <input ref={input} type="file" accept=".mp4,video/mp4" multiple hidden onChange={e => { add(e.target.files); e.target.value = ""; }} />
+      <input ref={input} type="file" accept=".mp4,.mkv,video/mp4,video/x-matroska" multiple hidden onChange={e => { add(e.target.files); e.target.value = ""; }} />
     </Paper>
     <FormControlLabel control={<Checkbox checked={authorized} disabled={busy} onChange={e => setAuthorized(e.target.checked)} />}
       label="Confermo di possedere i diritti necessari per distribuire i video caricati." />
@@ -142,6 +142,6 @@ export default function StudioPage() {
       </Stack>
       {j.state === "uploading" && <><LinearProgress variant="determinate" value={Math.min(100, 100 * j.offset / j.size)} sx={{ my: 1 }} /><Button size="small" disabled={busy} color="error" onClick={() => cancel(j)}>Annulla caricamento</Button></>}
     </Paper>)}
-    <Alert severity="info">Se un titolo è ambiguo, rinomina il file aggiungendo [tmdb-ID]. Per le serie usa Titolo S01E01.mp4. I file vengono pubblicati nell'archivio dopo l'analisi FFprobe; il player dipende dal codec disponibile nel browser. L'importatore deve rimanere in esecuzione.</Alert>
+    <Alert severity="info">Se un titolo è ambiguo, rinomina il file aggiungendo [tmdb-ID]. Per le serie usa Titolo S01E01.mp4 oppure Titolo S01E01.mkv. Gli MKV vengono convertiti in contenitore MP4 senza ricodificare il video, se il codec è compatibile; le tracce audio possono essere convertite in AAC. I sottotitoli incorporati non vengono importati. I file vengono pubblicati nell'archivio dopo l'analisi FFprobe; il player dipende dal codec disponibile nel browser. L'importatore deve rimanere in esecuzione.</Alert>
   </Stack>;
 }
