@@ -4,7 +4,9 @@ Ambiente: ATTESO (commit completo), REPO (owner/nome), GH_TOKEN, SITE, BACKEND.
 Pages: controllo «Cloudflare Pages» riuscito sul commit → URL della distribuzione → stessi file JS/CSS con impronta
 serviti da SITE. Render: distribuzione GitHub di render[bot] per il commit con stato «success», la più recente
 tra quelle di Render; il backend risponde; se /api/health dichiara il commit, deve coincidere.
-Uso: python3 verifica_distribuzione.py [--minuti 40] [--solo-pages] [--solo-render]
+Uso: python3 verifica_distribuzione.py [--minuti 40] [--solo-pages] [--solo-render] [--esito file.json]
+Con --esito scrive le prove raccolte (URL della build, file con impronta, distribuzione Render, ora): il
+monitoraggio delle 24 ore parte da lì.
 """
 import argparse
 import json
@@ -14,9 +16,11 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime, timezone
 
 ASSET = re.compile(r'/static/(?:js|css)/[\w.-]+\.(?:js|css)')
 PREVIEW = re.compile(r"https://[0-9a-f]{8}\.[a-z0-9-]+\.pages\.dev")
+dettagli = {}
 
 
 def gh(path):
@@ -58,6 +62,7 @@ def pages_ok(repo, sha, site):
     m = re.search(r'name="dg-commit" content="([0-9a-f]*)"', served)
     if m and m.group(1) and not sha.startswith(m.group(1)) and m.group(1) != sha:
         raise SystemExit(f"il sito dichiara il commit {m.group(1)[:8]}")
+    dettagli.update(pages_url=urls[0], pages_file=a)
     return True, f"Pages: {urls[0]} servita da {site} ({len(a)} file identici)"
 
 
@@ -80,9 +85,11 @@ def render_ok(repo, sha, backend):
     code, body = fetch(f"{backend}/api/health")
     if code != 200:
         return False, f"backend non pronto ({code})"
-    declared = json.loads(body).get("commit")
+    salute = json.loads(body)
+    declared = salute.get("commit")
     if declared and declared != sha:
         return False, f"il backend dichiara ancora {declared[:8]}"
+    dettagli.update(render_distribuzione=d["id"], render_creata=d["created_at"], backend_avviato=salute.get("avviato"))
     return True, f"Render: distribuzione {d['id']} riuscita ({d['environment']})" + (", commit dichiarato" if declared else "")
 
 
@@ -91,6 +98,7 @@ def main():
     ap.add_argument("--minuti", type=int, default=40)
     ap.add_argument("--solo-pages", action="store_true")
     ap.add_argument("--solo-render", action="store_true")
+    ap.add_argument("--esito")
     args = ap.parse_args()
     sha, repo = os.environ["ATTESO"], os.environ["REPO"]
     site, backend = os.environ.get("SITE", "https://doveguardarlo.eu"), os.environ.get("BACKEND", "https://flixit-backend.onrender.com")
@@ -109,6 +117,10 @@ def main():
                     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as fh:
                         fh.write(f"- {msg}\n")
         if not any(todo.values()):
+            if args.esito:
+                dettagli.update(commit=sha, verificato_alle=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+                with open(args.esito, "w") as fh:
+                    json.dump(dettagli, fh, indent=1)
             return
         if time.time() > deadline:
             sys.exit(f"tempo scaduto: non verificati {[k for k, v in todo.items() if v]}")

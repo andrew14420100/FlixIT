@@ -19,13 +19,23 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/**'
-      - '.github/workflows/quality-gate.yml'
+      - '.github/workflows/**'
+      - 'scripts/pubblicazione/**'
 
 concurrency:
   group: dg-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  workflow-pubblicazione:
+    # Solo i workflow di pubblicazione possono usare l'ambiente «produzione» o la chiave (anche su main e
+    # integrazione-webtorrent). Controllo locale, senza API.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: python3 scripts/pubblicazione/controlla_protezioni.py --solo-workflow
+
   backend-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20

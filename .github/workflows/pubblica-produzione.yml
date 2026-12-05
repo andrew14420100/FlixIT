@@ -48,10 +48,11 @@ jobs:
             *) echo "Si pubblica solo da integrazione-webtorrent o main (richiesto: $GITHUB_REF_NAME)"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # serve per controllare i workflow di main e integrazione-webtorrent
       - name: Ramo produzione e ambiente protetti davvero
         # Se mancano il ruleset o il revisore obbligatorio la pubblicazione non parte: GitHub creerebbe
         # l'ambiente al volo, senza protezioni.
-        run: python3 scripts/pubblicazione/controlla_protezioni.py --ramo produzione --ambiente produzione --revisore andrew14420100
+        run: python3 scripts/pubblicazione/controlla_protezioni.py
 
   quality-gate:
     needs: conferma
@@ -109,7 +110,7 @@ jobs:
   verifica:
     needs: promuovi
     permissions:
-      contents: read
+      contents: write
       checks: read
       deployments: read
     uses: ./.github/workflows/verifica-pubblicazione.yml

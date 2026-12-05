@@ -43,9 +43,10 @@ jobs:
           [[ "$VERSIONE" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Versione non valida: 7-40 caratteri esadecimali"; exit 1; }
           [[ "$PROVA" =~ ^(true|false)$ ]] || { echo "Valore di prova non valido"; exit 1; }
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # serve per controllare i workflow di main e integrazione-webtorrent
       - name: Ramo produzione e ambiente protetti davvero
         if: ${{ !inputs.prova }}
-        run: python3 scripts/pubblicazione/controlla_protezioni.py --ramo produzione --ambiente produzione --revisore andrew14420100
+        run: python3 scripts/pubblicazione/controlla_protezioni.py
 
   prova:
     # Sola prova: calcola il commit di ritorno e ne controlla il contenuto, senza spingere nulla.
@@ -106,7 +107,7 @@ jobs:
   verifica:
     needs: ripristina
     permissions:
-      contents: read
+      contents: write
       checks: read
       deployments: read
     if: ${{ !inputs.prova }}

@@ -9,15 +9,17 @@ Stato: **aperto** · **in corso** · **fatto (prova: …)**
 
 | ID | Voce | Stato |
 |---|---|---|
-| P-1 | Progetto Cloudflare Workers `flixit` | verificato inutilizzato (0 invocazioni in 7 giorni, 0 domini e route, workers.dev disattivato, build tutte fallite); **da rimuovere con la tua approvazione, dopo l'attivazione** |
+| P-1 | Progetto Cloudflare Workers `flixit` | verificato inutilizzato (0 invocazioni in 7 giorni, 0 domini e route, workers.dev disattivato, build tutte fallite); scollegamento Git **approvato** (non eliminazione), da fare dopo la messa in sicurezza (procedura F4); aperto finché il controllo non sparisce dalle PR |
 | P-2 | Pubblicazione controllata per Pages e Render (ramo `produzione`) | preparato — da attivare nell'ordine di DEPLOYMENT-AND-ROLLBACK con la tua conferma |
 | P-3 | Compatibilità frontend/backend durante la distribuzione | **aperto**: l'esito del 5/12 non vale, i 5xx su `/api/tmdb/configuration` erano dovuti alla chiave TMDB mancante. Il workflow ora fallisce con qualunque 5xx e con test saltati; da ripetere dopo l'inserimento di `TMDB_API_KEY` |
 | P-4 | Prova di durata di 60 minuti sulla versione definitiva | fatto (prova: run 47556772540 su `d3e23450`, 8.968 richieste, 0 errori, RSS max 228 MiB); va ripetuta se il codice del backend cambia ancora prima della pubblicazione |
 | P-5 | Studio: nessun video perso su spazio effimero | fatto nel codice (caricamenti rifiutati, test); 0 lavori in produzione il 5/12 ~20:15 UTC; **da ricontrollare subito prima di cambiare ramo** |
-| P-6 | Ritorno sicuro a una versione precedente | in corso: script provati in locale; «Collaudo della pubblicazione» sul ramo di prova; la «solo prova» su `produzione` dopo l'unione |
-| P-7 | Protezione reale di `produzione` (rulesets, chiave di pubblicazione, ambiente con approvazione) | preparato nel codice; **da creare da te** e da provare con «Collaudo delle protezioni» |
+| P-6 | Ritorno sicuro a una versione precedente | in corso: script provati in locale; «Collaudo della pubblicazione» riuscito sul ramo di prova (run 47565579373: ritorno a 9e05de5 riconosciuto per file, verifica negativa su f89c50a); manca la «solo prova» su `produzione`, possibile solo dopo l'unione |
+| P-7 | Protezione reale di `produzione`: due rulesets, una sola chiave, ambiente con approvazione e senza bypass degli amministratori | preparato e controllato in locale (18 casi simulati per `controlla_protezioni.py`); **da creare da te** (PROCEDURA-GUIDATA, fasi B-D), poi collaudo della chiave dal PC e «Collaudo delle protezioni» |
+| P-10 | Pausa vera durante la migrazione (Render Auto-Deploy Off, Pages senza pubblicazioni automatiche di produzione) | da fare (procedura, fase A) |
+| P-11 | Separazione dei privilegi: nessuna chiave o ambiente di collaudo (l'eccezione «Deploy keys» vale per tutte le chiavi) | fatto nel codice; da verificare nel pannello: una sola chiave con scrittura (D2) |
 | P-8 | Il push del workflow avvia Pages e Render | Pages: da «Collaudo della pubblicazione»; Render: si prova solo alla prima pubblicazione reale (verifica automatica, fallisce se Render non pubblica) |
-| P-9 | Monitoraggio 24 ore pronto prima della pubblicazione | preparato (`monitoraggio-24h.yml`, provato in locale con un server finto); funziona solo da `main` |
+| P-9 | Monitoraggio 24 ore pronto prima della pubblicazione | preparato: parte solo dopo la verifica di entrambi i servizi; classifica i riavvii (avvio a freddo, crash per memoria, non spiegato, nuova distribuzione) e le indisponibilità. Provato in locale con un servizio finto (11 casi); funziona solo da `main`; gli eventi di Render restano da guardare a mano |
 
 ## Dopo la pubblicazione
 

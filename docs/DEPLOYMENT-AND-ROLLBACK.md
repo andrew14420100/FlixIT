@@ -29,10 +29,10 @@ Nessun visitatore può raggiungerlo e non ha mai pubblicato nulla da Git. Il sit
 (il proxy `/api` è una Pages Function). Il Worker separato **`doveguardarlo-keepalive` è un'altra cosa e non va
 toccato**.
 
-**Non è stato scollegato né eliminato**: serve la tua approvazione. Con il processo qui sotto il controllo rosso
-non blocca più le pubblicazioni, ma tiene rosse le PR. Rimozione a costo zero: Workers & Pages → `flixit` (icona
-Worker) → Settings → Build → **Disconnect** (stacca solo Git) oppure **Delete**. Il progetto Pages `flixit` non va
-toccato.
+**Decisione (5/12, tua approvazione)**: scollegare l'integrazione Git, **non** eliminare il Worker. Si fa dopo
+la messa in sicurezza delle pubblicazioni (procedura guidata, passaggio F4): Workers & Pages → `flixit` (icona
+Worker) → Settings → Build → Git repository → **Disconnect**. Il progetto Pages `flixit` e il Worker
+`doveguardarlo-keepalive` non si toccano.
 
 ## Processo di pubblicazione controllata (preparato, da attivare)
 
@@ -57,49 +57,67 @@ Il ramo **`produzione`** diventa l'unico che Pages e Render pubblicano.
      commit; se la versione espone `commit` in `/api/health`, deve coincidere;
    - poi i controlli di fumo. Se Pages o Render non reagiscono, il workflow fallisce: è anche la prova, alla prima
      pubblicazione reale, che il push del workflow avvia Render.
-6. Da quel momento il **monitoraggio delle prime 24 ore** (`monitoraggio-24h.yml`) campiona ogni 30 minuti.
+6. Solo quando la verifica ha provato che **entrambi** i servizi servono il nuovo commit nasce il file
+   `monitoraggio/<commit>.inizio.json`. Da lì parte il **monitoraggio delle prime 24 ore**
+   (`monitoraggio-24h.yml`, un campione ogni 30 minuti). Distingue:
+   - nuova distribuzione;
+   - avvio a freddo;
+   - probabile crash per memoria;
+   - riavvio non spiegato;
+   - indisponibilità temporanea o prolungata.
 
-### Preparazione una tantum (azioni tue, gratuite)
+   Se la verifica non arriva entro 90 minuti, è un'anomalia grave.
 
-Le API di scrittura di GitHub e le modifiche ai pannelli non sono disponibili da qui: questi passi li fai tu.
+### Preparazione e attivazione
 
-1. **Chiave di pubblicazione** (sul tuo computer): `ssh-keygen -t ed25519 -N "" -C pubblicazione-doveguardarlo -f chiave-pubblicazione`.
-   - GitHub → Settings → **Deploy keys** → Add: incolla `chiave-pubblicazione.pub`, spunta **Allow write access**.
-   - La chiave privata va **solo** nei due ambienti del passo 2 come segreto `PUBBLICAZIONE_DEPLOY_KEY`, mai come
-     segreto del repository. Poi cancella il file locale.
-2. **Ambienti** (Settings → Environments):
-   - `produzione`: Required reviewers = `andrew14420100`, «Prevent self-review» **non** spuntato (sei l'unico
-     revisore); Deployment branches = Selected → `integrazione-webtorrent`, `main`; segreto `PUBBLICAZIONE_DEPLOY_KEY`.
-   - `collaudo-pubblicazione`: stessi revisore e segreto; Deployment branches → `stability-experience-update`.
-     Serve solo al collaudo delle protezioni; lo elimini dopo.
-3. **Rulesets** (Settings → Rules → Rulesets → New branch ruleset), entrambi «Active», target
-   `produzione` e `prova-pubblicazione`:
-   - «pubblicazione-integrita»: **Restrict deletions**, **Block force pushes**. Bypass list **vuota**.
-   - «pubblicazione-solo-workflow»: **Restrict updates**. Bypass list: **Deploy keys** (sempre).
-   Nessuno, nemmeno tu da amministratore, aggiorna `produzione` a mano; la chiave (che esiste solo dopo
-   l'approvazione) può solo aggiungere commit; nessuno può forzare o cancellare il ramo.
-4. **Secret `TMDB_API_KEY`** (Settings → Secrets → Actions): serve alla compatibilità incrociata.
+Passaggi esatti, uno alla volta, per Windows 11 e PowerShell: **[PROCEDURA-GUIDATA.md](PROCEDURA-GUIDATA.md)**.
+In sintesi:
 
-### Ordine di attivazione (con la tua conferma finale)
+1. **Pausa vera**: Render Auto-Deploy **Off** (opzione documentata da Render) e Pages con le pubblicazioni
+   automatiche di produzione spente. La pausa non dipende più dal controllo rosso di Workers.
+2. Nessun caricamento Studio in corso.
+3. **Due rulesets** su `produzione` e `prova-pubblicazione`:
+   - «integrità»: cancellazione e force push bloccati, **senza eccezioni**;
+   - «solo chiave»: aggiornamenti bloccati, unica eccezione **Deploy keys**.
+4. **Ambiente `produzione`**:
+   - tu come unico revisore;
+   - bypass degli amministratori spento;
+   - rami ammessi solo `integrazione-webtorrent` e `main`.
+5. **Una sola chiave con scrittura**, provata dal tuo PC (`scripts/pubblicazione/prova-chiave.ps1`) e poi salvata
+   solo come segreto dell'ambiente.
+6. Secret `TMDB_API_KEY`; collaudi automatici (protezioni, compatibilità).
+7. Render e Pages passano a `produzione` (stesso contenuto della versione online). Solo dopo la verifica tornano
+   le pubblicazioni automatiche. Infine si scollega l'integrazione Git del Worker inutilizzato.
+8. Solo con la tua approvazione: unione della PR, poi «Pubblica in produzione».
 
-Render oggi pubblica `integrazione-webtorrent` a ogni push: unire la PR prima di cambiare ramo pubblicherebbe la
-2.25.1 con il vecchio sistema. Quindi:
+### Separazione dei privilegi
 
-1. **Pausa di Render**: Settings → Build & Deploy → Auto-Deploy → **After CI Checks Pass**. Con il controllo
-   Workers rosso nessun commit lo supera: equivale a una pausa (non esiste «Off» nel pannello). Per questo il
-   progetto Workers va rimosso solo **dopo** il passo 5.
-2. **Pausa di Pages**: Settings → Builds & deployments → Production branch → **disattiva le distribuzioni
-   automatiche** del ramo di produzione.
-3. **Nessun caricamento Studio in corso**: pannello Studio, oppure `GET /api/admin/studio/v1/jobs` = 0 lavori attivi.
-4. Preparazione una tantum (sopra) e **collaudo delle protezioni**: push su `stability-experience-update` con
-   `[prova-protezioni]` nel messaggio, approvazione del job → il token dei workflow viene rifiutato, la chiave
-   aggiorna, force push e cancellazione rifiutati.
-5. **Render** → Branch: `produzione`. Il contenuto è identico a quello in produzione: al massimo un riavvio
-   dello stesso codice. **Pages** → Production branch: `produzione`. Poi riattiva i due automatismi
-   (Render: «On Commit»; Pages: distribuzioni automatiche attive). Da qui pubblicano solo commit di `produzione`.
-6. Unire la PR #64 in `integrazione-webtorrent` e allineare `main` (i workflow manuali e la pianificazione del
-   monitoraggio funzionano solo dal ramo predefinito). Nessuna pubblicazione parte.
-7. «Pubblica in produzione» da `integrazione-webtorrent`, approvazione, verifica automatica, monitoraggio 24 ore.
+L'eccezione «Deploy keys» dei rulesets GitHub vale per **tutte** le chiavi del repository: nell'API l'attore
+`DeployKey` non ha un identificativo, quindi non si può sceglierne una sola. Per questo:
+- non esistono una chiave né un ambiente di collaudo: chiunque avesse una seconda chiave con scrittura potrebbe
+  aggiornare `produzione`;
+- la chiave si prova dal tuo PC sul ramo di prova, prima di essere salvata;
+- `controlla_protezioni.py` fallisce se trova ambienti con nomi di collaudo.
+
+Le eccezioni stanno in rulesets separati: «integrità» non ne ha, quindi nemmeno la chiave può forzare o cancellare
+il ramo. Il controllo fallisce anche se le due cose finiscono nello stesso ruleset, o se un'eccezione è in modalità
+«exempt» (che non lascia traccia nel registro).
+
+### Chi può pubblicare
+
+| Percorso | Bloccato da |
+|---|---|
+| Push dal tuo account o da altri collaboratori | ruleset «solo chiave» (gli amministratori non hanno eccezioni) |
+| Token di qualunque workflow (`GITHUB_TOKEN`) | ruleset «solo chiave» (collaudo: token rifiutato) |
+| Un altro workflow che chiede l'ambiente `produzione` | rami ammessi (solo `integrazione-webtorrent` e `main`) e approvazione obbligatoria; il controllo dei workflow lo vieta anche su `main` e `integrazione-webtorrent` |
+| Un amministratore che salta l'approvazione | «Allow administrators to bypass» spento (verificato dal campo `can_admins_bypass`) |
+| La chiave fuori dall'ambiente | segreto solo d'ambiente (collaudo: invisibile ai job senza ambiente) |
+| Force push o cancellazione, anche con la chiave | ruleset «integrità», senza eccezioni |
+| Render: «Manual Deploy» o Deploy Hook | **non bloccabile da GitHub**: solo tu hai accesso al pannello; il monitoraggio segnala una distribuzione Render diversa da quella verificata |
+| Cloudflare Pages: caricamento diretto | richiede un token Cloudflare: nessuno è stato creato |
+
+Il token dei workflow non può leggere due cose: l'elenco delle chiavi di deploy e i segreti per ambiente. Le
+controlli tu nel pannello (passaggi D2 e D4 della procedura); il collaudo ne prova l'effetto.
 
 ## Collaudi già disponibili
 
@@ -107,7 +125,9 @@ Render oggi pubblica `integrazione-webtorrent` a ogni push: unire la PR prima di
   `prova-pubblicazione` prova che il push di un workflow avvia Cloudflare Pages, il ritorno in sola prova, il
   ritorno vero a `9e05de5` riconosciuto per file con impronta, la verifica positiva su `9e05de5` e quella negativa
   su `f89c50a`. Va eseguito **prima** dei rulesets (usa il token dei workflow, che dopo sarà rifiutato).
-- **«Collaudo delle protezioni»** (`prova-protezioni.yml`, `[prova-protezioni]`): dopo la preparazione una tantum.
+- **«Collaudo delle protezioni»** (`prova-protezioni.yml`, `[prova-protezioni]`): dopo le fasi A-D della procedura,
+  con le pubblicazioni automatiche spente.
+- **Collaudo della chiave** (`scripts/pubblicazione/prova-chiave.ps1`): dal tuo PC, prima di salvare la chiave.
 - **«Torna a una versione pubblicata»** con «Solo prova»: calcola il ritorno su `produzione` senza spingerlo e
   controlla che il ramo non si sia mosso; non richiede approvazione. Disponibile quando il file è su `main`.
 
