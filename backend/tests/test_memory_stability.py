@@ -93,3 +93,33 @@ def test_dettagli_di_salute_solo_superadmin(api, make_user):
     r = api.get("/api/admin/health/details", token=token)
     assert r.status_code == 200
     assert "tmdb" in r.json()["cache"] and r.json()["rss_mib"] > 0
+
+
+def test_lavori_in_background_non_bloccano_gli_utenti(api, core, monkeypatch):
+    """Dopo un avvio la ricostruzione della home faceva attendere righe e ricerca fino a 27 s."""
+    import asyncio
+    import contextvars
+    import time as _time
+
+    class SlowClient:
+        async def get(self, url, params=None, headers=None):
+            await asyncio.sleep(0.3)
+            return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setattr(core, "tmdb_client", lambda: SlowClient())
+    core._tmdb_breaker.update(failures=0, open_until=0.0)
+
+    async def scenario():
+        async def background(i):
+            core.run_in_background_priority()
+            await core._tmdb_get(f"/bg/{i}", {}, {})
+        jobs = [asyncio.create_task(background(i), context=contextvars.copy_context()) for i in range(40)]
+        await asyncio.sleep(0.05)
+        start = _time.perf_counter()
+        await core._tmdb_get("/utente", {}, {})
+        waited = _time.perf_counter() - start
+        await asyncio.gather(*jobs)
+        return waited
+
+    waited = api.loop.run_until_complete(scenario())
+    assert waited < 0.9  # 40 richieste di servizio occupano al massimo 4 posti su 16

@@ -15,6 +15,14 @@ from typing import Any
 
 _log = logging.getLogger("home_bootstrap")
 
+
+def _background_lane() -> None:
+    """Le ricostruzioni della home partono da una richiesta, ma non devono competere con gli utenti."""
+    import sys
+    core = sys.modules.get("server_core")
+    if core is not None and hasattr(core, "run_in_background_priority"):
+        core.run_in_background_priority()
+
 from fastapi import APIRouter
 
 SNAPSHOT_KEY = "public-home-v1"
@@ -421,6 +429,7 @@ def _schedule_refresh(app, core) -> None:
         return
 
     async def runner():
+        _background_lane()
         try:
             await _build_snapshot(app, core)
         except Exception as exc:

@@ -392,6 +392,17 @@ _tmdb_cache = BoundedCache("tmdb", TMDB_CACHE_MAX_BYTES, TMDB_CACHE_MAX, ttl=TMD
 _tmdb_inflight: dict = {}  # coalesce identical concurrent TMDB requests into one upstream call
 _tmdb_client: Optional[httpx.AsyncClient] = None
 _tmdb_semaphore = asyncio.Semaphore(16)
+# Priorità: i lavori in background (avvio, snapshot della home, cataloghi, aggiornamenti) passano da un
+# limite più stretto, così non occupano tutti i posti verso TMDB mentre un utente aspetta una pagina.
+# Misurato in CI: nei primi ~100 s dopo un avvio righe, ricerca e archivio attendevano fino a 27 s.
+import contextvars  # noqa: E402
+TMDB_PRIORITY = contextvars.ContextVar("tmdb_priority", default="user")
+_tmdb_bg_semaphore = asyncio.Semaphore(4)
+
+
+def run_in_background_priority() -> None:
+    """Da chiamare all'inizio di un task di servizio: lui e i task che crea usano la corsia lenta."""
+    TMDB_PRIORITY.set("background")
 # Circuit breaker: dopo errori consecutivi di rete/5xx non si insiste su TMDB per qualche secondo;
 # si servono le copie in cache (anche scadute) e le richieste non restano appese.
 _tmdb_breaker = {"failures": 0, "open_until": 0.0}
@@ -433,10 +444,15 @@ async def _tmdb_get(endpoint: str, params: dict, headers: dict):
     if tmdb_breaker_open():
         raise TMDBUnavailable("circuit breaker aperto")
     last_exc = None
+    background = TMDB_PRIORITY.get() == "background"
     for attempt in range(2):
         try:
-            async with _tmdb_semaphore:
-                response = await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+            if background:
+                async with _tmdb_bg_semaphore, _tmdb_semaphore:
+                    response = await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
+            else:
+                async with _tmdb_semaphore:
+                    response = await tmdb_client().get(f"{TMDB_BASE_URL}{endpoint}", params=params, headers=headers)
             _tmdb_result(response.status_code < 500 and response.status_code != 429)
             return response
         except httpx.HTTPError as e:  # transport/timeout: one quick retry
@@ -537,6 +553,7 @@ def cached_response(ttl: timedelta = RESPONSE_CACHE_TTL):
                         _response_refreshing.add(key)
 
                         async def refresh():
+                            run_in_background_priority()
                             try:
                                 async with _RESPONSE_REFRESH_LIMIT:
                                     data = await fn(*args, **kwargs)
@@ -567,6 +584,7 @@ ASSETS_TTL_HOURS = 24 * 14
 # Se TMDB non aveva ancora il logo (titoli nuovi), si ricontrolla molto prima.
 ASSETS_MISSING_LOGO_TTL_HOURS = 6
 _assets_semaphore = asyncio.Semaphore(8)
+_assets_bg_semaphore = asyncio.Semaphore(3)
 
 US_MOVIE_CERT = {"G": "T", "PG": "7+", "PG-13": "13+", "R": "16+", "NC-17": "18+"}
 US_TV_CERT = {"TV-Y": "T", "TV-Y7": "7+", "TV-G": "T", "TV-PG": "12+", "TV-14": "14+", "TV-MA": "18+"}
@@ -638,7 +656,8 @@ async def get_media_assets(media_type: str, tmdb_id: int, force: bool = False) -
         if fetched_at and datetime.fromisoformat(fetched_at) > datetime.now(timezone.utc) - timedelta(hours=ttl):
             return cached
     extra = "release_dates" if media_type == "movie" else "content_ratings"
-    async with _assets_semaphore:
+    lane = _assets_bg_semaphore if TMDB_PRIORITY.get() == "background" else _assets_semaphore
+    async with lane:
         # Il risultato utile resta in MongoDB (media_assets): la scheda con immagini e video non serve in RAM.
         data = await fetch_tmdb_data(f"/{media_type}/{tmdb_id}", {
             "append_to_response": f"images,videos,{extra}",

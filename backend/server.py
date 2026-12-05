@@ -405,6 +405,9 @@ def _install_italian():
 
 @asynccontextmanager
 async def flixit_lifespan(app):
+    # Tutto ciò che parte dall'avvio (snapshot, cataloghi, cicli periodici) eredita la corsia a bassa
+    # priorità verso TMDB; le richieste degli utenti girano in task separati e non ne sono toccate.
+    _core.run_in_background_priority()
     _install_italian()
     async with _core_lifespan(app):
         _install_italian()
