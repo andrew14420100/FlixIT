@@ -1,0 +1,835 @@
+[
+ {
+  "t": 0.3,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore74",
+  "ms": 24982,
+  "stato": 200
+ },
+ {
+  "t": 0.6,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore931",
+  "ms": 24839,
+  "stato": 200
+ },
+ {
+  "t": 1.3,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=18",
+  "ms": 24331,
+  "stato": 200
+ },
+ {
+  "t": 1.6,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=4",
+  "ms": 24436,
+  "stato": 200
+ },
+ {
+  "t": 2.6,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=5",
+  "ms": 24077,
+  "stato": 200
+ },
+ {
+  "t": 22.5,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=5",
+  "ms": 4257,
+  "stato": 200
+ },
+ {
+  "t": 3.3,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 4.7,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=casa813",
+  "ms": 29291,
+  "stato": 200
+ },
+ {
+  "t": 5.4,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=15",
+  "ms": 29251,
+  "stato": 200
+ },
+ {
+  "t": 6.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=16",
+  "ms": 28836,
+  "stato": 200
+ },
+ {
+  "t": 6.7,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=dune608",
+  "ms": 28274,
+  "stato": 200
+ },
+ {
+  "t": 8.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=13",
+  "ms": 27229,
+  "stato": 200
+ },
+ {
+  "t": 10.0,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=14",
+  "ms": 25797,
+  "stato": 200
+ },
+ {
+  "t": 21.5,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=14",
+  "ms": 14329,
+  "stato": 200
+ },
+ {
+  "t": 11.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=22",
+  "ms": 29043,
+  "stato": 200
+ },
+ {
+  "t": 11.7,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=5",
+  "ms": 28543,
+  "stato": 200
+ },
+ {
+  "t": 13.0,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=matrix106",
+  "ms": 27403,
+  "stato": 200
+ },
+ {
+  "t": 13.7,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=11",
+  "ms": 26896,
+  "stato": 200
+ },
+ {
+  "t": 14.7,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=20",
+  "ms": 26247,
+  "stato": 200
+ },
+ {
+  "t": 16.0,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=notte104",
+  "ms": 25118,
+  "stato": 200
+ },
+ {
+  "t": 16.7,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=17",
+  "ms": 24632,
+  "stato": 200
+ },
+ {
+  "t": 18.7,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=8",
+  "ms": 27148,
+  "stato": 200
+ },
+ {
+  "t": 19.0,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore28",
+  "ms": 26998,
+  "stato": 200
+ },
+ {
+  "t": 19.4,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=23",
+  "ms": 26804,
+  "stato": 200
+ },
+ {
+  "t": 19.7,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=12",
+  "ms": 26881,
+  "stato": 200
+ },
+ {
+  "t": 20.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=8",
+  "ms": 26739,
+  "stato": 200
+ },
+ {
+  "t": 20.4,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=re639",
+  "ms": 26484,
+  "stato": 200
+ },
+ {
+  "t": 21.8,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=13",
+  "ms": 25546,
+  "stato": 200
+ },
+ {
+  "t": 23.5,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=18",
+  "ms": 24008,
+  "stato": 200
+ },
+ {
+  "t": 25.8,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=17",
+  "ms": 29375,
+  "stato": 200
+ },
+ {
+  "t": 47.2,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=17",
+  "ms": 7942,
+  "stato": 200
+ },
+ {
+  "t": 26.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=16",
+  "ms": 28539,
+  "stato": 200
+ },
+ {
+  "t": 27.1,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=città543",
+  "ms": 28384,
+  "stato": 200
+ },
+ {
+  "t": 27.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=9",
+  "ms": 27855,
+  "stato": 200
+ },
+ {
+  "t": 28.8,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=città620",
+  "ms": 26995,
+  "stato": 200
+ },
+ {
+  "t": 30.5,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=padre246",
+  "ms": 25892,
+  "stato": 200
+ },
+ {
+  "t": 30.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=10",
+  "ms": 25865,
+  "stato": 200
+ },
+ {
+  "t": 38.2,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=10",
+  "ms": 18517,
+  "stato": 200
+ },
+ {
+  "t": 32.1,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=6",
+  "ms": 24974,
+  "stato": 200
+ },
+ {
+  "t": 32.8,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=casa365",
+  "ms": 24425,
+  "stato": 200
+ },
+ {
+  "t": 33.8,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=città638",
+  "ms": 30001,
+  "stato": "exc"
+ },
+ {
+  "t": 34.5,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=2",
+  "ms": 29948,
+  "stato": 200
+ },
+ {
+  "t": 58.3,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=2",
+  "ms": 6204,
+  "stato": 200
+ },
+ {
+  "t": 35.1,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=città941",
+  "ms": 29505,
+  "stato": 200
+ },
+ {
+  "t": 36.2,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=9",
+  "ms": 28922,
+  "stato": 200
+ },
+ {
+  "t": 36.6,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=3",
+  "ms": 29012,
+  "stato": 200
+ },
+ {
+  "t": 50.9,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=3",
+  "ms": 14631,
+  "stato": 200
+ },
+ {
+  "t": 36.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=4",
+  "ms": 28888,
+  "stato": 200
+ },
+ {
+  "t": 37.2,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=città427",
+  "ms": 28758,
+  "stato": 200
+ },
+ {
+  "t": 38.9,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore256",
+  "ms": 27190,
+  "stato": 200
+ },
+ {
+  "t": 39.2,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30003,
+  "stato": "exc"
+ },
+ {
+  "t": 40.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=29",
+  "ms": 29381,
+  "stato": 200
+ },
+ {
+  "t": 41.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=3",
+  "ms": 28638,
+  "stato": 200
+ },
+ {
+  "t": 49.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=3",
+  "ms": 20591,
+  "stato": 200
+ },
+ {
+  "t": 44.6,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=25",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 44.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=3",
+  "ms": 30003,
+  "stato": "exc"
+ },
+ {
+  "t": 45.6,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=21",
+  "ms": 30005,
+  "stato": "exc"
+ },
+ {
+  "t": 46.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=20",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 54.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=3",
+  "ms": 23912,
+  "stato": 200
+ },
+ {
+  "t": 47.9,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=19",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 74.4,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=20",
+  "ms": 3852,
+  "stato": 200
+ },
+ {
+  "t": 48.6,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=re571",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 49.2,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=15",
+  "ms": 29870,
+  "stato": 200
+ },
+ {
+  "t": 52.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=17",
+  "ms": 26344,
+  "stato": 200
+ },
+ {
+  "t": 53.6,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=guerra958",
+  "ms": 25808,
+  "stato": 200
+ },
+ {
+  "t": 55.7,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=16",
+  "ms": 30003,
+  "stato": "exc"
+ },
+ {
+  "t": 56.3,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=notte426",
+  "ms": 30003,
+  "stato": "exc"
+ },
+ {
+  "t": 56.7,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=dune1",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 73.8,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=16",
+  "ms": 13151,
+  "stato": 200
+ },
+ {
+  "t": 59.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=12",
+  "ms": 28537,
+  "stato": 200
+ },
+ {
+  "t": 65.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=12",
+  "ms": 22506,
+  "stato": 200
+ },
+ {
+  "t": 60.7,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=14",
+  "ms": 27026,
+  "stato": 200
+ },
+ {
+  "t": 61.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=24",
+  "ms": 26966,
+  "stato": 200
+ },
+ {
+  "t": 80.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=24",
+  "ms": 7142,
+  "stato": 200
+ },
+ {
+  "t": 62.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=6",
+  "ms": 26145,
+  "stato": 200
+ },
+ {
+  "t": 63.3,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=6",
+  "ms": 24837,
+  "stato": 200
+ },
+ {
+  "t": 63.7,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=dune264",
+  "ms": 24587,
+  "stato": 200
+ },
+ {
+  "t": 64.7,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=25",
+  "ms": 26892,
+  "stato": 200
+ },
+ {
+  "t": 66.0,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=1",
+  "ms": 26484,
+  "stato": 200
+ },
+ {
+  "t": 68.0,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=30",
+  "ms": 24678,
+  "stato": 200
+ },
+ {
+  "t": 75.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=30",
+  "ms": 16928,
+  "stato": 200
+ },
+ {
+  "t": 86.5,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=30",
+  "ms": 6260,
+  "stato": 200
+ },
+ {
+  "t": 69.3,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=26",
+  "ms": 23569,
+  "stato": 200
+ },
+ {
+  "t": 69.0,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30003,
+  "stato": "exc"
+ },
+ {
+  "t": 71.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=2",
+  "ms": 27820,
+  "stato": 200
+ },
+ {
+  "t": 72.1,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=matrix202",
+  "ms": 27673,
+  "stato": 200
+ },
+ {
+  "t": 72.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/movie?page=7",
+  "ms": 27158,
+  "stato": 200
+ },
+ {
+  "t": 77.4,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=mare841",
+  "ms": 25952,
+  "stato": 200
+ },
+ {
+  "t": 73.4,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30021,
+  "stato": "exc"
+ },
+ {
+  "t": 78.4,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=sole918",
+  "ms": 25110,
+  "stato": 200
+ },
+ {
+  "t": 97.9,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=2",
+  "ms": 5922,
+  "stato": 200
+ },
+ {
+  "t": 79.4,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=2",
+  "ms": 24435,
+  "stato": 200
+ },
+ {
+  "t": 80.1,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=20",
+  "ms": 23915,
+  "stato": 200
+ },
+ {
+  "t": 81.8,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=5",
+  "ms": 23012,
+  "stato": 200
+ },
+ {
+  "t": 83.1,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=notte253",
+  "ms": 21846,
+  "stato": 200
+ },
+ {
+  "t": 83.8,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=14",
+  "ms": 21319,
+  "stato": 200
+ },
+ {
+  "t": 85.4,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=19",
+  "ms": 19894,
+  "stato": 200
+ },
+ {
+  "t": 85.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=9",
+  "ms": 19664,
+  "stato": 200
+ },
+ {
+  "t": 86.2,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=8",
+  "ms": 19546,
+  "stato": 200
+ },
+ {
+  "t": 88.9,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=notte459",
+  "ms": 16989,
+  "stato": 200
+ },
+ {
+  "t": 90.2,
+  "tipo": "archivio",
+  "url": "/api/public/archive?page=11",
+  "ms": 16065,
+  "stato": 200
+ },
+ {
+  "t": 90.5,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=10",
+  "ms": 16054,
+  "stato": 200
+ },
+ {
+  "t": 91.9,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=mare419",
+  "ms": 14825,
+  "stato": 200
+ },
+ {
+  "t": 92.2,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore319",
+  "ms": 14780,
+  "stato": 200
+ },
+ {
+  "t": 92.5,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore884",
+  "ms": 14655,
+  "stato": 200
+ },
+ {
+  "t": 92.9,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=matrix208",
+  "ms": 14390,
+  "stato": 200
+ },
+ {
+  "t": 93.5,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=dune471",
+  "ms": 13945,
+  "stato": 200
+ },
+ {
+  "t": 96.9,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=7",
+  "ms": 10730,
+  "stato": 200
+ },
+ {
+  "t": 98.2,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=re563",
+  "ms": 9563,
+  "stato": 200
+ },
+ {
+  "t": 98.5,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=casa435",
+  "ms": 9397,
+  "stato": 200
+ },
+ {
+  "t": 103.3,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=spazio281",
+  "ms": 4825,
+  "stato": 200
+ },
+ {
+  "t": 104.3,
+  "tipo": "ricerca",
+  "url": "/api/public/search?q=amore203",
+  "ms": 3968,
+  "stato": 200
+ },
+ {
+  "t": 104.6,
+  "tipo": "righe",
+  "url": "/api/public/tmdb/popular/tv?page=30",
+  "ms": 3950,
+  "stato": 200
+ },
+ {
+  "t": 89.2,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 21576,
+  "stato": 200
+ },
+ {
+  "t": 93.9,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 16846,
+  "stato": 200
+ },
+ {
+  "t": 88.5,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 22280,
+  "stato": 200
+ },
+ {
+  "t": 94.2,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 16545,
+  "stato": 200
+ },
+ {
+  "t": 99.2,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 11516,
+  "stato": 200
+ },
+ {
+  "t": 101.5,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 9205,
+  "stato": 200
+ }
+]

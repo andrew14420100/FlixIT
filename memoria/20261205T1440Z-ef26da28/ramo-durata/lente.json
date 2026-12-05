@@ -1,0 +1,86 @@
+[
+ {
+  "t": 4.9,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 58.6,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30003,
+  "stato": "exc"
+ },
+ {
+  "t": 103.3,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 109.8,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 132.4,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 133.4,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 140.4,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 140.9,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 30002,
+  "stato": "exc"
+ },
+ {
+  "t": 148.5,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 23488,
+  "stato": 200
+ },
+ {
+  "t": 152.0,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 19974,
+  "stato": 200
+ },
+ {
+  "t": 161.5,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 10439,
+  "stato": 200
+ },
+ {
+  "t": 163.0,
+  "tipo": "home",
+  "url": "/api/public/sections/data",
+  "ms": 8933,
+  "stato": 200
+ }
+]
