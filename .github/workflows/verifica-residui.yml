@@ -1,0 +1,16 @@
+# Verifica dei problemi residui sul sito pubblico (telefoni, tablet, Safari). Sola lettura:
+# nessun accesso, nessuna modifica. I risultati sono le righe «RESIDUI {...}» nel log.
+name: Verifica residui
+on:
+  workflow_dispatch:
+jobs:
+  residui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults: { run: { working-directory: e2e } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium webkit
+      - run: npx playwright test -c playwright.diag.config.ts diag/residui.spec.ts
