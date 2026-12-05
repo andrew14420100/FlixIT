@@ -60,7 +60,10 @@ export default function StudioPage() {
         patch(file, { percent: 100, status: "In archivio / elaborazione" }); return;
       }
       let at = job.offset;
-      const chunkSize = 4 * 1024 ** 2;
+      // Negotiate chunk size with the backend, including resumed jobs. Older servers use 4 MiB.
+      const advertised = Number(job.chunk);
+      const chunkSize = Number.isSafeInteger(advertised) && advertised > 0
+        ? Math.min(advertised, 16 * 1024 ** 2) : 4 * 1024 ** 2;
       while (at < file.size) {
         patch(file, { status: "Caricamento", percent: Math.floor(at * 100 / file.size) });
         const block = file.slice(at, Math.min(at + chunkSize, file.size));
@@ -102,7 +105,7 @@ export default function StudioPage() {
   return <Stack spacing={3}>
     <Box><Typography variant="overline" color="text.secondary">GESTIONE MULTIMEDIALE</Typography>
       <Typography variant="h4" fontWeight={800}>Studio</Typography>
-      <Typography color="text.secondary">Caricamento multiplo MP4 · massimo due file in parallelo · elaborazione automatica</Typography>
+      <Typography color="text.secondary">Caricamento multiplo MP4 · due file in parallelo · blocchi negoziati con il server · ripresa automatica dei blocchi già ricevuti</Typography>
     </Box>
     {error && <Alert severity="warning">{error}</Alert>}
     <Stack direction={{ xs: "column", md: "row" }} spacing={2}>

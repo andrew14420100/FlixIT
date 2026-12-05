@@ -126,7 +126,7 @@ const router = createBrowserRouter([
           { index: true, lazy: adminPage("DashboardPage") },
           { path: "dashboard", element: <Navigate to=".." replace relative="path" /> },
           { path: "contents", element: <Navigate to=".." replace relative="path" /> },
-          { path: "studio", element: <Navigate to=".." replace relative="path" /> },
+          { path: "studio", lazy: adminPage("StudioPage") },
           { path: "hero", lazy: adminReadOnlyPage("HeroPage", "home_edit") },
           { path: "sections", lazy: adminReadOnlyPage("SectionsPage", "home_edit") },
           { path: "menu", lazy: adminPage("MenuPage") },

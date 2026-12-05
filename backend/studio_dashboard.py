@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 BASE = Path(__file__).resolve().parents[1] / "local-video"
 INBOX, MEDIA, JOBS = BASE / "inbox", BASE / "media", BASE / "studio-jobs"
-CHUNK = 4 * 1024**2
+CHUNK = 16 * 1024**2
 MAX_SIZE = 20 * 1024**3
 RESERVE = 1024**3
 NUMBER = r"[1-9][0-9]{0,11}"
@@ -180,7 +180,7 @@ def install_studio_dashboard(app, core):
 
     @app.get("/api/admin/studio/v1/jobs/{job_id}")
     async def status(job_id: str, admin=Depends(admin_only)):
-        return job_status(read_job(job_id))
+        return {**job_status(read_job(job_id)), "chunk": CHUNK}
 
     @app.put("/api/admin/studio/v1/jobs/{job_id}/chunk")
     async def chunk(job_id: str, request: Request, at: int, admin=Depends(admin_only)):

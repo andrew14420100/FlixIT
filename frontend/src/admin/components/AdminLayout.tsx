@@ -57,6 +57,7 @@ export const ADMIN_SECTIONS = [
     items: [
       { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani (la pagina pubblica è ancora chiusa)', perm: 'plans_view' },
       { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video YouTube collegati al pulsante «Guarda»', perm: '__superadmin__' },
+      { text: 'Studio', short: 'Studio', icon: SmartDisplayRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: '__superadmin__' },
       { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
       { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro' },
     ],
