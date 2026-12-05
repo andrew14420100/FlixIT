@@ -1,0 +1,315 @@
+{
+ "archivio__desktop": {
+  "runs": 3,
+  "errors": [],
+  "perf": 91,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 66,
+  "fcpMs": 557,
+  "lcpMs": 1714,
+  "tbtMs": 24,
+  "cls": 0.089,
+  "speedIndexMs": 1117,
+  "kb": 1524,
+  "requests": 100,
+  "benchmarkIndex": 3419,
+  "perfRuns": [
+   91,
+   91,
+   90
+  ],
+  "lcpRange": [
+   1636,
+   1738
+  ],
+  "opportunities": [],
+  "failing": [
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ },
+ "archivio__mobile": {
+  "runs": 3,
+  "errors": [],
+  "perf": 68,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 66,
+  "fcpMs": 2008,
+  "lcpMs": 5258,
+  "tbtMs": 407,
+  "cls": 0.001,
+  "speedIndexMs": 3243,
+  "kb": 1005,
+  "requests": 54,
+  "benchmarkIndex": 3397,
+  "perfRuns": [
+   68,
+   68,
+   68
+  ],
+  "lcpRange": [
+   5073,
+   5349
+  ],
+  "opportunities": [
+   {
+    "id": "unused-css-rules",
+    "ms": 150,
+    "kb": 46
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 450,
+    "kb": 89
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ },
+ "dettaglio__desktop": {
+  "runs": 3,
+  "errors": [],
+  "perf": 89,
+  "a11y": 100,
+  "bestPractices": 96,
+  "seo": 66,
+  "fcpMs": 588,
+  "lcpMs": 2130,
+  "tbtMs": 0,
+  "cls": 0,
+  "speedIndexMs": 1199,
+  "kb": 1608,
+  "requests": 57,
+  "benchmarkIndex": 3393,
+  "perfRuns": [
+   89,
+   88,
+   89
+  ],
+  "lcpRange": [
+   2088,
+   2176
+  ],
+  "opportunities": [
+   {
+    "id": "modern-image-formats",
+    "ms": 400,
+    "kb": 512
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 520,
+    "kb": 780
+   }
+  ],
+  "failing": [
+   "errors-in-console",
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ },
+ "dettaglio__mobile": {
+  "runs": 3,
+  "errors": [],
+  "perf": 75,
+  "a11y": 100,
+  "bestPractices": 96,
+  "seo": 66,
+  "fcpMs": 2213,
+  "lcpMs": 4499,
+  "tbtMs": 255,
+  "cls": 0,
+  "speedIndexMs": 3896,
+  "kb": 8178,
+  "requests": 70,
+  "benchmarkIndex": 3408,
+  "perfRuns": [
+   75,
+   77,
+   66
+  ],
+  "lcpRange": [
+   4250,
+   9822
+  ],
+  "opportunities": [
+   {
+    "id": "server-response-time",
+    "ms": 103,
+    "kb": 0
+   },
+   {
+    "id": "unused-css-rules",
+    "ms": 310,
+    "kb": 46
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 460,
+    "kb": 194
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "errors-in-console",
+   "interactive",
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ },
+ "home__desktop": {
+  "runs": 3,
+  "errors": [],
+  "perf": 92,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 66,
+  "fcpMs": 423,
+  "lcpMs": 1409,
+  "tbtMs": 110,
+  "cls": 0.065,
+  "speedIndexMs": 1615,
+  "kb": 12000,
+  "requests": 122,
+  "benchmarkIndex": 3416,
+  "perfRuns": [
+   89,
+   92,
+   92
+  ],
+  "lcpRange": [
+   1385,
+   1491
+  ],
+  "opportunities": [],
+  "failing": [
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ },
+ "home__mobile": {
+  "runs": 3,
+  "errors": [],
+  "perf": 66,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 66,
+  "fcpMs": 2135,
+  "lcpMs": 6428,
+  "tbtMs": 320,
+  "cls": 0.005,
+  "speedIndexMs": 4134,
+  "kb": 1213,
+  "requests": 57,
+  "benchmarkIndex": 3463,
+  "perfRuns": [
+   66,
+   66,
+   66
+  ],
+  "lcpRange": [
+   6386,
+   6730
+  ],
+  "opportunities": [
+   {
+    "id": "unused-css-rules",
+    "ms": 300,
+    "kb": 44
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 450,
+    "kb": 88
+   },
+   {
+    "id": "uses-responsive-images",
+    "ms": 450,
+    "kb": 146
+   }
+  ],
+  "failing": [
+   "largest-contentful-paint",
+   "speed-index",
+   "valid-source-maps",
+   "is-crawlable",
+   "bf-cache"
+  ]
+ },
+ "privacy__desktop": {
+  "runs": 3,
+  "errors": [],
+  "perf": 99,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 66,
+  "fcpMs": 553,
+  "lcpMs": 821,
+  "tbtMs": 0,
+  "cls": 0,
+  "speedIndexMs": 1044,
+  "kb": 382,
+  "requests": 15,
+  "benchmarkIndex": 3458,
+  "perfRuns": [
+   99,
+   99,
+   99
+  ],
+  "lcpRange": [
+   814,
+   846
+  ],
+  "opportunities": [],
+  "failing": [
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ },
+ "privacy__mobile": {
+  "runs": 3,
+  "errors": [],
+  "perf": 87,
+  "a11y": 100,
+  "bestPractices": 100,
+  "seo": 66,
+  "fcpMs": 2021,
+  "lcpMs": 3574,
+  "tbtMs": 117,
+  "cls": 0,
+  "speedIndexMs": 2964,
+  "kb": 678,
+  "requests": 30,
+  "benchmarkIndex": 3558,
+  "perfRuns": [
+   86,
+   88,
+   87
+  ],
+  "lcpRange": [
+   3536,
+   3684
+  ],
+  "opportunities": [
+   {
+    "id": "unused-css-rules",
+    "ms": 450,
+    "kb": 46
+   },
+   {
+    "id": "unused-javascript",
+    "ms": 600,
+    "kb": 100
+   }
+  ],
+  "failing": [
+   "valid-source-maps",
+   "is-crawlable"
+  ]
+ }
+}

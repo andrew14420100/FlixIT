@@ -1,0 +1,435 @@
+{
+ "prima": {
+  "initialJs": {
+   "files": [
+    {
+     "file": "main.e18df01f.js",
+     "kb": 768,
+     "gzKb": 242
+    }
+   ],
+   "kb": 768,
+   "gzKb": 242
+  },
+  "initialCss": {
+   "files": [
+    {
+     "file": "main.fe1f862f.css",
+     "kb": 285,
+     "gzKb": 48
+    }
+   ],
+   "kb": 285,
+   "gzKb": 48
+  },
+  "allJs": {
+   "count": 43,
+   "kb": 2502,
+   "gzKb": 765
+  },
+  "biggestChunks": [
+   {
+    "file": "main.e18df01f.js",
+    "kb": 768,
+    "gzKb": 242
+   },
+   {
+    "file": "hls.4018a1b7.chunk.js",
+    "kb": 581,
+    "gzKb": 176
+   },
+   {
+    "file": "755.6c122c7e.chunk.js",
+    "kb": 256,
+    "gzKb": 60
+   },
+   {
+    "file": "244.5f4f4dd9.chunk.js",
+    "kb": 138,
+    "gzKb": 44
+   },
+   {
+    "file": "642.3a79a314.chunk.js",
+    "kb": 137,
+    "gzKb": 37
+   },
+   {
+    "file": "385.e121ebd6.chunk.js",
+    "kb": 59,
+    "gzKb": 18
+   },
+   {
+    "file": "735.37a449d0.chunk.js",
+    "kb": 65,
+    "gzKb": 17
+   },
+   {
+    "file": "90.f36cfd21.chunk.js",
+    "kb": 44,
+    "gzKb": 15
+   },
+   {
+    "file": "239.e134630d.chunk.js",
+    "kb": 45,
+    "gzKb": 14
+   },
+   {
+    "file": "183.b727431f.chunk.js",
+    "kb": 45,
+    "gzKb": 13
+   },
+   {
+    "file": "254.3828ba3b.chunk.js",
+    "kb": 42,
+    "gzKb": 13
+   },
+   {
+    "file": "590.9505f673.chunk.js",
+    "kb": 40,
+    "gzKb": 13
+   }
+  ],
+  "mainModules": [
+   {
+    "name": "react-dom",
+    "kb": 204
+   },
+   {
+    "name": "react-router",
+    "kb": 100
+   },
+   {
+    "name": "@reduxjs/toolkit",
+    "kb": 58
+   },
+   {
+    "name": "@mui/material",
+    "kb": 58
+   },
+   {
+    "name": "config/release.ts",
+    "kb": 42
+   },
+   {
+    "name": "@tanstack/query-core",
+    "kb": 33
+   },
+   {
+    "name": "@mui/system",
+    "kb": 31
+   },
+   {
+    "name": "@mui/icons-material",
+    "kb": 14
+   },
+   {
+    "name": "immer",
+    "kb": 13
+   },
+   {
+    "name": "components/whereToWatch/WhereToWatch.tsx",
+    "kb": 12
+   },
+   {
+    "name": "@mui/utils",
+    "kb": 11
+   },
+   {
+    "name": "hooks/useAutomaticMediaAssets.ts",
+    "kb": 10
+   },
+   {
+    "name": "components/layouts/MainHeader.tsx",
+    "kb": 9
+   },
+   {
+    "name": "components/layouts/NotificationsBell.tsx",
+    "kb": 8
+   },
+   {
+    "name": "react",
+    "kb": 8
+   },
+   {
+    "name": "routes/index.tsx",
+    "kb": 7
+   },
+   {
+    "name": "react-transition-group",
+    "kb": 6
+   },
+   {
+    "name": "components/NetflixHomeAmbientExact.tsx",
+    "kb": 5
+   },
+   {
+    "name": "components/HomeHeroRuntimeFixes.tsx",
+    "kb": 5
+   },
+   {
+    "name": "components/SearchBox.tsx",
+    "kb": 5
+   },
+   {
+    "name": "index.js",
+    "kb": 5
+   },
+   {
+    "name": "components/telegram/TelegramLaunchDialog.tsx",
+    "kb": 5
+   },
+   {
+    "name": "@emotion/cache",
+    "kb": 4
+   },
+   {
+    "name": "components/layouts/ProfileMenu.tsx",
+    "kb": 4
+   },
+   {
+    "name": "@emotion/is-prop-valid",
+    "kb": 4
+   },
+   {
+    "name": "[unmapped]",
+    "kb": 4
+   },
+   {
+    "name": "components/WelcomeDialog.tsx",
+    "kb": 4
+   },
+   {
+    "name": "components/myPlatforms/MyPlatforms.tsx",
+    "kb": 4
+   },
+   {
+    "name": "stylis",
+    "kb": 4
+   },
+   {
+    "name": "components/mobile/MobileGlobalBottomNav.tsx",
+    "kb": 4
+   }
+  ],
+  "hlsInMain": false
+ },
+ "dopo": {
+  "initialJs": {
+   "files": [
+    {
+     "file": "main.434f838b.js",
+     "kb": 770,
+     "gzKb": 242
+    }
+   ],
+   "kb": 770,
+   "gzKb": 242
+  },
+  "initialCss": {
+   "files": [
+    {
+     "file": "main.fe1f862f.css",
+     "kb": 285,
+     "gzKb": 48
+    }
+   ],
+   "kb": 285,
+   "gzKb": 48
+  },
+  "allJs": {
+   "count": 43,
+   "kb": 2510,
+   "gzKb": 768
+  },
+  "biggestChunks": [
+   {
+    "file": "main.434f838b.js",
+    "kb": 770,
+    "gzKb": 242
+   },
+   {
+    "file": "hls.4018a1b7.chunk.js",
+    "kb": 581,
+    "gzKb": 176
+   },
+   {
+    "file": "755.bed990d2.chunk.js",
+    "kb": 259,
+    "gzKb": 62
+   },
+   {
+    "file": "244.5f4f4dd9.chunk.js",
+    "kb": 138,
+    "gzKb": 44
+   },
+   {
+    "file": "642.3a79a314.chunk.js",
+    "kb": 137,
+    "gzKb": 37
+   },
+   {
+    "file": "385.e121ebd6.chunk.js",
+    "kb": 59,
+    "gzKb": 18
+   },
+   {
+    "file": "735.37a449d0.chunk.js",
+    "kb": 65,
+    "gzKb": 17
+   },
+   {
+    "file": "90.f36cfd21.chunk.js",
+    "kb": 44,
+    "gzKb": 15
+   },
+   {
+    "file": "239.e134630d.chunk.js",
+    "kb": 45,
+    "gzKb": 14
+   },
+   {
+    "file": "727.fadaee16.chunk.js",
+    "kb": 45,
+    "gzKb": 14
+   },
+   {
+    "file": "183.b727431f.chunk.js",
+    "kb": 45,
+    "gzKb": 13
+   },
+   {
+    "file": "590.9505f673.chunk.js",
+    "kb": 40,
+    "gzKb": 13
+   }
+  ],
+  "mainModules": [
+   {
+    "name": "react-dom",
+    "kb": 204
+   },
+   {
+    "name": "react-router",
+    "kb": 100
+   },
+   {
+    "name": "@reduxjs/toolkit",
+    "kb": 58
+   },
+   {
+    "name": "@mui/material",
+    "kb": 58
+   },
+   {
+    "name": "config/release.ts",
+    "kb": 43
+   },
+   {
+    "name": "@tanstack/query-core",
+    "kb": 33
+   },
+   {
+    "name": "@mui/system",
+    "kb": 31
+   },
+   {
+    "name": "@mui/icons-material",
+    "kb": 14
+   },
+   {
+    "name": "immer",
+    "kb": 13
+   },
+   {
+    "name": "components/whereToWatch/WhereToWatch.tsx",
+    "kb": 12
+   },
+   {
+    "name": "@mui/utils",
+    "kb": 11
+   },
+   {
+    "name": "hooks/useAutomaticMediaAssets.ts",
+    "kb": 10
+   },
+   {
+    "name": "components/layouts/MainHeader.tsx",
+    "kb": 9
+   },
+   {
+    "name": "components/layouts/NotificationsBell.tsx",
+    "kb": 8
+   },
+   {
+    "name": "react",
+    "kb": 8
+   },
+   {
+    "name": "routes/index.tsx",
+    "kb": 7
+   },
+   {
+    "name": "react-transition-group",
+    "kb": 6
+   },
+   {
+    "name": "components/NetflixHomeAmbientExact.tsx",
+    "kb": 5
+   },
+   {
+    "name": "components/HomeHeroRuntimeFixes.tsx",
+    "kb": 5
+   },
+   {
+    "name": "components/SearchBox.tsx",
+    "kb": 5
+   },
+   {
+    "name": "components/telegram/TelegramLaunchDialog.tsx",
+    "kb": 5
+   },
+   {
+    "name": "@emotion/cache",
+    "kb": 4
+   },
+   {
+    "name": "components/layouts/ProfileMenu.tsx",
+    "kb": 4
+   },
+   {
+    "name": "@emotion/is-prop-valid",
+    "kb": 4
+   },
+   {
+    "name": "[unmapped]",
+    "kb": 4
+   },
+   {
+    "name": "components/WelcomeDialog.tsx",
+    "kb": 4
+   },
+   {
+    "name": "index.js",
+    "kb": 4
+   },
+   {
+    "name": "components/myPlatforms/MyPlatforms.tsx",
+    "kb": 4
+   },
+   {
+    "name": "stylis",
+    "kb": 4
+   },
+   {
+    "name": "components/mobile/MobileGlobalBottomNav.tsx",
+    "kb": 4
+   }
+  ],
+  "hlsInMain": false
+ },
+ "variazione": {
+  "jsInizialeGzPct": 0,
+  "jsInizialeKbPct": 0.3,
+  "cssInizialeGzPct": 0
+ }
+}
