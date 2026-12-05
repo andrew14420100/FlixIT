@@ -12,6 +12,19 @@
 
 export const RELEASES = [
   {
+    version: "2.25.1",
+    releasedAt: "2026-12-05T14:00:00Z",
+    title: "Un sito più stabile",
+    changes: [
+      { text: "Il server non si ferma più per memoria esaurita: le pagine visitate dai motori di ricerca non restano in memoria e ogni cache ha un limite reale.", kind: "fix" },
+      { text: "Se il video non parte per un problema temporaneo lo diciamo chiaramente e puoi **riprovare** senza uscire dal player; «Video non disponibile» compare solo quando il video davvero non c'è.", kind: "fix" },
+      { text: "Dopo un riavvio del server righe, ricerca e archivio rispondono subito invece di attendere i lavori di aggiornamento.", kind: "fix" },
+      { text: "Le immagini allegate ai ticket di assistenza si caricano di nuovo; il tipo e la dimensione del file vengono controllati davvero.", kind: "fix" },
+      { text: "Studio: stati reali di ogni caricamento (in coda, analisi, conversione, verifica, pronto, errore con il motivo), velocità e tempo stimato, annullamento anche durante il trasferimento e avviso se lo spazio del server non è permanente.", kind: "improve", admin: true },
+      { text: "Pannello: stato interno del server (memoria, cache, richieste lente, errori) per il superadmin.", kind: "improve", admin: true },
+    ],
+  },
+  {
     version: "2.25.0",
     releasedAt: "2026-12-05T07:00:00Z",
     title: "«Guarda» con i video di YouTube",
