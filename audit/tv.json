@@ -1,0 +1,2164 @@
+{
+ "project": "tv",
+ "browser": "chromium",
+ "viewport": {
+  "width": 1920,
+  "height": 1080
+ },
+ "startedAt": "2026-12-05T03:30:58.177Z",
+ "pages": {
+  "404": {
+   "url": "/pagina-che-non-esiste-audit",
+   "status": 404,
+   "wallMs": 3214,
+   "vitals": {
+    "ttfb": 96,
+    "fcp": 0,
+    "lcp": 0,
+    "cls": 0,
+    "domContentLoaded": 126,
+    "load": 139,
+    "tbtApprox": 0,
+    "longTasks": 0
+   },
+   "images": {
+    "count": 0,
+    "oversized": 0,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {},
+    "worstOversized": []
+   },
+   "motion": {
+    "runningAnimations": 0,
+    "longOrInfinite": 0,
+    "samples": []
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": "noindex, nofollow",
+   "title": "doveguardarlo – dove guardare film e serie TV",
+   "requests": {
+    "total": 10,
+    "kb": 3,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 2,
+      "kb": 0
+     },
+     "stylesheet": {
+      "n": 1,
+      "kb": 0
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 1,
+      "kb": 0
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     },
+     "fetch": {
+      "n": 1,
+      "kb": 0
+     },
+     "xhr": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 8,
+      "kb": 3
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "failed": [
+     {
+      "url": "https://doveguardarlo.eu/pagina-che-non-esiste-audit",
+      "status": 404
+     }
+    ],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [],
+     "api": []
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/pagina-che-non-esiste-audit",
+      "ms": 97,
+      "type": "document"
+     },
+     {
+      "url": "https://doveguardarlo.eu/cdn-cgi/rum?",
+      "ms": 13,
+      "type": "xhr"
+     },
+     {
+      "url": "https://doveguardarlo.eu/avatars/default.webp",
+      "ms": 2,
+      "type": "image"
+     },
+     {
+      "url": "https://api.themoviedb.org/3/configuration?api_key=4f153630f8d7e92d542dde3a38fbddf2",
+      "ms": 2,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/favicon.svg",
+      "ms": 1,
+      "type": "other"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "error",
+     "text": "Failed to load resource: the server responded with a status of 404 ()"
+    },
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "home": {
+   "url": "/",
+   "status": 200,
+   "wallMs": 3967,
+   "vitals": {
+    "ttfb": 47,
+    "fcp": 532,
+    "lcp": 532,
+    "cls": 0,
+    "domContentLoaded": 161,
+    "load": 413,
+    "tbtApprox": 368,
+    "longTasks": 8
+   },
+   "images": {
+    "count": 15,
+    "oversized": 2,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "jpg": 14,
+     "png": 1
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/original/mG00kRbkUkLrb20MGnpQuouT0DW.png",
+      "natural": 1999,
+      "shown": 560,
+      "ratio": 3.57,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/original/c7btGYblBnfAaw713WvFM0Kimc7.jpg",
+      "natural": 3840,
+      "shown": 1797,
+      "ratio": 2.14,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/qQhInj9fw3S2bMbiEujVldthgKe.jpg",
+      "natural": 345,
+      "shown": 220,
+      "ratio": 1.57,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/ncM5HgnuYiTxhmJDpL4rgNECjjr.jpg",
+      "natural": 345,
+      "shown": 220,
+      "ratio": 1.57,
+      "lazy": "eager",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 2,
+    "longOrInfinite": 2,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "doveguardarlo – dove guardare film e serie TV in Italia",
+   "extra": {
+    "heroVideo": {
+     "present": true,
+     "src": "blob:https://doveguardarlo.eu/1a9b70c4-8daa-4ac1-8f64-547376eda520",
+     "timeToPlayingMs": 0,
+     "secondsPlayed": 34.8,
+     "videoWidth": 1920,
+     "videoHeight": 800,
+     "events": {
+      "waiting": 1,
+      "stalled": 0,
+      "error": 0
+     },
+     "pausedOk": true,
+     "resumed": true,
+     "volumeOk": true,
+     "seekOk": true,
+     "error": null,
+     "controls": false,
+     "textTracks": [],
+     "fullscreenSupported": true
+    },
+    "cardLinks": 162,
+    "tv": true
+   },
+   "requests": {
+    "total": 122,
+    "kb": 50446,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 11,
+      "kb": 0
+     },
+     "stylesheet": {
+      "n": 5,
+      "kb": 0
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 55,
+      "kb": 0
+     },
+     "fetch": {
+      "n": 10,
+      "kb": 184
+     },
+     "xhr": {
+      "n": 36,
+      "kb": 50260
+     },
+     "other": {
+      "n": 2,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 30,
+      "kb": 187
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "image.tmdb.org": {
+      "n": 55,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     },
+     "play-edge.itunes.apple.com": {
+      "n": 1,
+      "kb": 4
+     },
+     "vod-ap-amt.tv.apple.com": {
+      "n": 34,
+      "kb": 50255
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache",
+      "public, max-age=60, stale-while-revalidate=300",
+      "(nessuna)"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_--4.m4s",
+      "ms": 791,
+      "type": "xhr"
+     },
+     {
+      "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_--6.m4s",
+      "ms": 391,
+      "type": "xhr"
+     },
+     {
+      "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_--0.mp4",
+      "ms": 354,
+      "type": "xhr"
+     },
+     {
+      "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_--1.m4s",
+      "ms": 302,
+      "type": "xhr"
+     },
+     {
+      "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_--14.m4s",
+      "ms": 278,
+      "type": "xhr"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "ricerca": {
+   "url": "/",
+   "status": 200,
+   "wallMs": 6182,
+   "vitals": {
+    "ttfb": 46,
+    "fcp": 600,
+    "lcp": 600,
+    "cls": 0,
+    "domContentLoaded": 135,
+    "load": 447,
+    "tbtApprox": 529,
+    "longTasks": 8
+   },
+   "images": {
+    "count": 15,
+    "oversized": 2,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "jpg": 14,
+     "png": 1
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/original/mG00kRbkUkLrb20MGnpQuouT0DW.png",
+      "natural": 1999,
+      "shown": 560,
+      "ratio": 3.57,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/original/c7btGYblBnfAaw713WvFM0Kimc7.jpg",
+      "natural": 3840,
+      "shown": 1797,
+      "ratio": 2.14,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/qQhInj9fw3S2bMbiEujVldthgKe.jpg",
+      "natural": 345,
+      "shown": 220,
+      "ratio": 1.57,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/ncM5HgnuYiTxhmJDpL4rgNECjjr.jpg",
+      "natural": 345,
+      "shown": 220,
+      "ratio": 1.57,
+      "lazy": "eager",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 2,
+    "longOrInfinite": 2,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "doveguardarlo – dove guardare film e serie TV in Italia",
+   "extra": {
+    "error": "TimeoutError: locator.fill: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('searchbox').or(locator('input[type=\"search\"], input[placeholder*=\"erca\"]')).first()\u001b[22m\n"
+   },
+   "requests": {
+    "total": 122,
+    "kb": 50434,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 11,
+      "kb": 0
+     },
+     "stylesheet": {
+      "n": 5,
+      "kb": 0
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 55,
+      "kb": 480
+     },
+     "fetch": {
+      "n": 10,
+      "kb": 187
+     },
+     "xhr": {
+      "n": 37,
+      "kb": 49764
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 29,
+      "kb": 190
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "image.tmdb.org": {
+      "n": 55,
+      "kb": 480
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 1
+     },
+     "play-edge.itunes.apple.com": {
+      "n": 1,
+      "kb": 4
+     },
+     "vod-ap-amt.tv.apple.com": {
+      "n": 35,
+      "kb": 49760
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache",
+      "public, max-age=60, stale-while-revalidate=300",
+      "(nessuna)"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/api/public/trailer/movie/1368337?hdr=false",
+      "ms": 1297,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/local-video/available",
+      "ms": 1287,
+      "type": "fetch"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w780/zzAPTDTHi7wrP99iD6x940wLjPy.jpg",
+      "ms": 311,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w780/UiEpEAZqJjDhMLiTmiTyL2bNzh.jpg",
+      "ms": 310,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w780/q0O8WwrHBWB6qvM4KpIDvgk6CJC.jpg",
+      "ms": 305,
+      "type": "image"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "dettaglio-film": {
+   "url": "/browse/movie/438631",
+   "status": 200,
+   "wallMs": 4714,
+   "vitals": {
+    "ttfb": 190,
+    "fcp": 444,
+    "lcp": 1680,
+    "cls": 0,
+    "domContentLoaded": 313,
+    "load": 348,
+    "tbtApprox": 44,
+    "longTasks": 2
+   },
+   "images": {
+    "count": 15,
+    "oversized": 7,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "jpg": 14,
+     "png": 1
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/w300/xS0g3s4blsiPmtpjjb7chFjI1ip.jpg",
+      "natural": 300,
+      "shown": 148,
+      "ratio": 2.03,
+      "lazy": "lazy",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w300/xS0g3s4blsiPmtpjjb7chFjI1ip.jpg",
+      "natural": 300,
+      "shown": 148,
+      "ratio": 2.03,
+      "lazy": "lazy",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w300/xS0g3s4blsiPmtpjjb7chFjI1ip.jpg",
+      "natural": 300,
+      "shown": 148,
+      "ratio": 2.03,
+      "lazy": "lazy",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w300/xS0g3s4blsiPmtpjjb7chFjI1ip.jpg",
+      "natural": 300,
+      "shown": 148,
+      "ratio": 2.03,
+      "lazy": "lazy",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 4,
+    "longOrInfinite": 4,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav",
+     "dc-up @ dc-section dc-reveal",
+     "dc-up @ dc-similar dc-reveal"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "Dove guardare Dune (2021) in streaming in Italia | doveguardarlo",
+   "extra": {
+    "videosSection": true,
+    "playlistItems": 17,
+    "firstItem": {
+     "present": true,
+     "src": "blob:https://doveguardarlo.eu/2c49dd7c-fd8f-46c2-9fc3-ec27989238b8",
+     "timeToPlayingMs": 0,
+     "secondsPlayed": 8.2,
+     "videoWidth": 1484,
+     "videoHeight": 618,
+     "events": {
+      "waiting": 1,
+      "stalled": 0,
+      "error": 0
+     },
+     "pausedOk": true,
+     "resumed": true,
+     "volumeOk": true,
+     "seekOk": true,
+     "error": null,
+     "controls": true,
+     "textTracks": [],
+     "fullscreenSupported": true
+    }
+   },
+   "requests": {
+    "total": 96,
+    "kb": 40068,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 8,
+      "kb": 0
+     },
+     "stylesheet": {
+      "n": 4,
+      "kb": 0
+     },
+     "document": {
+      "n": 1,
+      "kb": 4
+     },
+     "image": {
+      "n": 14,
+      "kb": 2168
+     },
+     "other": {
+      "n": 2,
+      "kb": 0
+     },
+     "xhr": {
+      "n": 42,
+      "kb": 37828
+     },
+     "fetch": {
+      "n": 23,
+      "kb": 68
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 37,
+      "kb": 21
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 4,
+      "kb": 52
+     },
+     "image.tmdb.org": {
+      "n": 13,
+      "kb": 2168
+     },
+     "play-edge.itunes.apple.com": {
+      "n": 2,
+      "kb": 8
+     },
+     "vod-ap-amt.tv.apple.com": {
+      "n": 39,
+      "kb": 37819
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache",
+      "(nessuna)"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/api/public/official-artwork/batch",
+      "ms": 496,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/torrent/movie/438631",
+      "ms": 391,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/browse/movie/438631",
+      "ms": 190,
+      "type": "document"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/availability/movie/438631",
+      "ms": 185,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/availability",
+      "ms": 173,
+      "type": "fetch"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "dettaglio-serie": {
+   "url": "/browse/tv/1396",
+   "status": 200,
+   "wallMs": 4184,
+   "vitals": {
+    "ttfb": 213,
+    "fcp": 436,
+    "lcp": 1508,
+    "cls": 0,
+    "domContentLoaded": 277,
+    "load": 321,
+    "tbtApprox": 0,
+    "longTasks": 0
+   },
+   "images": {
+    "count": 9,
+    "oversized": 1,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "jpg": 8,
+     "png": 1
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/original/chw44B2VnLha8iiTdyZcIW0ZELC.png",
+      "natural": 946,
+      "shown": 286,
+      "ratio": 3.31,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "BMzU5ZGYzNmQtMTdhYy00OGRiLTg0NmQtYjVjNzliZTg1ZGE4XkEyXkFqcGc@._V1_.jpg",
+      "natural": 2000,
+      "shown": 1915,
+      "ratio": 1.04,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w300/ydlY3iPfeOAvu8gVqrxPoMvzNCn.jpg",
+      "natural": 208,
+      "shown": 208,
+      "ratio": 1,
+      "lazy": "lazy",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w300/AbMoecO0ZZio0LcgeLxlzdyGs6X.jpg",
+      "natural": 208,
+      "shown": 208,
+      "ratio": 1,
+      "lazy": "lazy",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 4,
+    "longOrInfinite": 4,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav",
+     "dc-up @ dc-section dc-reveal",
+     "dc-up @ dc-similar dc-reveal"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "Dove guardare Breaking Bad (2008) in streaming in Italia | doveguardarlo",
+   "extra": {
+    "videosSection": 0,
+    "playlistItems": 0
+   },
+   "requests": {
+    "total": 71,
+    "kb": 5560,
+    "byType": {
+     "font": {
+      "n": 4,
+      "kb": 52
+     },
+     "script": {
+      "n": 12,
+      "kb": 997
+     },
+     "stylesheet": {
+      "n": 6,
+      "kb": 62
+     },
+     "document": {
+      "n": 2,
+      "kb": 63
+     },
+     "image": {
+      "n": 12,
+      "kb": 4341
+     },
+     "fetch": {
+      "n": 31,
+      "kb": 44
+     },
+     "xhr": {
+      "n": 3,
+      "kb": 1
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 37,
+      "kb": 20
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 6,
+      "kb": 24
+     },
+     "image.tmdb.org": {
+      "n": 8,
+      "kb": 128
+     },
+     "m.media-amazon.com": {
+      "n": 1,
+      "kb": 4211
+     },
+     "www.youtube-nocookie.com": {
+      "n": 13,
+      "kb": 1099
+     },
+     "fonts.gstatic.com": {
+      "n": 2,
+      "kb": 52
+     },
+     "www.google.com": {
+      "n": 1,
+      "kb": 24
+     },
+     "jnn-pa.googleapis.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "ssl.gstatic.com": {
+      "n": 1,
+      "kb": 2
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache",
+      "no-cache, no-store, max-age=0, must-revalidate"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable",
+      "public, max-age=31536000"
+     ],
+     "fonts": [
+      "public, max-age=2592000",
+      "public, max-age=31536000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache",
+      "(nessuna)"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://www.youtube-nocookie.com/youtubei/v1/next?prettyPrint=false",
+      "ms": 524,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/user/list/check/user_1oqylcm3w/tv/1396",
+      "ms": 363,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/user/like/check/user_1oqylcm3w/tv/1396",
+      "ms": 363,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/official-artwork/batch",
+      "ms": 341,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/torrent/tv/1396/1/1",
+      "ms": 287,
+      "type": "fetch"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "[]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content."
+    },
+    {
+     "type": "warning",
+     "text": "[]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content."
+    },
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    },
+    {
+     "type": "warning",
+     "text": "No available adapters."
+    }
+   ],
+   "pageErrors": []
+  },
+  "catalogo": {
+   "url": "/archivio",
+   "status": 200,
+   "wallMs": 4649,
+   "vitals": {
+    "ttfb": 53,
+    "fcp": 236,
+    "lcp": 896,
+    "cls": 0,
+    "domContentLoaded": 106,
+    "load": 133,
+    "tbtApprox": 0,
+    "longTasks": 0
+   },
+   "images": {
+    "count": 44,
+    "oversized": 4,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "jpg": 40,
+     "png": 4
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/w500/t1jnl8QWH0kN2cMUCSIKtbacAYF.png",
+      "natural": 500,
+      "shown": 143,
+      "ratio": 3.49,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/17TS3YFxsAFbhyt3pp2TmAa6LR0.png",
+      "natural": 500,
+      "shown": 182,
+      "ratio": 2.74,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/43zQoHS1Ku4qIonyIlglCXnFaGB.png",
+      "natural": 500,
+      "shown": 182,
+      "ratio": 2.74,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/3lf4PJCg9X51hFAHZrUfpN05HbY.png",
+      "natural": 500,
+      "shown": 182,
+      "ratio": 2.74,
+      "lazy": "eager",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 4,
+    "longOrInfinite": 4,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav",
+     "animation-61bdi0 @ DgCircularProgress-root DgCircularProgre",
+     "animation-1p2h4ri @ [object SVGAnimatedString]"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "Catalogo film e serie TV in streaming in Italia | doveguardarlo",
+   "extra": {
+    "cards": 48
+   },
+   "requests": {
+    "total": 129,
+    "kb": 2720,
+    "byType": {
+     "xhr": {
+      "n": 2,
+      "kb": 0
+     },
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 6,
+      "kb": 10
+     },
+     "stylesheet": {
+      "n": 3,
+      "kb": 2
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 85,
+      "kb": 2658
+     },
+     "fetch": {
+      "n": 29,
+      "kb": 47
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "www.youtube-nocookie.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "doveguardarlo.eu": {
+      "n": 42,
+      "kb": 62
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     },
+     "image.tmdb.org": {
+      "n": 84,
+      "kb": 2658
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/api/public/official-artwork/tv/1100",
+      "ms": 352,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/official-artwork/tv/136315",
+      "ms": 344,
+      "type": "fetch"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w500/gf0wSk2Ce0jUXp57LSwZsTSvMy.jpg",
+      "ms": 202,
+      "type": "image"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/archive?sort=popularity&page=2",
+      "ms": 202,
+      "type": "fetch"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w500/17TS3YFxsAFbhyt3pp2TmAa6LR0.png",
+      "ms": 125,
+      "type": "image"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "piattaforme": {
+   "url": "/piattaforme",
+   "status": 200,
+   "wallMs": 3717,
+   "vitals": {
+    "ttfb": 57,
+    "fcp": 208,
+    "lcp": 208,
+    "cls": 0,
+    "domContentLoaded": 120,
+    "load": 145,
+    "tbtApprox": 0,
+    "longTasks": 0
+   },
+   "images": {
+    "count": 15,
+    "oversized": 15,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "png": 15
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w92/gMZdpavHmxFNnLpMHwVxfqeux2g.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w92/5eZ872CghnHFLB1j8grszbrx0dx.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w92/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 2,
+    "longOrInfinite": 2,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "Piattaforme di streaming in Italia: novità e catalogo | doveguardarlo",
+   "extra": {
+    "links": 15
+   },
+   "requests": {
+    "total": 33,
+    "kb": 40,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 5,
+      "kb": 2
+     },
+     "stylesheet": {
+      "n": 3,
+      "kb": 2
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 16,
+      "kb": 29
+     },
+     "fetch": {
+      "n": 4,
+      "kb": 3
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     },
+     "xhr": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 16,
+      "kb": 10
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     },
+     "image.tmdb.org": {
+      "n": 15,
+      "kb": 29
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://image.tmdb.org/t/p/w92/pkx3klJlwW5JdtaulvDx6hDNtch.png",
+      "ms": 176,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w92/fN4czqaMQNLeF6sSSIjGbAWzvwK.png",
+      "ms": 170,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w92/8B7fVLDHbdZAv7JcZSTqFLVchUq.png",
+      "ms": 131,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w92/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png",
+      "ms": 130,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w92/k7iSlvgWzZuO4zU5PcBjhABMuia.png",
+      "ms": 129,
+      "type": "image"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "piattaforma": {
+   "url": "/piattaforma/netflix",
+   "status": 200,
+   "wallMs": 5584,
+   "vitals": {
+    "ttfb": 410,
+    "fcp": 580,
+    "lcp": 1136,
+    "cls": 0,
+    "domContentLoaded": 485,
+    "load": 524,
+    "tbtApprox": 38,
+    "longTasks": 1
+   },
+   "images": {
+    "count": 51,
+    "oversized": 15,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "png": 15,
+     "jpg": 36
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/w300/rK1KljqmbvO9HQa1PBFLILWah72.png",
+      "natural": 300,
+      "shown": 84,
+      "ratio": 3.57,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w92/gMZdpavHmxFNnLpMHwVxfqeux2g.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w92/5eZ872CghnHFLB1j8grszbrx0dx.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w92/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png",
+      "natural": 92,
+      "shown": 40,
+      "ratio": 2.3,
+      "lazy": "auto",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 2,
+    "longOrInfinite": 2,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "Novità su Netflix in Italia: film e serie da vedere | doveguardarlo",
+   "extra": {
+    "cards": 92
+   },
+   "requests": {
+    "total": 117,
+    "kb": 2126,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 5,
+      "kb": 0
+     },
+     "stylesheet": {
+      "n": 3,
+      "kb": 0
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 77,
+      "kb": 2078
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     },
+     "fetch": {
+      "n": 27,
+      "kb": 44
+     },
+     "xhr": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 39,
+      "kb": 48
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     },
+     "image.tmdb.org": {
+      "n": 76,
+      "kb": 2078
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/piattaforma/netflix",
+      "ms": 411,
+      "type": "document"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w92/yXkFw3wMBGV9rQeAVSJ2KMxOtQN.jpg",
+      "ms": 132,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w500/8f33Q5AuM2G5ZqFeusbIqDjr3cI.jpg",
+      "ms": 130,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w500/87C0wecB8bHb1PsrKBI4kJiEkgV.jpg",
+      "ms": 130,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w500/bq88RHSdnT2rpt4ki9CJUxHz2gH.jpg",
+      "ms": 129,
+      "type": "image"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "privacy": {
+   "url": "/privacy",
+   "status": 200,
+   "wallMs": 3358,
+   "vitals": {
+    "ttfb": 50,
+    "fcp": 232,
+    "lcp": 232,
+    "cls": 0,
+    "domContentLoaded": 114,
+    "load": 137,
+    "tbtApprox": 0,
+    "longTasks": 0
+   },
+   "images": {
+    "count": 0,
+    "oversized": 0,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {},
+    "worstOversized": []
+   },
+   "motion": {
+    "runningAnimations": 2,
+    "longOrInfinite": 2,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "Privacy e cookie | doveguardarlo",
+   "requests": {
+    "total": 13,
+    "kb": 8,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 3,
+      "kb": 2
+     },
+     "stylesheet": {
+      "n": 2,
+      "kb": 1
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 1,
+      "kb": 0
+     },
+     "fetch": {
+      "n": 2,
+      "kb": 1
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     },
+     "xhr": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 11,
+      "kb": 8
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [],
+     "api": [
+      "no-cache"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/privacy",
+      "ms": 50,
+      "type": "document"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/platforms",
+      "ms": 43,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/static/css/489.cfd0e492.chunk.css",
+      "ms": 21,
+      "type": "stylesheet"
+     },
+     {
+      "url": "https://doveguardarlo.eu/static/js/489.55ccc98e.chunk.js",
+      "ms": 16,
+      "type": "script"
+     },
+     {
+      "url": "https://doveguardarlo.eu/cdn-cgi/rum?",
+      "ms": 11,
+      "type": "xhr"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  },
+  "home-movimento-ridotto": {
+   "url": "/",
+   "status": 200,
+   "wallMs": 5351,
+   "vitals": {
+    "ttfb": 40,
+    "fcp": 388,
+    "lcp": 388,
+    "cls": 0,
+    "domContentLoaded": 74,
+    "load": 536,
+    "tbtApprox": 221,
+    "longTasks": 5
+   },
+   "images": {
+    "count": 15,
+    "oversized": 2,
+    "undersized": 0,
+    "noAlt": 0,
+    "formats": {
+     "jpg": 14,
+     "png": 1
+    },
+    "worstOversized": [
+     {
+      "src": "https://image.tmdb.org/t/p/original/mG00kRbkUkLrb20MGnpQuouT0DW.png",
+      "natural": 1999,
+      "shown": 560,
+      "ratio": 3.57,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/original/c7btGYblBnfAaw713WvFM0Kimc7.jpg",
+      "natural": 3840,
+      "shown": 1797,
+      "ratio": 2.14,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/qQhInj9fw3S2bMbiEujVldthgKe.jpg",
+      "natural": 345,
+      "shown": 220,
+      "ratio": 1.57,
+      "lazy": "eager",
+      "alt": true
+     },
+     {
+      "src": "https://image.tmdb.org/t/p/w500/ncM5HgnuYiTxhmJDpL4rgNECjjr.jpg",
+      "natural": 345,
+      "shown": 220,
+      "ratio": 1.57,
+      "lazy": "eager",
+      "alt": true
+     }
+    ]
+   },
+   "motion": {
+    "runningAnimations": 2,
+    "longOrInfinite": 2,
+    "samples": [
+     "lh-sheen @ lh-island lh-logo",
+     "lh-sheen @ lh-island lh-nav"
+    ]
+   },
+   "axe": [],
+   "overflowX": -5,
+   "robots": null,
+   "title": "doveguardarlo – dove guardare film e serie TV in Italia",
+   "extra": {
+    "smoothScroll": "auto",
+    "heroAutoplay": false
+   },
+   "requests": {
+    "total": 86,
+    "kb": 2820,
+    "byType": {
+     "font": {
+      "n": 2,
+      "kb": 0
+     },
+     "script": {
+      "n": 10,
+      "kb": 0
+     },
+     "stylesheet": {
+      "n": 5,
+      "kb": 0
+     },
+     "document": {
+      "n": 1,
+      "kb": 3
+     },
+     "image": {
+      "n": 55,
+      "kb": 2629
+     },
+     "fetch": {
+      "n": 11,
+      "kb": 187
+     },
+     "other": {
+      "n": 1,
+      "kb": 0
+     },
+     "xhr": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "byHost": {
+     "doveguardarlo.eu": {
+      "n": 29,
+      "kb": 188
+     },
+     "static.cloudflareinsights.com": {
+      "n": 1,
+      "kb": 0
+     },
+     "image.tmdb.org": {
+      "n": 55,
+      "kb": 2632
+     },
+     "api.themoviedb.org": {
+      "n": 1,
+      "kb": 0
+     }
+    },
+    "failed": [],
+    "cache": {
+     "html": [
+      "no-cache"
+     ],
+     "js": [
+      "public, max-age=31536000, immutable"
+     ],
+     "css": [
+      "public, max-age=31536000, immutable"
+     ],
+     "fonts": [
+      "public, max-age=2592000"
+     ],
+     "tmdbImages": [
+      "public, max-age=31919000"
+     ],
+     "api": [
+      "no-cache",
+      "public, max-age=60, stale-while-revalidate=300",
+      "(nessuna)"
+     ]
+    },
+    "slowest": [
+     {
+      "url": "https://doveguardarlo.eu/api/public/local-video/available",
+      "ms": 717,
+      "type": "fetch"
+     },
+     {
+      "url": "https://doveguardarlo.eu/api/public/trailer/movie/1368337?hdr=false",
+      "ms": 715,
+      "type": "fetch"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/original/mG00kRbkUkLrb20MGnpQuouT0DW.png",
+      "ms": 205,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w780/zzAPTDTHi7wrP99iD6x940wLjPy.jpg",
+      "ms": 189,
+      "type": "image"
+     },
+     {
+      "url": "https://image.tmdb.org/t/p/w780/q0O8WwrHBWB6qvM4KpIDvgk6CJC.jpg",
+      "ms": 189,
+      "type": "image"
+     }
+    ]
+   },
+   "console": [
+    {
+     "type": "warning",
+     "text": "Deprecated API for given entry type."
+    }
+   ],
+   "pageErrors": []
+  }
+ },
+ "firstVisit": {
+  "status": 200,
+  "vitals": {
+   "ttfb": 138,
+   "fcp": 1204,
+   "lcp": 1832,
+   "cls": 0,
+   "domContentLoaded": 767,
+   "load": 848,
+   "tbtApprox": 979,
+   "longTasks": 13
+  },
+  "dialogs": 1,
+  "requests": {
+   "total": 93,
+   "kb": 5504,
+   "byType": {
+    "document": {
+     "n": 1,
+     "kb": 3
+    },
+    "stylesheet": {
+     "n": 3,
+     "kb": 60
+    },
+    "font": {
+     "n": 2,
+     "kb": 63
+    },
+    "fetch": {
+     "n": 12,
+     "kb": 195
+    },
+    "script": {
+     "n": 10,
+     "kb": 498
+    },
+    "image": {
+     "n": 55,
+     "kb": 3018
+    },
+    "xhr": {
+     "n": 9,
+     "kb": 1666
+    },
+    "other": {
+     "n": 1,
+     "kb": 1
+    }
+   },
+   "byHost": {
+    "doveguardarlo.eu": {
+     "n": 28,
+     "kb": 809
+    },
+    "static.cloudflareinsights.com": {
+     "n": 1,
+     "kb": 10
+    },
+    "image.tmdb.org": {
+     "n": 55,
+     "kb": 3019
+    },
+    "api.themoviedb.org": {
+     "n": 1,
+     "kb": 1
+    },
+    "play-edge.itunes.apple.com": {
+     "n": 1,
+     "kb": 4
+    },
+    "vod-ap-amt.tv.apple.com": {
+     "n": 7,
+     "kb": 1661
+    }
+   },
+   "failed": [],
+   "cache": {
+    "html": [
+     "no-cache"
+    ],
+    "js": [
+     "public, max-age=31536000, immutable"
+    ],
+    "css": [
+     "public, max-age=31536000, immutable"
+    ],
+    "fonts": [
+     "public, max-age=2592000"
+    ],
+    "tmdbImages": [
+     "public, max-age=31919000"
+    ],
+    "api": [
+     "no-cache",
+     "public, max-age=60, stale-while-revalidate=300",
+     "(nessuna)"
+    ]
+   },
+   "slowest": [
+    {
+     "url": "https://image.tmdb.org/t/p/original/c7btGYblBnfAaw713WvFM0Kimc7.jpg",
+     "ms": 479,
+     "type": "image"
+    },
+    {
+     "url": "https://image.tmdb.org/t/p/w780/zzAPTDTHi7wrP99iD6x940wLjPy.jpg",
+     "ms": 443,
+     "type": "image"
+    },
+    {
+     "url": "https://image.tmdb.org/t/p/w780/q0O8WwrHBWB6qvM4KpIDvgk6CJC.jpg",
+     "ms": 443,
+     "type": "image"
+    },
+    {
+     "url": "https://image.tmdb.org/t/p/w780/l7KG8m41ykzUsdQawemmptBRtBw.jpg",
+     "ms": 442,
+     "type": "image"
+    },
+    {
+     "url": "https://image.tmdb.org/t/p/w780/11duoXZ23yJPBSUdfyhK7FtZKlD.jpg",
+     "ms": 441,
+     "type": "image"
+    }
+   ]
+  },
+  "console": [
+   {
+    "type": "warning",
+    "text": "Deprecated API for given entry type."
+   }
+  ],
+  "pageErrors": [],
+  "releaseSeen": "2.24.1"
+ },
+ "repeatVisit": {
+  "vitals": {
+   "ttfb": 51,
+   "fcp": 544,
+   "lcp": 544,
+   "cls": 0,
+   "domContentLoaded": 155,
+   "load": 372,
+   "tbtApprox": 292,
+   "longTasks": 5
+  },
+  "requests": {
+   "total": 102,
+   "kb": 20470,
+   "byType": {
+    "font": {
+     "n": 2,
+     "kb": 0
+    },
+    "script": {
+     "n": 11,
+     "kb": 0
+    },
+    "stylesheet": {
+     "n": 5,
+     "kb": 0
+    },
+    "document": {
+     "n": 1,
+     "kb": 3
+    },
+    "image": {
+     "n": 55,
+     "kb": 0
+    },
+    "fetch": {
+     "n": 10,
+     "kb": 184
+    },
+    "xhr": {
+     "n": 17,
+     "kb": 20283
+    },
+    "other": {
+     "n": 1,
+     "kb": 0
+    }
+   },
+   "byHost": {
+    "doveguardarlo.eu": {
+     "n": 29,
+     "kb": 187
+    },
+    "static.cloudflareinsights.com": {
+     "n": 1,
+     "kb": 0
+    },
+    "image.tmdb.org": {
+     "n": 55,
+     "kb": 0
+    },
+    "api.themoviedb.org": {
+     "n": 1,
+     "kb": 0
+    },
+    "play-edge.itunes.apple.com": {
+     "n": 1,
+     "kb": 4
+    },
+    "vod-ap-amt.tv.apple.com": {
+     "n": 15,
+     "kb": 20279
+    }
+   },
+   "failed": [],
+   "cache": {
+    "html": [
+     "no-cache"
+    ],
+    "js": [
+     "public, max-age=31536000, immutable"
+    ],
+    "css": [
+     "public, max-age=31536000, immutable"
+    ],
+    "fonts": [
+     "public, max-age=2592000"
+    ],
+    "tmdbImages": [
+     "public, max-age=31919000"
+    ],
+    "api": [
+     "no-cache",
+     "public, max-age=60, stale-while-revalidate=300",
+     "(nessuna)"
+    ]
+   },
+   "slowest": [
+    {
+     "url": "https://doveguardarlo.eu/api/public/local-video/available",
+     "ms": 489,
+     "type": "fetch"
+    },
+    {
+     "url": "https://doveguardarlo.eu/api/public/trailer/movie/1368337?hdr=false",
+     "ms": 487,
+     "type": "fetch"
+    },
+    {
+     "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_--1.m4s",
+     "ms": 235,
+     "type": "xhr"
+    },
+    {
+     "url": "https://play-edge.itunes.apple.com/WebObjects/MZPlayLocal.woa/hls/playlist.m3u8?cc=IT&a=6822007631&id=1522093449&aec=HD&l=it",
+     "ms": 193,
+     "type": "xhr"
+    },
+    {
+     "url": "https://vod-ap-amt.tv.apple.com/itunes-assets/VideoPreview211/v4/77/8b/c2/778bc2cb-ffc8-4cb7-f8a7-dc73bfd216e9/P1522093449_A6822007631_video_gr270_sdr_1920x800_-.m3u8",
+     "ms": 143,
+     "type": "xhr"
+    }
+   ]
+  }
+ },
+ "finishedAt": "2026-12-05T03:36:15.588Z"
+}
