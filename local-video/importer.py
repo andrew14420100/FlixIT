@@ -1,7 +1,8 @@
-from media_probe import scan_metadata
+from media_probe import analyze, scan_metadata
 import re
 import time
 import shutil
+import subprocess
 from pathlib import Path
 from tmdb_match import identify
 
@@ -11,11 +12,30 @@ MEDIA = BASE / "media"
 
 previous = {}
 
+def remux_mkv(file, temp):
+    """Keep the original video stream; convert audio for MP4 playback."""
+    info = analyze(file)
+    if info.get("codec") not in {"h264", "hevc", "av1", "vp9"}:
+        raise ValueError("Codec video non compatibile con il profilo MP4")
+    command = [
+        "ffmpeg", "-nostdin", "-v", "error", "-n", "-i", str(file),
+        "-map", "0:V:0", "-map", "0:a?", "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "256k",
+    ]
+    if info.get("codec") == "hevc":
+        command += ["-tag:v", "hvc1"]
+    for index, audio in enumerate(info.get("audio", [])):
+        if audio.get("codec") == "aac":
+            command += [f"-c:a:{index}", "copy"]
+    command += ["-movflags", "+faststart", "-f", "mp4", str(temp)]
+    subprocess.run(command, check=True, timeout=3600)
+
+
 def scan():
     current = {}
 
-    for file in INBOX.glob("*.mp4"):
-        if not file.is_file() or file.is_symlink():
+    for file in INBOX.iterdir():
+        if not file.is_file() or file.is_symlink() or file.suffix.lower() not in {".mp4", ".mkv"}:
             continue
 
         stat = file.stat()
@@ -56,18 +76,25 @@ def scan():
         temp = target.with_suffix(".part")
 
         try:
-            shutil.copy2(file, temp)
+            temp.unlink(missing_ok=True)
+            if file.suffix.lower() == ".mkv":
+                remux_mkv(file, temp)
+            else:
+                shutil.copy2(file, temp)
             temp.rename(target)
             print(f"Importato: {target}", flush=True)
-        except OSError as exc:
+        except (OSError, ValueError, StopIteration, subprocess.SubprocessError) as exc:
+            temp.unlink(missing_ok=True)
             print(f"Errore: {exc}", flush=True)
 
     previous.clear()
     previous.update(current)
 
-print("Importazione automatica attiva", flush=True)
-
-while True:
-    scan()
-    scan_metadata(MEDIA)
-    time.sleep(30)
+if __name__ == "__main__":
+    INBOX.mkdir(parents=True, exist_ok=True)
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    print("Importazione automatica attiva", flush=True)
+    while True:
+        scan()
+        scan_metadata(MEDIA)
+        time.sleep(30)
