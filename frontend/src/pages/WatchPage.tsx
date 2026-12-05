@@ -655,6 +655,7 @@ function WatchPlayer() {
       {(streamState.status === "unavailable" || streamState.status === "error") && (
         <Box
           data-testid="stream-unavailable"
+          data-kind={streamState.kind || (streamState.status === "unavailable" ? "not_available" : "server_unreachable")}
           sx={{
             position: "absolute",
             inset: 0,
@@ -674,7 +675,6 @@ function WatchPlayer() {
           <Typography
             variant="h4"
             data-testid="stream-problem-title"
-            data-kind={problem.kind}
             sx={{ color: "#fff", fontWeight: 700, mb: 1.5, textAlign: "center" }}
           >
             {problem.title}

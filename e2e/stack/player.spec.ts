@@ -20,14 +20,14 @@ test("server video irraggiungibile: messaggio temporaneo e «Riprova» senza usc
   });
 
   await page.goto("/watch/movie/603");
-  await expect(page.getByTestId("stream-problem-title")).toHaveAttribute("data-kind", "server_unreachable");
+  await expect(page.getByTestId("stream-unavailable")).toHaveAttribute("data-kind", "server_unreachable");
   await expect(page.getByTestId("stream-problem-title")).toHaveText("Servizio momentaneamente non raggiungibile");
   const before = resolveCalls;
   healthy = true;
   await page.getByTestId("watch-retry").click();
   await expect.poll(() => resolveCalls).toBeGreaterThan(before);
   // Ora il servizio risponde: il titolo semplicemente non ha un video, e non si propone di riprovare.
-  await expect(page.getByTestId("stream-problem-title")).toHaveAttribute("data-kind", "not_available");
+  await expect(page.getByTestId("stream-unavailable")).toHaveAttribute("data-kind", "not_available");
   await expect(page.getByTestId("watch-retry")).toHaveCount(0);
   await expect(page).toHaveURL(/\/watch\/movie\/603/);
 });
@@ -36,7 +36,7 @@ test("sessione scaduta: «Accesso richiesto» con il collegamento all'accesso", 
   await page.route("**/api/public/watch-video/**", (r) => r.fulfill(json(404, { found: false })));
   await page.route("**/api/local-video/resolve/**", (r) => r.fulfill(json(401, { detail: "Token non valido" })));
   await page.goto("/watch/movie/603");
-  await expect(page.getByTestId("stream-problem-title")).toHaveAttribute("data-kind", "auth");
+  await expect(page.getByTestId("stream-unavailable")).toHaveAttribute("data-kind", "auth");
   await page.getByTestId("watch-login").click();
   await expect(page).toHaveURL(/\/accedi\?next=%2Fwatch%2Fmovie%2F603/);
 });
