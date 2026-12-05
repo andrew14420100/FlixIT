@@ -132,3 +132,14 @@ def test_elenco_dichiara_spazio_effimero(tmp_path, monkeypatch):
     monkeypatch.delenv("STUDIO_DATA_DIR", raising=False)
     data = client.get("/api/admin/studio/v1/jobs").json()
     assert data["persistent"] is False and data["importer"] is False
+
+
+def test_niente_caricamenti_su_spazio_effimero(tmp_path, monkeypatch):
+    """Su Render senza disco persistente un video caricato si perderebbe al primo riavvio: il caricamento è rifiutato."""
+    client = setup_studio(tmp_path, monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("STUDIO_DATA_DIR", raising=False)
+    monkeypatch.delenv("STUDIO_ALLOW_EPHEMERAL", raising=False)
+    r = client.post("/api/admin/studio/v1/start", json={"filename": "test.mp4", "size": 10, "authorized": True})
+    assert r.status_code == 409 and "permanente" in r.json()["detail"]
+    assert not list(studio.JOBS.glob("*.json"))

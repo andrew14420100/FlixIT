@@ -1,0 +1,86 @@
+# Pubblicazione controllata. Cloudflare Pages (produzione) e Render pubblicano il ramo `produzione`, che viene
+# aggiornato SOLO da questo workflow, avviato a mano dal proprietario («Run workflow» sul ramo da pubblicare,
+# di norma integrazione-webtorrent), e solo se il Quality Gate completo passa sull'esatto commit.
+#
+# Nessuna cronologia riscritta: ogni pubblicazione è un nuovo commit su `produzione` con il contenuto
+# (albero) del commit verificato e il riferimento al commit di origine nel messaggio. Il ritorno a una
+# versione precedente (workflow «Torna a una versione pubblicata») usa lo stesso meccanismo.
+# Frontend e backend partono dallo stesso commit: la finestra in cui convivono versioni diverse dura
+# solo il tempo delle due build (vedi docs/DEPLOYMENT-AND-ROLLBACK.md e la prova di compatibilità incrociata).
+name: Pubblica in produzione
+
+on:
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Che cosa si pubblica (finisce nel messaggio del commit)"
+        required: true
+      conferma:
+        description: "Scrivi PUBBLICA per confermare"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dg-pubblicazione
+  cancel-in-progress: false
+
+jobs:
+  conferma:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Conferma esplicita e ramo ammesso
+        run: |
+          [ "${{ inputs.conferma }}" = "PUBBLICA" ] || { echo "Conferma mancante: scrivi PUBBLICA"; exit 1; }
+          case "${{ github.ref_name }}" in
+            integrazione-webtorrent|main) ;;
+            *) echo "Si pubblica solo da integrazione-webtorrent o main (richiesto: ${{ github.ref_name }})"; exit 1 ;;
+          esac
+
+  quality-gate:
+    needs: conferma
+    uses: ./.github/workflows/quality-gate.yml
+    secrets: inherit
+
+  credenziali:
+    needs: conferma
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: python scripts/secret_scan.py
+
+  compatibilita:
+    # Frontend nuovo con il backend in produzione e viceversa: la finestra tra le due build.
+    needs: conferma
+    uses: ./.github/workflows/compatibilita-incrociata.yml
+    with:
+      base: produzione
+    secrets: inherit
+
+  promuovi:
+    needs: [quality-gate, credenziali, compatibilita]
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Nuovo commit su produzione con il contenuto verificato
+        id: commit
+        env:
+          MOTIVO: ${{ inputs.motivo }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          new=$(scripts/pubblicazione/promuovi.sh "$GITHUB_SHA" "$GITHUB_REF_NAME" "$MOTIVO")
+          echo "commit=$new" >> "$GITHUB_OUTPUT"
+          echo "### Pubblicato ${GITHUB_SHA::8} come ${new::8} su produzione" >> "$GITHUB_STEP_SUMMARY"
+
+  verifica:
+    needs: promuovi
+    uses: ./.github/workflows/verifica-pubblicazione.yml
+    with:
+      commit: ${{ needs.promuovi.outputs.commit }}

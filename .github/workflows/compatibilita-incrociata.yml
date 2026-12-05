@@ -1,0 +1,100 @@
+# Compatibilità durante una pubblicazione: Cloudflare Pages e Render finiscono la build in momenti diversi,
+# quindi per qualche minuto il frontend nuovo parla con il backend vecchio, o il contrario.
+# Questa prova avvia le due combinazioni miste sullo stack locale e ci fa girare i test end-to-end del frontend.
+name: Compatibilità frontend/backend
+
+on:
+  workflow_call:
+    inputs:
+      base: { required: true, type: string, description: "Commit o ramo attualmente in produzione" }
+  push:
+    branches: [stability-experience-update]
+
+jobs:
+  combinazioni:
+    if: ${{ github.event_name == 'workflow_call' || inputs.base != '' || contains(github.event.head_commit.message, '[compatibilita]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { frontend: nuovo, backend: produzione }
+          - { frontend: produzione, backend: nuovo }
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: dg_ci_compat
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
+      PUBLIC_SITE_URL: http://127.0.0.1:3000
+      E2E_ADMIN_EMAIL: e2e-super@example.com
+      E2E_ADMIN2_EMAIL: e2e-super2@example.com
+      BASE_REF: ${{ inputs.base || '9e05de5f7123f080c9f3c6a241c55116b9c37a93' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: nuovo }
+      - uses: actions/checkout@v4
+        with:
+          path: produzione
+          ref: ${{ env.BASE_REF }}
+      - name: Combinazione
+        run: |
+          echo "FE=${{ matrix.frontend }}" >> "$GITHUB_ENV"
+          echo "BE=${{ matrix.backend }}" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+          echo "frontend: ${{ matrix.frontend }} ($(git -C ${{ matrix.frontend }} rev-parse --short HEAD)), backend: ${{ matrix.backend }} ($(git -C ${{ matrix.backend }} rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip, cache-dependency-path: '*/backend/requirements-render.txt' }
+      - run: python -m pip install -q -r "$BE/backend/requirements-render.txt"
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: corepack enable
+      - name: Build del frontend
+        working-directory: ${{ matrix.frontend }}/frontend
+        env: { CI: 'false', GENERATE_SOURCEMAP: 'false' }
+        run: yarn install --frozen-lockfile --non-interactive && yarn build
+      - name: Password di test (casuali, mascherate nei log)
+        run: |
+          for name in E2E_ADMIN_PASSWORD E2E_ADMIN2_PASSWORD; do
+            value="pw-$(openssl rand -hex 12)"; echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Superadmin di test (con il backend in uso)
+        run: |
+          python "$BE/e2e/stack/seed_admin.py"
+          E2E_ADMIN_EMAIL="$E2E_ADMIN2_EMAIL" E2E_ADMIN_PASSWORD="$E2E_ADMIN2_PASSWORD" python "$BE/e2e/stack/seed_admin.py"
+      - name: Avvio della combinazione
+        run: |
+          (cd "$BE/backend" && nohup python -m uvicorn server:app --host 127.0.0.1 --port 8001 > "$GITHUB_WORKSPACE/backend.log" 2>&1 &)
+          (cd "$FE/frontend" && API_PROXY=http://127.0.0.1:8001 HOST=127.0.0.1 PORT=3000 nohup node scripts/serve-build.js > "$GITHUB_WORKSPACE/site.log" 2>&1 &)
+          for i in $(seq 1 90); do
+            curl -sf http://127.0.0.1:3000/api/public/platforms/pages > /dev/null && curl -sf http://127.0.0.1:3000/ > /dev/null && { echo pronto; exit 0; }
+            sleep 2
+          done
+          tail -50 backend.log; exit 1
+      - name: Test del frontend in uso contro l'altro backend
+        working-directory: ${{ matrix.frontend }}/e2e
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test -c playwright.stack.config.ts
+      - name: Errori del backend durante la prova
+        if: always()
+        run: |
+          echo "5xx: $(grep -cE '" 5[0-9][0-9]' backend.log || true)"; grep -E 'Traceback|Exception in ASGI' backend.log | head -20 || true
+          ! grep -q 'Exception in ASGI' backend.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: compatibilita-${{ matrix.frontend }}-${{ matrix.backend }}
+          path: |
+            ${{ matrix.frontend }}/e2e/playwright-report-stack
+            backend.log
+            site.log
+          retention-days: 7

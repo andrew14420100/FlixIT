@@ -1084,7 +1084,9 @@ init_default_admin()
 @app.get("/api/health")
 def health_check():
     """Liveness: il processo risponde. Resta leggero e senza dipendenze (lo usa Render per i riavvii)."""
-    return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
+    # commit: fornito da Render (RENDER_GIT_COMMIT); serve a verificare che frontend e backend siano allineati.
+    return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat(),
+            "commit": os.environ.get("RENDER_GIT_COMMIT", "")}
 
 
 def process_rss_mib() -> Optional[float]:

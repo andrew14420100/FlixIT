@@ -7,6 +7,8 @@ name: Dove Guardarlo — Quality Gate
 
 on:
   workflow_dispatch:
+  # Richiamato da «Pubblica in produzione»: i test girano sull'esatto commit da pubblicare.
+  workflow_call:
   push:
     branches: [main, integrazione-webtorrent]
     paths:
@@ -20,7 +22,7 @@ on:
       - '.github/workflows/quality-gate.yml'
 
 concurrency:
-  group: dg-quality-${{ github.ref }}
+  group: dg-quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

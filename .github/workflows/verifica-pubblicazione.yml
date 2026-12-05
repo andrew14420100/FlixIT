@@ -1,0 +1,55 @@
+# Dopo una pubblicazione o un ritorno: attende che Cloudflare Pages e Render servano lo stesso commit di
+# `produzione`, poi esegue i controlli di fumo in sola lettura (nessuna credenziale, nessuna scrittura).
+name: Verifica della pubblicazione
+
+on:
+  workflow_call:
+    inputs:
+      commit: { required: true, type: string }
+  workflow_dispatch:
+    inputs:
+      commit: { description: "Commit di produzione atteso", required: true }
+
+jobs:
+  fumo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SITE: https://doveguardarlo.eu
+      BACKEND: https://flixit-backend.onrender.com
+      ATTESO: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}" }
+      - name: Stesso commit su frontend e backend
+        run: |
+          if ! grep -q 'dg-commit' frontend/public/index.html; then
+            # Versioni precedenti alla 2.25.1 non dichiarano il commit: si attende la fine delle build e si prosegue.
+            echo "Versione senza indicatore di commit: attesa fissa di 8 minuti"; sleep 480; exit 0
+          fi
+          for i in $(seq 1 120); do
+            fe=$(curl -fsS "$SITE/?v=$i" | grep -o 'name="dg-commit" content="[0-9a-f]*"' | sed 's/.*content="//;s/"//' || true)
+            be=$(curl -fsS "$BACKEND/api/health" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("commit",""))' 2>/dev/null || true)
+            echo "frontend=${fe:0:8} backend=${be:0:8} atteso=${ATTESO:0:8}"
+            [ "$fe" = "$ATTESO" ] && [ "$be" = "$ATTESO" ] && exit 0
+            sleep 15
+          done
+          echo "Dopo 30 minuti frontend e backend non servono ancora il commit atteso"; exit 1
+      - name: Controlli di fumo
+        run: |
+          set -e
+          check() { code=$(curl -s -o /tmp/r -w '%{http_code}' "$1"); echo "$code $1"; [ "$code" = "$2" ] || { head -c 300 /tmp/r; exit 1; }; }
+          check "$BACKEND/api/health" 200
+          if grep -q '/api/health/ready' backend/server_core.py; then
+            check "$BACKEND/api/health/ready" 200
+            python3 -c 'import json;d=json.load(open("/tmp/r"));print(d["checks"]);assert d["checks"]["database"]=="ok"'
+          fi
+          check "$SITE/" 200
+          check "$SITE/api/public/home-bootstrap-fast" 200
+          check "$SITE/api/tmdb/genre/movie/list" 200
+          python3 -c 'import json;assert json.load(open("/tmp/r"))["genres"]'
+          check "$SITE/api/public/seo/movie/603" 200
+          check "$SITE/api/public/sitemap.xml" 200
+          python3 -c 'import xml.dom.minidom as m;d=m.parse("/tmp/r");n=len(d.getElementsByTagName("url"));print(n,"indirizzi");assert n>10'
+          check "$SITE/browse/movie/603" 200
+          echo "Pubblicazione verificata" >> "$GITHUB_STEP_SUMMARY"

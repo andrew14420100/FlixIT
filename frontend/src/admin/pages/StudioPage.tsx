@@ -177,8 +177,8 @@ export default function StudioPage() {
     {error && <Alert severity="error" onClose={() => setError("")}>{error}</Alert>}
     {pollError && <Alert severity="warning">{pollError}</Alert>}
     {!remote.persistent && <Alert severity="warning" data-testid="studio-ephemeral">
-      Questo server non ha uno spazio permanente: i file caricati qui vengono cancellati al prossimo riavvio o
-      aggiornamento. Usa lo Studio su un server con disco persistente (variabile STUDIO_DATA_DIR) prima di caricare video.
+      Questo server non ha uno spazio permanente: un video caricato qui verrebbe cancellato al prossimo riavvio o
+      aggiornamento, quindi il caricamento è disattivato. Serve un server con disco persistente (variabile STUDIO_DATA_DIR).
     </Alert>}
     {!remote.importer && <Alert severity="info" data-testid="studio-no-importer">
       L'importatore non è attivo: i caricamenti completati restano in coda finché non viene avviato (local-video/importer.py).
@@ -199,7 +199,7 @@ export default function StudioPage() {
     <FormControlLabel control={<Checkbox checked={authorized} disabled={busy} onChange={e => setAuthorized(e.target.checked)} />}
       label="Confermo di possedere i diritti necessari per distribuire i video caricati." />
     <Stack direction="row" gap={2} flexWrap="wrap">
-      <Button variant="contained" disabled={busy || !authorized || !selected.length} onClick={uploadAll}>{busy ? "Caricamento..." : "Carica o riprendi tutti"}</Button>
+      <Button variant="contained" disabled={busy || !authorized || !selected.length || !remote.persistent} onClick={uploadAll}>{busy ? "Caricamento..." : "Carica o riprendi tutti"}</Button>
       <Button component={Link} to="/archivio-locale" variant="outlined">Apri archivio locale</Button>
       <Button disabled={busy} onClick={() => { setSelected([]); setProgress({}); }}>Svuota selezione</Button>
     </Stack>

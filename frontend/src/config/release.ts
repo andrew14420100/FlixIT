@@ -20,7 +20,7 @@ export const RELEASES = [
       { text: "Se il video non parte per un problema temporaneo lo diciamo chiaramente e puoi **riprovare** senza uscire dal player; «Video non disponibile» compare solo quando il video davvero non c'è.", kind: "fix" },
       { text: "Dopo un riavvio del server righe, ricerca e archivio rispondono subito invece di attendere i lavori di aggiornamento.", kind: "fix" },
       { text: "Le immagini allegate ai ticket di assistenza si caricano di nuovo; il tipo e la dimensione del file vengono controllati davvero.", kind: "fix" },
-      { text: "Studio: stati reali di ogni caricamento (in coda, analisi, conversione, verifica, pronto, errore con il motivo), velocità e tempo stimato, annullamento anche durante il trasferimento e avviso se lo spazio del server non è permanente.", kind: "improve", admin: true },
+      { text: "Studio: stati reali di ogni caricamento (in coda, analisi, conversione, verifica, pronto, errore con il motivo), velocità e tempo stimato, annullamento anche durante il trasferimento; sui server senza spazio permanente il caricamento è bloccato per non perdere i video.", kind: "improve", admin: true },
       { text: "Pannello: stato interno del server (memoria, cache, richieste lente, errori) per il superadmin.", kind: "improve", admin: true },
     ],
   },

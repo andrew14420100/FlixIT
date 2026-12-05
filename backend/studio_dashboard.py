@@ -209,6 +209,10 @@ def install_studio_dashboard(app, core):
     async def start(data: UploadStart, admin=Depends(admin_only)):
         if not data.authorized:
             fail(400, "Confermare i diritti di distribuzione del contenuto")
+        if not storage_persistent() and os.environ.get("STUDIO_ALLOW_EPHEMERAL") != "1":
+            # Su un disco che si azzera a ogni riavvio o pubblicazione il video andrebbe perso: meglio rifiutare.
+            fail(409, "Questo server non ha uno spazio permanente: il video andrebbe perso al prossimo riavvio. "
+                      "Configura STUDIO_DATA_DIR su un disco persistente prima di caricare.")
         key, name, title = await identify(core, data.filename)
         async with LOCK:
             if library_file(key) or any((INBOX / Path(name).with_suffix(ext)).exists() for ext in (".mp4", ".mkv")):

@@ -1,0 +1,55 @@
+# Ritorno a una versione già pubblicata, senza riscrivere la cronologia: nuovo commit su `produzione` con il
+# contenuto esatto di una pubblicazione precedente. Accetta solo commit che sono stati pubblicati da
+# «Pubblica in produzione» (o il punto di partenza di `produzione`). Non tocca il database (vedi
+# docs/DEPLOYMENT-AND-ROLLBACK.md: la 2.25.1 non migra dati).
+name: Torna a una versione pubblicata
+
+on:
+  workflow_dispatch:
+    inputs:
+      versione:
+        description: "Commit di origine da ripristinare (primi 8 caratteri o completo), come in «Pubblicazione di …»"
+        required: true
+      conferma:
+        description: "Scrivi RIPRISTINA per confermare"
+        required: true
+      prova:
+        description: "Solo prova: calcola il commit senza spingerlo"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dg-pubblicazione
+  cancel-in-progress: false
+
+jobs:
+  ripristina:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.r.outputs.commit }}
+    steps:
+      - run: '[ "${{ inputs.conferma }}" = "RIPRISTINA" ] || { echo "Conferma mancante: scrivi RIPRISTINA"; exit 1; }'
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Nuovo commit con il contenuto della versione scelta
+        id: r
+        env:
+          VERSIONE: ${{ inputs.versione }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          flag=""; [ "${{ inputs.prova }}" = "true" ] && flag="--prova"
+          new=$(scripts/pubblicazione/ritorna.sh "$VERSIONE" $flag)
+          echo "commit=$new" >> "$GITHUB_OUTPUT"
+          echo "### Ritorno a $VERSIONE: ${new::8}${flag:+ (solo prova)}" >> "$GITHUB_STEP_SUMMARY"
+
+  verifica:
+    needs: ripristina
+    if: ${{ !inputs.prova }}
+    uses: ./.github/workflows/verifica-pubblicazione.yml
+    with:
+      commit: ${{ needs.ripristina.outputs.commit }}
