@@ -21,8 +21,10 @@ diversi + 3 richieste/s di navigazione, stesso traffico per il codice in produzi
 
 | Codice | RSS dopo l'avvio | RSS massimo | Supera 512 MiB dopo |
 |---|---|---|---|
-| produzione `9e05de5` | 248–282 MiB | **875–877 MiB** (3 corse) | 15 s |
-| ramo | 161–166 MiB | **223–226 MiB** (3 corse) | mai |
+| produzione `9e05de5` | 243–282 MiB | **874–877 MiB** (5 corse) | 15 s |
+| ramo | 131–166 MiB | **208–226 MiB** (5 corse) | mai |
+
+Prova di durata (60 minuti, ritmo realistico): massimo 228 MiB, nessun riavvio (PERFORMANCE-REPORT).
 
 **Correzione.**
 - `backend/services/bounded_cache.py`: cache LRU con budget **in byte stimati**, numero massimo di voci e scadenza
@@ -57,8 +59,12 @@ Corsia a bassa priorità verso TMDB per i lavori di servizio (4 posti su 16, 3 s
 utente non si accoda più a una richiesta identica della corsia lenta. Letture/scritture MongoDB di questi percorsi
 in un thread.
 
-**Test.** `test_lavori_in_background_non_bloccano_gli_utenti`; prova di memoria (latenze p95 per tipo di richiesta).
-Risultato nella tabella di PERFORMANCE-REPORT.
+Anche `/api/public/sections/data` (non più usato dal frontend ma pubblico) verificava i titoli uno alla volta:
+ora in parallelo, con la stessa attesa limitata, risposta memorizzata e invalidata dalle modifiche alle sezioni.
+
+**Test.** `test_lavori_in_background_non_bloccano_gli_utenti`; prova di memoria (latenze p95 per tipo di richiesta):
+nel job `memoria-backend` del Quality Gate gli errori (timeout a 30 s) sono passati da 13 a 0.
+Risultato completo nella tabella di PERFORMANCE-REPORT.
 
 ---
 
@@ -184,6 +190,11 @@ annullata riprova da solo. Eliminate le risposte vuote artificiali: la coda (4 r
 - `/api/admin/health/details` (superadmin): RSS, cache (voci, MiB stimati, hit, espulsioni), richieste TMDB in corso,
   task asyncio, ultime richieste lente, errori 5xx per percorso.
 - Middleware `RequestTiming`: richieste oltre 2,5 s e 5xx registrati per percorso, senza parametri. Memoria fissa.
+  È stato lui a indicare la causa di F-02.
+- Errori JavaScript dei visitatori (`frontend/src/utils/errorReporting.js`, `backend/services/client_errors.py`):
+  errori non gestiti e crash di rendering inviati con `sendBeacon`, al massimo 5 per pagina e senza duplicati;
+  il backend tiene gli ultimi 200 eventi e un contatore per firma (300), senza IP né parametri degli indirizzi,
+  con un limite di 20 al minuto per IP. Visibili in `/api/admin/health/details`.
 
 ---
 
