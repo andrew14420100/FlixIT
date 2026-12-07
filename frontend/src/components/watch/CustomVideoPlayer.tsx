@@ -621,9 +621,9 @@ export default function CustomVideoPlayer({
     clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
       const v = videoRef.current;
-      if (v && !v.paused && !audioMenuAnchor) setControlsVisible(false);
+      if (v && !v.paused && !audioMenuAnchor && !subtitleMenuAnchor) setControlsVisible(false);
     }, CONTROLS_HIDE_MS);
-  }, [audioMenuAnchor]);
+  }, [audioMenuAnchor, subtitleMenuAnchor]);
 
   useEffect(() => { wakeControls(); return () => clearTimeout(hideTimerRef.current); }, [wakeControls, playing]);
 
@@ -656,7 +656,7 @@ export default function CustomVideoPlayer({
   };
 
   const VolumeIcon = muted || volume === 0 ? VolumeOffRoundedIcon : volume < 0.5 ? VolumeDownRoundedIcon : VolumeUpRoundedIcon;
-  const showOverlay = controlsVisible || !playing || !!fatalError;
+  const showOverlay = controlsVisible || !playing || !!fatalError || !!audioMenuAnchor || !!subtitleMenuAnchor;
 
   return (
     <Box
