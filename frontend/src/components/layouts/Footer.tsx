@@ -6,6 +6,7 @@ export default function Footer() {
   return (
     <Box
       component="footer"
+      className="dg-site-footer"
       sx={{
         display: "flex",
         flexDirection: "column",

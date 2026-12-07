@@ -1,8 +1,8 @@
 // Cloudflare Pages: titolo, descrizione e anteprima (Google, WhatsApp, Telegram...) per ogni pagina.
 // Il sito è una app React: senza questa funzione tutte le pagine avrebbero lo stesso titolo e la
 // stessa descrizione. Qui l'HTML viene riscritto al volo con i dati del titolo o della pagina.
-// Variabili in Cloudflare Pages: BACKEND_ORIGIN (già usata per /api) e, facoltativa,
-// GOOGLE_SITE_VERIFICATION (il codice del meta tag di Google Search Console).
+// Variabili in Cloudflare Pages: BACKEND_ORIGIN (già usata per /api) e, facoltative,
+// GOOGLE_SITE_VERIFICATION e BING_SITE_VERIFICATION (codici dei meta tag di verifica).
 const SITE = "https://doveguardarlo.eu";
 const DEFAULT_IMAGE = SITE + "/icon-512.png";
 const PRIVATE = /^\/(admin|account|watch|accedi|registrati|invito)(\/|$)/;
@@ -105,11 +105,13 @@ export async function onRequest(context) {
   const extra = [];
   if (isPrivate || notFound) extra.push('<meta name="robots" content="noindex, nofollow" />');
   if (env.GOOGLE_SITE_VERIFICATION) extra.push(`<meta name="google-site-verification" content="${esc(env.GOOGLE_SITE_VERIFICATION)}" />`);
+  if (env.BING_SITE_VERIFICATION) extra.push(`<meta name="msvalidate.01" content="${esc(env.BING_SITE_VERIFICATION)}" />`);
   if (meta) {
     extra.push(
       `<link rel="canonical" href="${esc(canonical)}" />`,
       `<meta property="og:type" content="${esc(meta.type || "website")}" />`,
       `<meta property="og:url" content="${esc(canonical)}" />`,
+      `<meta property="og:site_name" content="doveguardarlo" />`,
       `<meta property="og:description" content="${esc(meta.description)}" />`,
       `<meta property="og:image" content="${esc(meta.image || DEFAULT_IMAGE)}" />`,
       `<meta property="og:locale" content="it_IT" />`,
@@ -119,6 +121,40 @@ export async function onRequest(context) {
       `<meta name="twitter:image" content="${esc(meta.image || DEFAULT_IMAGE)}" />`,
     );
     if (meta.schema) extra.push(`<script type="application/ld+json">${JSON.stringify(meta.schema).replace(/</g, "\\u003c")}</script>`);
+  }
+
+  // Homepage: dati strutturati WebSite + Organization per l'identità del marchio,
+  // il nome del sito nei risultati e i sitelink di Google.
+  const cleanPath = path.replace(/\/+$/, "") || "/";
+  if (cleanPath === "/" && !isPrivate) {
+    const brand = {
+      "@context": "https://schema.org", "@graph": [
+        { "@type": "WebSite", "@id": SITE + "/#website", "url": SITE + "/", "name": "doveguardarlo",
+          "alternateName": ["Dove Guardarlo", "dove guardarlo eu", "doveguardarlo.eu"],
+          "description": "Scopri dove guardare film e serie TV in streaming in Italia: piattaforma, prezzo e qualità.",
+          "inLanguage": "it" },
+        { "@type": "Organization", "@id": SITE + "/#organization", "name": "doveguardarlo",
+          "alternateName": "Dove Guardarlo", "url": SITE + "/",
+          "logo": { "@type": "ImageObject", "url": SITE + "/icon-512.png", "width": 512, "height": 512 } },
+      ],
+    };
+    extra.push(`<script type="application/ld+json">${JSON.stringify(brand).replace(/</g, "\\u003c")}</script>`);
+  }
+
+  // Pagine di dettaglio: BreadcrumbList per la navigazione nei risultati di ricerca.
+  const titleMatch = path.match(/^\/browse\/(movie|tv)\/(\d+)/);
+  if (titleMatch && meta && !meta.missing) {
+    const kindLabel = titleMatch[1] === "tv" ? "Serie TV" : "Film";
+    const kindPath = titleMatch[1] === "tv" ? "/serie-tv" : "/film";
+    const breadcrumb = {
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "doveguardarlo", "item": SITE + "/" },
+        { "@type": "ListItem", "position": 2, "name": kindLabel, "item": SITE + kindPath },
+        { "@type": "ListItem", "position": 3, "name": meta.name || meta.title },
+      ],
+    };
+    extra.push(`<script type="application/ld+json">${JSON.stringify(breadcrumb).replace(/</g, "\\u003c")}</script>`);
   }
 
   let rewriter = new HTMLRewriter();

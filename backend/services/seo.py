@@ -130,7 +130,11 @@ def install_seo(app, core):
 
     async def build_sitemap() -> str:
         from services.platform_pages import PLATFORM_PAGES
-        urls = [(SITE + "/", "daily", "1.0"), (SITE + "/archivio", "daily", "0.8"), (SITE + "/piattaforme", "weekly", "0.7")]
+        urls = [
+            (SITE + "/", "daily", "1.0"), (SITE + "/archivio", "daily", "0.8"),
+            (SITE + "/film", "daily", "0.8"), (SITE + "/serie-tv", "daily", "0.8"),
+            (SITE + "/piattaforme", "weekly", "0.7"),
+        ]
         urls += [(f"{SITE}/piattaforma/{slug}", "daily", "0.7") for slug, _, _ in PLATFORM_PAGES]
         seen = set()
         titles = []

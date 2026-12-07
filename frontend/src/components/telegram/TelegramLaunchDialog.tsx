@@ -88,13 +88,13 @@ export default function TelegramLaunchDialog({ open, onClose, release }) {
           </div>
         </div>
 
-        <footer className="tgd__foot">
+        <div className="tgd__foot" role="group">
           <a className="tgd__join" href={TELEGRAM_CHANNEL} target="_blank" rel="noopener noreferrer" onClick={onClose} data-testid="release-notes-ok">
             <TelegramPlane size={20} /> Unisciti al canale
           </a>
           <button type="button" className="tgd__later" onClick={onClose}>Più tardi</button>
           {release?.version ? <span className="tgd__ver">Versione {release.version}</span> : null}
-        </footer>
+        </div>
       </div>
     </Dialog>
   );
