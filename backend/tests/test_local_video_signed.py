@@ -70,6 +70,8 @@ def test_rejects_missing_tampered_expired_and_ambiguous_signature(library):
     assert request("/media/movie/123.mp4")[0] == 403
     assert request(url.replace("/123.mp4", "/124.mp4"))[0] == 403
     assert request(url + "&token=other")[0] == 403
+    assert request(url + "&token=")[0] == 403
+    assert request(url + "&expires=")[0] == 403
     expires = int(time.time()) - 1
     signed = module.signature("movie/123", expires)
     assert request(f"/media/movie/123.mp4?expires={expires}&token={signed}")[0] == 403

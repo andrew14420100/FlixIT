@@ -127,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json_reply(404, {"detail": "Percorso non trovato"}, head)
             return
         key = media.group(1)
-        params = parse_qs(parts.query)
+        params = parse_qs(parts.query, keep_blank_values=True)
         try:
             if len(params.get("expires", [])) != 1 or len(params.get("token", [])) != 1:
                 raise ValueError("ambiguous token")
