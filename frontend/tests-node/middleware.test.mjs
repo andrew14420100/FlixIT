@@ -155,4 +155,29 @@ await check("tutte le rotte di src/routes/index.tsx rispondono 200", async () =>
   console.log("  ok  file mancanti di /static/: 404 non memorizzabile");
 }
 
+await check("homepage: dati strutturati WebSite e Organization", async () => {
+  const r = await visit("/");
+  assert.equal(r.status, 200);
+  assert.match(r.html, /schema\.org/);
+  assert.match(r.html, /"WebSite"/);
+  assert.match(r.html, /"Organization"/);
+  assert.match(r.html, /"doveguardarlo"/);
+});
+
+await check("dettaglio valido: BreadcrumbList e og:site_name", async () => {
+  const r = await visit("/browse/movie/438631");
+  assert.match(r.html, /BreadcrumbList/);
+  assert.match(r.html, /og:site_name/);
+});
+
+await check("verifica Bing: meta tag se variabile presente", async () => {
+  const res = await onRequest({
+    request: new Request("https://doveguardarlo.eu/"),
+    next: async () => htmlNext(),
+    env: { BACKEND_ORIGIN: "https://backend.test", BING_SITE_VERIFICATION: "BINGCODE123" },
+  });
+  const html = await res.text();
+  assert.match(html, /msvalidate\.01.*BINGCODE123/);
+});
+
 console.log("_middleware: " + passed + " controlli superati");
