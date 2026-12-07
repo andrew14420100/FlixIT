@@ -1,0 +1,108 @@
+# Prestazioni prima/dopo per il ramo di stabilizzazione: Lighthouse 12.2.1 sulla produzione e sull'anteprima
+# Cloudflare del ramo, alternate, 3 corse per pagina, mobile (Moto G Power simulato, 4G lenta) e desktop;
+# dimensione del bundle del codice in produzione e del ramo. Solo con [prestazioni] nel messaggio del commit.
+# Nota: l'anteprima usa lo stesso backend della produzione (BACKEND_ORIGIN), quindi misura il frontend.
+name: Stabilità — prestazioni
+
+on:
+  push:
+    branches: [stability-experience-update]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TARGETS: produzione=https://doveguardarlo.eu,ramo=https://stability-experience-update.flixit-a28.pages.dev
+  PREVIEW: https://stability-experience-update.flixit-a28.pages.dev
+  BASE_SHA: 9e05de5f7123f080c9f3c6a241c55116b9c37a93
+
+jobs:
+  lighthouse:
+    if: ${{ contains(github.event.head_commit.message, '[prestazioni]') || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anteprima aggiornata
+        run: |
+          rev=$(grep -o 'name="dg-rev" content="[^"]*"' frontend/public/index.html | sed 's/.*content="//;s/"//')
+          for i in $(seq 1 80); do
+            if curl -fsSL "$PREVIEW/" | grep -q "content=\"$rev\""; then echo "anteprima pronta ($rev)"; exit 0; fi
+            sleep 15
+          done
+          echo "anteprima non aggiornata"; exit 1
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Lighthouse a turno
+        run: |
+          npm i -g lighthouse@12.2.1 >/dev/null 2>&1
+          IFS=',' read -ra T <<< "$TARGETS"
+          for run in 1 2 3; do
+            for page in "home|/" "dettaglio|/browse/movie/438631" "archivio|/archivio" "privacy|/privacy"; do
+              name="${page%%|*}"; path="${page#*|}"
+              for device in mobile desktop; do
+                preset=""; [ "$device" = desktop ] && preset="--preset=desktop"
+                order=("${T[@]}"); [ $((run % 2)) -eq 0 ] && order=("${T[1]}" "${T[0]}")
+                for t in "${order[@]}"; do
+                  label="${t%%=*}"; base="${t#*=}"; mkdir -p "out/lh/$label"
+                  lighthouse "$base$path" $preset --quiet --output=json \
+                    --output-path="out/lh/$label/${name}__${device}-${run}.json" \
+                    --chrome-flags="--headless=new --no-sandbox" --max-wait-for-load=45000 || true
+                done
+              done
+            done
+          done
+          for t in "${T[@]}"; do label="${t%%=*}"; node e2e/audit/lh-summary.mjs "out/lh/$label" "out/lighthouse-$label.json" > /dev/null; done
+          rm -rf out/lh
+      - uses: actions/upload-artifact@v4
+        with: { name: lighthouse, path: out/ }
+
+  bundle:
+    if: ${{ contains(github.event.head_commit.message, '[prestazioni]') || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: dopo }
+      - uses: actions/checkout@v4
+        with:
+          path: prima
+          ref: ${{ env.BASE_SHA }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build con mappe dei sorgenti
+        env: { CI: 'false', GENERATE_SOURCEMAP: 'true' }
+        run: |
+          corepack enable
+          for d in prima dopo; do (cd $d/frontend && yarn install --frozen-lockfile --non-interactive >/dev/null && yarn craco build >/dev/null); done
+      - name: Analisi
+        run: |
+          npm i -g source-map-explorer@2.5.3 >/dev/null 2>&1
+          mkdir -p out
+          node dopo/e2e/perf/bundle-summary.mjs prima/frontend/build dopo/frontend/build > out/bundle.json
+          for d in prima dopo; do
+            echo "$d js_kb=$(du -k $d/frontend/build/static/js/*.js | awk '{s+=$1} END {print s}') css_kb=$(du -k $d/frontend/build/static/css/*.css 2>/dev/null | awk '{s+=$1} END {print s}')" >> out/dimensioni.txt
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: bundle, path: out/ }
+
+  pubblica:
+    needs: [lighthouse, bundle]
+    if: ${{ always() && (contains(github.event.head_commit.message, '[prestazioni]') || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/art, merge-multiple: true }
+      - name: Sul ramo dati-stabilita
+        run: |
+          dest="prestazioni/$(date -u +%Y%m%dT%H%MZ)-${GITHUB_SHA::8}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin dati-stabilita && git checkout -q -B dati-stabilita origin/dati-stabilita
+          mkdir -p "$dest" && cp -r /tmp/art/. "$dest/" 2>/dev/null || true
+          for i in 1 2 3; do
+            git add prestazioni && git commit -qm "Prestazioni ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)" && git push -q origin dati-stabilita && break
+            git fetch -q origin dati-stabilita && git rebase -q origin/dati-stabilita || true
+          done

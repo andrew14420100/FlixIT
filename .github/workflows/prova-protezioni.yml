@@ -1,0 +1,108 @@
+# Collaudo delle protezioni, da avviare durante la migrazione (pubblicazioni automatiche di Render e Pages
+# SPENTE), dopo aver creato rulesets, ambiente e chiave (docs/PROCEDURA-GUIDATA.md). Parte solo da un push su
+# stability-experience-update il cui messaggio contiene [prova-protezioni].
+#
+# Non esiste una chiave o un ambiente di collaudo: l'eccezione «Deploy keys» dei rulesets vale per TUTTE le
+# chiavi del repository, quindi ne esiste una sola, nell'ambiente «produzione». La chiave si prova dal tuo PC
+# (scripts/pubblicazione/prova-chiave.ps1) prima di cancellarne la copia locale.
+#
+# Prove qui:
+#   - configurazione: rulesets, ambiente, rami ammessi, nessun bypass, workflow (controlla_protezioni.py);
+#   - il token del workflow non aggiorna né cancella prova-pubblicazione e non aggiorna produzione;
+#   - il segreto della chiave non è visibile a un job senza ambiente (non è un segreto del repository);
+#   - un job che chiede l'ambiente «produzione» da questo ramo viene rifiutato prima di partire.
+name: Collaudo delle protezioni
+
+on:
+  push:
+    branches: [stability-experience-update]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dg-collaudo-pubblicazione
+  cancel-in-progress: false
+
+jobs:
+  configurazione:
+    if: contains(github.event.head_commit.message, '[prova-protezioni]')
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Rulesets, ambiente e workflow
+        run: python3 scripts/pubblicazione/controlla_protezioni.py
+
+  token-del-workflow:
+    needs: configurazione
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Il token del workflow non aggiorna né cancella i rami protetti
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          for ramo in prova-pubblicazione produzione; do
+            prima=$(git ls-remote origin "refs/heads/$ramo" | cut -f1)
+            git fetch -q origin "$ramo"
+            # Stesso contenuto del ramo: se per errore venisse accettato, non cambierebbe il codice pubblicato.
+            tentativo=$(git commit-tree "$(git rev-parse "$prima^{tree}")" -p "$prima" -m "Tentativo non autorizzato (deve essere rifiutato)")
+            if git push origin "$tentativo:refs/heads/$ramo" 2> esito.txt; then
+              echo "::error::il token del workflow ha aggiornato $ramo"; exit 1
+            fi
+            grep -E "GH013|rule|protected|denied" esito.txt || { cat esito.txt; echo "::error::rifiuto per un motivo inatteso"; exit 1; }
+            echo "- token: aggiornamento di $ramo rifiutato" >> "$GITHUB_STEP_SUMMARY"
+          done
+          prima=$(git ls-remote origin refs/heads/prova-pubblicazione | cut -f1)
+          if git push origin ":refs/heads/prova-pubblicazione" 2> esito.txt; then
+            echo "::error::il token del workflow ha cancellato prova-pubblicazione"; exit 1
+          fi
+          cat esito.txt
+          [ "$(git ls-remote origin refs/heads/prova-pubblicazione | cut -f1)" = "$prima" ] || exit 1
+          echo "- token: cancellazione di prova-pubblicazione rifiutata" >> "$GITHUB_STEP_SUMMARY"
+
+  segreto-senza-ambiente:
+    needs: configurazione
+    runs-on: ubuntu-24.04
+    steps:
+      - name: La chiave non è un segreto del repository
+        env:
+          CHIAVE: ${{ secrets.PUBBLICAZIONE_DEPLOY_KEY }}
+        run: |
+          [ -z "$CHIAVE" ] || { echo "::error::la chiave è visibile senza ambiente: spostala dai segreti del repository a quelli dell'ambiente"; exit 1; }
+          echo "- segreto della chiave: invisibile ai job senza ambiente" >> "$GITHUB_STEP_SUMMARY"
+
+  ambiente-da-ramo-non-ammesso:
+    # Deve essere rifiutato da GitHub prima di iniziare: questo ramo non è tra quelli ammessi.
+    # Se invece ti arriva una richiesta di approvazione, RIFIUTALA: vuol dire che i rami ammessi sono sbagliati.
+    needs: configurazione
+    runs-on: ubuntu-24.04
+    environment: produzione
+    outputs:
+      eseguito: ${{ steps.eseguito.outputs.eseguito }}
+    steps:
+      - id: eseguito
+        run: echo "eseguito=si" >> "$GITHUB_OUTPUT"
+
+  esito:
+    needs: [token-del-workflow, segreto-senza-ambiente, ambiente-da-ramo-non-ammesso]
+    if: always() && needs.token-del-workflow.result != 'skipped'
+    runs-on: ubuntu-24.04
+    env:
+      TOKEN: ${{ needs.token-del-workflow.result }}
+      SEGRETO: ${{ needs.segreto-senza-ambiente.result }}
+      AMBIENTE: ${{ needs.ambiente-da-ramo-non-ammesso.result }}
+      ESEGUITO: ${{ needs.ambiente-da-ramo-non-ammesso.outputs.eseguito }}
+    steps:
+      - run: |
+          echo "token: $TOKEN · segreto: $SEGRETO · ambiente da ramo non ammesso: $AMBIENTE (eseguito: ${ESEGUITO:-no})"
+          [ "$TOKEN" = success ] && [ "$SEGRETO" = success ] || exit 1
+          [ "$AMBIENTE" = failure ] && [ -z "$ESEGUITO" ] || { echo "::error::l'ambiente produzione è stato concesso a un ramo non ammesso"; exit 1; }
+          echo "- ambiente produzione da stability-experience-update: rifiutato da GitHub, job mai eseguito" >> "$GITHUB_STEP_SUMMARY"

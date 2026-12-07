@@ -443,7 +443,7 @@ class ArtworkResolver:
         else:
             q["api_key"] = self.tmdb_api_key
         response = await self._tmdb_http().get(
-            f"https://api.themoviedb.org/3{endpoint}", params=q, headers=headers
+            f"{os.environ.get('TMDB_BASE_URL', 'https://api.themoviedb.org/3')}{endpoint}", params=q, headers=headers
         )
         if response.status_code != 200:
             return None

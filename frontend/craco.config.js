@@ -2,6 +2,10 @@
 const path = require("path");
 require("dotenv").config();
 
+// Commit pubblicato, letto dalla verifica dopo la pubblicazione (meta dg-commit in public/index.html).
+// Cloudflare Pages lo fornisce in CF_PAGES_COMMIT_SHA; in locale resta vuoto.
+process.env.REACT_APP_COMMIT = process.env.REACT_APP_COMMIT || process.env.CF_PAGES_COMMIT_SHA || "";
+
 // Check if we're in development/preview mode (not production build)
 // Craco sets NODE_ENV=development for start, NODE_ENV=production for build
 const isDevServer = process.env.NODE_ENV !== "production";

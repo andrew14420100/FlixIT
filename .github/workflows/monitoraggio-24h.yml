@@ -1,0 +1,59 @@
+# Monitoraggio delle prime 24 ore dopo ogni pubblicazione su `produzione`: un campione ogni 30 minuti,
+# in sola lettura (nessuna credenziale del sito). Parte solo dopo che «Verifica della pubblicazione» ha
+# provato che Pages e Render servono entrambi il nuovo commit (file monitoraggio/<commit>.inizio.json);
+# fuori dalla finestra di 24 ore termina subito.
+# Campioni sul ramo `dati-stabilita` (monitoraggio/<commit>.jsonl). Un'anomalia grave fa fallire
+# l'esecuzione: GitHub avvisa per e-mail chi ha impostato la pianificazione.
+# Le pianificazioni partono solo dal ramo predefinito (main): il file deve arrivare su main prima della
+# pubblicazione (vedi docs/DEPLOYMENT-AND-ROLLBACK.md, ordine di attivazione).
+name: Monitoraggio delle prime 24 ore
+
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dg-monitoraggio
+  cancel-in-progress: false
+
+jobs:
+  campione:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SITE: https://doveguardarlo.eu
+      BACKEND: https://flixit-backend.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: codice }
+      - name: Storico del commit in produzione
+        id: storico
+        run: |
+          sha=$(gh api "repos/$REPO/commits/produzione" --jq .sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          mkdir -p dati && cd dati && git init -q && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin dati-stabilita; then git checkout -q -B dati-stabilita FETCH_HEAD; else git checkout -q --orphan dati-stabilita; fi
+          mkdir -p monitoraggio
+          echo "DATI=$GITHUB_WORKSPACE/dati" >> "$GITHUB_ENV"
+      - name: Campione
+        id: campione
+        run: python3 codice/scripts/pubblicazione/monitora.py
+      - name: Salvataggio del campione
+        if: always()
+        env:
+          SHA: ${{ steps.storico.outputs.sha }}
+        run: |
+          cd dati
+          [ -n "$(git status --porcelain monitoraggio)" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add monitoraggio && git commit -qm "Monitoraggio ${SHA::8} (run $GITHUB_RUN_ID)" || exit 0
+          for i in 1 2 3; do git push -q origin HEAD:dati-stabilita && exit 0; git pull -q --rebase origin dati-stabilita; done
+          exit 1

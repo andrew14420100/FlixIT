@@ -1,0 +1,139 @@
+# Prova di memoria del backend in un ambiente isolato: TMDB finto, MongoDB di prova, un solo worker come su Render.
+# Confronta il codice in produzione (BASE) con il ramo di stabilizzazione sullo stesso traffico.
+# Nessuna richiesta raggiunge il sito pubblico, Render o TMDB. Risultati sul ramo `dati-stabilita`.
+#   - "crawler": SEO su titoli sempre diversi a ritmo accelerato + navigazione (riproduce gli OOM del 5 dicembre)
+#   - "durata":  60 minuti a ritmo realistico (solo con [durata] nel messaggio del commit)
+name: Stabilità — memoria backend
+
+on:
+  push:
+    branches: [stability-experience-update]
+    paths: ['backend/**', '.github/workflows/stabilita-memoria.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dg-stabilita-${{ github.ref }}
+  cancel-in-progress: false  # la prova di durata (60 min) non va interrotta da un push successivo
+
+env:
+  BASE_SHA: 9e05de5f7123f080c9f3c6a241c55116b9c37a93
+
+jobs:
+  memoria:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { codice: base, profilo: crawler, durata: 600, crawler: 4, utenti: 3 }
+          - { codice: ramo, profilo: crawler, durata: 600, crawler: 4, utenti: 3 }
+          - { codice: ramo, profilo: durata, durata: 3600, crawler: 0.5, utenti: 2 }
+          # Carico crescente sulla navigazione (con il crawler di sottofondo): saturazione e recupero.
+          - { codice: ramo, profilo: rampa, durata: 0, crawler: 0.5, utenti: 0, rampa: "90:2,90:5,90:10,90:20,90:35,120:2" }
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      CODICE: ${{ matrix.codice }}
+      PROFILO: ${{ matrix.profilo }}
+      DURATA: ${{ matrix.durata }}
+      CRAWLER: ${{ matrix.crawler }}
+      UTENTI: ${{ matrix.utenti }}
+      RAMPA: ${{ matrix.rampa }}
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: dg_ci_mem_${{ matrix.codice }}_${{ matrix.profilo }}
+      TMDB_API_KEY: chiave-finta-solo-per-il-tmdb-locale
+      TMDB_BASE_URL: http://127.0.0.1:8090
+      FLIXIT_SKIP_PREMIUM_PRICE_MIGRATION: '1'
+    steps:
+      - name: Salta la prova di durata senza [durata]
+        id: gate
+        env:
+          PROFILO: ${{ matrix.profilo }}
+          MESSAGGIO: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$PROFILO" = durata ] && ! printf '%s' "$MESSAGGIO" | grep -qF '[durata]'; then
+            echo "salta=1" >> "$GITHUB_OUTPUT"; else echo "salta=0" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.salta == '0'
+        with: { path: ramo }
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.salta == '0' && matrix.codice == 'base'
+        with:
+          path: base
+          ref: ${{ env.BASE_SHA }}
+      - name: Codice da misurare
+        if: steps.gate.outputs.salta == '0'
+        run: |
+          if [ "$CODICE" = base ]; then
+            mkdir -p base/backend/tools/stress && cp -r ramo/backend/tools/stress/. base/backend/tools/stress/
+            # Solo per la prova: il codice in produzione ha l'indirizzo di TMDB scritto nel codice.
+            sed -i 's#^TMDB_BASE_URL = "https://api.themoviedb.org/3"#TMDB_BASE_URL = os.environ["TMDB_BASE_URL"]#' base/backend/server_core.py
+            sed -i 's#f"https://api.themoviedb.org/3{endpoint}"#f"{os.environ[\x27TMDB_BASE_URL\x27]}{endpoint}"#' base/backend/services/netflix_artwork.py
+            grep -q 'os.environ\["TMDB_BASE_URL"\]' base/backend/server_core.py
+            echo "DIR=base/backend" >> "$GITHUB_ENV"
+          else
+            echo "DIR=ramo/backend" >> "$GITHUB_ENV"
+          fi
+          echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.salta == '0'
+        with:
+          python-version: '3.11.9'
+          cache: pip
+          cache-dependency-path: ramo/backend/requirements-render.txt
+      - name: Dipendenze (le stesse di Render) + psutil
+        if: steps.gate.outputs.salta == '0'
+        run: python -m pip install -q -r "$DIR/requirements-render.txt" psutil
+      - name: TMDB finto
+        if: steps.gate.outputs.salta == '0'
+        run: |
+          cd "$DIR" && nohup python -m uvicorn tools.stress.fake_tmdb:app --host 127.0.0.1 --port 8090 > /tmp/fake_tmdb.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8090/configuration >/dev/null && break; sleep 1; done
+      - name: Inizializzazione database (come al primo avvio su Render)
+        if: steps.gate.outputs.salta == '0'
+        run: cd "$DIR" && timeout 120 python -c "import server" > /tmp/init.log 2>&1 || (tail -40 /tmp/init.log; exit 1)
+      - name: Prova
+        if: steps.gate.outputs.salta == '0'
+        run: |
+          cd "$DIR"
+          out="/tmp/out/$CODICE-$PROFILO"
+          python -m tools.stress.memory_soak --duration "$DURATA" --crawler-rps "$CRAWLER" \
+            --user-rps "$UTENTI" --limit-mib 350 --label "$CODICE-$PROFILO" \
+            --ramp "$RAMPA" --out "$out" || echo "LIMITE_SUPERATO=1" >> "$GITHUB_ENV"
+          curl -fs http://127.0.0.1:8090/__calls > "$out/tmdb_finto.json" || true
+          gzip -9 "$out/backend.log"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.gate.outputs.salta == '0'
+        with:
+          name: memoria-${{ matrix.codice }}-${{ matrix.profilo }}
+          path: /tmp/out
+      - name: Esito
+        if: steps.gate.outputs.salta == '0' && matrix.codice == 'ramo'
+        run: test -z "$LIMITE_SUPERATO"
+
+  pubblica:
+    needs: memoria
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/art, pattern: memoria-*, merge-multiple: true }
+      - name: Sul ramo dati-stabilita
+        run: |
+          dest="memoria/$(date -u +%Y%m%dT%H%MZ)-${GITHUB_SHA::8}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin dati-stabilita; then git checkout -q -B dati-stabilita origin/dati-stabilita;
+          else git checkout -q --orphan dati-stabilita && git rm -rqf --cached . && git clean -fdxq; fi
+          mkdir -p "$dest" && cp -r /tmp/art/. "$dest/" 2>/dev/null || true
+          git add memoria && git commit -qm "Memoria backend ${GITHUB_SHA::8} (run $GITHUB_RUN_ID)" && git push -q origin dati-stabilita

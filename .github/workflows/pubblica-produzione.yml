@@ -1,0 +1,118 @@
+# Pubblicazione controllata. Cloudflare Pages (produzione) e Render pubblicano il ramo `produzione`, che viene
+# aggiornato SOLO da questo workflow, avviato a mano dal proprietario («Run workflow» sul ramo da pubblicare,
+# di norma integrazione-webtorrent), e solo se il Quality Gate completo passa sull'esatto commit.
+#
+# Nessuna cronologia riscritta: ogni pubblicazione è un nuovo commit su `produzione` con il contenuto
+# (albero) del commit verificato e il riferimento al commit di origine nel messaggio. Il ritorno a una
+# versione precedente (workflow «Torna a una versione pubblicata») usa lo stesso meccanismo.
+# Frontend e backend partono dallo stesso commit: la finestra in cui convivono versioni diverse dura
+# solo il tempo delle due build (vedi docs/DEPLOYMENT-AND-ROLLBACK.md e la prova di compatibilità incrociata).
+name: Pubblica in produzione
+
+on:
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Che cosa si pubblica (finisce nel messaggio del commit)"
+        required: true
+      conferma:
+        description: "Scrivi PUBBLICA per confermare"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dg-pubblicazione
+  cancel-in-progress: false
+
+jobs:
+  conferma:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      CONFERMA: ${{ inputs.conferma }}
+      MOTIVO: ${{ inputs.motivo }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Conferma esplicita, motivo e ramo ammesso
+        run: |
+          [ "$CONFERMA" = "PUBBLICA" ] || { echo "Conferma mancante: scrivi PUBBLICA"; exit 1; }
+          # Motivo: una riga sola, 5-200 caratteri stampabili (finisce nel messaggio del commit).
+          printf '%s' "$MOTIVO" | python3 -c 'import sys,re; t=sys.stdin.read(); sys.exit(0 if re.fullmatch(r"[^\x00-\x1f\x7f]{5,200}", t) else 1)' \
+            || { echo "Motivo non valido: una riga, 5-200 caratteri"; exit 1; }
+          case "$GITHUB_REF_NAME" in
+            integrazione-webtorrent|main) ;;
+            *) echo "Si pubblica solo da integrazione-webtorrent o main (richiesto: $GITHUB_REF_NAME)"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # serve per controllare i workflow di main e integrazione-webtorrent
+      - name: Ramo produzione e ambiente protetti davvero
+        # Se mancano il ruleset o il revisore obbligatorio la pubblicazione non parte: GitHub creerebbe
+        # l'ambiente al volo, senza protezioni.
+        run: python3 scripts/pubblicazione/controlla_protezioni.py
+
+  quality-gate:
+    needs: conferma
+    uses: ./.github/workflows/quality-gate.yml
+    secrets: inherit
+
+  credenziali:
+    needs: conferma
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: python scripts/secret_scan.py
+
+  compatibilita:
+    # Frontend nuovo con il backend in produzione e viceversa: la finestra tra le due build.
+    needs: conferma
+    uses: ./.github/workflows/compatibilita-incrociata.yml
+    with:
+      base: produzione
+    secrets: inherit
+
+  promuovi:
+    needs: [quality-gate, credenziali, compatibilita]
+    runs-on: ubuntu-24.04
+    # Il token del workflow non può scrivere: il push su produzione passa solo dalla chiave di pubblicazione,
+    # segreto dell'ambiente «produzione» (disponibile dopo l'approvazione) e unica eccezione al ruleset.
+    permissions:
+      contents: read
+    # Approvazione del proprietario: il job resta in attesa finché andrew14420100 non approva.
+    environment: produzione
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Chiave di pubblicazione presente
+        env:
+          CHIAVE: ${{ secrets.PUBBLICAZIONE_DEPLOY_KEY }}
+        run: '[ -n "$CHIAVE" ] || { echo "::error::manca il segreto PUBBLICAZIONE_DEPLOY_KEY nell ambiente produzione"; exit 1; }'
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.PUBBLICAZIONE_DEPLOY_KEY }}
+      - name: Nuovo commit su produzione con il contenuto verificato
+        id: commit
+        env:
+          MOTIVO: ${{ inputs.motivo }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          new=$(scripts/pubblicazione/promuovi.sh "$GITHUB_SHA" "$GITHUB_REF_NAME" "$MOTIVO")
+          echo "commit=$new" >> "$GITHUB_OUTPUT"
+          echo "### Pubblicato ${GITHUB_SHA::8} come ${new::8} su produzione" >> "$GITHUB_STEP_SUMMARY"
+
+  verifica:
+    needs: promuovi
+    permissions:
+      contents: write
+      checks: read
+      deployments: read
+    uses: ./.github/workflows/verifica-pubblicazione.yml
+    with:
+      commit: ${{ needs.promuovi.outputs.commit }}
