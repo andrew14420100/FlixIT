@@ -4,7 +4,7 @@ import re
 import httpx
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
 BASE = "http://127.0.0.1:8095"
@@ -43,7 +43,7 @@ def install_local_video_bridge(app, get_current_user):
             raise HTTPException(502, "Risposta del server video non valida")
         data["stream"] = f"/api/local-video/media/{key}.mp4?{query}"
         data["streamUrl"] = data["stream"]
-        return data
+        return JSONResponse(data, headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"})
 
     @app.api_route(
         "/api/local-video/media/{path:path}",
@@ -100,8 +100,10 @@ def install_local_video_bridge(app, get_current_user):
             body(),
             status_code=upstream.status_code,
             headers={
-                k: v for k, v in upstream.headers.items()
-                if k.lower() in allowed
+                **{k: v for k, v in upstream.headers.items()
+                   if k.lower() in allowed and k.lower() != "cache-control"},
+                "Cache-Control": "private, no-store",
+                "Referrer-Policy": "no-referrer",
             },
             background=BackgroundTask(close)
         )

@@ -29,6 +29,9 @@ import FullscreenExitRoundedIcon from "@mui/icons-material/FullscreenExitRounded
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
 import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 import ClosedCaptionRoundedIcon from "@mui/icons-material/ClosedCaptionRounded";
+import CastRoundedIcon from "@mui/icons-material/CastRounded";
+import CastConnectedRoundedIcon from "@mui/icons-material/CastConnectedRounded";
+import { canUseNativeRemotePlayback } from "./remotePlayback";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 
@@ -195,6 +198,9 @@ export default function CustomVideoPlayer({
   const [subtitleTracks, setSubtitleTracks] = useState([]);
   const [subtitleId, setSubtitleId] = useState(-1);
   const [subtitleMenuAnchor, setSubtitleMenuAnchor] = useState(null);
+  const [remoteAvailable, setRemoteAvailable] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
+  const [remoteMessage, setRemoteMessage] = useState("");
   const [qualityLevels, setQualityLevels] = useState([]);
   const [selectedQuality, setSelectedQuality] = useState("auto");
   const [fatalError, setFatalError] = useState(null);
@@ -573,6 +579,61 @@ export default function CustomVideoPlayer({
     setAudioMenuAnchor(null);
   }, []);
 
+  // No external SDK or receiver registration: use the browser's own playback
+  // picker only for the existing authorized, same-origin local MP4 library.
+  useEffect(() => {
+    const video = videoRef.current;
+    setRemoteAvailable(false);
+    setRemoteConnected(false);
+    setRemoteMessage("");
+    if (!video || !canUseNativeRemotePlayback(src, type, window.location.origin)) return undefined;
+    const remote = video.remote;
+    let active = true;
+    let watchId;
+    const sync = () => {
+      if (!active) return;
+      setRemoteConnected(remote?.state === "connected" || !!video.webkitCurrentPlaybackTargetIsWireless);
+    };
+    const airplayAvailability = (event) => {
+      if (active) setRemoteAvailable(event.availability === "available");
+    };
+    if (typeof remote?.prompt === "function") {
+      const availability = (available) => { if (active) setRemoteAvailable(available); };
+      if (typeof remote.watchAvailability === "function") {
+        remote.watchAvailability(availability).then(id => {
+          if (active) watchId = id;
+          else remote.cancelWatchAvailability?.(id).catch(() => {});
+        }).catch(() => { if (active) setRemoteAvailable(true); });
+      } else setRemoteAvailable(true);
+      for (const event of ["connect", "connecting", "disconnect"]) remote.addEventListener(event, sync);
+    } else if (typeof video.webkitShowPlaybackTargetPicker === "function") {
+      video.addEventListener("webkitplaybacktargetavailabilitychanged", airplayAvailability);
+      video.addEventListener("webkitcurrentplaybacktargetiswirelesschanged", sync);
+    }
+    sync();
+    return () => {
+      active = false;
+      if (watchId !== undefined) remote?.cancelWatchAvailability?.(watchId).catch(() => {});
+      for (const event of ["connect", "connecting", "disconnect"]) remote?.removeEventListener(event, sync);
+      video.removeEventListener("webkitplaybacktargetavailabilitychanged", airplayAvailability);
+      video.removeEventListener("webkitcurrentplaybacktargetiswirelesschanged", sync);
+    };
+  }, [src, type]);
+
+  const openRemotePlayback = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || !canUseNativeRemotePlayback(src, type, window.location.origin)) return;
+    setRemoteMessage("");
+    try {
+      if (typeof video.remote?.prompt === "function") await video.remote.prompt();
+      else if (typeof video.webkitShowPlaybackTargetPicker === "function") video.webkitShowPlaybackTargetPicker();
+    } catch (error) {
+      if (error?.name !== "NotAllowedError" && error?.name !== "AbortError") {
+        setRemoteMessage("Trasmissione non disponibile. Controlla il dispositivo e la rete.");
+      }
+    }
+  }, [src, type]);
+
   const selectSubtitle = useCallback((id) => {
     const hls = hlsRef.current;
     if (hls) {
@@ -912,6 +973,13 @@ export default function CustomVideoPlayer({
                 </Menu>
               </>
             )}
+            {(remoteAvailable || remoteConnected) && (
+              <Tooltip title={remoteConnected ? "Gestisci trasmissione" : "Trasmetti alla TV"}>
+                <IconButton data-testid="remote-playback-button" aria-label={remoteConnected ? "Gestisci trasmissione" : "Trasmetti alla TV"} onClick={openRemotePlayback} sx={ctrlBtnSx}>
+                  {remoteConnected ? <CastConnectedRoundedIcon /> : <CastRoundedIcon />}
+                </IconButton>
+              </Tooltip>
+            )}
             <Tooltip title={isFullscreen ? "Esci da schermo intero (F)" : "Schermo intero (F)"}>
               <IconButton onClick={toggleFullscreen} data-testid="fullscreen-button" aria-label="Schermo intero" sx={ctrlBtnSx}>
                 {isFullscreen ? <FullscreenExitRoundedIcon sx={{ fontSize: 30 }} /> : <FullscreenRoundedIcon sx={{ fontSize: 30 }} />}
@@ -919,6 +987,7 @@ export default function CustomVideoPlayer({
             </Tooltip>
           </Stack>
         </Stack>
+        {remoteMessage && <Typography role="status" sx={{ color: "#fff", fontSize: 12, mt: 1 }}>{remoteMessage}</Typography>}
       </Box>
     </Box>
   );
