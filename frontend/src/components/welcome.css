@@ -98,20 +98,22 @@
 @keyframes wl-ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
 @keyframes wl-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(-2deg); } }
 
-/* Telefono */
+/* Telefono: popup compatto, solo il messaggio principale e le azioni.
+   Le tre colonne informative sono accessibili da «Guida al sito» nel menu. */
 @media (max-width: 760px) {
-  .wl-paper.wl-paper { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); margin: 8px; border-radius: 28px; }
-  .wl { max-height: calc(100dvh - 16px); }
-  .wl__hero { padding: 40px 20px 6px; }
-  .wl__brand { flex-direction: column; gap: 14px; }
-  .wl__brand .dg-glass-icon { width: 84px !important; height: 84px !important; border-radius: 24px !important; }
-  .wl__brand .dg-wordmark__text { font-size: 30px !important; }
-  .wl__badge { margin-top: 20px; }
-  .wl__lead { font-size: 15px; }
-  .wl__cols { grid-template-columns: 1fr; padding: 22px 16px 4px; gap: 10px; }
-  .wl-col { padding: 16px; border-radius: 20px; }
-  .wl__foot { padding: 18px 16px 20px; }
-  .wl-cta { flex: 1 1 auto; min-height: 52px; padding: 0 18px; }
+  .wl-paper.wl-paper { width: calc(100vw - 32px); margin: auto 16px; border-radius: 28px; }
+  .wl__glow { top: -160px; width: 600px; height: 360px; }
+  .wl__hero { padding: 32px 22px 8px; }
+  .wl__brand { flex-direction: row; gap: 14px; }
+  .wl__brand .dg-glass-icon { width: 56px !important; height: 56px !important; border-radius: 16px !important; }
+  .wl__brand .dg-wordmark__text { font-size: 26px !important; }
+  .wl__badge { margin-top: 16px; height: 32px; font-size: 12.5px; }
+  .wl__title { margin-top: 14px; font-size: clamp(26px, 7vw, 34px); }
+  .wl__lead { font-size: 14px; line-height: 1.5; margin-top: 10px; }
+  .wl__cols { display: none; }
+  .wl__foot { padding: 16px 20px 22px; gap: 10px; }
+  .wl-cta { flex: 1 1 auto; min-height: 48px; padding: 0 20px; font-size: 15px; }
+  .wl__hint { font-size: 12px; margin-top: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

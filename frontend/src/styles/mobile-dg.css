@@ -592,8 +592,7 @@
   }
 
   /* Le finestre a schermo intero restano dentro lo schermo del telefono. */
-  html body .rn-paper.rn-paper,
-  html body .wl-paper.wl-paper {
+  html body .rn-paper.rn-paper {
     max-height: calc(100dvh - 24px) !important;
   }
 }

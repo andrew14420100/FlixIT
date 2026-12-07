@@ -152,7 +152,7 @@ export default function WelcomeDialog() {
           ))}
         </div>
 
-        <footer className="wl__foot">
+        <div className="wl__foot" role="group">
           {loggedIn ? (
             <button type="button" className="wl-cta" onClick={close} data-testid="welcome-finish">
               Entra nel sito<ArrowForwardRoundedIcon />
@@ -166,7 +166,7 @@ export default function WelcomeDialog() {
             </>
           )}
           <span className="wl__hint">Questa guida si riapre da «Guida al sito», nel menu del profilo.</span>
-        </footer>
+        </div>
       </div>
     </Dialog>
   );
