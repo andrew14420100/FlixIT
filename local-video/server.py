@@ -127,8 +127,10 @@ class Handler(BaseHTTPRequestHandler):
             self.json_reply(404, {"detail": "Percorso non trovato"}, head)
             return
         key = media.group(1)
-        params = parse_qs(parts.query)
+        params = parse_qs(parts.query, keep_blank_values=True)
         try:
+            if len(params.get("expires", [])) != 1 or len(params.get("token", [])) != 1:
+                raise ValueError("ambiguous token")
             expires = int(params["expires"][0])
             token = params["token"][0]
             if not int(time.time()) < expires <= int(time.time()) + TTL:
@@ -157,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Range", f"bytes */{size}")
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Content-Length", "0")
+                self.send_header("Cache-Control", "private, no-store")
                 self.end_headers()
                 return
             count = end - start + 1

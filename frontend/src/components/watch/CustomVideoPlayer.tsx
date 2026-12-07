@@ -28,6 +28,10 @@ import FullscreenRoundedIcon from "@mui/icons-material/FullscreenRounded";
 import FullscreenExitRoundedIcon from "@mui/icons-material/FullscreenExitRounded";
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
 import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
+import ClosedCaptionRoundedIcon from "@mui/icons-material/ClosedCaptionRounded";
+import CastRoundedIcon from "@mui/icons-material/CastRounded";
+import CastConnectedRoundedIcon from "@mui/icons-material/CastConnectedRounded";
+import { canUseNativeRemotePlayback } from "./remotePlayback";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 
@@ -191,6 +195,12 @@ export default function CustomVideoPlayer({
   const [audioTracks, setAudioTracks] = useState([]);
   const [audioTrackId, setAudioTrackId] = useState(-1);
   const [audioMenuAnchor, setAudioMenuAnchor] = useState(null);
+  const [subtitleTracks, setSubtitleTracks] = useState([]);
+  const [subtitleId, setSubtitleId] = useState(-1);
+  const [subtitleMenuAnchor, setSubtitleMenuAnchor] = useState(null);
+  const [remoteAvailable, setRemoteAvailable] = useState(false);
+  const [remoteConnected, setRemoteConnected] = useState(false);
+  const [remoteMessage, setRemoteMessage] = useState("");
   const [qualityLevels, setQualityLevels] = useState([]);
   const [selectedQuality, setSelectedQuality] = useState("auto");
   const [fatalError, setFatalError] = useState(null);
@@ -217,6 +227,10 @@ export default function CustomVideoPlayer({
     setBuffering(true);
     setAudioTracks([]);
     setAudioTrackId(-1);
+    setSubtitleTracks([]);
+    setSubtitleId(-1);
+    setSubtitleMenuAnchor(null);
+    setAudioMenuAnchor(null);
     setQualityLevels([]);
     setSelectedQuality("auto");
     setVideoQuality(null);
@@ -224,6 +238,17 @@ export default function CustomVideoPlayer({
     const useHls = type === "hls" || /\.m3u8(\?|$)/i.test(src) || /\/proxy\/hls/i.test(src);
     let hls = null;
     let recoveryTimer = null;
+    const syncNativeSubtitles = () => {
+      const tracks = Array.from(video.textTracks || []);
+      setSubtitleTracks(tracks.flatMap((t, id) =>
+        ["subtitles", "captions"].includes(t.kind) ? [{ id, name: t.label || t.language || `Traccia ${id + 1}`, lang: t.language || "" }] : []));
+      setSubtitleId(tracks.findIndex(t => ["subtitles", "captions"].includes(t.kind) && t.mode === "showing"));
+    };
+    const syncNativeAudio = () => {
+      const tracks = Array.from(video.audioTracks || []);
+      setAudioTracks(tracks.map((t, id) => ({ id, name: t.label || t.language || `Traccia ${id + 1}`, lang: t.language || "" })));
+      setAudioTrackId(tracks.findIndex(t => t.enabled));
+    };
 
     const startAutoplay = () => {
       if (!autoPlay || !video.paused) return;
@@ -266,7 +291,14 @@ export default function CustomVideoPlayer({
         try { hls.stopLoad(); } catch {}
         reportFatal(message);
       };
+      const syncHlsSubtitles = () => {
+        setSubtitleTracks((hls.subtitleTracks || []).map((t, id) => ({ id, name: t.name || t.lang || `Traccia ${id + 1}`, lang: t.lang || "" })));
+        setSubtitleId(hls.subtitleDisplay ? hls.subtitleTrack : -1);
+      };
+      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, syncHlsSubtitles);
+      hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, syncHlsSubtitles);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        syncHlsSubtitles();
         const tracks = hls.audioTracks || [];
         setAudioTracks(tracks.map((t, i) => ({ id: i, name: t.name || t.lang || `Traccia ${i + 1}`, lang: t.lang || "" })));
         const italian = tracks.findIndex(isItalianTrack);
@@ -304,6 +336,12 @@ export default function CustomVideoPlayer({
       hls.loadSource(src);
       hls.attachMedia(video);
     } else {
+      for (const event of ["addtrack", "removetrack", "change"]) {
+        video.textTracks?.addEventListener?.(event, syncNativeSubtitles);
+        video.audioTracks?.addEventListener?.(event, syncNativeAudio);
+      }
+      video.addEventListener("loadedmetadata", syncNativeSubtitles);
+      video.addEventListener("loadedmetadata", syncNativeAudio);
       video.src = src;
       if (autoPlay) {
         if (video.readyState >= 2) startAutoplay();
@@ -315,6 +353,12 @@ export default function CustomVideoPlayer({
       clearTimeout(recoveryTimer);
       clearTimeout(fatalErrorTimerRef.current);
       if (hls) { hls.destroy(); hlsRef.current = null; }
+      for (const event of ["addtrack", "removetrack", "change"]) {
+        video.textTracks?.removeEventListener?.(event, syncNativeSubtitles);
+        video.audioTracks?.removeEventListener?.(event, syncNativeAudio);
+      }
+      video.removeEventListener("loadedmetadata", syncNativeSubtitles);
+      video.removeEventListener("loadedmetadata", syncNativeAudio);
       video.removeEventListener("canplay", startAutoplay);
       video.removeAttribute("src");
       video.load();
@@ -526,8 +570,86 @@ export default function CustomVideoPlayer({
 
   const selectAudioTrack = useCallback((id) => {
     if (hlsRef.current) hlsRef.current.audioTrack = id;
+    else {
+      const tracks = Array.from(videoRef.current?.audioTracks || []);
+      if (!tracks[id]) return;
+      tracks.forEach((track, i) => { track.enabled = i === id; });
+    }
     setAudioTrackId(id);
     setAudioMenuAnchor(null);
+  }, []);
+
+  // No external SDK or receiver registration: use the browser's own playback
+  // picker only for the existing authorized, same-origin local MP4 library.
+  useEffect(() => {
+    const video = videoRef.current;
+    setRemoteAvailable(false);
+    setRemoteConnected(false);
+    setRemoteMessage("");
+    if (!video || !canUseNativeRemotePlayback(src, type, window.location.origin)) return undefined;
+    const remote = video.remote;
+    let active = true;
+    let watchId;
+    const sync = () => {
+      if (!active) return;
+      setRemoteConnected(remote?.state === "connected" || !!video.webkitCurrentPlaybackTargetIsWireless);
+    };
+    const airplayAvailability = (event) => {
+      if (active) setRemoteAvailable(event.availability === "available");
+    };
+    if (typeof remote?.prompt === "function") {
+      const availability = (available) => { if (active) setRemoteAvailable(available); };
+      if (typeof remote.watchAvailability === "function") {
+        remote.watchAvailability(availability).then(id => {
+          if (active) watchId = id;
+          else remote.cancelWatchAvailability?.(id).catch(() => {});
+        }).catch(() => { if (active) setRemoteAvailable(true); });
+      } else setRemoteAvailable(true);
+      for (const event of ["connect", "connecting", "disconnect"]) remote.addEventListener(event, sync);
+    } else if (typeof video.webkitShowPlaybackTargetPicker === "function") {
+      video.addEventListener("webkitplaybacktargetavailabilitychanged", airplayAvailability);
+      video.addEventListener("webkitcurrentplaybacktargetiswirelesschanged", sync);
+    }
+    sync();
+    return () => {
+      active = false;
+      if (watchId !== undefined) remote?.cancelWatchAvailability?.(watchId).catch(() => {});
+      for (const event of ["connect", "connecting", "disconnect"]) remote?.removeEventListener(event, sync);
+      video.removeEventListener("webkitplaybacktargetavailabilitychanged", airplayAvailability);
+      video.removeEventListener("webkitcurrentplaybacktargetiswirelesschanged", sync);
+    };
+  }, [src, type]);
+
+  const openRemotePlayback = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || !canUseNativeRemotePlayback(src, type, window.location.origin)) return;
+    setRemoteMessage("");
+    try {
+      if (typeof video.remote?.prompt === "function") await video.remote.prompt();
+      else if (typeof video.webkitShowPlaybackTargetPicker === "function") video.webkitShowPlaybackTargetPicker();
+    } catch (error) {
+      if (error?.name !== "NotAllowedError" && error?.name !== "AbortError") {
+        setRemoteMessage("Trasmissione non disponibile. Controlla il dispositivo e la rete.");
+      }
+    }
+  }, [src, type]);
+
+  const selectSubtitle = useCallback((id) => {
+    const hls = hlsRef.current;
+    if (hls) {
+      if (id !== -1 && !hls.subtitleTracks?.[id]) return;
+      hls.subtitleDisplay = id !== -1;
+      hls.subtitleTrack = id;
+    } else {
+      const tracks = Array.from(videoRef.current?.textTracks || []);
+      if (id !== -1 && (!tracks[id] || !["subtitles", "captions"].includes(tracks[id].kind))) return;
+      tracks.forEach((track, i) => {
+        if (["subtitles", "captions"].includes(track.kind)) track.mode = i === id ? "showing" : "disabled";
+      });
+    }
+    setSubtitleId(id);
+    setSubtitleMenuAnchor(null);
+    setControlsVisible(true);
   }, []);
 
   const selectQuality = useCallback((value) => {
@@ -560,9 +682,9 @@ export default function CustomVideoPlayer({
     clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
       const v = videoRef.current;
-      if (v && !v.paused && !audioMenuAnchor) setControlsVisible(false);
+      if (v && !v.paused && !audioMenuAnchor && !subtitleMenuAnchor) setControlsVisible(false);
     }, CONTROLS_HIDE_MS);
-  }, [audioMenuAnchor]);
+  }, [audioMenuAnchor, subtitleMenuAnchor]);
 
   useEffect(() => { wakeControls(); return () => clearTimeout(hideTimerRef.current); }, [wakeControls, playing]);
 
@@ -595,7 +717,7 @@ export default function CustomVideoPlayer({
   };
 
   const VolumeIcon = muted || volume === 0 ? VolumeOffRoundedIcon : volume < 0.5 ? VolumeDownRoundedIcon : VolumeUpRoundedIcon;
-  const showOverlay = controlsVisible || !playing || !!fatalError;
+  const showOverlay = controlsVisible || !playing || !!fatalError || !!audioMenuAnchor || !!subtitleMenuAnchor;
 
   return (
     <Box
@@ -727,7 +849,7 @@ export default function CustomVideoPlayer({
           </Typography>
         </Stack>
 
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 0.5, gap: 1 }}>
+        <Stack data-testid="player-control-groups" direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 0.5, gap: 1, flexWrap: "wrap" }}>
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <Tooltip title={playing ? "Pausa (Spazio)" : "Riproduci (Spazio)"}>
               <IconButton onClick={togglePlay} data-testid="play-pause-button" aria-label={playing ? "Pausa" : "Riproduci"} sx={ctrlBtnSx}>
@@ -752,7 +874,7 @@ export default function CustomVideoPlayer({
             </Stack>
           </Stack>
 
-          <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
+          <Stack data-testid="player-secondary-controls" direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0, maxWidth: "100%", flexWrap: "wrap" }}>
             {hasNext && onNext && (
               <Tooltip title="Episodio successivo">
                 <IconButton onClick={onNext} data-testid="next-episode-button" aria-label="Episodio successivo" sx={ctrlBtnSx}><SkipNextRoundedIcon sx={{ fontSize: 32 }} /></IconButton>
@@ -840,6 +962,24 @@ export default function CustomVideoPlayer({
                 </Menu>
               </>
             )}
+            {subtitleTracks.length > 0 && (
+              <>
+                <Tooltip title="Sottotitoli">
+                  <IconButton data-testid="subtitle-track-button" aria-label="Sottotitoli" aria-haspopup="menu" aria-expanded={!!subtitleMenuAnchor} onClick={(e) => setSubtitleMenuAnchor(e.currentTarget)} sx={ctrlBtnSx}><ClosedCaptionRoundedIcon sx={{ fontSize: 26, opacity: subtitleId === -1 ? 0.7 : 1 }} /></IconButton>
+                </Tooltip>
+                <Menu anchorEl={subtitleMenuAnchor} open={!!subtitleMenuAnchor} onClose={() => setSubtitleMenuAnchor(null)} anchorOrigin={{ vertical: "top", horizontal: "center" }} transformOrigin={{ vertical: "bottom", horizontal: "center" }} PaperProps={{ sx: { bgcolor: "rgba(9,9,12,0.95)", color: "#fff", minWidth: 180, maxWidth: "90vw" } }}>
+                  <MenuItem data-testid="subtitle-option-off" selected={subtitleId === -1} onClick={() => selectSubtitle(-1)}>Disattivati</MenuItem>
+                  {subtitleTracks.map(t => <MenuItem key={t.id} data-testid={`subtitle-option-${t.id}`} selected={subtitleId === t.id} onClick={() => selectSubtitle(t.id)}>{t.name}{t.lang ? ` (${t.lang})` : ""}</MenuItem>)}
+                </Menu>
+              </>
+            )}
+            {(remoteAvailable || remoteConnected) && (
+              <Tooltip title={remoteConnected ? "Gestisci trasmissione" : "Trasmetti alla TV"}>
+                <IconButton data-testid="remote-playback-button" aria-label={remoteConnected ? "Gestisci trasmissione" : "Trasmetti alla TV"} onClick={openRemotePlayback} sx={ctrlBtnSx}>
+                  {remoteConnected ? <CastConnectedRoundedIcon /> : <CastRoundedIcon />}
+                </IconButton>
+              </Tooltip>
+            )}
             <Tooltip title={isFullscreen ? "Esci da schermo intero (F)" : "Schermo intero (F)"}>
               <IconButton onClick={toggleFullscreen} data-testid="fullscreen-button" aria-label="Schermo intero" sx={ctrlBtnSx}>
                 {isFullscreen ? <FullscreenExitRoundedIcon sx={{ fontSize: 30 }} /> : <FullscreenRoundedIcon sx={{ fontSize: 30 }} />}
@@ -847,6 +987,7 @@ export default function CustomVideoPlayer({
             </Tooltip>
           </Stack>
         </Stack>
+        {remoteMessage && <Typography role="status" sx={{ color: "#fff", fontSize: 12, mt: 1 }}>{remoteMessage}</Typography>}
       </Box>
     </Box>
   );

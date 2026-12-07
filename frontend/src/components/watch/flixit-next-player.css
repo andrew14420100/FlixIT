@@ -28,7 +28,7 @@
 [data-testid="watch-page"] [data-testid="native-video"] {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
   object-position: center center !important;
   border-radius: 0 !important;
   background: #000 !important;
@@ -128,6 +128,7 @@
 [data-testid="watch-page"] [data-testid="skip-forward-button"],
 [data-testid="watch-page"] [data-testid="mute-button"],
 [data-testid="watch-page"] [data-testid="audio-track-button"],
+  [data-testid="watch-page"] [data-testid="subtitle-track-button"],
 [data-testid="watch-page"] [data-testid="next-episode-button"],
 [data-testid="watch-page"] [data-testid="fullscreen-button"] {
   width: 40px !important;
@@ -276,14 +277,21 @@
   [data-testid="watch-page"] [data-testid="skip-forward-button"],
   [data-testid="watch-page"] [data-testid="mute-button"],
   [data-testid="watch-page"] [data-testid="audio-track-button"],
+  [data-testid="watch-page"] [data-testid="subtitle-track-button"],
   [data-testid="watch-page"] [data-testid="next-episode-button"],
   [data-testid="watch-page"] [data-testid="fullscreen-button"] {
     width: 36px !important;
     height: 36px !important;
   }
 
-  [data-testid="watch-page"] [data-testid="skip-forward-button"],
-  [data-testid="watch-page"] [data-testid="quality-selector-bar"],
+  [data-testid="watch-page"] [data-testid="player-secondary-controls"] {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  [data-testid="watch-page"] [data-testid="quality-selector-bar"] {
+    max-width: 100% !important;
+    flex: 0 1 auto;
+  }
   [data-testid="watch-page"] .vol-slider {
     display: none !important;
   }
