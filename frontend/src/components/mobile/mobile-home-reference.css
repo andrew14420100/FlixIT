@@ -582,7 +582,7 @@
     color: #e50914 !important;
   }
 
-  html.flixit-home-reference footer {
+  html.flixit-home-reference .dg-site-footer {
     display: none !important;
   }
 }

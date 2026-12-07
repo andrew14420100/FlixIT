@@ -3,9 +3,9 @@
 html,body{background-color:var(--fx-bg)!important}
 body{background-image:radial-gradient(1100px 620px at 8% -12%,rgba(229,9,20,.11),transparent 62%),radial-gradient(900px 560px at 105% -8%,rgba(94,92,230,.07),transparent 60%)!important;background-attachment:fixed!important;background-repeat:no-repeat!important}
 /* Sfondo unico: le pagine lasciano vedere quello del sito */
-.fx-layout,.flixit-route-stage,[data-testid="home-page"],[data-testid="account-page"],[data-testid="account-login-prompt"],[data-testid="archive-page"],[data-testid="my-list-page"],[data-testid="premium-page"],[data-testid="premium-paywall"],[data-testid="coming-soon-page"],[data-testid="pricing-page"],.dp-page,.dc-page,footer{background-color:transparent!important}
-footer{border-top:1px solid var(--fx-line)!important}
-footer [data-testid="footer-text"]{color:rgba(235,235,245,.36)!important;font-family:var(--flixit-font,"Inter",sans-serif)!important}
+.fx-layout,.flixit-route-stage,[data-testid="home-page"],[data-testid="account-page"],[data-testid="account-login-prompt"],[data-testid="archive-page"],[data-testid="my-list-page"],[data-testid="premium-page"],[data-testid="premium-paywall"],[data-testid="coming-soon-page"],[data-testid="pricing-page"],.dp-page,.dc-page,.dg-site-footer{background-color:transparent!important}
+.dg-site-footer{border-top:1px solid var(--fx-line)!important}
+.dg-site-footer [data-testid="footer-text"]{color:rgba(235,235,245,.36)!important;font-family:var(--flixit-font,"Inter",sans-serif)!important}
 /* Pagina Premium: niente più blu, stesso nero del sito */
 [data-testid="pricing-page"] .dp-hero,[data-testid="pricing-page"] .dp-hero__media{background-color:var(--fx-bg)!important}
 [data-testid="pricing-page"] .premium-poster-card{background-color:#141418!important}

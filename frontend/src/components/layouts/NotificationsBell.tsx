@@ -255,12 +255,12 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
           </div>
 
           {footer ? (
-            <footer className="nb__foot">
+            <div className="nb__foot" role="group">
               <button type="button" className="nb__footbtn" onClick={() => { setAnchor(null); footer.onClick(); }}>
                 {footer.label}
                 <ChevronRightRoundedIcon sx={{ fontSize: 18 }} />
               </button>
-            </footer>
+            </div>
           ) : null}
         </div>
       </Popover>
