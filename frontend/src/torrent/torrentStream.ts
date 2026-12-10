@@ -34,7 +34,13 @@ export async function fetchTorrentSources(mediaType, tmdbId, season, episode, si
     ? `${API_URL}/api/public/torrent/tv/${tmdbId}/${season || 1}/${episode || 1}`
     : `${API_URL}/api/public/torrent/movie/${tmdbId}`;
   const res = await fetch(url, { signal, cache: "no-store", headers: { Accept: "application/json" } });
-  if (!res.ok) return { enabled: false, sources: [] };
+  if (res.status === 404) return { enabled: false, sources: [] };
+  if (!res.ok) {
+    // Errore del servizio: chi chiama deve poterlo distinguere da «nessuna sorgente».
+    const error: Error & { status?: number } = new Error("Servizio sorgenti non disponibile");
+    error.status = res.status;
+    throw error;
+  }
   const data = await res.json().catch(() => null);
   return { enabled: !!data?.enabled, sources: Array.isArray(data?.sources) ? data.sources : [] };
 }
