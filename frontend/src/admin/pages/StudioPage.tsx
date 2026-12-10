@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, LinearProgress, Paper, Stack, Typography } from "@mui/material";
 import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import { Link } from "react-router-dom";
+import TorrentSourcesPanel from "./TorrentSourcesPanel";
 
 const API = "/api/admin/studio/v1";
 async function api(path, init = {}) {
@@ -42,6 +43,7 @@ export const JOB_STATES = {
 const PROCESSING = new Set(["queued", "analyzing", "converting", "verifying"]);
 
 export default function StudioPage() {
+  const [torrentNotice, setTorrentNotice] = useState<{ message: string; severity: "success" | "error" } | null>(null);
   const input = useRef(null);
   const [selected, setSelected] = useState([]);
   const [authorized, setAuthorized] = useState(false);
@@ -213,6 +215,11 @@ export default function StudioPage() {
       </Typography>
       {p.error && <Alert severity="error" sx={{ mt: 1 }}>{p.error}</Alert>}
     </Paper>; })}
+    <Paper component="section" variant="outlined" sx={{ p: 2 }}>
+      <Typography variant="h6">Sorgenti WebTorrent</Typography>
+      <TorrentSourcesPanel notify={(message: string, severity: "success" | "error") => setTorrentNotice({ message, severity })} />
+      {torrentNotice && <Alert severity={torrentNotice.severity} onClose={() => setTorrentNotice(null)}>{torrentNotice.message}</Alert>}
+    </Paper>
     <Typography variant="h6">Coda e archivio</Typography>
     {remote.items.length === 0 && <Typography color="text.secondary">Nessun caricamento registrato.</Typography>}
     {remote.items.map(j => <Paper key={j.id} variant="outlined" sx={{ p: 2 }}>
