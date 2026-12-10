@@ -2,8 +2,7 @@
 /**
  * Sorgenti torrent inserite a mano (pannello admin > Impostazioni > Streaming P2P).
  * Ogni sorgente collega un magnet a un titolo TMDB: il pulsante «Guarda» del sito compare da solo
- * su quel titolo. La licenza non si scrive: la verifica il server (catalogo a licenza aperta o
- * torrent ufficiale di Internet Archive) e rifiuta i torrent di cui non può verificare i diritti.
+ * su quel titolo quando la sorgente è attiva.
  */
 import React, { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
@@ -26,7 +25,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import TmdbPicker from './TmdbPicker';
 import { api, dialogPaper, fieldSx, fmt, ghostBtn, redBtn } from './shared';
 
-const EMPTY = { magnet: '', origin: '', file_hint: '', torrent_url: '', webseeds: '', season: '', episode: '' };
+const EMPTY = { magnet: '', origin: '', file_hint: '', season: '', episode: '' };
 
 export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
@@ -54,8 +53,6 @@ export default function TorrentSourcesPanel({ notify }) {
       magnet: form.magnet.trim(),
       origin: form.origin.trim(),
       file_hint: form.file_hint.trim(),
-      torrent_url: form.torrent_url.trim(),
-      webseeds: form.webseeds.split(/\s+/).map((s) => s.trim()).filter(Boolean),
       enabled: true,
       ...(isTv ? { season: Number(form.season) || null, episode: Number(form.episode) || null } : {}),
     };
@@ -66,7 +63,7 @@ export default function TorrentSourcesPanel({ notify }) {
       close();
       load();
     } catch (e) {
-      setError(e.message || 'Salvataggio non riuscito. Controlla i campi (magnet e indirizzi https).');
+      setError(e.message || 'Salvataggio non riuscito. Controlla il magnet e il titolo.');
     } finally {
       setSaving(false);
     }
@@ -136,7 +133,7 @@ export default function TorrentSourcesPanel({ notify }) {
       )}
 
       <Dialog open={open} onClose={close} PaperProps={dialogPaper} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ fontWeight: 700 }}>Aggiungi una sorgente autorizzata</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>Aggiungi una sorgente WebTorrent</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
           {picked ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -152,12 +149,9 @@ export default function TorrentSourcesPanel({ notify }) {
             </Box>
           ) : null}
           <TextField label="Magnet link" required multiline minRows={2} size="small" value={form.magnet} onChange={set('magnet')} sx={fieldSx} placeholder="magnet:?xt=urn:btih:..." inputProps={{ 'data-testid': 'torrent-source-magnet' }} />
-          <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore da cui hai preso il magnet" helperText="Se la lasci vuota la compila il sito con la fonte verificata." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
-          <Typography sx={{ fontSize: 12, color: 'grey.500' }}>I diritti li verifica il sito: accetta i torrent del catalogo a licenza aperta e i torrent ufficiali di Internet Archive con licenza libera o di pubblico dominio.</Typography>
+          <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore da cui hai preso il magnet" helperText="Facoltativo." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
           <Typography sx={{ fontSize: 12, color: 'grey.500', mt: 1 }}>Facoltativi</Typography>
           <TextField label="Nome del file video" size="small" value={form.file_hint} onChange={set('file_hint')} sx={fieldSx} placeholder="Se il torrent contiene più video, es. film.mp4" />
-          <TextField label="File .torrent ufficiale (https)" size="small" value={form.torrent_url} onChange={set('torrent_url')} sx={fieldSx} helperText="Con questo e il web seed, il video parte anche sulle reti che bloccano i tracker." />
-          <TextField label="Web seed (https, uno per riga)" multiline size="small" value={form.webseeds} onChange={set('webseeds')} sx={fieldSx} />
           {error ? <Alert severity="error">{error}</Alert> : null}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
