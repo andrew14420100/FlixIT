@@ -103,6 +103,17 @@ jobs:
         run: node tests-node/api-proxy.test.mjs
       - name: Server locale (risoluzione sicura dei percorsi)
         run: node tests-node/serve-build.test.js
+      - name: Verifica il file WebTorrent usato dalla build
+        run: |
+          file=src/torrent/torrentStream.ts
+          committed=$(git rev-parse "HEAD:frontend/$file")
+          working=$(git hash-object "$file")
+          printf 'Commit: %s\nBlob atteso: %s\nBlob locale: %s\n' "$(git rev-parse HEAD)" "$committed" "$working"
+          find src -iname '*torrentstream*' -print
+          grep -nE 'import .*webtorrent|function useTorrentAvailable' "$file" || true
+          test "$committed" = "$working"
+      - name: Rimuovi la cache locale del compilatore
+        run: rm -rf node_modules/.cache
       - name: Build di produzione
         env:
           CI: 'false'
