@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field, field_validator
 
 logger = logging.getLogger("torrent_sources")
 SETTING_KEY = "webtorrent_enabled"
-MAGNET_RE = re.compile(r"^magnet:\?xt=urn:btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32})(&|$)")
+MAGNET_RE = re.compile(r"^magnet:\?(?:[^&]+&)*?xt=urn:btih:([0-9a-fA-F]{40}|[A-Za-z2-7]{32})(&|$)")
 CATALOG_FILE = Path(__file__).with_name("torrent_catalog.json")
 
 
