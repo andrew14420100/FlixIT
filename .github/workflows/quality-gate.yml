@@ -112,6 +112,8 @@ jobs:
           find src -iname '*torrentstream*' -print
           grep -nE 'import .*webtorrent|function useTorrentAvailable' "$file" || true
           test "$committed" = "$working"
+      - name: Rimuovi la cache locale del compilatore
+        run: rm -rf node_modules/.cache
       - name: Build di produzione
         env:
           CI: 'false'
