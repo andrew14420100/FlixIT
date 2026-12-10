@@ -43,7 +43,7 @@ export const JOB_STATES = {
 const PROCESSING = new Set(["queued", "analyzing", "converting", "verifying"]);
 
 export default function StudioPage() {
-  const [torrentNotice, setTorrentNotice] = useState("");
+  const [torrentNotice, setTorrentNotice] = useState<{ message: string; severity: "success" | "error" } | null>(null);
   const input = useRef(null);
   const [selected, setSelected] = useState([]);
   const [authorized, setAuthorized] = useState(false);
@@ -217,8 +217,8 @@ export default function StudioPage() {
     </Paper>; })}
     <Paper component="section" variant="outlined" sx={{ p: 2 }}>
       <Typography variant="h6">Sorgenti WebTorrent</Typography>
-      <TorrentSourcesPanel notify={setTorrentNotice} />
-      {torrentNotice && <Alert severity="success" onClose={() => setTorrentNotice("")}>{torrentNotice}</Alert>}
+      <TorrentSourcesPanel notify={(message: string, severity: "success" | "error") => setTorrentNotice({ message, severity })} />
+      {torrentNotice && <Alert severity={torrentNotice.severity} onClose={() => setTorrentNotice(null)}>{torrentNotice.message}</Alert>}
     </Paper>
     <Typography variant="h6">Coda e archivio</Typography>
     {remote.items.length === 0 && <Typography color="text.secondary">Nessun caricamento registrato.</Typography>}
