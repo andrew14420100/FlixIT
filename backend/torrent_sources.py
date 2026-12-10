@@ -10,7 +10,7 @@ dimensione del catalogo. Per aggiungere una nuova sorgente autorizzata basta scr
 nuovo fornitore (o inserire righe nella collezione MongoDB `torrent_sources`) senza
 toccare il player.
 
-Ogni sorgente deve avere una licenza che ne permetta la distribuzione (campo `license`).
+Il campo `license` riporta la licenza del catalogo o lo stato della sorgente manuale.
 """
 import json
 import logging
@@ -223,7 +223,7 @@ def _source_by_hash(info_hash: str):
 
 
 class AdminSourceInput(BaseModel):
-    """Sorgente aggiunta dal pannello admin: niente licenza, la verifica il server."""
+    """Sorgente aggiunta dal pannello admin tramite magnet."""
     media_type: str = Field(pattern="^(movie|tv)$")
     tmdb_id: int = Field(gt=0)
     season: Optional[int] = None
@@ -381,20 +381,17 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     @router.post("/api/admin/torrent/sources")
     async def admin_add_source(payload: AdminSourceInput, admin=Depends(get_current_admin)):
-        from torrent_archive import verify_rights
         match = MAGNET_RE.match(payload.magnet.strip())
         if not match:
             raise HTTPException(status_code=422, detail="Magnet link non valido")
-        try:
-            rights = await verify_rights(_client(), match.group(1), payload.torrent_url.strip(), _known_open_sources())
-        except Exception:
-            raise HTTPException(status_code=502, detail="Verifica dei diritti non riuscita: Internet Archive non risponde, riprova tra poco")
-        if not rights:
-            raise HTTPException(status_code=422, detail="Diritti non verificabili automaticamente: il sito accetta solo torrent del catalogo a licenza aperta o torrent ufficiali di Internet Archive con licenza libera o di pubblico dominio.")
+        known = _known_open_sources().get(match.group(1).lower())
+        if payload.torrent_url or payload.webseeds:
+            raise HTTPException(status_code=422, detail="Per una sorgente manuale inserisci il magnet. I relay usano solo gli indirizzi del catalogo interno.")
         values = payload.model_dump()
-        values["license"] = rights["license"]
-        values["origin"] = values.get("origin") or rights["origin"]
-        values["torrent_url"] = values.get("torrent_url") or rights.get("torrent_url") or ""
+        values["license"] = known.license if known else "Non verificata"
+        values["origin"] = payload.origin.strip() or (known.origin if known else "Inserimento manuale")
+        values["torrent_url"] = known.torrent_url if known else ""
+        values["webseeds"] = known.webseeds if known else []
         try:
             data = TorrentSource(**values)
         except Exception as exc:
