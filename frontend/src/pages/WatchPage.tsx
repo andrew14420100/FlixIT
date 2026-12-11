@@ -239,6 +239,11 @@ function WatchPlayer() {
       }
       if (cancelled) return;
       if (!info.enabled || !info.sources.length) { fail(previous); return; }
+      const direct = info.sources.find((source) => source.hls_url);
+      if (direct) {
+        settle({ status: "ready", stream: direct.hls_url, type: "hls", source: "direct-hls" });
+        return;
+      }
       for (const source of info.sources) {
         try {
           const playlist = await findTorrentHls(source, torrentAbort.signal);

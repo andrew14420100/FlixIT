@@ -248,15 +248,19 @@ export function shutdownClient() {
   }).catch(() => {});
 }
 
-/** Vero se il titolo ha almeno una sorgente torrent autorizzata e la funzione è attiva. */
+/** Vero se il titolo ha una sorgente disponibile per questo browser. */
 export function useTorrentAvailable(mediaType, tmdbId) {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     setAvailable(false);
-    if (!tmdbId || !torrentSupported()) return undefined;
+    if (!tmdbId) return undefined;
     const controller = new AbortController();
     fetchTorrentSources(mediaType, tmdbId, 1, 1, controller.signal)
-      .then((info) => setAvailable(info.enabled && info.sources.length > 0))
+      .then((info) => {
+        if (!controller.signal.aborted) {
+          setAvailable(info.enabled && info.sources.some((source) => source.hls_url || torrentSupported()));
+        }
+      })
       .catch(() => {});
     return () => controller.abort();
   }, [mediaType, tmdbId]);

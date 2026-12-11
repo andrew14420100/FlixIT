@@ -1,9 +1,4 @@
 // @ts-nocheck
-/**
- * Sorgenti torrent inserite a mano (pannello admin > Impostazioni > Streaming P2P).
- * Ogni sorgente collega un magnet a un titolo TMDB: il pulsante «Guarda» del sito compare da solo
- * su quel titolo quando la sorgente è attiva.
- */
 import React, { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -25,7 +20,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import TmdbPicker from './TmdbPicker';
 import { api, dialogPaper, fieldSx, fmt, ghostBtn, redBtn } from './shared';
 
-const EMPTY = { magnet: '', origin: '', file_hint: '', season: '', episode: '' };
+const EMPTY = { hls_url: '', origin: '', season: '', episode: '' };
 
 export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
@@ -44,15 +39,14 @@ export default function TorrentSourcesPanel({ notify }) {
   const save = async () => {
     setError('');
     if (!picked) return setError('Scegli il titolo da TMDB.');
-    if (!form.magnet.trim().startsWith('magnet:?')) return setError('Incolla un magnet link valido (inizia con magnet:?).');
+    if (!form.hls_url.trim()) return setError('Inserisci l’URL HTTPS della playlist HLS.');
     const isTv = picked.type === 'tv';
     const body = {
       media_type: isTv ? 'tv' : 'movie',
       tmdb_id: Number(picked.tmdbId),
       title: picked.title,
-      magnet: form.magnet.trim(),
+      hls_url: form.hls_url.trim(),
       origin: form.origin.trim(),
-      file_hint: form.file_hint.trim(),
       enabled: true,
       ...(isTv ? { season: Number(form.season) || null, episode: Number(form.episode) || null } : {}),
     };
@@ -63,7 +57,7 @@ export default function TorrentSourcesPanel({ notify }) {
       close();
       load();
     } catch (e) {
-      setError(e.message || 'Salvataggio non riuscito. Controlla il magnet e il titolo.');
+      setError(e.message || 'Salvataggio non riuscito. Controlla l’URL HLS e il titolo.');
     } finally {
       setSaving(false);
     }
@@ -133,7 +127,7 @@ export default function TorrentSourcesPanel({ notify }) {
       )}
 
       <Dialog open={open} onClose={close} PaperProps={dialogPaper} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ fontWeight: 700 }}>Aggiungi una sorgente WebTorrent</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>Aggiungi una sorgente HLS</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
           {picked ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -148,10 +142,8 @@ export default function TorrentSourcesPanel({ notify }) {
               <TextField label="Episodio" type="number" size="small" value={form.episode} onChange={set('episode')} sx={fieldSx} />
             </Box>
           ) : null}
-          <TextField label="Magnet link" required multiline minRows={2} size="small" value={form.magnet} onChange={set('magnet')} sx={fieldSx} placeholder="magnet:?xt=urn:btih:..." inputProps={{ 'data-testid': 'torrent-source-magnet' }} />
-          <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore da cui hai preso il magnet" helperText="Facoltativo." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
-          <Typography sx={{ fontSize: 12, color: 'grey.500', mt: 1 }}>Facoltativi</Typography>
-          <TextField label="Nome del file video" size="small" value={form.file_hint} onChange={set('file_hint')} sx={fieldSx} placeholder="Se il torrent contiene più video, es. film.mp4" />
+          <TextField label="URL HLS" required multiline minRows={2} size="small" value={form.hls_url} onChange={set('hls_url')} sx={fieldSx} placeholder="https://video.example/playlist.m3u8" inputProps={{ 'data-testid': 'torrent-source-hls-url' }} />
+          <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore" helperText="Facoltativo." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
           {error ? <Alert severity="error">{error}</Alert> : null}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
