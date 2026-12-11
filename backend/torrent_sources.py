@@ -12,6 +12,7 @@ toccare il player.
 
 Il campo `license` riporta la licenza del catalogo o lo stato della sorgente manuale.
 """
+import hmac
 import json
 import logging
 import os
@@ -277,6 +278,19 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         from torrent_archive import InternetArchiveProvider
         archive = InternetArchiveProvider(db, fetch_tmdb, TorrentSource)
         PROVIDERS.append(archive)
+
+    @router.get("/api/internal/torrent-hls/{info_hash}")
+    async def hls_worker_source(info_hash: str, request: Request):
+        secret = os.environ.get("FLIXIT_TORRENT_HLS_TOKEN", "")
+        supplied = request.headers.get("authorization", "")
+        if not secret or not hmac.compare_digest(supplied.encode(), f"Bearer {secret}".encode()):
+            raise HTTPException(status_code=404)
+        if not is_enabled() or not re.fullmatch(r"[a-f0-9]{40}", info_hash):
+            raise HTTPException(status_code=404)
+        source = _source_by_hash(info_hash)
+        if not source or not source.enabled:
+            raise HTTPException(status_code=404)
+        return {"magnet": source.magnet, "fileHint": source.file_hint, "quality": source.quality}
 
     @router.get("/api/public/torrent/status")
     async def torrent_status():
