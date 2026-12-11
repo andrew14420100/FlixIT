@@ -7,3 +7,9 @@ Impostare `FLIXIT_TORRENT_REGISTRY` al percorso di un file JSON sul server, fuor
 Impostare `FLIXIT_PLAYER_ORIGIN` all'origine esatta del frontend e avviare `node server.mjs`. Il servizio ascolta su loopback, porta 8090 (oppure `PORT`). Per una prova locale, impostare `REACT_APP_TORRENT_HLS_ORIGIN=http://127.0.0.1:8090` nella build frontend. Oltre al registro del servizio, il magnet deve essere già associato al titolo nel pannello Studio.
 
 Per una distribuzione remota serve un reverse proxy HTTPS davanti al servizio e l'origine HTTPS corrispondente nella build frontend. Il prototipo usa spazio temporaneo sia per il torrent sia per HLS. Dimensionare lo spazio per il contenuto, non avviare più istanze contro la stessa porta e applicare i limiti di accesso del proprio ambiente prima di esporlo.
+
+## Uso dei magnet salvati in Admin
+
+Per usare il catalogo già esistente, impostare `FLIXIT_TORRENT_HLS_TOKEN` con lo stesso segreto sul backend e sul servizio HLS. Sul servizio impostare `FLIXIT_TORRENT_API_ORIGIN` all'origine HTTPS del backend. In questa modalità `FLIXIT_TORRENT_REGISTRY` è facoltativo. Il servizio seleziona il video più grande oppure quello che corrisponde al nome file indicato in Admin. Un magnet senza peer raggiungibili può restare indisponibile.
+
+`FLIXIT_HLS_MAX_HEIGHT` può valere 720 (predefinito), 1080 o 2160. La codifica conserva la frequenza dei fotogrammi e non aumenta la risoluzione di partenza. La conversione 4K in tempo reale richiede una macchina che sostenga il carico della sorgente, inclusi decodifica e tone mapping quando necessari. Limitare l'accesso al servizio, lo spazio temporaneo e il traffico in uscita secondo l'ambiente di distribuzione.
