@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
+import { timingSafeEqual } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,7 @@ const {
   FLIXIT_TORRENT_HLS_TOKEN,
   FLIXIT_PLAYER_ORIGIN,
   FLIXIT_HLS_MAX_HEIGHT = "720",
+  FLIXIT_HLS_VOD_DIR,
   PORT = "8090",
 } = process.env;
 const api = FLIXIT_TORRENT_API_ORIGIN && new URL(FLIXIT_TORRENT_API_ORIGIN);
@@ -29,6 +31,12 @@ const registry = new Map(FLIXIT_TORRENT_REGISTRY
   : []);
 const height = Number(FLIXIT_HLS_MAX_HEIGHT);
 if (![720, 1080, 2160].includes(height)) throw new Error("Altezza HLS non valida");
+
+const vodRoot = FLIXIT_HLS_VOD_DIR && join(FLIXIT_HLS_VOD_DIR, String(height));
+if (vodRoot) await mkdir(vodRoot, { recursive: true });
+const queued = new Map();
+const maxQueued = 8;
+const failures = new Map();
 
 async function findSource(hash) {
   if (registry.has(hash)) return registry.get(hash);
@@ -64,9 +72,27 @@ async function close(job) {
     job.client?.destroy();
     await job.exited;
     if (job.directory) await rm(job.directory, { recursive: true, force: true });
-    if (active === job) active = undefined;
+    if (active === job) {
+      active = undefined;
+      if (vodRoot) startNext();
+    }
   })();
   return job.closing;
+}
+
+function startNext() {
+  if (active || !queued.size) return;
+  const [hash, entry] = queued.entries().next().value;
+  queued.delete(hash);
+  active = { hash };
+  void start(active, entry);
+}
+
+function authorized(req) {
+  if (!FLIXIT_TORRENT_HLS_TOKEN) return false;
+  const actual = Buffer.from(req.headers.authorization || "");
+  const expected = Buffer.from(`Bearer ${FLIXIT_TORRENT_HLS_TOKEN}`);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 function touch(job) {
@@ -76,7 +102,7 @@ function touch(job) {
 
 async function start(job, entry) {
   try {
-    job.directory = await mkdtemp(join(tmpdir(), "flixit-hls-"));
+    job.directory = await mkdtemp(join(vodRoot || tmpdir(), ".flixit-hls-"));
     job.output = join(job.directory, "hls");
     await mkdir(job.output);
     if (job.closing) return;
@@ -90,6 +116,13 @@ async function start(job, entry) {
     ]);
     if (job.closing) return;
     if (ready?.infoHash !== job.hash) throw new Error("Infohash inatteso");
+    if (vodRoot) {
+      clearTimeout(job.startup);
+      job.startup = setTimeout(() => {
+        failures.set(job.hash, Date.now());
+        void close(job);
+      }, 12 * 60 * 60_000);
+    }
     const file = videoFile(torrent.files, entry);
     if (!file) throw new Error("File video non presente nel torrent registrato");
     const hdr = entry.hdr ?? /hdr|\bpq\b/i.test(`${file.name} ${entry.quality || ""}`);
@@ -102,7 +135,7 @@ async function start(job, entry) {
       "-c:v", "libx264", "-preset", "fast", "-profile:v", "main",
       "-force_key_frames", "expr:gte(t,n_forced*4)", "-sc_threshold", "0", "-bf", "0",
       "-c:a", "aac", "-profile:a", "aac_low", "-ac", "2", "-ar", "48000",
-      "-f", "hls", "-hls_time", "4", "-hls_playlist_type", "event",
+      "-f", "hls", "-hls_time", "4", "-hls_playlist_type", vodRoot ? "vod" : "event",
       "-hls_segment_type", "fmp4", "-hls_flags", "independent_segments+temp_file",
       "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", "video-%03d.m4s",
       "video.m3u8",
@@ -110,19 +143,96 @@ async function start(job, entry) {
     job.exited = once(job.process, "close").catch(() => [1]);
     void pipeline(file.createReadStream(), job.process.stdin).catch(() => {});
     const [code] = await job.exited;
-    if (code !== 0) void close(job);
+    if (job.closing) return;
+    if (code !== 0) throw new Error(`FFmpeg terminato con codice ${code}`);
+    if (vodRoot) {
+      const manifest = await readFile(join(job.output, "video.m3u8"), "utf8");
+      if (!manifest.includes("#EXT-X-ENDLIST")) throw new Error("Playlist VOD incompleta");
+      await rename(job.output, join(vodRoot, job.hash));
+      failures.delete(job.hash);
+      void close(job);
+    }
   } catch (error) {
-    console.error("Avvio HLS fallito:", error.message);
+    console.error("Preparazione HLS fallita:", error.message);
+    if (vodRoot && !job.closing) {
+      if (failures.size >= 100) failures.delete(failures.keys().next().value);
+      failures.set(job.hash, Date.now());
+    }
     void close(job);
   }
+}
+
+async function serveAsset(req, res, path, name) {
+  const file = path && await stat(path).catch(() => null);
+  if (!file?.isFile()) return false;
+  res.writeHead(200, {
+    "Content-Type": mediaTypes[name.split(".").at(-1)],
+    "Content-Length": file.size,
+  });
+  if (req.method === "HEAD") res.end();
+  else void pipeline(createReadStream(path), res).catch(() => {});
+  return true;
+}
+
+async function respondVod(req, res, hash, name) {
+  const isPreparation = req.method === "POST";
+  if (isPreparation && (name !== "video.m3u8" || !authorized(req))) {
+    res.writeHead(404).end();
+    return;
+  }
+  const path = join(vodRoot, hash, name);
+  if (!isPreparation && name !== "video.m3u8") {
+    if (!await serveAsset(req, res, path, name)) res.writeHead(404).end();
+    return;
+  }
+
+  const pending = active?.hash === hash || queued.has(hash);
+  if (pending) {
+    res.writeHead(202, { "Retry-After": "5" }).end();
+    return;
+  }
+
+  const entry = await findSource(hash);
+  if (!entry?.magnet?.startsWith("magnet:?")) {
+    res.writeHead(404).end();
+    return;
+  }
+  if (isPreparation && await stat(path).then((file) => file.isFile(), () => false)) {
+    res.writeHead(204).end();
+    return;
+  }
+  if (!isPreparation && await serveAsset(req, res, path, name)) return;
+  if (!isPreparation) {
+    res.writeHead(failures.has(hash) ? 503 : 404).end();
+    return;
+  }
+  if (queued.size >= maxQueued) {
+    res.writeHead(503, { "Retry-After": "60" }).end();
+    return;
+  }
+  if (active?.hash !== hash && !queued.has(hash)) {
+    failures.delete(hash);
+    queued.set(hash, entry);
+    startNext();
+  }
+  res.writeHead(202, { "Retry-After": "5" }).end();
 }
 
 const server = createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", FLIXIT_PLAYER_ORIGIN);
   res.setHeader("Cache-Control", "no-store");
   const asset = assetPattern.exec(req.url || "");
-  if (!asset || !["GET", "HEAD"].includes(req.method)) { res.writeHead(404).end(); return; }
+  if (!asset || !["GET", "HEAD", ...(vodRoot ? ["POST"] : [])].includes(req.method)) { res.writeHead(404).end(); return; }
   const [, hash, name] = asset;
+  if (vodRoot) {
+    try {
+      await respondVod(req, res, hash, name);
+    } catch (error) {
+      console.error("Richiesta VOD fallita:", error.message);
+      if (!res.headersSent) res.writeHead(503).end();
+    }
+    return;
+  }
   if (active?.closing || (active && active.hash !== hash)) { res.writeHead(503).end(); return; }
   if (!active && name === "video.m3u8" && req.method === "GET") {
     let entry;
@@ -144,18 +254,11 @@ const server = createServer(async (req, res) => {
   if (!job) { res.writeHead(404).end(); return; }
   touch(job);
   const path = job.output && join(job.output, name);
-  const file = path && await stat(path).catch(() => null);
-  if (!file?.isFile()) {
+  if (await serveAsset(req, res, path, name)) {
+    if (name === "video.m3u8") clearTimeout(job.startup);
+  } else {
     res.writeHead(name === "video.m3u8" ? 202 : 404, { "Retry-After": "2" }).end();
-    return;
   }
-  if (name === "video.m3u8") clearTimeout(job.startup);
-  res.writeHead(200, {
-    "Content-Type": mediaTypes[name.split(".").at(-1)],
-    "Content-Length": file.size,
-  });
-  if (req.method === "HEAD") res.end();
-  else void pipeline(createReadStream(path), res).catch(() => {});
 });
 
 server.listen(Number(PORT), "127.0.0.1");
