@@ -13,3 +13,9 @@ Per una distribuzione remota serve un reverse proxy HTTPS davanti al servizio e 
 Per usare il catalogo già esistente, impostare `FLIXIT_TORRENT_HLS_TOKEN` con lo stesso segreto sul backend e sul servizio HLS. Sul servizio impostare `FLIXIT_TORRENT_API_ORIGIN` all'origine HTTPS del backend. In questa modalità `FLIXIT_TORRENT_REGISTRY` è facoltativo. Il servizio seleziona il video più grande oppure quello che corrisponde al nome file indicato in Admin. Un magnet senza peer raggiungibili può restare indisponibile.
 
 `FLIXIT_HLS_MAX_HEIGHT` può valere 720 (predefinito), 1080 o 2160. La codifica conserva la frequenza dei fotogrammi e non aumenta la risoluzione di partenza. La conversione 4K in tempo reale richiede una macchina che sostenga il carico della sorgente, inclusi decodifica e tone mapping quando necessari. Limitare l'accesso al servizio, lo spazio temporaneo e il traffico in uscita secondo l'ambiente di distribuzione.
+
+## Preparazione anticipata e durata completa
+
+Impostare `FLIXIT_HLS_VOD_DIR` sul servizio HLS a una directory persistente scrivibile. Con systemd e `DynamicUser=yes` usare `StateDirectory=flixit-torrent-hls` e `FLIXIT_HLS_VOD_DIR=/var/lib/flixit-torrent-hls`. Sul backend configurare `FLIXIT_TORRENT_HLS_ORIGIN` con l’origine HTTPS del servizio. Il backend richiede la preparazione quando salva o abilita un magnet; per una sorgente già salvata si può abilitarla di nuovo da Admin. Il servizio accetta una sola conversione simultanea e fino a otto richieste in attesa. Le richieste ancora in coda vanno reinviate se il processo viene riavviato.
+
+Il worker pubblica la playlist soltanto dopo aver completato il video. Le playlist concluse restano disponibili sul disco dopo la visione e i riavvii. Il player mostra così la durata intera e carica i segmenti necessari alla riproduzione, senza scaricarli tutti prima di partire. Monitorare lo spazio del volume e rimuovere i file che non sono più necessari.

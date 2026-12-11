@@ -23,7 +23,7 @@ from typing import Optional
 from urllib.parse import quote, urlparse
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -223,6 +223,27 @@ def _source_by_hash(info_hash: str):
     return None
 
 
+async def request_hls_preparation(info_hash: str):
+    origin = os.environ.get("FLIXIT_TORRENT_HLS_ORIGIN", "").rstrip("/")
+    secret = os.environ.get("FLIXIT_TORRENT_HLS_TOKEN", "")
+    if not secret or not re.fullmatch(r"[a-f0-9]{40}", info_hash):
+        return
+    url = urlparse(origin)
+    if url.scheme != "https" or not url.hostname or url.path or url.query or url.fragment or url.username:
+        return
+    try:
+        response = await _client().post(
+            f"{origin}/hls/{info_hash}/video.m3u8",
+            headers={"Authorization": f"Bearer {secret}"},
+            follow_redirects=False,
+            timeout=10,
+        )
+        if response.status_code not in (202, 204):
+            logger.warning("Preparazione HLS non accettata: HTTP %s", response.status_code)
+    except httpx.HTTPError as error:
+        logger.warning("Servizio di preparazione HLS non raggiungibile: %s", type(error).__name__)
+
+
 class AdminSourceInput(BaseModel):
     """Sorgente aggiunta dal pannello admin tramite magnet."""
     media_type: str = Field(pattern="^(movie|tv)$")
@@ -394,7 +415,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         return {"items": rows}
 
     @router.post("/api/admin/torrent/sources")
-    async def admin_add_source(payload: AdminSourceInput, admin=Depends(get_current_admin)):
+    async def admin_add_source(payload: AdminSourceInput, background_tasks: BackgroundTasks, admin=Depends(get_current_admin)):
         match = MAGNET_RE.match(payload.magnet.strip())
         if not match:
             raise HTTPException(status_code=422, detail="Magnet link non valido")
@@ -424,15 +445,19 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
                     "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")})
         res = col.insert_one(doc)
         doc["_id"] = res.inserted_id
+        if data.enabled:
+            background_tasks.add_task(request_hls_preparation, data.info_hash)
         return _admin_row(doc)
 
     @router.patch("/api/admin/torrent/sources/{source_id}")
-    async def admin_toggle_source(source_id: str, data: SourceToggle, _admin=Depends(get_current_admin)):
+    async def admin_toggle_source(source_id: str, data: SourceToggle, background_tasks: BackgroundTasks, _admin=Depends(get_current_admin)):
         res = col.find_one_and_update({"_id": _oid(source_id)},
                                       {"$set": {"enabled": data.enabled, "updated_at": datetime.now(timezone.utc)}},
                                       return_document=True)
         if not res:
             raise HTTPException(status_code=404, detail="Sorgente non trovata")
+        if data.enabled:
+            background_tasks.add_task(request_hls_preparation, res["info_hash"])
         return _admin_row(res)
 
     # --- Fonti automatiche: l'admin aggiunge solo la fonte, i torrent li trova il sito ---
