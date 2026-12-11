@@ -25,7 +25,7 @@ from urllib.parse import quote, urlparse
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 logger = logging.getLogger("torrent_sources")
 SETTING_KEY = "webtorrent_enabled"
@@ -39,7 +39,8 @@ class TorrentSource(BaseModel):
     season: Optional[int] = None
     episode: Optional[int] = None
     title: str = Field(min_length=1, max_length=200)
-    magnet: str = Field(min_length=20, max_length=4000)
+    magnet: str = Field(default="", max_length=4000)
+    hls_url: str = Field(default="", max_length=4000)
     file_hint: str = Field(default="", max_length=200)  # parte del nome del file video nel torrent
     license: str = Field(min_length=2, max_length=120)
     origin: str = Field(min_length=2, max_length=300)  # chi distribuisce il file (fonte verificata)
@@ -67,14 +68,32 @@ class TorrentSource(BaseModel):
 
     @property
     def info_hash(self) -> str:
-        return MAGNET_RE.match(self.magnet).group(1).lower()
+        return MAGNET_RE.match(self.magnet).group(1).lower() if self.magnet else ""
 
     @field_validator("magnet")
     @classmethod
     def _magnet(cls, value: str) -> str:
-        if not MAGNET_RE.match(value.strip()):
+        if value.strip() and not MAGNET_RE.match(value.strip()):
             raise ValueError("Magnet link non valido")
         return value.strip()
+
+    @field_validator("hls_url")
+    @classmethod
+    def _hls_url(cls, value: str) -> str:
+        value = value.strip()
+        if value:
+            url = urlparse(value)
+            if (url.scheme != "https" or not url.hostname or url.username is not None
+                    or not url.path.lower().endswith(".m3u8")
+                    or any(char.isspace() or char == chr(92) for char in value)):
+                raise ValueError("Inserisci un URL HTTPS di una playlist .m3u8")
+        return value
+
+    @model_validator(mode="after")
+    def _source_type(self):
+        if bool(self.magnet) == bool(self.hls_url):
+            raise ValueError("Indica una sola sorgente video")
+        return self
 
     def public(self) -> dict:
         relay = bool(self.torrent_url or self.webseeds)
@@ -82,6 +101,7 @@ class TorrentSource(BaseModel):
             "title": self.title,
             "info_hash": self.info_hash,
             "magnet": self.magnet,
+            **({"hls_url": self.hls_url} if self.hls_url else {}),
             "torrent_url": self.torrent_url,
             # Ponte del nostro server, usato solo se il browser non raggiunge le fonti dirette.
             "relay_torrent_url": f"/api/public/torrent/relay/{self.info_hash}.torrent" if self.torrent_url else "",
@@ -171,18 +191,21 @@ def is_enabled() -> bool:
         return True
 
 
-async def find_sources(media_type, tmdb_id, season=None, episode=None) -> list:
+async def find_sources(media_type, tmdb_id, season=None, episode=None, *, include_torrents=True) -> list:
     seen, out = set(), []
     for provider in PROVIDERS:
         try:
+            if not include_torrents and not isinstance(provider, MongoProvider):
+                continue
             if hasattr(provider, "lookup_async"):
                 found = await provider.lookup_async(media_type, tmdb_id, season, episode)
             else:
                 found = provider.lookup(media_type, tmdb_id, season, episode)
             for source in found:
-                if source.magnet in seen:
+                key = source.hls_url or source.magnet
+                if key in seen or (not include_torrents and not source.hls_url):
                     continue
-                seen.add(source.magnet)
+                seen.add(key)
                 out.append(dict(source.public(), provider=provider.name))
         except Exception:
             continue  # un fornitore guasto non blocca gli altri
@@ -245,13 +268,14 @@ async def request_hls_preparation(info_hash: str):
 
 
 class AdminSourceInput(BaseModel):
-    """Sorgente aggiunta dal pannello admin tramite magnet."""
+    """Sorgente aggiunta dal pannello admin tramite URL HLS o API compatibile con i magnet esistenti."""
     media_type: str = Field(pattern="^(movie|tv)$")
     tmdb_id: int = Field(gt=0)
     season: Optional[int] = None
     episode: Optional[int] = None
     title: str = Field(min_length=1, max_length=200)
-    magnet: str = Field(min_length=20, max_length=4000)
+    magnet: str = Field(default="", max_length=4000)
+    hls_url: str = Field(default="", max_length=4000)
     file_hint: str = Field(default="", max_length=200)
     origin: str = Field(default="", max_length=300)
     quality: str = Field(default="", max_length=20)
@@ -319,15 +343,15 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     @router.get("/api/public/torrent/movie/{tmdb_id}")
     async def torrent_movie(tmdb_id: int):
-        if not is_enabled():
-            return {"enabled": False, "sources": []}
-        return {"enabled": True, "sources": await find_sources("movie", tmdb_id)}
+        torrent_enabled = is_enabled()
+        sources = await find_sources("movie", tmdb_id, include_torrents=torrent_enabled)
+        return {"enabled": torrent_enabled or bool(sources), "sources": sources}
 
     @router.get("/api/public/torrent/tv/{tmdb_id}/{season}/{episode}")
     async def torrent_tv(tmdb_id: int, season: int, episode: int):
-        if not is_enabled():
-            return {"enabled": False, "sources": []}
-        return {"enabled": True, "sources": await find_sources("tv", tmdb_id, season, episode)}
+        torrent_enabled = is_enabled()
+        sources = await find_sources("tv", tmdb_id, season, episode, include_torrents=torrent_enabled)
+        return {"enabled": torrent_enabled or bool(sources), "sources": sources}
 
     @router.get("/api/admin/torrent/settings")
     async def admin_torrent_settings(_admin=Depends(get_current_admin)):
@@ -417,11 +441,11 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     @router.post("/api/admin/torrent/sources")
     async def admin_add_source(payload: AdminSourceInput, background_tasks: BackgroundTasks, admin=Depends(get_current_admin)):
         match = MAGNET_RE.match(payload.magnet.strip())
-        if not match:
+        if not match and not payload.hls_url.strip():
             raise HTTPException(status_code=422, detail="Magnet link non valido")
-        known = _known_open_sources().get(match.group(1).lower())
+        known = _known_open_sources().get(match.group(1).lower()) if match else None
         if payload.torrent_url or payload.webseeds:
-            raise HTTPException(status_code=422, detail="Per una sorgente manuale inserisci il magnet. I relay usano solo gli indirizzi del catalogo interno.")
+            raise HTTPException(status_code=422, detail="I relay usano solo gli indirizzi del catalogo interno.")
         values = payload.model_dump()
         values["license"] = known.license if known else "Non verificata"
         values["origin"] = payload.origin.strip() or (known.origin if known else "Inserimento manuale")
@@ -436,7 +460,8 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         if data.media_type == "movie":
             data.season = None
             data.episode = None
-        if col.find_one({"info_hash": data.info_hash, "media_type": data.media_type, "tmdb_id": data.tmdb_id,
+        identity = {"hls_url": data.hls_url} if data.hls_url else {"info_hash": data.info_hash}
+        if col.find_one({**identity, "media_type": data.media_type, "tmdb_id": data.tmdb_id,
                          "season": data.season, "episode": data.episode}):
             raise HTTPException(status_code=409, detail="Questa sorgente è già collegata a questo titolo")
         now = datetime.now(timezone.utc)
@@ -445,7 +470,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
                     "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")})
         res = col.insert_one(doc)
         doc["_id"] = res.inserted_id
-        if data.enabled:
+        if data.enabled and data.info_hash:
             background_tasks.add_task(request_hls_preparation, data.info_hash)
         return _admin_row(doc)
 
@@ -456,7 +481,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
                                       return_document=True)
         if not res:
             raise HTTPException(status_code=404, detail="Sorgente non trovata")
-        if data.enabled:
+        if data.enabled and res.get("info_hash"):
             background_tasks.add_task(request_hls_preparation, res["info_hash"])
         return _admin_row(res)
 
