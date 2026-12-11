@@ -1,0 +1,8 @@
+{
+  "name": "flixit-torrent-hls",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "webtorrent": "3.0.21"
+  }
+}

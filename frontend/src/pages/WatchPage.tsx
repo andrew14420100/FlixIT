@@ -13,7 +13,7 @@ import VideocamOffOutlinedIcon from "@mui/icons-material/VideocamOffOutlined";
 import { MAIN_PATH } from "src/constant";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
-import { fetchTorrentSources, startTorrentStream, torrentSupported } from "src/torrent/torrentStream";
+import { fetchTorrentSources, findTorrentHls, startTorrentStream, torrentSupported } from "src/torrent/torrentStream";
 import { fetchWatchVideo, youtubeWatchUrl } from "src/utils/watchVideo";
 import { describeProblem, problemFromError, problemFromStatus, worse } from "src/utils/playbackErrors";
 import type { PlaybackProblem } from "src/utils/playbackErrors";
@@ -239,6 +239,18 @@ function WatchPlayer() {
       }
       if (cancelled) return;
       if (!info.enabled || !info.sources.length) { fail(previous); return; }
+      for (const source of info.sources) {
+        try {
+          const playlist = await findTorrentHls(source, torrentAbort.signal);
+          if (cancelled) return;
+          if (playlist) {
+            settle({ status: "ready", stream: playlist, type: "hls", source: "torrent-hls" });
+            return;
+          }
+        } catch {
+          if (cancelled) return;
+        }
+      }
       if (!torrentSupported()) { fail("unsupported_format"); return; }
       setTorrentStatus({ phase: "metadata", peers: 0, speed: 0, progress: 0 });
       let lastError = null;
