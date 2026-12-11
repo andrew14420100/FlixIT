@@ -115,6 +115,31 @@ function fsaAvailable() {
   return !!globalThis.navigator?.storage?.getDirectory;
 }
 
+const torrentHlsOrigin = process.env.REACT_APP_TORRENT_HLS_ORIGIN;
+
+export async function findTorrentHls(source, signal) {
+  if (!torrentHlsOrigin || !/^[a-f0-9]{40}$/i.test(source.info_hash || "")) return null;
+  try {
+    const url = new URL("/hls/" + source.info_hash.toLowerCase() + "/video.m3u8", torrentHlsOrigin);
+    const loopback = ["127.0.0.1", "localhost"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(loopback && url.protocol === "http:")) return null;
+    const deadline = AbortSignal.timeout(90_000);
+    const request = AbortSignal.any(signal ? [signal, deadline] : [deadline]);
+    while (!request.aborted) {
+      const response = await fetch(url, { signal: request, cache: "no-store" });
+      if (response.status === 200) {
+        await response.body?.cancel();
+        return url.href;
+      }
+      if (response.status !== 202) return null;
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  } catch (error) {
+    if (signal?.aborted) throw error;
+  }
+  return null;
+}
+
 /**
  * Avvia una sorgente e restituisce l'indirizzo da dare al <video>.
  * onStatus riceve { phase, peers, speed, progress } per il caricamento.
