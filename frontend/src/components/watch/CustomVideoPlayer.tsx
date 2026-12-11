@@ -27,7 +27,10 @@ import VolumeOffRoundedIcon from "@mui/icons-material/VolumeOffRounded";
 import FullscreenRoundedIcon from "@mui/icons-material/FullscreenRounded";
 import FullscreenExitRoundedIcon from "@mui/icons-material/FullscreenExitRounded";
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
-import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
+import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
+import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRounded";
+import PictureInPictureAltRoundedIcon from "@mui/icons-material/PictureInPictureAltRounded";
+import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 
@@ -138,7 +141,9 @@ function getSelectableQualityLevels(levels = []) {
 }
 
 const ctrlBtnSx = {
-  color: "#fff", width: 44, height: 44,
+  color: "#fff", width: { xs: 31, sm: 44 }, height: { xs: 36, sm: 44 },
+  flexShrink: 0, p: { xs: 0.25, sm: 1 },
+  "& .MuiSvgIcon-root": { fontSize: { xs: 22, sm: undefined } },
   transition: "transform 160ms ease, background-color 160ms ease",
   "&:hover": { bgcolor: "rgba(255,255,255,0.12)", transform: "scale(1.08)" },
 };
@@ -168,7 +173,7 @@ const qualityBtnSx = {
 
 export default function CustomVideoPlayer({
   src, type = "hls", storageKey, startAt = 0, title = "", subtitle = "", poster,
-  hasNext = false, onNext, onBack, onProgress, onEnded, onError, autoPlay = false,
+  hasNext = false, onNext, onBack, onProgress, onEnded, onError, autoPlay = false, captions, captionLabel = "Italiano",
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
@@ -190,7 +195,22 @@ export default function CustomVideoPlayer({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [audioTracks, setAudioTracks] = useState([]);
   const [audioTrackId, setAudioTrackId] = useState(-1);
-  const [audioMenuAnchor, setAudioMenuAnchor] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [subtitleTracks, setSubtitleTracks] = useState([]);
+  const [subtitleId, setSubtitleId] = useState(-1);
+  const [speed, setSpeed] = useState(1);
+  const [pip, setPip] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const pipSupported = typeof document !== "undefined" && document.pictureInPictureEnabled
+    && typeof HTMLVideoElement.prototype.requestPictureInPicture === "function";
+  const menuOpen = menu?.open === true;
+  const openMenu = (kind) => (event) => {
+    const anchor = event.currentTarget;
+    setMenu((current) => current?.open && current.anchor === anchor
+      ? { ...current, open: false }
+      : { kind, anchor, open: true });
+  };
+  const closeMenu = () => setMenu((current) => current?.open ? { ...current, open: false } : current);
   const [qualityLevels, setQualityLevels] = useState([]);
   const [selectedQuality, setSelectedQuality] = useState("auto");
   const [fatalError, setFatalError] = useState(null);
@@ -217,6 +237,8 @@ export default function CustomVideoPlayer({
     setBuffering(true);
     setAudioTracks([]);
     setAudioTrackId(-1);
+    setSubtitleId(-1);
+    setSubtitleTracks([]);
     setQualityLevels([]);
     setSelectedQuality("auto");
     setVideoQuality(null);
@@ -266,14 +288,26 @@ export default function CustomVideoPlayer({
         try { hls.stopLoad(); } catch {}
         reportFatal(message);
       };
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        const tracks = hls.audioTracks || [];
+      let selectedInitialAudio = false;
+      const syncAudio = (tracks) => {
         setAudioTracks(tracks.map((t, i) => ({ id: i, name: t.name || t.lang || `Traccia ${i + 1}`, lang: t.lang || "" })));
-        const italian = tracks.findIndex(isItalianTrack);
-        if (italian >= 0) hls.audioTrack = italian;
-        setAudioTrackId(italian >= 0 ? italian : hls.audioTrack);
+        if (!selectedInitialAudio && tracks.length) {
+          selectedInitialAudio = true;
+          const italian = tracks.findIndex(isItalianTrack);
+          if (italian >= 0) hls.audioTrack = italian;
+        }
+        setAudioTrackId(hls.audioTrack);
+      };
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_event, data) => syncAudio(data.audioTracks || []));
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (hls.audioTracks?.length) syncAudio(hls.audioTracks);
         setQualityLevels(getSelectableQualityLevels(hls.levels || []));
         startAutoplay();
+      });
+      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_event, data) => {
+        setSubtitleTracks((data.subtitleTracks || []).map((track, id) => ({
+          id, name: track.name || track.lang || `Traccia ${id + 1}`,
+        })));
       });
       hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
         const level = hls.levels?.[data?.level];
@@ -527,7 +561,7 @@ export default function CustomVideoPlayer({
   const selectAudioTrack = useCallback((id) => {
     if (hlsRef.current) hlsRef.current.audioTrack = id;
     setAudioTrackId(id);
-    setAudioMenuAnchor(null);
+    setMenu((current) => current?.open ? { ...current, open: false } : current);
   }, []);
 
   const selectQuality = useCallback((value) => {
@@ -560,16 +594,17 @@ export default function CustomVideoPlayer({
     clearTimeout(hideTimerRef.current);
     hideTimerRef.current = setTimeout(() => {
       const v = videoRef.current;
-      if (v && !v.paused && !audioMenuAnchor) setControlsVisible(false);
+      if (v && !v.paused && !menuOpen && !containerRef.current?.querySelector(":focus-visible")) setControlsVisible(false);
     }, CONTROLS_HIDE_MS);
-  }, [audioMenuAnchor]);
+  }, [menuOpen]);
 
   useEffect(() => { wakeControls(); return () => clearTimeout(hideTimerRef.current); }, [wakeControls, playing]);
 
   useEffect(() => {
     const onKey = (e) => {
       const tag = (e.target?.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
+      if (menuOpen || e.target?.closest?.("button, [role='menuitem']") && (e.key === " " || e.key === "Enter")
+        || tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
       switch (e.key) {
         case " ": case "k": case "K": e.preventDefault(); togglePlay(); break;
         case "f": case "F": e.preventDefault(); toggleFullscreen(); break;
@@ -584,7 +619,7 @@ export default function CustomVideoPlayer({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, toggleFullscreen, toggleMute, skip, changeVolume, wakeControls, volume]);
+  }, [togglePlay, toggleFullscreen, toggleMute, skip, changeVolume, wakeControls, volume, menuOpen]);
 
   const onSeekChange = (_e, value) => { seekingRef.current = true; setCurrentTime(Number(value)); };
   const onSeekCommit = (_e, value) => {
@@ -595,7 +630,93 @@ export default function CustomVideoPlayer({
   };
 
   const VolumeIcon = muted || volume === 0 ? VolumeOffRoundedIcon : volume < 0.5 ? VolumeDownRoundedIcon : VolumeUpRoundedIcon;
-  const showOverlay = controlsVisible || !playing || !!fatalError;
+  const showOverlay = controlsVisible || !playing || !!fatalError || menuOpen;
+  const pickSubtitle = (id) => {
+    const hls = hlsRef.current;
+    const video = videoRef.current;
+    if (hls) {
+      hls.subtitleTrack = typeof id === "number" ? id : -1;
+      hls.subtitleDisplay = typeof id === "number" && id >= 0;
+      const nativeTrack = video?.querySelector("track")?.track;
+      if (nativeTrack) nativeTrack.mode = id === "caption-file" ? "showing" : "disabled";
+    } else {
+      Array.from(video?.textTracks || []).forEach((track, index) => {
+        if (track.kind === "captions" || track.kind === "subtitles") {
+          track.mode = id === `native-${index}` ? "showing" : "disabled";
+        }
+      });
+    }
+    setSubtitleId(id);
+    closeMenu();
+  };
+  const pickSpeed = (rate) => {
+    if (videoRef.current) videoRef.current.playbackRate = rate;
+    setSpeed(rate);
+    closeMenu();
+  };
+  const restart = () => {
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.duration)) {
+      video.currentTime = 0;
+      setCurrentTime(0);
+    }
+    wakeControls();
+  };
+  const togglePip = async () => {
+    const video = videoRef.current;
+    if (!video || !pipSupported) return;
+    try {
+      if (document.pictureInPictureElement === video) await document.exitPictureInPicture();
+      else {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        await video.requestPictureInPicture();
+      }
+      setFeedback("");
+    } catch {
+      setFeedback("Picture-in-picture non disponibile per questo video.");
+    }
+  };
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+    const sync = () => setPip(document.pictureInPictureElement === video);
+    video.addEventListener("enterpictureinpicture", sync);
+    video.addEventListener("leavepictureinpicture", sync);
+    return () => {
+      video.removeEventListener("enterpictureinpicture", sync);
+      video.removeEventListener("leavepictureinpicture", sync);
+      if (document.pictureInPictureElement === video) document.exitPictureInPicture().catch(() => {});
+    };
+  }, []);
+  useEffect(() => {
+    const tracks = videoRef.current?.textTracks;
+    if (!tracks?.addEventListener) return undefined;
+    const update = () => {
+      if (hlsRef.current) return;
+      setSubtitleTracks(Array.from(tracks).flatMap((track, index) =>
+        track.kind === "subtitles" || track.kind === "captions"
+          ? [{ id: `native-${index}`, name: track.label || track.language || `Traccia ${index + 1}` }]
+          : []));
+    };
+    update();
+    tracks.addEventListener("addtrack", update);
+    tracks.addEventListener("removetrack", update);
+    return () => {
+      tracks.removeEventListener("addtrack", update);
+      tracks.removeEventListener("removetrack", update);
+    };
+  }, [src]);
+  const subtitles = captions && !subtitleTracks.some((track) => String(track.id).startsWith("native-"))
+    ? [...subtitleTracks, { id: "caption-file", name: captionLabel }]
+    : subtitleTracks;
+  const row = (key, label, active, action) => (
+    <MenuItem key={key} className="watch-menu-row" selected={active} onClick={action} data-testid={String(key)}
+      role={key === "settings-back" ? "menuitem" : "menuitemradio"}
+      aria-checked={key === "settings-back" ? undefined : active}>
+      {label}{active && <span className="watch-menu-check" aria-hidden="true">✓</span>}
+    </MenuItem>
+  );
+  const chosenLevel = qualityLevels.find((level) => level.index === selectedQuality);
 
   return (
     <Box
@@ -606,7 +727,8 @@ export default function CustomVideoPlayer({
       data-fatal-error={fatalError ? "true" : "false"}
       onMouseMove={wakeControls}
       onTouchStart={wakeControls}
-      onMouseLeave={() => { if (playing) setControlsVisible(false); }}
+      onFocusCapture={wakeControls}
+      onMouseLeave={() => { if (playing && !menuOpen) setControlsVisible(false); }}
       onClick={(e) => { if (!fatalError && e.target === videoRef.current) togglePlay(); }}
       onDoubleClick={(e) => { if (e.target === videoRef.current) toggleFullscreen(); }}
       sx={{ position: "relative", width: "100%", height: "100%", bgcolor: "#000", overflow: "hidden", cursor: showOverlay ? "default" : "none", userSelect: "none" }}
@@ -619,7 +741,9 @@ export default function CustomVideoPlayer({
         autoPlay={autoPlay}
         preload="auto"
         style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "#000" }}
-      />
+      >{captions && <track kind="subtitles" label={captionLabel} srcLang="it" src={captions} />}</video>
+      {feedback && <Box role="status" onClick={() => setFeedback("")}
+        sx={{ position: "absolute", bottom: 124, right: 24, p: 1.5, borderRadius: 2, bgcolor: "rgba(0,0,0,.8)", zIndex: 5 }}>{feedback}</Box>}
 
       {buffering && !fatalError && (
         <Box data-testid="player-buffering" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
@@ -698,20 +822,9 @@ export default function CustomVideoPlayer({
           <Typography data-testid="player-title" noWrap sx={{ color: "#fff", fontWeight: 700, fontSize: { xs: 16, md: 22 }, textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>{title}</Typography>
           {subtitle && <Typography data-testid="player-episode" noWrap sx={{ color: "rgba(255,255,255,0.8)", fontSize: { xs: 13, md: 15 }, textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>{subtitle}</Typography>}
         </Box>
-        {videoQuality && (
-          <Tooltip title={`Risoluzione in riproduzione: ${videoQuality.width}×${videoQuality.height}`}>
-            <Box
-              data-testid="player-quality"
-              aria-label={`Qualità video ${videoQuality.label}`}
-              sx={{ ml: "auto", px: { xs: 0.9, md: 1.15 }, py: 0.35, borderRadius: "4px", color: "#fff", border: "1px solid rgba(255,255,255,0.75)", bgcolor: "rgba(0,0,0,0.38)", fontSize: { xs: 11, md: 12 }, lineHeight: 1.2, fontWeight: 800, letterSpacing: "0.04em", whiteSpace: "nowrap", textShadow: "0 1px 4px rgba(0,0,0,0.9)" }}
-            >
-              {videoQuality.label}
-            </Box>
-          </Tooltip>
-        )}
       </Box>
 
-      <Box data-testid="player-controls" sx={{ position: "absolute", left: 0, right: 0, bottom: 0, px: { xs: 2, md: 4 }, pb: { xs: 1.5, md: 2.5 }, pt: 8,
+      <Box data-testid="player-controls" sx={{ position: "absolute", left: 0, right: 0, bottom: 0, px: { xs: 1, md: 4 }, pb: { xs: 1.5, md: 2.5 }, pt: 8,
         background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 100%)",
         opacity: fatalError ? 0 : showOverlay ? 1 : 0, transform: showOverlay ? "translateY(0)" : "translateY(12px)", transition: "opacity 280ms ease, transform 280ms ease", pointerEvents: !fatalError && showOverlay ? "auto" : "none" }}>
         <Stack direction="row" alignItems="center" spacing={2}>
@@ -728,7 +841,7 @@ export default function CustomVideoPlayer({
         </Stack>
 
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 0.5, gap: 1 }}>
-          <Stack direction="row" alignItems="center" spacing={0.5}>
+          <Stack direction="row" alignItems="center" spacing={{ xs: 0, sm: 0.5 }}>
             <Tooltip title={playing ? "Pausa (Spazio)" : "Riproduci (Spazio)"}>
               <IconButton onClick={togglePlay} data-testid="play-pause-button" aria-label={playing ? "Pausa" : "Riproduci"} sx={ctrlBtnSx}>
                 {playing ? <PauseRoundedIcon sx={{ fontSize: 34 }} /> : <PlayArrowRoundedIcon sx={{ fontSize: 34 }} />}
@@ -740,19 +853,19 @@ export default function CustomVideoPlayer({
             <Tooltip title="Avanti 10s (→)">
               <IconButton onClick={() => skip(SKIP_SECONDS)} data-testid="skip-forward-button" aria-label="Avanti 10 secondi" sx={ctrlBtnSx}><Forward10RoundedIcon sx={{ fontSize: 30 }} /></IconButton>
             </Tooltip>
-            <Stack direction="row" alignItems="center" sx={{ "&:hover .vol-slider": { width: 96, opacity: 1, ml: 1 } }}>
+            <Stack direction="row" alignItems="center" sx={{ "&:hover .vol-slider, &:focus-within .vol-slider": { width: { xs: 0, sm: 96 }, opacity: { xs: 0, sm: 1 }, ml: { xs: 0, sm: 1 }, pointerEvents: { xs: "none", sm: "auto" } } }}>
               <Tooltip title={muted ? "Attiva audio (M)" : "Disattiva audio (M)"}>
-                <IconButton onClick={toggleMute} data-testid="mute-button" aria-label="Volume" sx={ctrlBtnSx}><VolumeIcon sx={{ fontSize: 28 }} /></IconButton>
+                <IconButton onClick={toggleMute} data-testid="mute-button" aria-label="Volume" sx={{ ...ctrlBtnSx, zIndex: 1 }}><VolumeIcon sx={{ fontSize: 28 }} /></IconButton>
               </Tooltip>
               <Slider
                 className="vol-slider" data-testid="volume-slider" aria-label="Volume" size="small"
                 min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(_e, v) => changeVolume(Number(v))}
-                sx={{ width: 0, opacity: 0, ml: 0, color: "#fff", transition: "width 220ms ease, opacity 220ms ease, margin 220ms ease", "& .MuiSlider-thumb": { width: 12, height: 12 } }}
+                sx={{ width: 0, opacity: 0, ml: 0, pointerEvents: "none", color: "#fff", transition: "width 220ms ease, opacity 220ms ease, margin 220ms ease", "& .MuiSlider-thumb": { width: 12, height: 12 } }}
               />
             </Stack>
           </Stack>
 
-          <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
+          <Stack direction="row" alignItems="center" spacing={{ xs: 0, sm: 0.5 }} sx={{ minWidth: 0 }}>
             {hasNext && onNext && (
               <Tooltip title="Episodio successivo">
                 <IconButton onClick={onNext} data-testid="next-episode-button" aria-label="Episodio successivo" sx={ctrlBtnSx}><SkipNextRoundedIcon sx={{ fontSize: 32 }} /></IconButton>
@@ -760,86 +873,61 @@ export default function CustomVideoPlayer({
             )}
 
             {qualityLevels.length > 0 && (
-              <Box
-                data-testid="quality-selector-bar"
-                aria-label="Selezione qualità video"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.5,
-                  maxWidth: { xs: 180, sm: 320, md: "none" },
-                  overflowX: "auto",
-                  overflowY: "hidden",
-                  px: 0.25,
-                  py: 0.25,
-                  scrollbarWidth: "none",
-                  "&::-webkit-scrollbar": { display: "none" },
-                }}
-              >
-                <Box
-                  component="button"
-                  type="button"
-                  onClick={() => selectQuality("auto")}
-                  data-testid="quality-option-auto"
-                  aria-pressed={selectedQuality === "auto"}
-                  sx={{
-                    ...qualityBtnSx,
-                    ...(selectedQuality === "auto" ? {
-                      bgcolor: "#fff",
-                      color: "#000",
-                      borderColor: "#fff",
-                      "&:hover": { bgcolor: "rgba(255,255,255,0.88)", color: "#000", borderColor: "#fff" },
-                    } : {}),
-                  }}
-                >
-                  Auto
-                </Box>
-
-                {qualityLevels.map((q) => {
-                  const active = selectedQuality === q.index;
-                  return (
-                    <Tooltip key={`${q.index}-${q.width}x${q.height}`} title={`${q.width}×${q.height}${q.bitrate ? ` · ${Math.round(q.bitrate / 100000) / 10} Mbps` : ""}`}>
-                      <Box
-                        component="button"
-                        type="button"
-                        onClick={() => selectQuality(q.index)}
-                        data-testid={`quality-option-${q.height}`}
-                        aria-pressed={active}
-                        sx={{
-                          ...qualityBtnSx,
-                          ...(active ? {
-                            bgcolor: "#fff",
-                            color: "#000",
-                            borderColor: "#fff",
-                            "&:hover": { bgcolor: "rgba(255,255,255,0.88)", color: "#000", borderColor: "#fff" },
-                          } : {}),
-                        }}
-                      >
-                        {q.label}
-                      </Box>
-                    </Tooltip>
-                  );
-                })}
+              <Box component="button" type="button" onClick={openMenu("quality")} sx={{
+                ...qualityBtnSx, minWidth: { xs: 42, sm: 48 }, px: { xs: .25, sm: 1 }, display: "inline-flex", alignItems: "center", gap: .25,
+                backdropFilter: "blur(10px)", whiteSpace: "nowrap",
+              }} aria-label="Qualità video" aria-haspopup="menu" aria-expanded={menuOpen && menu.kind === "quality"} data-testid="quality-menu">
+                {chosenLevel?.label || "Auto"}<KeyboardArrowUpRoundedIcon sx={{ fontSize: 16 }} />
               </Box>
             )}
-
-            {audioTracks.length > 1 && (
-              <>
-                <Tooltip title="Lingua audio">
-                  <IconButton onClick={(e) => setAudioMenuAnchor(e.currentTarget)} data-testid="audio-track-button" aria-label="Lingua audio" sx={ctrlBtnSx}><TranslateRoundedIcon sx={{ fontSize: 26 }} /></IconButton>
-                </Tooltip>
-                <Menu anchorEl={audioMenuAnchor} open={!!audioMenuAnchor} onClose={() => setAudioMenuAnchor(null)}
-                  anchorOrigin={{ vertical: "top", horizontal: "center" }} transformOrigin={{ vertical: "bottom", horizontal: "center" }}
-                  PaperProps={{ sx: { bgcolor: "rgba(9,9,12,0.95)", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", minWidth: 180 } }}>
-                  {audioTracks.map((t) => (
-                    <MenuItem key={t.id} selected={t.id === audioTrackId} onClick={() => selectAudioTrack(t.id)}
-                      sx={{ "&.Mui-selected": { bgcolor: "rgba(229,9,20,0.25)" }, "&.Mui-selected:hover": { bgcolor: "rgba(229,9,20,0.35)" } }}>
-                      {t.name}{t.lang ? ` (${t.lang})` : ""}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </>
-            )}
+            <Tooltip title="Riproduci dall’inizio">
+              <IconButton onClick={restart} aria-label="Riproduci dall’inizio" data-testid="restart-button" sx={ctrlBtnSx}>
+                <RestartAltRoundedIcon sx={{ fontSize: 26 }} />
+              </IconButton>
+            </Tooltip>
+            {pipSupported && <Tooltip title={pip ? "Esci da Picture-in-Picture" : "Picture-in-Picture"}>
+              <IconButton onClick={togglePip} aria-label={pip ? "Esci da Picture-in-Picture" : "Picture-in-Picture"}
+                aria-pressed={pip} data-testid="pip-button" sx={ctrlBtnSx}>
+                <PictureInPictureAltRoundedIcon sx={{ fontSize: 26 }} />
+              </IconButton>
+            </Tooltip>}
+            <Tooltip title="Impostazioni">
+              <IconButton onClick={openMenu("settings")} aria-label="Impostazioni" aria-haspopup="menu"
+                aria-expanded={menuOpen && menu.kind !== "quality"} data-testid="settings-menu" sx={ctrlBtnSx}>
+                <SettingsRoundedIcon sx={{ fontSize: 26 }} />
+              </IconButton>
+            </Tooltip>
+            <Menu container={containerRef.current} anchorEl={menu?.anchor} open={menuOpen} onClose={closeMenu}
+              anchorOrigin={{ vertical: "top", horizontal: "right" }} transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+              PaperProps={{ className: "watch-glass-menu", sx: {
+                mb: 1, minWidth: { xs: 168, sm: 208 }, maxWidth: "calc(100vw - 24px)", bgcolor: "rgba(9,9,12,.87)",
+                backdropFilter: "blur(20px) saturate(150%)", color: "#fff",
+                borderRadius: 2, border: "1px solid rgba(255,255,255,.14)",
+              } }}>
+              {menu?.kind === "quality" ? [
+                row("quality-option-auto", "Automatica", selectedQuality === "auto", () => { selectQuality("auto"); closeMenu(); }),
+                ...qualityLevels.map((q) => row(`quality-option-${q.height}`, q.label, selectedQuality === q.index,
+                  () => { selectQuality(q.index); closeMenu(); })),
+              ] : menu?.kind === "audio" ? [
+                row("settings-back", "‹ Impostazioni", false, () => setMenu({ ...menu, kind: "settings" })),
+                ...audioTracks.map((t) => row(`audio-option-${t.id}`, t.name, t.id === audioTrackId, () => selectAudioTrack(t.id))),
+              ] : menu?.kind === "subtitles" ? [
+                row("settings-back", "‹ Impostazioni", false, () => setMenu({ ...menu, kind: "settings" })),
+                row("subtitle-off", "Disattivati", subtitleId === -1, () => pickSubtitle(-1)),
+                ...subtitles.map((t) => row(`subtitle-option-${t.id}`, t.name, subtitleId === t.id, () => pickSubtitle(t.id))),
+              ] : menu?.kind === "speed" ? [
+                row("settings-back", "‹ Impostazioni", false, () => setMenu({ ...menu, kind: "settings" })),
+                ...[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => row(`speed-${rate}`,
+                  rate === 1 ? "Normale" : `${rate.toLocaleString("it-IT")}×`, speed === rate, () => pickSpeed(rate))),
+              ] : menu?.kind === "settings" ? [
+                <MenuItem key="audio" className="watch-menu-row" data-testid="settings-audio" disabled={!audioTracks.length}
+                  onClick={() => setMenu({ ...menu, kind: "audio" })}>Lingua audio<span className="watch-menu-chevron" aria-hidden="true">›</span></MenuItem>,
+                <MenuItem key="subtitles" className="watch-menu-row" data-testid="settings-subtitles" disabled={!subtitles.length}
+                  onClick={() => setMenu({ ...menu, kind: "subtitles" })}>Sottotitoli<span className="watch-menu-chevron" aria-hidden="true">›</span></MenuItem>,
+                <MenuItem key="speed" className="watch-menu-row" data-testid="settings-speed"
+                  onClick={() => setMenu({ ...menu, kind: "speed" })}>Velocità · {speed.toLocaleString("it-IT")}×<span className="watch-menu-chevron" aria-hidden="true">›</span></MenuItem>,
+              ] : null}
+            </Menu>
             <Tooltip title={isFullscreen ? "Esci da schermo intero (F)" : "Schermo intero (F)"}>
               <IconButton onClick={toggleFullscreen} data-testid="fullscreen-button" aria-label="Schermo intero" sx={ctrlBtnSx}>
                 {isFullscreen ? <FullscreenExitRoundedIcon sx={{ fontSize: 30 }} /> : <FullscreenRoundedIcon sx={{ fontSize: 30 }} />}
