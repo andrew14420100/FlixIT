@@ -259,10 +259,16 @@ function EmbedPlayer({ item }) {
 }
 
 function legacyItems(directItems) {
-  return (directItems || []).map((item, index) => ({
-    id: "direct:" + item.url, url: item.url, title: index === 0 ? "Trailer ufficiale" : item.label || "Trailer",
-    kind: "Trailer", language: "it", languageLabel: "Italiano", sourceLabel: "Fonte ufficiale",
-  }));
+  return (directItems || []).map((item, index) => {
+    const generated = item.source === "generated";
+    return {
+      id: "direct:" + item.url, url: item.url,
+      title: generated ? item.label : index === 0 ? "Trailer ufficiale" : item.label || "Trailer",
+      kind: "Trailer", language: generated ? "" : "it",
+      languageLabel: generated ? "Audio del contenuto" : "Italiano",
+      sourceLabel: generated ? "Dove Guardarlo" : "Fonte ufficiale",
+    };
+  });
 }
 
 function legacyLinks(videos) {
@@ -274,17 +280,21 @@ function legacyLinks(videos) {
 
 export default function CinematicVideos({ mediaType, mediaId, directItems, videos, backdropUrl, onActiveChange }) {
   const playlist = useVideoPlaylist(mediaType, mediaId);
+  const generated = directItems?.find((item) => item.source === "generated");
+  const showVideo = useCallback((item) => !generated || String(item.kind || "").toLowerCase() !== "trailer", [generated]);
   const items = useMemo(() => {
-    const streams = playlist.failed || (!playlist.items.length && playlist.loading) ? legacyItems(directItems) : playlist.items;
+    const streams = generated
+      ? [...legacyItems([generated]), ...playlist.items.filter(showVideo)]
+      : playlist.failed || (!playlist.items.length && playlist.loading) ? legacyItems(directItems) : playlist.items;
     const embeds = (playlist.failed ? [] : playlist.links)
-      .filter((link) => link.embeddable && embedUrl(link))
+      .filter((link) => showVideo(link) && link.embeddable && embedUrl(link))
       .map((link) => ({ ...link, embed: true, sourceLabel: link.site }));
     // Copertina della misura giusta: la grande con srcset, le miniature della playlist a 300 px.
     const thumb = coverTmdb(backdropUrl, "w1280");
     const small = coverTmdb(backdropUrl, "w300");
     return [...streams, ...embeds].map((r) => ({ ...r, thumb, small }));
-  }, [playlist.failed, playlist.loading, playlist.items, playlist.links, directItems, backdropUrl]);
-  const links = playlist.failed ? legacyLinks(videos) : playlist.links.filter((link) => !(link.embeddable && embedUrl(link)));
+  }, [playlist.failed, playlist.loading, playlist.items, playlist.links, directItems, backdropUrl, generated, showVideo]);
+  const links = (playlist.failed ? legacyLinks(videos) : playlist.links.filter((link) => !(link.embeddable && embedUrl(link)))).filter(showVideo);
 
   const [currentId, setCurrentId] = useState(null);
   const [playing, setPlaying] = useState(false);
