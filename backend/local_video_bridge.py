@@ -1,5 +1,8 @@
+import json
 import logging
+import os
 import re
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -14,12 +17,45 @@ KEY = re.compile(
     r"(movie/[1-9]\d{0,11}|tv/[1-9]\d{0,11}/[1-9]\d{0,11}/[1-9]\d{0,11})"
 )
 
+def configured_hls_sources():
+    try:
+        sources = json.loads(os.getenv("FLIXIT_HLS_SOURCES", "{}"))
+    except ValueError:
+        logger.warning("FLIXIT_HLS_SOURCES non contiene JSON valido")
+        return {}
+    if not isinstance(sources, dict):
+        logger.warning("FLIXIT_HLS_SOURCES deve essere un oggetto JSON")
+        return {}
+
+    valid = {}
+    for key, url in sources.items():
+        if not KEY.fullmatch(key) or not isinstance(url, str):
+            continue
+        if any(char.isspace() or char == "\\" for char in url):
+            continue
+        try:
+            parts = urlsplit(url)
+            if (parts.scheme == "https" and parts.hostname and not parts.username
+                    and parts.password is None and not parts.fragment
+                    and parts.path.lower().endswith(".m3u8")):
+                valid[key] = url
+        except ValueError:
+            continue
+    return valid
+
+
 def install_local_video_bridge(app, get_current_user):
+    hls_sources = configured_hls_sources()
 
     @app.get("/api/local-video/resolve/{key:path}")
     async def resolve(key: str, user=Depends(get_current_user)):
         if not KEY.fullmatch(key):
             raise HTTPException(400, "Identificativo non valido")
+
+        if key in hls_sources:
+            url = hls_sources[key]
+            return {"success": True, "stream": url, "streamUrl": url,
+                    "type": "hls", "source": "configured-hls"}
 
         try:
             async with httpx.AsyncClient(
