@@ -160,6 +160,14 @@ async def associate_if_identified(col, row, fetch_tmdb):
         return False
 
 
+def save_resolution(col, row, resolutions):
+    heights = [int(x) for x in re.findall(r"\b([1-9]\d{2,3})p?\b", str(resolutions or "").lower())]
+    if row and heights:
+        quality = f"{max(heights)}p"
+        if row.get("quality") != quality:
+            col.update_one({"_id": row["_id"]}, {"$set": {"quality": quality}})
+
+
 def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
     router = APIRouter()
 
@@ -184,6 +192,7 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
             if not row:
                 imported += record_pending(col, library, host, video.guid, video.title)
                 row = col.find_one({"_id": oid})
+            save_resolution(col, row, video.availableResolutions)
             if row and row.get("bunny_state") == "pending":
                 pending.append(row)
         semaphore = asyncio.Semaphore(4)
@@ -254,6 +263,7 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                 return {"status": "ignored"}
             record_pending(col, library, host, guid, info.get("title"))
             row = col.find_one({"_id": oid, "bunny_state": "pending"})
+            save_resolution(col, row, info.get("availableResolutions"))
         if row and await associate_if_identified(col, row, fetch_tmdb):
             return {"status": "linked"}
         return {"status": "received"}

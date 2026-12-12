@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_ENDPOINT_URL } from "src/constant";
 
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
+import Play from "@mui/icons-material/PlayArrowRounded";
+
 const STILL_BASE = "https://image.tmdb.org/t/p/";
 
 function aired(dateText) {
@@ -22,6 +27,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
   const wanted = seasons.some((season) => Number(season.season_number) === Number(initialSeason))
     ? Number(initialSeason)
     : firstSeason;
+  const [anchor, setAnchor] = useState(null);
   const [selected, setSelected] = useState(wanted);
   useEffect(() => setSelected(wanted), [mediaId, wanted]);
 
@@ -58,21 +64,27 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
       <div className="dc-section__head">
         <h2 id="dc-episodes-title" className="dc-h2">Episodi</h2>
         {seasons.length > 1 ? (
-          <label className="dc-season">
-            <span className="dc-visually-hidden">Stagione</span>
-            <select
-              className="dc-glass dc-season__select"
-              value={selected}
-              onChange={(event) => setSelected(Number(event.target.value))}
-              data-testid="detail-season-select"
-            >
-              {seasons.map((season) => (
-                <option key={season.season_number} value={season.season_number}>
-                  {season.name || "Stagione " + season.season_number}
-                </option>
+          <>
+            <button type="button" className="lh-island season-glass" data-testid="detail-season-select"
+              aria-haspopup="menu" aria-expanded={!!anchor} aria-controls={anchor ? "season-menu" : undefined}
+              onClick={event => setAnchor(event.currentTarget)}>
+              <span className="lh-nav__link">Stagione {selected}<ExpandMore /></span>
+            </button>
+            <Menu id="season-menu" anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+              transformOrigin={{ vertical: "top", horizontal: "right" }}
+              PaperProps={{className:"lh-pop lh-navpop season-options"}}
+              MenuListProps={{"aria-label":"Scegli stagione"}}>
+              {seasons.map(({season_number:n,name}) => (
+                <MenuItem key={n} selected={Number(n) === selected}
+                  className={"lh-navpop__item lh-mi" + (Number(n) === selected ? " is-active" : "")}
+                  onClick={() => {setSelected(Number(n)); setAnchor(null);}}>
+                  {name || "Stagione " + n}
+                </MenuItem>
               ))}
-            </select>
-          </label>
+            </Menu>
+          </>
+
         ) : (
           <span className="dc-section__count">{seasons[0].name || "Stagione 1"}</span>
         )}
@@ -80,6 +92,8 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
 
       {query.isLoading ? (
         <div className="dc-episodes__empty">Caricamento episodi…</div>
+      ) : query.isError ? (
+        <button className="dc-glass dc-pill" onClick={() => query.refetch()}>Riprova a caricare gli episodi</button>
       ) : episodes.length ? (
         <ol className="dc-episodes">
           {episodes.map((episode) => {
@@ -92,13 +106,13 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
             const runtime = Number(episode.runtime || 0);
             return (
               <li key={episode.id || number}>
-                <div
-                  className={"dc-episode dc-episode--static" + (current ? " is-current" : "")}
-                  style={{ cursor: "default" }}
-                >
+                <button type="button" className={"dc-episode" + (current ? " is-current" : "")}
+                  aria-label={`Guarda stagione ${selected}, episodio ${number} · ${episode.name || ""}`}
+                  onClick={() => onPlayEpisode(selected, number)}>
                   <span className="dc-episode__num" aria-hidden="true">{number}</span>
                   <span className="dc-episode__thumb">
                     {still ? <img src={still} srcSet={stillSet} sizes="(max-width: 700px) 132px, 208px" alt="" loading="lazy" decoding="async" /> : null}
+                    <span className="dc-episode__play" aria-hidden="true"><Play /></span>
                     {current ? <span className="dc-episode__bar" style={{ width: Math.max(4, progressRatio * 100) + "%" }} /> : null}
                   </span>
                   <span className="dc-episode__text">
@@ -108,7 +122,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                     </span>
                     {episode.overview ? <span className="dc-episode__desc">{episode.overview}</span> : null}
                   </span>
-                </div>
+                </button>
               </li>
             );
           })}

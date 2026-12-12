@@ -143,7 +143,9 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch, unique)
         assert api.post(f"{path}?page=2", token=token).json() == {"imported": 0, "linked": 0, "next_page": None}
         result = sources.find_one({"_id": bunny_stream.source_id(library, ready)})
         assert result["hls_url"] == f"https://{host}/{ready}/playlist.m3u8"
+        assert result["quality"] == "720p"
         if unique:
+            assert api.get("/api/public/torrent/qualities").json()["tv:76479:1:7"] == 720
             assert result["bunny_state"] == "linked" and result["enabled"] is True
             assert (result["title"], result["tmdb_id"], result["season"], result["episode"]) == ("The Boys", 76479, 1, 7)
             assert result["generated_trailer"] == {"state": "queued", "duration": 90}

@@ -164,12 +164,12 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
   const homeSeed = useMemo(() => readHomeVisualSeed(typeSlug, mediaId), [typeSlug, mediaId]);
 
   const detailQuery = useGetAppendedVideosQuery({ mediaType: type, id: mediaId }, { skip: !mediaId });
-  const detail = detailQuery.data || cachedDetail || homeSeed?.detail || null;
+  const detail = detailQuery.currentData || cachedDetail || homeSeed?.detail || null;
   const detailError = !!detailQuery.isError && !detail;
 
   useEffect(() => {
-    if (detailQuery.data) writeDetailCache(typeSlug, mediaId, detailQuery.data);
-  }, [detailQuery.data, typeSlug, mediaId]);
+    if (detailQuery.currentData) writeDetailCache(typeSlug, mediaId, detailQuery.currentData);
+  }, [detailQuery.currentData, typeSlug, mediaId]);
 
   const englishFallback = useQuery({
     queryKey: ["dp-detail-en-fallback", typeSlug, mediaId],
@@ -338,8 +338,8 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     { skip: !isTV || !mediaId }
   );
   const episodeInfo = useMemo(
-    () => (seasonDetails.data?.episodes || EMPTY).find((item) => Number(item?.episode_number) === episode) || null,
-    [seasonDetails.data, episode]
+    () => (seasonDetails.currentData?.episodes || EMPTY).find((item) => Number(item?.episode_number) === episode) || null,
+    [seasonDetails.currentData, episode]
   );
 
   const duration = hasRealProgress ? Number(progressItem?.duration || 0) : 0;

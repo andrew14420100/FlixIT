@@ -28,8 +28,8 @@ function Trend({ trend }) {
   }[trend.dir];
   return (
     <span className={"t10__trend is-" + trend.dir} title={label} aria-label={label}>
-      {trend.dir === "up" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2l4.5 6h-9z" /></svg>{trend.by}</> : null}
-      {trend.dir === "down" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10L1.5 4h9z" /></svg>{trend.by}</> : null}
+      {trend.dir === "up" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4" /></svg>{trend.by}</> : null}
+      {trend.dir === "down" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v9.5M2 6.5l4 4 4-4" /></svg>{trend.by}</> : null}
       {trend.dir === "same" ? "=" : null}
       {trend.dir === "new" ? "Nuovo" : null}
     </span>
@@ -62,7 +62,7 @@ export default function Top10Row({ title, items }) {
   useEffect(() => {
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => { window.clearTimeout(timer.current); window.removeEventListener("resize", measure); };
   }, [measure, list.length]);
 
   const onScroll = () => {
@@ -75,6 +75,7 @@ export default function Top10Row({ title, items }) {
   const move = (dir) => {
     const el = trackRef.current;
     if (!el) return;
+    onScroll();
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
 
@@ -82,13 +83,17 @@ export default function Top10Row({ title, items }) {
 
   return (
     <section className="t10" data-testid="top10-slider" aria-label={title}>
-      <h2 className="t10__title">{title}</h2>
+      <div className="rank-head">
+        <h2 className="t10__title">{title}</h2>
+        {!phone && !(edges.start && edges.end) && <div className="lh-island rank-controls">
+          {[-1,1].map(dir => <button key={dir} type="button" aria-label={dir < 0 ? "Indietro" : "Avanti"}
+            disabled={dir < 0 ? edges.start : edges.end} onClick={() => move(dir)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>)}
+        </div>}
+      </div>
       <div className="t10__rail">
-        {!phone && !edges.start ? (
-          <button type="button" className="t10__arrow t10__arrow--prev" aria-label="Indietro" onClick={() => move(-1)}>
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-        ) : null}
+
         <ol className="t10__track" ref={trackRef} onScroll={onScroll}>
           {list.map((item, index) => {
             const mediaType = item?.type === "tv" || item?.media_type === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie;
@@ -103,11 +108,6 @@ export default function Top10Row({ title, items }) {
             );
           })}
         </ol>
-        {!phone && !edges.end ? (
-          <button type="button" className="t10__arrow t10__arrow--next" aria-label="Avanti" onClick={() => move(1)}>
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-        ) : null}
       </div>
     </section>
   );

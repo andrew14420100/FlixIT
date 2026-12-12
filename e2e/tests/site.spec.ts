@@ -113,17 +113,13 @@ test.describe("Navigazione", () => {
 });
 
 test.describe("Dettaglio", () => {
-  test("«Dove guardarlo» elenca le piattaforme e si chiude", async ({ page }, info) => {
+  test("La scheda apre il player con Guarda", async ({ page }, info) => {
     const errors = trackErrors(page);
     await page.goto("/browse/movie/438631");
     await expect(page.getByTestId("detail-page")).toBeVisible({ timeout: 30_000 });
-    await page.getByTestId("detail-where-to-watch").click();
-    const sheet = page.getByTestId("where-to-watch");
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId("where-to-watch-provider").first().or(sheet.getByTestId("where-to-watch-empty"))).toBeVisible();
-    await shot(page, info, "dove-guardarlo");
-    await page.getByTestId("where-to-watch-close").click();
-    await expect(sheet).toBeHidden();
+    await expect(page.getByTestId("detail-where-to-watch")).toHaveCount(0);
+    await page.getByTestId("detail-watch").click();
+    await expect(page).toHaveURL(/watch\/movie\/438631/);
     expect(errors).toEqual([]);
   });
 });
