@@ -54,3 +54,24 @@ di saltare verso la fine del trailer e che «Guarda» apra il video completo.
 Disattivare o rimuovere una sorgente la esclude dalla scheda. Per ritirare anche
 l'URL precedente, rimuovi il relativo MP4 dalla Storage Zone e svuota la cache
 CDN di quell'URL.
+
+## Importazione automatica da Bunny Stream nello Studio
+
+Sul backend Render aggiungi `FLIXIT_BUNNY_STREAM_LIBRARY_ID` con l'ID numerico
+della libreria e `FLIXIT_BUNNY_STREAM_READ_KEY` con la sua chiave API di sola
+lettura. Usa il medesimo `FLIXIT_TRAILER_BUNNY_HOST` della configurazione sopra.
+
+In Bunny Stream, nelle impostazioni della libreria, configura come URL del
+webhook `https://doveguardarlo.eu/api/webhooks/bunny-stream` dopo la pubblicazione.
+Il sito verifica la firma e importa il video dopo la codifica completa.
+
+- Per associare subito un film, imposta il titolo Bunny come
+  `[tmdb:movie:12345] Titolo del film`.
+- Per associare subito un episodio, usa
+  `[tmdb:tv:12345:1:2] Titolo della serie` per stagione 1, episodio 2.
+- Senza un riferimento valido, apri **Studio → Sorgenti HLS → Video Bunny da associare**.
+  Seleziona il titolo TMDB nel modulo già compilato e salva.
+
+Quando la sorgente viene associata, «Guarda» è disponibile e il trailer entra
+in coda. La sola ricezione del webhook funziona sul backend web esistente.
+Il montaggio richiede che il worker descritto sopra sia in esecuzione.

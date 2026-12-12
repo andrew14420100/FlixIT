@@ -277,6 +277,7 @@ class AdminSourceInput(BaseModel):
     magnet: str = Field(default="", max_length=4000)
     hls_url: str = Field(default="", max_length=4000)
     trailer_duration: Literal[60, 90, 120] = 90
+    bunny_import_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{24}$")
     file_hint: str = Field(default="", max_length=200)
     origin: str = Field(default="", max_length=300)
     quality: str = Field(default="", max_length=20)
@@ -434,9 +435,11 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     from bson import ObjectId
 
     col = db["torrent_sources"]
+    from services.bunny_stream import VISIBLE_SOURCE, associate, register_bunny_stream
     from services.trailers.generated import initial_job, register_generated_trailers
 
     register_generated_trailers(app, col)
+    register_bunny_stream(app, col, fetch_tmdb)
 
     def _oid(source_id: str):
         try:
@@ -446,11 +449,26 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     @router.get("/api/admin/torrent/sources")
     async def admin_list_sources(_admin=Depends(get_current_admin)):
-        rows = [_admin_row(r) for r in col.find({"_test": {"$ne": True}}).sort("created_at", -1).limit(500)]
-        return {"items": rows}
+        rows = [_admin_row(r) for r in col.find({"_test": {"$ne": True}, **VISIBLE_SOURCE}).sort("created_at", -1).limit(500)]
+        imports = [_admin_row(r) for r in col.find({"bunny_state": "pending"}).sort("created_at", -1).limit(100)]
+        return {"items": rows, "bunny_imports": imports}
 
     @router.post("/api/admin/torrent/sources")
     async def admin_add_source(payload: AdminSourceInput, background_tasks: BackgroundTasks, admin=Depends(get_current_admin)):
+        actor = str((admin or {}).get("email") or (admin or {}).get("username") or "admin")
+        if payload.bunny_import_id:
+            row = col.find_one({"_id": _oid(payload.bunny_import_id), "bunny_state": "pending"})
+            if not row:
+                raise HTTPException(409, "Il video Bunny è già associato o è stato rimosso.")
+            if payload.media_type == "tv" and ((payload.season or 0) <= 0 or (payload.episode or 0) <= 0):
+                raise HTTPException(422, "Per una serie indica stagione ed episodio")
+            target = {"media_type": payload.media_type, "tmdb_id": payload.tmdb_id,
+                      "season": payload.season if payload.media_type == "tv" else None,
+                      "episode": payload.episode if payload.media_type == "tv" else None}
+            result = associate(col, row, target, payload.title, payload.trailer_duration, actor)
+            if not result:
+                raise HTTPException(409, "Il video Bunny è già associato o è stato rimosso.")
+            return _admin_row(result)
         match = MAGNET_RE.match(payload.magnet.strip())
         if not match and not payload.hls_url.strip():
             raise HTTPException(status_code=422, detail="Magnet link non valido")
@@ -480,7 +498,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         if data.hls_url:
             doc["generated_trailer"] = initial_job(data.hls_url, payload.trailer_duration)
         doc.update({"info_hash": data.info_hash, "created_at": now, "updated_at": now,
-                    "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")})
+                    "created_by": actor})
         res = col.insert_one(doc)
         doc["_id"] = res.inserted_id
         if data.enabled and data.info_hash:
@@ -507,7 +525,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     @router.patch("/api/admin/torrent/sources/{source_id}")
     async def admin_toggle_source(source_id: str, data: SourceToggle, background_tasks: BackgroundTasks, _admin=Depends(get_current_admin)):
-        res = col.find_one_and_update({"_id": _oid(source_id)},
+        res = col.find_one_and_update({"_id": _oid(source_id), **VISIBLE_SOURCE},
                                       {"$set": {"enabled": data.enabled, "updated_at": datetime.now(timezone.utc)}},
                                       return_document=True)
         if not res:
@@ -592,7 +610,13 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     @router.delete("/api/admin/torrent/sources/{source_id}")
     async def admin_delete_source(source_id: str, _admin=Depends(get_current_admin)):
-        if col.delete_one({"_id": _oid(source_id)}).deleted_count == 0:
+        oid = _oid(source_id)
+        if col.update_one(
+            {"_id": oid, "bunny_state": "linked"},
+            {"$set": {"bunny_state": "removed", "enabled": False, "updated_at": datetime.now(timezone.utc)}},
+        ).matched_count:
+            return {"deleted": True}
+        if col.delete_one({"_id": oid, "bunny_state": {"$exists": False}}).deleted_count == 0:
             raise HTTPException(status_code=404, detail="Sorgente non trovata")
         return {"deleted": True}
 

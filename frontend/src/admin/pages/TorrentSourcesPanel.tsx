@@ -32,25 +32,36 @@ const TRAILER_STATES = {
 
 export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
+  const [bunnyImports, setBunnyImports] = useState([]);
+  const [bunnyImport, setBunnyImport] = useState(null);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const load = () => api('/api/admin/torrent/sources').then((d) => setItems(d.items || [])).catch(() => setItems([]));
+  const updateRows = (d) => {
+    setItems(d.items || []);
+    setBunnyImports(d.bunny_imports || []);
+  };
+  const load = () => api('/api/admin/torrent/sources').then(updateRows).catch(() => setItems([]));
   useEffect(() => { load(); }, []);
   const trailerPending = items?.some((row) => ['queued', 'processing'].includes(row.generated_trailer?.state));
   useEffect(() => {
     if (!trailerPending) return undefined;
     const timer = window.setInterval(() => {
-      api('/api/admin/torrent/sources').then((d) => setItems(d.items || [])).catch(() => {});
+      api('/api/admin/torrent/sources').then(updateRows).catch(() => {});
     }, 15_000);
     return () => window.clearInterval(timer);
   }, [trailerPending]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const close = () => { setOpen(false); setPicked(null); setForm(EMPTY); setError(''); };
+  const close = () => { setOpen(false); setPicked(null); setBunnyImport(null); setForm(EMPTY); setError(''); };
+  const openImport = (row) => {
+    setBunnyImport(row);
+    setForm({ ...EMPTY, hls_url: row.hls_url, origin: 'Bunny Stream' });
+    setOpen(true);
+  };
 
   const save = async () => {
     setError('');
@@ -65,6 +76,7 @@ export default function TorrentSourcesPanel({ notify }) {
       trailer_duration: Number(form.trailer_duration),
       origin: form.origin.trim(),
       enabled: true,
+      ...(bunnyImport ? { bunny_import_id: bunnyImport.id } : {}),
       ...(isTv ? { season: Number(form.season) || null, episode: Number(form.episode) || null } : {}),
     };
     setSaving(true);
@@ -119,6 +131,19 @@ export default function TorrentSourcesPanel({ notify }) {
         </Button>
       </Box>
 
+      <Box sx={{ mb: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Typography sx={{ fontWeight: 600, fontSize: 14 }}>Video Bunny da associare</Typography>
+          <Button size="small" sx={ghostBtn} onClick={load}>Aggiorna</Button>
+        </Box>
+        {bunnyImports.map((row) => (
+          <Box key={row.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Typography noWrap sx={{ fontSize: 13 }}>{row.title}</Typography>
+            <Button size="small" onClick={() => openImport(row)}>Associa</Button>
+          </Box>
+        ))}
+        {!bunnyImports.length && <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Nessun video in attesa di associazione.</Typography>}
+      </Box>
       {items === null ? (
         <CircularProgress size={20} />
       ) : items.length === 0 ? (
@@ -165,7 +190,7 @@ export default function TorrentSourcesPanel({ notify }) {
       )}
 
       <Dialog open={open} onClose={close} PaperProps={dialogPaper} fullWidth maxWidth="sm">
-        <DialogTitle sx={{ fontWeight: 700 }}>Aggiungi una sorgente HLS</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>{bunnyImport ? 'Associa video Bunny' : 'Aggiungi una sorgente HLS'}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
           {picked ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -180,13 +205,13 @@ export default function TorrentSourcesPanel({ notify }) {
               <TextField label="Episodio" type="number" size="small" value={form.episode} onChange={set('episode')} sx={fieldSx} />
             </Box>
           ) : null}
-          <TextField label="URL HLS" required multiline minRows={2} size="small" value={form.hls_url} onChange={set('hls_url')} sx={fieldSx} placeholder="https://video.example/playlist.m3u8" inputProps={{ 'data-testid': 'torrent-source-hls-url' }} />
+          <TextField label="URL HLS" required multiline minRows={2} size="small" value={form.hls_url} onChange={set('hls_url')} sx={fieldSx} placeholder="https://video.example/playlist.m3u8" inputProps={{ readOnly: !!bunnyImport, 'data-testid': 'torrent-source-hls-url' }} />
           <TextField select label="Durata trailer" size="small" value={form.trailer_duration} onChange={set('trailer_duration')} sx={fieldSx}>
             <MenuItem value={60}>1 minuto</MenuItem>
             <MenuItem value={90}>1 minuto e mezzo</MenuItem>
             <MenuItem value={120}>2 minuti</MenuItem>
           </TextField>
-          <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore" helperText="Facoltativo." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
+          {!bunnyImport && <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore" helperText="Facoltativo." inputProps={{ 'data-testid': 'torrent-source-origin' }} />}
           {error ? <Alert severity="error">{error}</Alert> : null}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
