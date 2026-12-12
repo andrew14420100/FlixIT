@@ -34,6 +34,8 @@ export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
   const [bunnyImports, setBunnyImports] = useState([]);
   const [bunnyImport, setBunnyImport] = useState(null);
+  const [bunnyPage, setBunnyPage] = useState(1);
+  const [importingBunny, setImportingBunny] = useState(false);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(null);
   const [form, setForm] = useState(EMPTY);
@@ -117,6 +119,24 @@ export default function TorrentSourcesPanel({ notify }) {
     } catch (e) { notify?.(e.message, 'error'); }
   };
 
+  const importBunny = async () => {
+    setImportingBunny(true);
+    try {
+      const result = await api(`/api/admin/torrent/sources/bunny/import?page=${bunnyPage}`, {
+        method: 'POST',
+      });
+      setBunnyPage(result.next_page || 1);
+      notify?.(result.imported
+        ? `Video Bunny da associare aggiunti: ${result.imported}`
+        : 'Nessun nuovo video pronto in questa pagina.', 'success');
+      load();
+    } catch (e) {
+      notify?.(e.message, 'error');
+    } finally {
+      setImportingBunny(false);
+    }
+  };
+
   return (
     <Box sx={{ mt: 3 }} data-testid="torrent-sources-panel">
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 1.5 }}>
@@ -134,7 +154,12 @@ export default function TorrentSourcesPanel({ notify }) {
       <Box sx={{ mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 14 }}>Video Bunny da associare</Typography>
-          <Button size="small" sx={ghostBtn} onClick={load}>Aggiorna</Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            <Button size="small" sx={ghostBtn} onClick={load}>Aggiorna</Button>
+            <Button size="small" sx={ghostBtn} disabled={importingBunny} onClick={importBunny}>
+              {importingBunny ? 'Importazione in corso…' : bunnyPage === 1 ? 'Importa da Bunny' : 'Importa altri video'}
+            </Button>
+          </Box>
         </Box>
         {bunnyImports.map((row) => (
           <Box key={row.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
