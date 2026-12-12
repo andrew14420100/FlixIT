@@ -22,7 +22,7 @@ interface Props {
   titleOverlay?: { logo?: string | null; title?: string } | null;
   comingBadge?: string | null;
   comingLogo?: string | null;
-  uhd?: boolean;
+  heightLabel?: number;
   mark?: any;
 }
 
@@ -66,7 +66,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     titleOverlay = null,
     comingBadge = null,
     comingLogo = null,
-    uhd = false,
+    heightLabel,
     mark = null,
   },
   ref
@@ -216,12 +216,18 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
             ) : null}
 
             {mark}
-            {uhd ? <span className="dg-uhd" title="Disponibile in 4K su una piattaforma ufficiale"><b>4K</b><small>UHD</small></span> : null}
-
+            {heightLabel ? <span className="dg-uhd" title="Risoluzione massima disponibile">{heightLabel === 2160 ? "4K UHD" : heightLabel + "p"}</span> : null}
             {watch && percent > 0 && (
+              <>
+              <div className="resume-glass">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+                {watch.season && watch.episode ? "S" + watch.season + " E" + watch.episode + " · " : ""}
+                {Math.max(1, Math.ceil((watch.duration - watch.progress) / 60))} min rimasti
+              </div>
               <div className="netflix-standard-card-progress-track" aria-hidden="true">
                 <div className="netflix-standard-card-progress-value" style={{ width: percent + "%" }} />
               </div>
+              </>
             )}
           </div>
         </div>

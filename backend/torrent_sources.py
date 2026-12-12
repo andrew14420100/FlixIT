@@ -346,6 +346,24 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=404)
         return {"magnet": source.magnet, "fileHint": source.file_hint, "quality": source.quality}
 
+    @router.get("/api/public/torrent/qualities")
+    def public_qualities():
+        fields = {"_id": 0, "media_type": 1, "tmdb_id": 1, "quality": 1, "season": 1, "episode": 1}
+        result = {}
+        for row in db["torrent_sources"].find({"enabled": True, "quality": {"$exists": True}}, fields):
+            quality = str(row.get("quality") or "").strip().lower()
+            if quality in ("4k", "4k uhd"):
+                quality = "2160p"
+            if not re.fullmatch(r"[1-9]\d{2,3}p", quality) or not row.get("tmdb_id"):
+                continue
+            key = f"{row.get('media_type')}:{row['tmdb_id']}"
+            keys = [key]
+            if row.get("media_type") == "tv":
+                keys.append(f"{key}:{row.get('season')}:{row.get('episode')}")
+            for target in keys:
+                result[target] = max(result.get(target, 0), int(quality[:-1]))
+        return result
+
     @router.get("/api/public/torrent/status")
     async def torrent_status():
         return {"enabled": is_enabled()}

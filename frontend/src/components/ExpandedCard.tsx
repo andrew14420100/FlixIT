@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { comingOf, comingSentence, platformLogoUrl } from "src/utils/coming";
 import { useUserFeatures, keyOf as alertKey } from "src/store/userFeatures";
 import "./coming.css";
@@ -7,7 +7,7 @@ import { MEDIA_TYPE } from "src/types/Common";
 import useAutomaticMediaAssets, { TMDB_IMAGE_BASE } from "src/hooks/useAutomaticMediaAssets";
 import "./NetflixMiniModalExact.css";
 import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
-import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
+import useUserTitleState from "src/pages/detail/useUserTitleState";
 
 export const TMDB_IMG = TMDB_IMAGE_BASE;
 
@@ -239,11 +239,6 @@ function ScHoverButton({ primary = false, soon = false, label, onClick, selected
 }
 
 export default function ExpandedCard({ item, mediaType, onPlay, onDetail, watch, showTitle = false }: any) {
-  const [inList, setInList] = useState(
-    !!firstValue(item?.isInPlaylist, item?.in_playlist, item?.inList, item?.in_list, false)
-  );
-  const [liked, setLiked] = useState(!!firstValue(item?.liked, item?.thumb_up, item?.favorite, false));
-
   const type = item?.type || item?.media_type || (mediaType === MEDIA_TYPE.Tv ? "tv" : "movie");
 const isAvailable = useLocalAvailability();
 const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
@@ -335,17 +330,8 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
     durationLabel = String(runtime).match(/min|h|ora/i) ? String(runtime) : `${runtime} min`;
   }
 
-  const toggleList = (event: any) => {
-    const next = !inList;
-    setInList(next);
-    item?.onToggleMyList?.(next, event);
-  };
-
-  const toggleFavorite = (event: any) => {
-    const next = !liked;
-    setLiked(next);
-    item?.onRate?.(next ? "like" : null, event);
-  };
+  const { inList, liked, toggleList, toggleLike: toggleFavorite } =
+    useUserTitleState(type, item?.id || item?.tmdbId || item?.tmdb_id, item, undefined);
 
   const removeFromContinueWatching = (event: any) => {
     watch?.onRemove?.(event);
@@ -394,10 +380,8 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
         <div className="sc-hover-controls">
             <ScHoverButton
               primary
-              label="Dove guardarlo"
-              onClick={() => openWhereToWatch({ mediaType: type, id: item?.id || item?.tmdbId || item?.tmdb_id, title, backdrop: cover })}
-            >
-              <WhereToWatchIcon size={22} />
+              label="Guarda" onClick={onPlay}>
+              <IconPlay />
             </ScHoverButton>
 
             <ScHoverButton
@@ -414,7 +398,7 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor" /></svg>
               </ScHoverButton>
             ) : (
-              <ScHoverButton label="Preferito" onClick={toggleFavorite} selected={liked}>
+              <ScHoverButton label={liked ? "Rimuovi Mi piace" : "Mi piace"} onClick={toggleFavorite} selected={liked}>
                 <IconStar filled={liked} />
               </ScHoverButton>
             )}
