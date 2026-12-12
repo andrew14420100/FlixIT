@@ -316,7 +316,7 @@ export function Component() {
   const hasHero = !!bootstrap?.hero?.contentId;
   const hasReadyRows = rows.length > 0 || continueItems.length > 0;
   const hasReadyHome = hasHero || hasReadyRows;
-  const continueTitle = username ? `${username}, continua a guardare` : "Continua a guardare";
+  const continueTitle = username ? `${username}, continua a guardare:` : "Continua a guardare:";
 
   // «Solo le mie piattaforme»: nelle file restano i titoli che sono sui miei abbonamenti.
   const myPlatforms = useUserFeatures((st) => st.platforms);

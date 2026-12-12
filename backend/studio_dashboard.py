@@ -146,10 +146,7 @@ def norm(text):
     return " ".join(re.findall(r"\w+", str(text or "").casefold()))
 
 
-async def identify(core, name):
-    if Path(name).name != name or "/" in name or "\\" in name or name.startswith(".") or Path(name).suffix.lower() not in {".mp4", ".mkv"}:
-        fail(400, "Sono ammessi solo file MP4 o MKV con nome valido")
-    stem = Path(name).stem
+async def identify_target(fetch_tmdb, stem):
     episode = re.search(r"S(\d+)E(\d+)", stem, re.I)
     kind = "tv" if episode else "movie"
     season, ep = map(int, episode.groups()) if episode else (0, 0)
@@ -166,26 +163,34 @@ async def identify(core, name):
         q = {"query": title, "include_adult": "false"}
         if year:
             q["first_air_date_year" if episode else "primary_release_year"] = year.group(1)
-        data = await core.fetch_tmdb_data(f"/search/{kind}", q) or {}
+        data = await fetch_tmdb(f"/search/{kind}", q) or {}
         found = [x for x in data.get("results", []) if norm(title) in {
             norm(x.get(f)) for f in ("title", "original_title", "name", "original_name")
         }]
         if len(found) != 1 or data.get("total_pages", 0) > 1:
             fail(422, "Corrispondenza TMDB ambigua o assente: aggiungere [tmdb-ID] al nome")
         media_id = int(found[0]["id"])
-    details = await core.fetch_tmdb_data(f"/{kind}/{media_id}")
+    details = await fetch_tmdb(f"/{kind}/{media_id}")
     if not details or int(details.get("id", 0)) != media_id:
         fail(422, "Identificativo TMDB non verificato")
     if episode:
-        detail_ep = await core.fetch_tmdb_data(f"/tv/{media_id}/season/{season}/episode/{ep}")
+        detail_ep = await fetch_tmdb(f"/tv/{media_id}/season/{season}/episode/{ep}")
         if not detail_ep or detail_ep.get("episode_number") != ep:
             fail(422, "Episodio TMDB non trovato")
     key = f"tv/{media_id}/{season}/{ep}" if episode else f"movie/{media_id}"
     if not KEY.fullmatch(key):
         fail(400, "Identificativo non valido")
+    return key, details.get("title") or details.get("name") or str(media_id)
+
+
+async def identify(core, name):
+    if Path(name).name != name or "/" in name or "\\" in name or name.startswith(".") or Path(name).suffix.lower() not in {".mp4", ".mkv"}:
+        fail(400, "Sono ammessi solo file MP4 o MKV con nome valido")
+    key, title = await identify_target(core.fetch_tmdb_data, Path(name).stem)
+    _, media_id, *episode = key.split("/")
     ext = Path(name).suffix.lower()
-    canonical = f"Serie S{season:02d}E{ep:02d} [tmdb-{media_id}]{ext}" if episode else f"Film [tmdb-{media_id}]{ext}"
-    return key, canonical, details.get("title") or details.get("name") or str(media_id)
+    canonical = f"Serie S{int(episode[0]):02d}E{int(episode[1]):02d} [tmdb-{media_id}]{ext}" if episode else f"Film [tmdb-{media_id}]{ext}"
+    return key, canonical, title
 
 
 def install_studio_dashboard(app, core):

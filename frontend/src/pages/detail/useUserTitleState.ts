@@ -26,6 +26,7 @@ async function postJson(url, body) {
 export default function useUserTitleState(typeSlug, mediaId, detail, onError) {
   const [inList, setInList] = useState(false);
   const [liked, setLiked] = useState(false);
+  const changed = useRef({ list: false, like: false });
   const busy = useRef({ list: false, like: false });
 
   useEffect(() => {
@@ -35,17 +36,17 @@ export default function useUserTitleState(typeSlug, mediaId, detail, onError) {
     let alive = true;
     const uid = encodeURIComponent(getUserId());
     getJson(API_URL + "/api/user/list/check/" + uid + "/" + typeSlug + "/" + mediaId)
-      .then((payload) => { if (alive) setInList(!!payload?.in_list); })
+      .then((payload) => { if (alive && !changed.current.list) setInList(!!payload?.in_list); })
       .catch(() => undefined);
     getJson(API_URL + "/api/user/like/check/" + uid + "/" + typeSlug + "/" + mediaId)
-      .then((payload) => { if (alive) setLiked(!!(payload?.liked ?? payload?.is_liked)); })
+      .then((payload) => { if (alive && !changed.current.like) setLiked(!!(payload?.liked ?? payload?.is_liked)); })
       .catch(() => undefined);
     return () => { alive = false; };
   }, [typeSlug, mediaId]);
 
   const toggleList = useCallback(async () => {
     if (!mediaId || busy.current.list) return;
-    busy.current.list = true;
+    changed.current.list = busy.current.list = true;
     const next = !inList;
     setInList(next);
     try {
@@ -67,7 +68,7 @@ export default function useUserTitleState(typeSlug, mediaId, detail, onError) {
 
   const toggleLike = useCallback(async () => {
     if (!mediaId || busy.current.like) return;
-    busy.current.like = true;
+    changed.current.like = busy.current.like = true;
     const next = !liked;
     setLiked(next);
     try {

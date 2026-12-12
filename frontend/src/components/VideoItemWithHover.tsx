@@ -11,7 +11,7 @@ import useAutomaticMediaAssets from "src/hooks/useAutomaticMediaAssets";
 import { getCDNImageUrl } from "src/config/cdnMapping";
 import ExpandedCard from "./ExpandedCard";
 import { comingBadge, comingOf, platformLogoUrl } from "src/utils/coming";
-import useUhdTitles, { uhdKey } from "src/hooks/useUhdTitles";
+import useSourceHeight from "src/hooks/useUhdTitles";
 import { MyPlatformMark } from "src/components/myPlatforms/MyPlatforms";
 import NetflixStandardCard from "./NetflixStandardCard";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
@@ -89,7 +89,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const mType = mediaType || MEDIA_TYPE.Movie;
   const typeSlug = mType === MEDIA_TYPE.Tv ? "tv" : "movie";
   const id = video?.id || video?.tmdbId || video?.tmdb_id;
-  const uhdSet = useUhdTitles();
+  const height = useSourceHeight(typeSlug, id, watch);
   const assetInput = useMemo(() => ({ ...video, id }), [video, id]);
 
   const embeddedStaticReady = useMemo(() => {
@@ -260,8 +260,9 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
       if (!intent) onEnter({ currentTarget: ref.current });
       return;
     }
-    goDetail(event);
-  }, [isMobile, suppressHover, open, intent, onEnter, goDetail]);
+    if (watch) goPlay(event);
+    else goDetail(event);
+  }, [watch, goPlay, isMobile, suppressHover, open, intent, onEnter, goDetail]);
 
   const trailerUrl = assets?.resolved_trailer?.enabled && assets?.resolved_trailer?.available
     ? (assets?.resolved_trailer?.trailer_url ||
@@ -348,7 +349,7 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
         portrait={posterCards}
         titleOverlay={posterCards && textlessPoster ? { logo: overlayLogo, title } : null}
         title={title}
-        href={detailHref}
+        href={watch ? `/${MAIN_PATH.watch}/${typeSlug}/${id}${typeSlug === "tv" ? `?s=${watch.season || 1}&e=${watch.episode || 1}` : ""}` : detailHref}
         onClick={handleCardClick}
 onMouseEnter={handleEnter}
 onFocus={handleFocus}
@@ -357,7 +358,7 @@ onBlur={handleBlur}
         watch={watch}
         testId={`video-card-${id}`}
         comingBadge={comingBadge(video)}
-        uhd={!!uhdSet?.has(uhdKey(video?.type || video?.media_type || mediaType, id))}
+        heightLabel={height}
         mark={video?.coming ? null : <MyPlatformMark type={video?.type || video?.media_type || mediaType} id={id} />}
         comingLogo={platformLogoUrl(comingOf(video))}
       />

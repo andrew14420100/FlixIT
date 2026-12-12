@@ -11,7 +11,7 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { youTubeKey } from "src/components/YouTubeTrailer";
-import { WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
+
 import { directTrailerUrl } from "./detailUtils";
 import { hiResTmdb, tmdbLogoSrcSet, tmdbSrcSet } from "./imageQuality";
 import { autoplayAllowed } from "src/utils/videoBudget";
@@ -39,7 +39,7 @@ const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
 const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
 const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
 
-export default function CinematicHero({ data, extras, inList, liked, onWhereToWatch, onWatch, onToggleList, onToggleLike, paused }) {
+export default function CinematicHero({ data, extras, inList, liked, onWatch, onToggleList, onToggleLike, paused }) {
   const {
     isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
     logoUrl, backdropUrls, trailerUrl, youtubeTrailerKey,
@@ -272,16 +272,6 @@ export default function CinematicHero({ data, extras, inList, liked, onWhereToWa
                 Guarda
               </button>
             ) : null}
-            <button
-              type="button"
-              className={onWatch ? "dc-glass dc-pill" : "dc-play dc-play--where"}
-              aria-haspopup="dialog"
-              onClick={onWhereToWatch}
-              data-testid="detail-where-to-watch"
-            >
-              <WhereToWatchIcon size={24} />
-              Dove guardarlo
-            </button>
             <button
               type="button"
               className={"dc-glass dc-pill" + (inList ? " is-on" : "")}

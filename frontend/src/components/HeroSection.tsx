@@ -19,7 +19,7 @@ import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useAutomaticMediaAssets, { tmdbImageUrl } from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
-import { openWhereToWatch, WhereToWatchIcon } from "src/components/whereToWatch/WhereToWatch";
+
 import TrailerPlayer from "./TrailerPlayer";
 import { youTubeKey } from "./YouTubeTrailer";
 import { autoplayAllowed } from "src/utils/videoBudget";
@@ -599,11 +599,13 @@ const handlePlay = () => {
       ? Math.floor(progress.progress)
       : 0;
 
-    navigate(
-      `/${MAIN_PATH.watch}/${typeSlug}/${featuredId}${
-        startTime > 0 ? `?t=${startTime}` : ""
-      }`
-    );
+    const params = new URLSearchParams();
+    if (typeSlug === "tv") {
+      params.set("s", String(progress?.season || 1));
+      params.set("e", String(progress?.episode || 1));
+    }
+    if (startTime > 0) params.set("t", String(startTime));
+    navigate(`/${MAIN_PATH.watch}/${typeSlug}/${featuredId}` + (params.toString() ? "?" + params : ""));
   };
 
   const handleMoreInfo = () => {
@@ -664,12 +666,8 @@ const handlePlay = () => {
               <button
                 type="button"
                 className="dgh__btn dgh__btn--main"
-                data-testid="mobile-hero-where"
-                aria-haspopup="dialog"
-                onClick={() => openWhereToWatch({ mediaType: typeSlug, id: featuredId, title: displayTitle, backdrop: backdropUrl })}
-              >
-                <WhereToWatchIcon size={22} />
-                <span>Dove guardarlo</span>
+                data-testid="mobile-hero-watch" onClick={handlePlay}>
+                <PlayArrowRoundedIcon /><span>Guarda</span>
               </button>
               <button type="button" className="dgh__btn dgh__btn--ghost" data-testid="mobile-hero-info" onClick={handleMoreInfo}>
                 <InfoOutlinedIcon sx={{ fontSize: 21 }} />
@@ -884,15 +882,9 @@ const handlePlay = () => {
             <Box
               component="button"
               type="button"
-              aria-label="Dove guardarlo"
-              aria-haspopup="dialog"
-              data-uia="where-to-watch-button"
-              data-testid="hero-where-to-watch"
-              className="netflix-home-action netflix-home-action-play"
-              onClick={() => openWhereToWatch({ mediaType: typeSlug, id: featuredId, title: displayTitle, backdrop: backdropUrl })}
-            >
-              <WhereToWatchIcon size={26} />
-              <span>Dove guardarlo</span>
+              aria-label="Guarda" data-testid="hero-watch"
+              className="netflix-home-action netflix-home-action-play" onClick={handlePlay}>
+              <PlayArrowRoundedIcon /><span>Guarda</span>
             </Box>
 
             <Box

@@ -129,3 +129,60 @@ html .lh button.lh-avatar.lh-avatar{display:block!important;width:var(--lh-h)!im
 html .lh .lh-avatar img{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}
 
 .lh-search__mine{color:#46d369;font-weight:600}
+
+/* Controlli condivisi con la navigazione */
+.lh-island:is(.season-glass,.saved-tabs,.rank-controls) {
+  --lh-h:46px; --lh-spring:cubic-bezier(.34,1.56,.64,1); --lh-ease:cubic-bezier(.16,1,.3,1);
+  padding:4px; color:white; gap:2px; flex:none;
+}
+.season-glass { cursor:pointer; font:inherit }
+.season-glass .lh-nav__link { gap:10px; padding:0 14px; font-size:14px }
+.season-glass svg { transition:transform .4s var(--lh-spring) }
+.season-glass[aria-expanded=true] svg { transform:rotate(180deg) }
+.season-glass[aria-expanded=true] span,.saved-tabs button[aria-pressed=true] { background:white;color:#101015 }
+.lh-pop.season-options { max-height:min(55vh,400px);overflow-y:auto;display:block;transform-origin:90% 0!important }
+.season-options ul {padding:0}
+.season-options .lh-navpop__item {font-weight:600;font-size:14px;line-height:1.35;white-space:normal;min-height:44px}
+.season-options .lh-navpop__item.is-active.Mui-selected {background:white;color:#101015}
+.saved-tabs {margin-bottom:20px}
+.saved-tabs button,.rank-controls button {
+  display:inline-flex; align-items:center; justify-content:center; height:100%; border:0;
+  border-radius:999px; padding:0 18px; background:transparent; color:white; cursor:pointer;
+  font:inherit; font-weight:650; font-size:14px; transition:background .22s,transform .32s var(--lh-spring)
+}
+.rank-head {display:flex;align-items:center;justify-content:space-between;margin:0 var(--t10-gutter) 12px;gap:12px}
+.rank-head .t10__title {padding:0;margin:0}
+.rank-controls button {width:38px;padding:0}
+.rank-controls button:disabled {opacity:.32;cursor:default}
+.rank-controls button:enabled:hover,.saved-tabs button[aria-pressed=false]:hover {background:#ffffff24}
+.rank-controls button:enabled:active,.saved-tabs button:active {transform:scale(.88)}
+.t10 .t10__trend {height:26px;padding:0 9px;border-radius:20px;gap:4px;font:750 12px/1 system-ui;font-variant-numeric:tabular-nums;background:#101118ed;border:1px solid #ffffff36;box-shadow:inset 0 1px #ffffff18,0 4px 12px #0005}
+.t10 .t10__trend svg {width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.t10 .t10__trend.is-up {color:#81ffd1}
+.t10 .t10__trend.is-down {color:#ff929d}
+.t10 .t10__trend.is-new {color:#ffe0ad}
+html body .netflix-standard-card-root :is(.mpm,.dg-uhd,.resume-glass) {
+  position:absolute;display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 14px);
+  color:white;background:rgba(9,10,15,.88);border:1px solid #ffffff42;box-shadow:0 3px 12px #0006,inset 0 1px #ffffff12;
+  backdrop-filter:blur(15px) saturate(155%);border-radius:20px;height:auto;min-height:25px;padding:4px 8px;
+  font:700 clamp(10px,.8vw,13px)/1.2 system-ui;letter-spacing:0;text-shadow:0 1px 3px black;pointer-events:none;z-index:4
+}
+html body .netflix-standard-card-root .mpm span {white-space:normal;overflow-wrap:anywhere}
+html body .netflix-standard-card-root .resume-glass {bottom:13px;left:7px;right:7px;justify-content:center;text-align:center;padding:6px 3px}
+.resume-glass svg {flex:none}
+html body .netflix-standard-card-root:has(.resume-glass) .mpm {display:none}
+html body .netflix-standard-card-root .netflix-standard-card-progress-track {position:absolute;inset:auto 9px 5px;width:auto;height:4px;background:#ffffff59;border-radius:8px;overflow:hidden;z-index:5}
+html body .netflix-standard-card-root .netflix-standard-card-progress-value {background:linear-gradient(90deg,#ff1546,#ff6675);height:100%;border-radius:inherit}
+.dc-page .dc-episode__play {opacity:1;background:transparent}
+.dc-page .dc-episode__play svg {background:#1011169e;color:white;border:1px solid #ffffff73;backdrop-filter:blur(12px);transition:transform .35s,background .25s}
+.dc-page .dc-episode:is(:hover,:focus-visible) .dc-episode__play svg {background:#fff;color:#16161a;transform:scale(1.09)}
+@media(prefers-reduced-motion:no-preference){
+  .dc-hero__actions [aria-pressed],.sc-hover-action {position:relative}
+  .dc-hero__actions [aria-pressed]:active,.sc-hover-action:active {transform:scale(.93)}
+  .dc-hero__actions [aria-pressed=true] svg,.sc-hover-action.is-selected svg {animation:save-snap .55s cubic-bezier(.2,.8,.25,1) both}
+  .dc-hero__actions [data-testid=detail-like][aria-pressed=true] svg {animation:like-lift .64s cubic-bezier(.2,.8,.25,1) both}
+  .dc-hero__actions [aria-pressed=true]::after,.sc-hover-action.is-selected::after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:save-wave .64s ease-out both}
+  @keyframes save-snap {0%{transform:scale(.5) rotate(-35deg)}55%{transform:scale(1.32) rotate(8deg)}100%{transform:none}}
+  @keyframes like-lift {0%{transform:scale(.65)}45%{transform:translateY(-5px) rotate(-22deg) scale(1.28)}75%{transform:rotate(7deg)}100%{transform:none}}
+  @keyframes save-wave {from{box-shadow:0 0 0 1px #ffffffb3}to{box-shadow:0 0 0 13px transparent}}
+}

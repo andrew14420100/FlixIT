@@ -346,6 +346,24 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=404)
         return {"magnet": source.magnet, "fileHint": source.file_hint, "quality": source.quality}
 
+    @router.get("/api/public/torrent/qualities")
+    def public_qualities():
+        fields = {"_id": 0, "media_type": 1, "tmdb_id": 1, "quality": 1, "season": 1, "episode": 1}
+        result = {}
+        for row in db["torrent_sources"].find({"enabled": True, "quality": {"$exists": True}}, fields):
+            quality = str(row.get("quality") or "").strip().lower()
+            if quality in ("4k", "4k uhd"):
+                quality = "2160p"
+            if not re.fullmatch(r"[1-9]\d{2,3}p", quality) or not row.get("tmdb_id"):
+                continue
+            key = f"{row.get('media_type')}:{row['tmdb_id']}"
+            keys = [key]
+            if row.get("media_type") == "tv":
+                keys.append(f"{key}:{row.get('season')}:{row.get('episode')}")
+            for target in keys:
+                result[target] = max(result.get(target, 0), int(quality[:-1]))
+        return result
+
     @router.get("/api/public/torrent/status")
     async def torrent_status():
         return {"enabled": is_enabled()}
@@ -436,7 +454,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     col = db["torrent_sources"]
     from services.bunny_stream import VISIBLE_SOURCE, associate, register_bunny_stream
-    from services.trailers.generated import initial_job, register_generated_trailers
+    from services.trailers.generated import initial_job, register_generated_trailers, worker_config
 
     register_generated_trailers(app, col)
     register_bunny_stream(app, col, fetch_tmdb, get_current_admin)
@@ -451,7 +469,8 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     async def admin_list_sources(_admin=Depends(get_current_admin)):
         rows = [_admin_row(r) for r in col.find({"_test": {"$ne": True}, **VISIBLE_SOURCE}).sort("created_at", -1).limit(500)]
         imports = [_admin_row(r) for r in col.find({"bunny_state": "pending"}).sort("created_at", -1).limit(100)]
-        return {"items": rows, "bunny_imports": imports}
+        host, origin, token = worker_config()
+        return {"items": rows, "bunny_imports": imports, "trailer_worker_configured": bool(host and origin.startswith("https://") and token)}
 
     @router.post("/api/admin/torrent/sources")
     async def admin_add_source(payload: AdminSourceInput, background_tasks: BackgroundTasks, admin=Depends(get_current_admin)):
