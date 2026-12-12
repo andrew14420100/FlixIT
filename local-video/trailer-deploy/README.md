@@ -1,64 +1,56 @@
 # Generazione dei trailer da Bunny Stream
 
-Lo Studio associa la playlist principale Bunny al contenuto e salva il lavoro in MongoDB.
-Il servizio Azure prende un lavoro per volta e produce un MP4. Il player della scheda
-usa l'MP4 pronto come trailer principale. L'opzione iniziale è 90 secondi. Lo Studio
-offre anche 60 e 120 secondi e può accodare le sorgenti già presenti.
+Lo Studio salva il lavoro in MongoDB. Un worker FFmpeg legge un lavoro per volta,
+carica il trailer MP4 su Bunny Storage e ne conferma la disponibilità al backend.
+Il sito usa l'MP4 come trailer principale della scheda. Le durate disponibili
+sono 60, 90 e 120 secondi. Il valore iniziale è 90 secondi.
 
-## Configurazione
+## Bunny
 
-Su Render imposta le seguenti variabili.
+Crea una Storage Zone dedicata ai trailer e collegala a una Pull Zone CDN.
+Prendi nota dell'host di upload, del nome e della password della Storage Zone
+e dell'indirizzo HTTPS della Pull Zone. I file MP4 sono pubblici tramite il
+CDN. La libreria Bunny Stream rimane la sorgente dei video completi.
+
+## Backend Render
+
+Imposta queste variabili sul backend esistente.
 
 | Variabile | Valore |
 |---|---|
-| `FLIXIT_TRAILER_BUNNY_HOST` | Host CDN della libreria Bunny, per esempio `vz-4dc8b930-fdd.b-cdn.net` |
-| `FLIXIT_TRAILER_PUBLIC_ORIGIN` | `https://video.doveguardarlo.eu/trailer-generati` |
-| `FLIXIT_TRAILER_WORKER_TOKEN` | Un nuovo segreto casuale, condiviso con il servizio Azure |
+| `FLIXIT_TRAILER_BUNNY_HOST` | Host CDN della libreria Bunny Stream, ad esempio `vz-4dc8b930-fdd.b-cdn.net` |
+| `FLIXIT_TRAILER_PUBLIC_ORIGIN` | Indirizzo HTTPS della Pull Zone collegata alla Storage Zone dei trailer |
+| `FLIXIT_TRAILER_WORKER_TOKEN` | Segreto casuale condiviso con il worker |
 
-Sulla VM con Python 3 e FFmpeg installati, dalla radice del checkout:
+## Worker FFmpeg
 
-```bash
-getent passwd flixit-trailer >/dev/null || sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin flixit-trailer
-sudo install -d /opt/flixit-trailer
-sudo install -m 0644 local-video/auto_trailer.py local-video/trailer_worker.py /opt/flixit-trailer/
-sudo install -m 0644 local-video/trailer-deploy/flixit-trailer.service /etc/systemd/system/
-sudo test -e /etc/flixit-trailer.env || sudo install -m 0600 /dev/null /etc/flixit-trailer.env
-sudoedit /etc/flixit-trailer.env
-```
+Per l'elaborazione continua, crea un Background Worker Render collegato al
+repository. Il servizio è a pagamento. Scegli il runtime Docker, la directory
+radice `local-video`, il contesto Docker `.` e il Dockerfile
+`./trailer-deploy/Dockerfile`. Usa il
+ramo di collaudo per la prova e il ramo `produzione` dopo la promozione.
+Il worker usa file temporanei e il servizio può funzionare senza disco persistente.
 
-Inserisci il segreto direttamente sul server insieme a questi valori.
+| Variabile del worker | Valore |
+|---|---|
+| `FLIXIT_TRAILER_API_ORIGIN` | URL HTTPS del backend Render |
+| `FLIXIT_TRAILER_BUNNY_HOST` | Lo stesso host Bunny Stream del backend |
+| `FLIXIT_TRAILER_REFERER` | `https://doveguardarlo.eu/` |
+| `FLIXIT_TRAILER_WORKER_TOKEN` | Lo stesso segreto del backend |
+| `FLIXIT_TRAILER_STORAGE_HOST` | Host API indicato dalla Storage Zone, ad esempio `storage.bunnycdn.com` |
+| `FLIXIT_TRAILER_STORAGE_ZONE` | Nome della Storage Zone |
+| `FLIXIT_TRAILER_STORAGE_KEY` | Password della Storage Zone |
 
-```dotenv
-FLIXIT_TRAILER_API_ORIGIN=https://flixit-backend.onrender.com
-FLIXIT_TRAILER_BUNNY_HOST=vz-4dc8b930-fdd.b-cdn.net
-FLIXIT_TRAILER_REFERER=https://doveguardarlo.eu/
-FLIXIT_TRAILER_WORKER_TOKEN=
-```
+Le stesse variabili consentono di avviare il worker su un computer con Python
+e FFmpeg tramite `python local-video/trailer_worker.py`. In questa modalità
+la coda viene elaborata mentre il processo è in esecuzione.
 
-Copia `local-video/trailer-deploy/Caddyfile` in
-`/etc/caddy/flixit-generated-trailers.Caddyfile` e importa il file all'interno
-del blocco già esistente `video.doveguardarlo.eu`, prima del gestore generico.
+## Collaudo
 
-```caddyfile
-import /etc/caddy/flixit-generated-trailers.Caddyfile
-```
+Accoda in Studio un HLS VOD autorizzato dalla libreria Bunny, attendi
+«Trailer pronto» e prova l'MP4 nella scheda. Verifica che il player consenta
+di saltare verso la fine del trailer e che «Guarda» apra il video completo.
 
-Valida la configurazione e avvia il servizio.
-
-```bash
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-sudo systemctl daemon-reload
-sudo systemctl enable --now flixit-trailer
-sudo journalctl -u flixit-trailer -n 40 --no-pager
-```
-
-Usa un HLS VOD della libreria Bunny abbastanza lungo per la durata scelta. In
-Studio controlla lo stato fino a «Trailer pronto», poi prova il trailer nella
-scheda da Chrome. Verifica che il player permetta di saltare verso la fine del
-trailer e che il pulsante «Guarda» apra il video completo.
-
-Gli MP4 sono file pubblici sulla VM. Disattivare o rimuovere una sorgente la
-esclude subito dalla scheda. Se serve ritirare anche l'URL precedente, rimuovi
-il relativo MP4 da `/var/lib/flixit-trailer/public`. I file già prodotti
-restano sul disco finché vengono rimossi.
+Disattivare o rimuovere una sorgente la esclude dalla scheda. Per ritirare anche
+l'URL precedente, rimuovi il relativo MP4 dalla Storage Zone e svuota la cache
+CDN di quell'URL.

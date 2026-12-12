@@ -33,7 +33,24 @@ def api_request(client, api, token, method, path, body=None):
         return json.load(response)
 
 
-def process(job, host, referer, state_dir, public_dir):
+def store_artifact(client, storage, key, artifact, output=None):
+    url = f"{storage}/{artifact}.mp4"
+    if output is None:
+        request = Request(url, method="DELETE", headers={"AccessKey": key})
+        with client.open(request, timeout=30):
+            return
+    with output.open("rb") as media:
+        request = Request(url, data=media, method="PUT", headers={
+            "AccessKey": key,
+            "Content-Type": "video/mp4",
+            "Content-Length": str(output.stat().st_size),
+        })
+        with client.open(request, timeout=120) as response:
+            if response.status != 201:
+                raise RuntimeError("Caricamento su Bunny Storage non confermato.")
+
+
+def process(job, host, referer, publish):
     url = urlsplit(job["url"])
     if (
         url.scheme != "https"
@@ -45,11 +62,10 @@ def process(job, host, referer, state_dir, public_dir):
         return {"state": "failed", "error": "processing"}
     artifact = job["artifact"]
     try:
-        with tempfile.TemporaryDirectory(prefix="job-", dir=state_dir) as work:
+        with tempfile.TemporaryDirectory(prefix="flixit-trailer-") as work:
             output = Path(work) / "trailer.mp4"
             generate(job["url"], output, referer, job["duration"])
-            output.chmod(0o644)
-            output.replace(public_dir / f"{artifact}.mp4")
+            publish(artifact, output)
         return {"state": "ready"}
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         # Non includere dettagli che potrebbero contenere gli URL firmati.
@@ -66,10 +82,17 @@ def main():
     referer = os.environ["FLIXIT_TRAILER_REFERER"]
     if not api.startswith("https://") or not token or not re.fullmatch(r"[a-z0-9-]+\.b-cdn\.net", host):
         raise SystemExit("Configurazione del worker trailer non valida.")
-    state_dir = Path(os.environ["STATE_DIRECTORY"])
-    public_dir = state_dir / "public"
-    public_dir.mkdir(exist_ok=True, mode=0o755)
+    endpoint = os.environ["FLIXIT_TRAILER_STORAGE_HOST"].strip().lower()
+    zone = os.environ["FLIXIT_TRAILER_STORAGE_ZONE"].strip()
+    key = os.environ["FLIXIT_TRAILER_STORAGE_KEY"]
+    if not re.fullmatch(r"(?:[a-z]{2}\.)?storage\.bunnycdn\.com", endpoint) or not re.fullmatch(r"[a-z0-9-]+", zone) or not key:
+        raise SystemExit("Configurazione Bunny Storage non valida.")
+    storage = f"https://{endpoint}/{zone}"
     client = build_opener(NoRedirect())
+
+    def publish(artifact, output):
+        store_artifact(client, storage, key, artifact, output)
+
     while True:
         try:
             job = api_request(client, api, token, "POST", "/claim").get("job")
@@ -85,7 +108,7 @@ def main():
         if not re.fullmatch(r"[a-f0-9]{32}", artifact) or not re.fullmatch(r"[a-f0-9]{24}", source_id):
             time.sleep(15)
             continue
-        result = process(job, host, referer, state_dir, public_dir)
+        result = process(job, host, referer, publish)
         for attempt in range(10):
             try:
                 api_request(client, api, token, "PUT", f"/{source_id}", {"artifact": artifact, **result})
@@ -93,7 +116,11 @@ def main():
                 break
             except HTTPError as exc:
                 if exc.code in (404, 409):
-                    (public_dir / f"{artifact}.mp4").unlink(missing_ok=True)
+                    if result["state"] == "ready":
+                        try:
+                            store_artifact(client, storage, key, artifact)
+                        except (URLError, OSError):
+                            logger.warning("Impossibile rimuovere il montaggio scaduto %s", source_id)
                     break
             except (URLError, OSError, ValueError):
                 pass

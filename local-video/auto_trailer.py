@@ -64,7 +64,7 @@ def choose_scene(source, options, video_index, start, sample_length):
     if sample_length < 0.5:
         return start
     scores = run([
-        "ffmpeg", "-nostdin", "-v", "error", *options,
+        "ffmpeg", "-nostdin", "-v", "error", "-filter_threads", "1", "-threads", "2", *options,
         "-ss", f"{start:.3f}", "-t", f"{sample_length:.3f}", "-i", source,
         "-map", f"0:{video_index}", "-an",
         "-vf", r"scale=320:-2,select=gt(scene\,0.24),metadata=print:key=lavfi.scene_score:file=-",
@@ -122,7 +122,8 @@ def generate(source, output, referer=None, trailer_seconds=90):
                 mapping.extend(["-af", f"afade=t=in:d=0.12,afade=t=out:st={clip_length - 0.18}:d=0.18"])
             clip = work / f"{index:02}.mp4"
             run([
-                "ffmpeg", "-nostdin", "-v", "error", "-ss", f"{position:.3f}", *source_args,
+                "ffmpeg", "-nostdin", "-v", "error", "-filter_threads", "1", "-threads", "2",
+                "-ss", f"{position:.3f}", *source_args,
                 "-t", str(clip_length), "-map", f"0:{video['index']}", *mapping, "-vf", filters,
                 "-c:v", "libx264", "-threads", "2", "-preset", "fast", "-crf", "23",
                 "-pix_fmt", "yuv420p", str(clip),
