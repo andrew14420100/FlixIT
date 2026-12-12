@@ -1,0 +1,86 @@
+import hashlib
+import hmac
+import json
+from uuid import uuid4
+
+import pytest
+
+from services import bunny_stream
+
+
+@pytest.mark.parametrize("automatic", [False, True])
+def test_bunny_stream_import(api, core, make_user, monkeypatch, automatic):
+    _, token = make_user(role="superadmin")
+    secret = "bunny-read-only-test"
+    host = "demo.b-cdn.net"
+    guid = str(uuid4())
+    library = 12345
+    tmdb_id = 99001234
+    url = f"https://{host}/{guid}/playlist.m3u8"
+    source_id = None
+    monkeypatch.setenv("FLIXIT_BUNNY_STREAM_READ_KEY", secret)
+    monkeypatch.setenv("FLIXIT_BUNNY_STREAM_LIBRARY_ID", str(library))
+    monkeypatch.setenv("FLIXIT_TRAILER_BUNNY_HOST", host)
+
+    async def get_info(event, key):
+        assert str(event.VideoGuid) == guid
+        assert key == secret
+        return {"title": f"[tmdb:movie:{tmdb_id}] Film di prova" if automatic else "Film di prova"}
+
+    # Il router conserva la funzione TMDB registrata quando la suite avvia l'app.
+    async def resolve(path):
+        assert path == f"/movie/{tmdb_id}"
+        return {"id": tmdb_id, "title": "Film di prova"}
+
+    real_target = bunny_stream.automatic_target
+
+    async def test_target(name, _fetch):
+        return await real_target(name, resolve)
+
+    monkeypatch.setattr(bunny_stream, "video_info", get_info)
+    monkeypatch.setattr(bunny_stream, "automatic_target", test_target)
+    source_path = "/api/admin/torrent/sources"
+
+    def send(status, *, signed=True, library_id=library):
+        body = json.dumps({"VideoLibraryId": library_id, "VideoGuid": guid, "Status": status}).encode()
+        digest = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        headers = {"X-BunnyStream-Signature": digest if signed else "0" * 64,
+                   "X-BunnyStream-Signature-Version": "v1", "X-BunnyStream-Signature-Algorithm": "hmac-sha256"}
+        return api.post("/api/webhooks/bunny-stream", content=body, headers=headers)
+
+    def imports():
+        return [r for r in api.get(source_path, token=token).json()["bunny_imports"] if r["hls_url"] == url]
+
+    def linked():
+        return [r for r in api.get(source_path, token=token).json()["items"] if r["hls_url"] == url]
+
+    try:
+        assert send(3, signed=False).status_code == 401
+        assert send(3, library_id=999).status_code == 403
+        assert send(4).json() == {"status": "ignored"}
+        assert not imports() and not linked()
+        for _ in range(2):
+            assert send(3).status_code == 200
+        if not automatic:
+            draft, = imports()
+            assert not linked()
+            response = api.post(source_path, token=token, json={
+                "media_type": "movie", "tmdb_id": tmdb_id, "title": "Film di prova",
+                "bunny_import_id": draft["id"], "hls_url": "https://wrong.example/fake.m3u8", "trailer_duration": 60,
+            })
+            assert response.status_code == 200, response.text
+        row, = linked()
+        source_id = row["id"]
+        assert row["tmdb_id"] == tmdb_id
+        assert not imports()
+        assert row["enabled"] is True
+        assert row["generated_trailer"] == {"state": "queued", "duration": 90 if automatic else 60}
+        assert send(32).json() == {"status": "removed"}
+        assert send(3).json() == {"status": "ignored"}
+        assert not imports() and not linked()
+    finally:
+        if source_id:
+            from bson import ObjectId
+            core.db["torrent_sources"].delete_one({"_id": ObjectId(source_id)})
+        else:
+            core.db["torrent_sources"].delete_one({"hls_url": url})

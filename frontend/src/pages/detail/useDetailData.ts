@@ -347,9 +347,21 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (progressSeconds / duration) * 100)) : 0;
   const remainingSeconds = duration > 0 ? Math.max(0, duration - progressSeconds) : 0;
 
-  const trailer = useResolvedTrailer(type, mediaId, !!mediaId);
+  const generated = useQuery({
+    queryKey: ["generated-trailer", typeSlug, mediaId],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`${API_URL}/api/public/generated-trailer/${typeSlug}/${mediaId}`, { signal });
+      return response.ok ? response.json() : null;
+    },
+    enabled: !!mediaId,
+    staleTime: 30_000,
+    refetchInterval: (query) => query.state.data?.pending ? 15_000 : false,
+  });
+  const generatedUrl = directTrailerUrl(generated.data?.url);
+  const trailer = useResolvedTrailer(type, mediaId, !!mediaId && !generatedUrl);
 
   const trailerItems = useMemo(() => {
+    if (generatedUrl) return [{ url: generatedUrl, label: "Trailer del contenuto", source: "generated" }];
     const url = directTrailerUrl(trailer.url);
     if (!url) return [];
     const source = String(
@@ -360,7 +372,7 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
       "direct"
     ).toLowerCase();
     return [{ url, label: "Trailer ufficiale in italiano", source }];
-  }, [trailer.data, trailer.url, trailer.source]);
+  }, [generatedUrl, trailer.data, trailer.url, trailer.source]);
 
   const genres = useMemo(() => (detail?.genres || EMPTY).map((genre) => genre?.name).filter(Boolean), [detail?.genres]);
   const primaryGenreId = Number(detail?.genres?.[0]?.id || 0);
@@ -397,7 +409,7 @@ export default function useDetailData(typeSlug: string, mediaId: number) {
     logoPending: !existingLogoUrl && !!officialArtwork.isLoading,
     backdropUrl: backdropUrls[0] || null,
     backdropUrls,
-    trailerUrl: trailer.url || null,
+    trailerUrl: generatedUrl || trailer.url || null,
     // Trailer ufficiale YouTube indicato da TMDB: si usa se manca un trailer diretto.
     youtubeTrailerKey: mediaAssets.data?.trailer_key || assets?.trailer_key || detail?.trailer_key || null,
     trailerItems,
