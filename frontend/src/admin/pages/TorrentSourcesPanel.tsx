@@ -34,6 +34,7 @@ export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
   const [bunnyImports, setBunnyImports] = useState([]);
   const [bunnyImport, setBunnyImport] = useState(null);
+  const [trailerWorkerConfigured, setTrailerWorkerConfigured] = useState(null);
   const [bunnyPage, setBunnyPage] = useState(1);
   const [importingBunny, setImportingBunny] = useState(false);
   const [open, setOpen] = useState(false);
@@ -45,6 +46,7 @@ export default function TorrentSourcesPanel({ notify }) {
   const updateRows = (d) => {
     setItems(d.items || []);
     setBunnyImports(d.bunny_imports || []);
+    setTrailerWorkerConfigured(d.trailer_worker_configured ?? null);
   };
   const load = () => api('/api/admin/torrent/sources').then(updateRows).catch(() => setItems([]));
   useEffect(() => { load(); }, []);
@@ -126,9 +128,11 @@ export default function TorrentSourcesPanel({ notify }) {
         method: 'POST',
       });
       setBunnyPage(result.next_page || 1);
-      notify?.(result.imported
-        ? `Video Bunny da associare aggiunti: ${result.imported}`
-        : 'Nessun nuovo video pronto in questa pagina.', 'success');
+      const summary = [
+        result.linked > 0 && `Collegati automaticamente: ${result.linked}`,
+        result.imported > 0 && `Video nuovi da Bunny: ${result.imported}`,
+      ].filter(Boolean).join(' · ');
+      notify?.(summary || 'Nessun nuovo video pronto in questa pagina.', 'success');
       load();
     } catch (e) {
       notify?.(e.message, 'error');
@@ -169,6 +173,11 @@ export default function TorrentSourcesPanel({ notify }) {
         ))}
         {!bunnyImports.length && <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Nessun video in attesa di associazione.</Typography>}
       </Box>
+      {trailerPending && trailerWorkerConfigured === false && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          I trailer restano in coda finché il servizio di generazione non è configurato.
+        </Alert>
+      )}
       {items === null ? (
         <CircularProgress size={20} />
       ) : items.length === 0 ? (

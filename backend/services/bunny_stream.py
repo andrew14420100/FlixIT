@@ -1,4 +1,5 @@
 """Riceve i video pronti da Bunny Stream e li registra nello Studio."""
+import asyncio
 import hashlib
 import hmac
 import os
@@ -13,12 +14,16 @@ from pydantic import BaseModel, Field, ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from services.trailers.generated import initial_job
+from studio_dashboard import identify_target
 
 DRAFT = {"bunny_state": "pending", "enabled": False}
 VISIBLE_SOURCE = {"bunny_state": {"$nin": ["pending", "removed"]}}
 TARGET = re.compile(r"^\[tmdb:(movie|tv):([1-9]\d{0,8})(?::([1-9]\d{0,3}):([1-9]\d{0,3}))?\]\s*")
 CDN_HOST = re.compile(r"[a-z0-9-]+\.b-cdn\.net")
 IMPORT_PAGE_SIZE = 100
+TRAILER_SECONDS = 90
+EPISODE_TAG = re.compile(r"\[s(\d{1,4})\]\s*\[e(\d{1,4})\]", re.I)
+ENCODING_TAG = re.compile(r"\[(?:m?(?:2160|1440|1080|720|480)p|[248]k|id\d+)\]", re.I)
 
 
 class StreamEvent(BaseModel):
@@ -113,25 +118,46 @@ async def library_page(library, key, page):
 
 
 async def automatic_target(name, fetch_tmdb):
+    if fetch_tmdb is None:
+        return None
     match = TARGET.match(name)
-    if not match or fetch_tmdb is None:
-        return None
-    kind, identifier, season, episode = match.groups()
-    if (kind == "tv") != bool(season):
-        return None
-    path = f"/{kind}/{identifier}"
-    info = await fetch_tmdb(path)
-    if str((info or {}).get("id")) != identifier:
-        return None
-    if season:
-        entry = await fetch_tmdb(f"{path}/season/{season}/episode/{episode}")
-        if (entry or {}).get("episode_number") != int(episode):
+    if match:
+        kind, identifier, season, episode = match.groups()
+        if (kind == "tv") != bool(season):
             return None
+        episode_tag = f"S{season}E{episode}" if season else ""
+        stem = f"{episode_tag} [tmdb-{identifier}]"
+    else:
+        stem = re.sub(r"\.(?:mp4|mkv|mov|webm)$", "", name, flags=re.I)
+        stem = ENCODING_TAG.sub(" ", EPISODE_TAG.sub(r"S\1E\2", stem))
+        # Un intervallo o una stagione intera richiede un'associazione esplicita.
+        if re.search(r"\bS\d+E\d+\s*(?:[-+]\s*E?\d|E\d)|\[[se]\d+\]", stem, re.I):
+            return None
+    try:
+        key, title = await identify_target(fetch_tmdb, stem)
+    except HTTPException as error:
+        if error.status_code not in (400, 422):
+            raise
+        return None
+    kind, identifier, *episode = key.split("/")
     return (
-        {"media_type": kind, "tmdb_id": int(identifier), "season": int(season) if season else None,
-         "episode": int(episode) if episode else None},
-        str(info.get("title") or info.get("name") or name[match.end():] or name)[:200],
+        {"media_type": kind, "tmdb_id": int(identifier), "season": int(episode[0]) if episode else None,
+         "episode": int(episode[1]) if episode else None},
+        str(title)[:200],
     )
+
+
+async def associate_if_identified(col, row, fetch_tmdb):
+    matched = await automatic_target(row["title"], fetch_tmdb)
+    if not matched:
+        return False
+    target, title = matched
+    try:
+        return bool(associate(col, row, target, title, TRAILER_SECONDS, "Bunny Stream"))
+    except HTTPException as error:
+        if error.status_code != 409:
+            raise
+        return False
 
 
 def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
@@ -145,6 +171,7 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
         key, library, host = config
         response = await library_page(library, key, page)
         imported = 0
+        pending = []
         for item in response.items or []:
             try:
                 video = LibraryVideo.model_validate(item)
@@ -152,10 +179,33 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                 continue
             if video.videoLibraryId != library or video.encodeProgress != 100 or not video.availableResolutions:
                 continue
-            if col.find_one({"hls_url": f"https://{host}/{video.guid}/playlist.m3u8"}, {"_id": 1}):
-                continue
-            imported += record_pending(col, library, host, video.guid, video.title)
-        return {"imported": imported, "next_page": page + 1 if page * IMPORT_PAGE_SIZE < response.totalItems else None}
+            oid = source_id(library, video.guid)
+            row = col.find_one({"hls_url": f"https://{host}/{video.guid}/playlist.m3u8"})
+            if not row:
+                imported += record_pending(col, library, host, video.guid, video.title)
+                row = col.find_one({"_id": oid})
+            if row and row.get("bunny_state") == "pending":
+                pending.append(row)
+        semaphore = asyncio.Semaphore(4)
+
+        async def try_associate(row):
+            async with semaphore:
+                return await associate_if_identified(col, row, fetch_tmdb)
+
+        # Conserva i video importati anche se TMDB impiega troppo tempo.
+        linked = 0
+        if pending:
+            tasks = [asyncio.create_task(try_associate(row)) for row in pending]
+            try:
+                done, _ = await asyncio.wait(tasks, timeout=12)
+                linked = sum(task.result() for task in done)
+            finally:
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+        return {"imported": imported, "linked": linked,
+                "next_page": page + 1 if page * IMPORT_PAGE_SIZE < response.totalItems else None}
 
     @router.post("/api/webhooks/bunny-stream")
     async def stream_webhook(request: Request):
@@ -204,14 +254,8 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                 return {"status": "ignored"}
             record_pending(col, library, host, guid, info.get("title"))
             row = col.find_one({"_id": oid, "bunny_state": "pending"})
-        if row and (matched := await automatic_target(row["title"], fetch_tmdb)):
-            target, title = matched
-            try:
-                if associate(col, row, target, title, 90, "Bunny Stream"):
-                    return {"status": "linked"}
-            except HTTPException as error:
-                if error.status_code != 409:
-                    raise
+        if row and await associate_if_identified(col, row, fetch_tmdb):
+            return {"status": "linked"}
         return {"status": "received"}
 
     app.include_router(router)

@@ -436,7 +436,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
 
     col = db["torrent_sources"]
     from services.bunny_stream import VISIBLE_SOURCE, associate, register_bunny_stream
-    from services.trailers.generated import initial_job, register_generated_trailers
+    from services.trailers.generated import initial_job, register_generated_trailers, worker_config
 
     register_generated_trailers(app, col)
     register_bunny_stream(app, col, fetch_tmdb, get_current_admin)
@@ -451,7 +451,8 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     async def admin_list_sources(_admin=Depends(get_current_admin)):
         rows = [_admin_row(r) for r in col.find({"_test": {"$ne": True}, **VISIBLE_SOURCE}).sort("created_at", -1).limit(500)]
         imports = [_admin_row(r) for r in col.find({"bunny_state": "pending"}).sort("created_at", -1).limit(100)]
-        return {"items": rows, "bunny_imports": imports}
+        host, origin, token = worker_config()
+        return {"items": rows, "bunny_imports": imports, "trailer_worker_configured": bool(host and origin.startswith("https://") and token)}
 
     @router.post("/api/admin/torrent/sources")
     async def admin_add_source(payload: AdminSourceInput, background_tasks: BackgroundTasks, admin=Depends(get_current_admin)):
