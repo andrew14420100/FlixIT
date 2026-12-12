@@ -19,7 +19,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 from urllib.parse import quote, urlparse
 
 import httpx
@@ -276,6 +276,7 @@ class AdminSourceInput(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     magnet: str = Field(default="", max_length=4000)
     hls_url: str = Field(default="", max_length=4000)
+    trailer_duration: Literal[60, 90, 120] = 90
     file_hint: str = Field(default="", max_length=200)
     origin: str = Field(default="", max_length=300)
     quality: str = Field(default="", max_length=20)
@@ -302,9 +303,16 @@ class SourceToggle(BaseModel):
     enabled: bool
 
 
+class TrailerDuration(BaseModel):
+    duration: Literal[60, 90, 120] = 90
+
+
 def _admin_row(row: dict) -> dict:
     out = {k: v for k, v in row.items() if k != "_id"}
     out["id"] = str(row["_id"])
+    if "generated_trailer" in out:
+        out["generated_trailer"] = {key: value for key, value in out["generated_trailer"].items()
+                                    if key in {"state", "duration", "error"}}
     for key in ("created_at", "updated_at"):
         if hasattr(out.get(key), "isoformat"):
             out[key] = out[key].isoformat()
@@ -426,6 +434,9 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     from bson import ObjectId
 
     col = db["torrent_sources"]
+    from services.trailers.generated import initial_job, register_generated_trailers
+
+    register_generated_trailers(app, col)
 
     def _oid(source_id: str):
         try:
@@ -466,6 +477,8 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=409, detail="Questa sorgente è già collegata a questo titolo")
         now = datetime.now(timezone.utc)
         doc = data.model_dump()
+        if data.hls_url:
+            doc["generated_trailer"] = initial_job(data.hls_url, payload.trailer_duration)
         doc.update({"info_hash": data.info_hash, "created_at": now, "updated_at": now,
                     "created_by": str((admin or {}).get("email") or (admin or {}).get("username") or "admin")})
         res = col.insert_one(doc)
@@ -473,6 +486,24 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         if data.enabled and data.info_hash:
             background_tasks.add_task(request_hls_preparation, data.info_hash)
         return _admin_row(doc)
+
+    @router.post("/api/admin/torrent/sources/{source_id}/trailer")
+    async def admin_generate_trailer(source_id: str, data: TrailerDuration, _admin=Depends(get_current_admin)):
+        oid = _oid(source_id)
+        row = col.find_one({"_id": oid, "hls_url": {"$type": "string", "$ne": ""}})
+        if not row:
+            raise HTTPException(404, "Sorgente HLS non trovata")
+        job = initial_job(row["hls_url"], data.duration)
+        if job["state"] == "unsupported":
+            raise HTTPException(422, "Usa la playlist principale della libreria Bunny configurata.")
+        changed = col.find_one_and_update(
+            {"_id": oid, "enabled": True, "generated_trailer.state": {"$nin": ["queued", "processing", "ready"]}},
+            {"$set": {"generated_trailer": job}},
+            return_document=True,
+        )
+        if not changed:
+            raise HTTPException(409, "La sorgente deve essere attiva e senza un trailer in coda, in elaborazione o pronto.")
+        return _admin_row(changed)
 
     @router.patch("/api/admin/torrent/sources/{source_id}")
     async def admin_toggle_source(source_id: str, data: SourceToggle, background_tasks: BackgroundTasks, _admin=Depends(get_current_admin)):

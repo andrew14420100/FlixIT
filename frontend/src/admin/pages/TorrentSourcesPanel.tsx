@@ -14,13 +14,21 @@ import Tooltip from '@mui/material/Tooltip';
 import Alert from '@mui/material/Alert';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
+import MenuItem from '@mui/material/MenuItem';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import TmdbPicker from './TmdbPicker';
 import { api, dialogPaper, fieldSx, fmt, ghostBtn, redBtn } from './shared';
 
-const EMPTY = { hls_url: '', origin: '', season: '', episode: '' };
+const EMPTY = { hls_url: '', origin: '', season: '', episode: '', trailer_duration: 90 };
+const TRAILER_STATES = {
+  queued: 'Trailer in coda',
+  processing: 'Trailer in elaborazione',
+  ready: 'Trailer pronto',
+  failed: 'Trailer non riuscito',
+  unsupported: 'Sorgente trailer non supportata',
+};
 
 export default function TorrentSourcesPanel({ notify }) {
   const [items, setItems] = useState(null);
@@ -32,6 +40,14 @@ export default function TorrentSourcesPanel({ notify }) {
 
   const load = () => api('/api/admin/torrent/sources').then((d) => setItems(d.items || [])).catch(() => setItems([]));
   useEffect(() => { load(); }, []);
+  const trailerPending = items?.some((row) => ['queued', 'processing'].includes(row.generated_trailer?.state));
+  useEffect(() => {
+    if (!trailerPending) return undefined;
+    const timer = window.setInterval(() => {
+      api('/api/admin/torrent/sources').then((d) => setItems(d.items || [])).catch(() => {});
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [trailerPending]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const close = () => { setOpen(false); setPicked(null); setForm(EMPTY); setError(''); };
@@ -46,6 +62,7 @@ export default function TorrentSourcesPanel({ notify }) {
       tmdb_id: Number(picked.tmdbId),
       title: picked.title,
       hls_url: form.hls_url.trim(),
+      trailer_duration: Number(form.trailer_duration),
       origin: form.origin.trim(),
       enabled: true,
       ...(isTv ? { season: Number(form.season) || null, episode: Number(form.episode) || null } : {}),
@@ -75,6 +92,16 @@ export default function TorrentSourcesPanel({ notify }) {
       await api(`/api/admin/torrent/sources/${row.id}`, { method: 'DELETE' });
       setItems((list) => list.filter((r) => r.id !== row.id));
       notify?.('Sorgente rimossa', 'success');
+    } catch (e) { notify?.(e.message, 'error'); }
+  };
+
+  const generate = async (row) => {
+    try {
+      const updated = await api(`/api/admin/torrent/sources/${row.id}/trailer`, {
+        method: 'POST',
+        body: JSON.stringify({ duration: row.generated_trailer?.duration || 90 }),
+      });
+      setItems((list) => list.map((item) => item.id === row.id ? updated : item));
     } catch (e) { notify?.(e.message, 'error'); }
   };
 
@@ -108,7 +135,18 @@ export default function TorrentSourcesPanel({ notify }) {
                 <Typography noWrap sx={{ fontSize: 12, color: 'grey.500' }}>
                   TMDB {row.tmdb_id} · {row.license} · aggiunta {fmt(row.created_at)}
                 </Typography>
+                {row.generated_trailer && (
+                  <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                    {TRAILER_STATES[row.generated_trailer.state]} · {row.generated_trailer.duration} s
+                    {row.generated_trailer.error === 'source_short' ? ' · video troppo breve' : ''}
+                  </Typography>
+                )}
               </Box>
+              {row.enabled && row.hls_url && !['queued', 'processing', 'ready'].includes(row.generated_trailer?.state) && (
+                <Button size="small" sx={ghostBtn} onClick={() => generate(row)}>
+                  {row.generated_trailer?.state === 'failed' ? 'Riprova trailer' : 'Genera trailer'}
+                </Button>
+              )}
               <Chip size="small" label={row.media_type === 'tv' ? 'Serie' : 'Film'} sx={{ bgcolor: 'rgba(255,255,255,0.08)', color: '#ddd' }} />
               {/^https?:\/\//.test(row.origin || '') ? (
                 <Tooltip title="Apri la fonte ufficiale">
@@ -143,6 +181,11 @@ export default function TorrentSourcesPanel({ notify }) {
             </Box>
           ) : null}
           <TextField label="URL HLS" required multiline minRows={2} size="small" value={form.hls_url} onChange={set('hls_url')} sx={fieldSx} placeholder="https://video.example/playlist.m3u8" inputProps={{ 'data-testid': 'torrent-source-hls-url' }} />
+          <TextField select label="Durata trailer" size="small" value={form.trailer_duration} onChange={set('trailer_duration')} sx={fieldSx}>
+            <MenuItem value={60}>1 minuto</MenuItem>
+            <MenuItem value={90}>1 minuto e mezzo</MenuItem>
+            <MenuItem value={120}>2 minuti</MenuItem>
+          </TextField>
           <TextField label="Fonte ufficiale" size="small" value={form.origin} onChange={set('origin')} sx={fieldSx} placeholder="Pagina del distributore" helperText="Facoltativo." inputProps={{ 'data-testid': 'torrent-source-origin' }} />
           {error ? <Alert severity="error">{error}</Alert> : null}
         </DialogContent>

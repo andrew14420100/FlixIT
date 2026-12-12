@@ -1,0 +1,7 @@
+@generatedTrailer path_regexp generatedTrailer ^/trailer-generati/[a-f0-9]{32}\.mp4$
+handle @generatedTrailer {
+	uri strip_prefix /trailer-generati
+	root * /var/lib/flixit-trailer/public
+	header Access-Control-Allow-Origin "https://doveguardarlo.eu"
+	file_server
+}
