@@ -8,7 +8,7 @@ from uuid import UUID
 
 import httpx
 from bson import ObjectId
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, ValidationError
 from pymongo.errors import DuplicateKeyError
 
@@ -17,6 +17,8 @@ from services.trailers.generated import initial_job
 DRAFT = {"bunny_state": "pending", "enabled": False}
 VISIBLE_SOURCE = {"bunny_state": {"$nin": ["pending", "removed"]}}
 TARGET = re.compile(r"^\[tmdb:(movie|tv):([1-9]\d{0,8})(?::([1-9]\d{0,3}):([1-9]\d{0,3}))?\]\s*")
+CDN_HOST = re.compile(r"[a-z0-9-]+\.b-cdn\.net")
+IMPORT_PAGE_SIZE = 100
 
 
 class StreamEvent(BaseModel):
@@ -24,6 +26,45 @@ class StreamEvent(BaseModel):
     VideoGuid: UUID
     Status: int = Field(strict=True)
     IsLiveStreamWebhook: bool = False
+
+
+class LibraryVideo(BaseModel):
+    videoLibraryId: int
+    guid: UUID
+    title: str = ""
+    encodeProgress: int = 0
+    availableResolutions: str | None = None
+
+
+class LibraryPage(BaseModel):
+    totalItems: int
+    items: list[dict] | None = None
+
+
+def stream_config():
+    key = os.environ.get("FLIXIT_BUNNY_STREAM_READ_KEY", "")
+    library = os.environ.get("FLIXIT_BUNNY_STREAM_LIBRARY_ID", "")
+    host = os.environ.get("FLIXIT_TRAILER_BUNNY_HOST", "").strip().lower()
+    if key and re.fullmatch(r"[1-9][0-9]{0,15}", library) and CDN_HOST.fullmatch(host):
+        return key, int(library), host
+    return None
+
+
+def source_id(library, guid):
+    return ObjectId(hashlib.sha256(f"bunny-stream:{library}:{guid}".encode()).hexdigest()[:24])
+
+
+def record_pending(col, library, host, guid, title):
+    now = datetime.now(timezone.utc)
+    title = str(title or guid).strip()[:200] or str(guid)
+    try:
+        result = col.update_one({"_id": source_id(library, guid)}, {"$setOnInsert": {
+            **DRAFT, "title": title, "hls_url": f"https://{host}/{guid}/playlist.m3u8",
+            "created_at": now, "updated_at": now,
+        }}, upsert=True)
+    except DuplicateKeyError:
+        return False
+    return result.upserted_id is not None
 
 
 def associate(col, row, target, title, duration, actor):
@@ -55,6 +96,22 @@ async def video_info(event, key):
         raise HTTPException(503, "Metadati Bunny Stream temporaneamente non disponibili")
 
 
+async def library_page(library, key, page):
+    url = f"https://video.bunnycdn.com/library/{library}/videos"
+    try:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
+            response = await client.get(url, headers={"AccessKey": key, "Accept": "application/json"},
+                                        params={"page": page, "itemsPerPage": IMPORT_PAGE_SIZE})
+            if response.status_code in (401, 403):
+                raise HTTPException(502, "Bunny ha rifiutato la chiave di sola lettura della libreria.")
+            if response.status_code == 404:
+                raise HTTPException(502, "Bunny non ha trovato la libreria configurata.")
+            response.raise_for_status()
+            return LibraryPage.model_validate_json(response.content)
+    except (httpx.HTTPError, ValidationError):
+        raise HTTPException(503, "Libreria Bunny Stream temporaneamente non disponibile")
+
+
 async def automatic_target(name, fetch_tmdb):
     match = TARGET.match(name)
     if not match or fetch_tmdb is None:
@@ -77,16 +134,35 @@ async def automatic_target(name, fetch_tmdb):
     )
 
 
-def register_bunny_stream(app, col, fetch_tmdb):
+def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
     router = APIRouter()
+
+    @router.post("/api/admin/torrent/sources/bunny/import")
+    async def import_library(page: int = Query(1, ge=1), _admin=Depends(get_current_admin)):
+        config = stream_config()
+        if not config:
+            raise HTTPException(503, "Configura libreria, chiave di sola lettura e host CDN di Bunny Stream.")
+        key, library, host = config
+        response = await library_page(library, key, page)
+        imported = 0
+        for item in response.items or []:
+            try:
+                video = LibraryVideo.model_validate(item)
+            except ValidationError:
+                continue
+            if video.videoLibraryId != library or video.encodeProgress != 100 or not video.availableResolutions:
+                continue
+            if col.find_one({"hls_url": f"https://{host}/{video.guid}/playlist.m3u8"}, {"_id": 1}):
+                continue
+            imported += record_pending(col, library, host, video.guid, video.title)
+        return {"imported": imported, "next_page": page + 1 if page * IMPORT_PAGE_SIZE < response.totalItems else None}
 
     @router.post("/api/webhooks/bunny-stream")
     async def stream_webhook(request: Request):
-        key = os.environ.get("FLIXIT_BUNNY_STREAM_READ_KEY", "")
-        library = os.environ.get("FLIXIT_BUNNY_STREAM_LIBRARY_ID", "")
-        host = os.environ.get("FLIXIT_TRAILER_BUNNY_HOST", "").strip().lower()
-        if not key or not library.isascii() or not library.isdecimal() or not re.fullmatch(r"[a-z0-9-]+\.b-cdn\.net", host):
+        config = stream_config()
+        if not config:
             raise HTTPException(404)
+        key, library, host = config
         supplied = request.headers.get("x-bunnystream-signature", "")
         if (
             request.headers.get("x-bunnystream-signature-version") != "v1"
@@ -105,13 +181,13 @@ def register_bunny_stream(app, col, fetch_tmdb):
             event = StreamEvent.model_validate_json(body)
         except ValidationError:
             raise HTTPException(400, "Evento Bunny Stream non valido")
-        if event.VideoLibraryId != int(library):
+        if event.VideoLibraryId != library:
             raise HTTPException(403)
         if event.IsLiveStreamWebhook or event.Status not in (3, 32):
             return {"status": "ignored"}
 
-        guid = str(event.VideoGuid)
-        oid = ObjectId(hashlib.sha256(f"bunny-stream:{library}:{guid}".encode()).hexdigest()[:24])
+        guid = event.VideoGuid
+        oid = source_id(library, guid)
         now = datetime.now(timezone.utc)
         if event.Status == 32:
             col.update_one({"_id": oid}, {"$set": {
@@ -126,14 +202,7 @@ def register_bunny_stream(app, col, fetch_tmdb):
             info = await video_info(event, key)
             if info is None:
                 return {"status": "ignored"}
-            title = str(info.get("title") or guid).strip()[:200] or guid
-            try:
-                col.update_one({"_id": oid}, {"$setOnInsert": {
-                    **DRAFT, "title": title, "hls_url": f"https://{host}/{guid}/playlist.m3u8",
-                    "created_at": now, "updated_at": now,
-                }}, upsert=True)
-            except DuplicateKeyError:
-                pass
+            record_pending(col, library, host, guid, info.get("title"))
             row = col.find_one({"_id": oid, "bunny_state": "pending"})
         if row and (matched := await automatic_target(row["title"], fetch_tmdb)):
             target, title = matched

@@ -75,3 +75,8 @@ Il sito verifica la firma e importa il video dopo la codifica completa.
 Quando la sorgente viene associata, «Guarda» è disponibile e il trailer entra
 in coda. La sola ricezione del webhook funziona sul backend web esistente.
 Il montaggio richiede che il worker descritto sopra sia in esecuzione.
+
+Per recuperare i video già pronti nella libreria, seleziona **Importa da Bunny**
+in **Studio → Video Bunny da associare**. Se la libreria ha altre pagine,
+**Importa altri video** continua dalla pagina successiva. Le voci importate
+aspettano la scelta di un titolo TMDB. I video già collegati restano al loro posto.
