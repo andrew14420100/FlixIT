@@ -28,7 +28,10 @@ def test_bunny_stream_import(api, core, make_user, monkeypatch, automatic):
         return {"title": f"[tmdb:movie:{tmdb_id}] Film di prova" if automatic else "Film di prova"}
 
     # Il router conserva la funzione TMDB registrata quando la suite avvia l'app.
-    async def resolve(path):
+    async def resolve(path, params=None):
+        if not automatic:
+            assert path == "/search/movie"
+            return {"results": []}
         assert path == f"/movie/{tmdb_id}"
         return {"id": tmdb_id, "title": "Film di prova"}
 
@@ -86,7 +89,8 @@ def test_bunny_stream_import(api, core, make_user, monkeypatch, automatic):
             core.db["torrent_sources"].delete_one({"hls_url": url})
 
 
-def test_import_existing_bunny_videos(api, core, make_user, monkeypatch):
+@pytest.mark.parametrize("unique", [True, False])
+def test_import_existing_bunny_videos(api, core, make_user, monkeypatch, unique):
     _, token = make_user(role="superadmin")
     secret = "bunny-read-only-test"
     host = "demo.b-cdn.net"
@@ -98,7 +102,7 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch):
 
     def video(guid, progress=100, library_id=library):
         return {"videoLibraryId": library_id, "guid": str(guid),
-                "title": "[tmdb:movie:12345] Film di prova", "encodeProgress": progress,
+                "title": "The Boys [s1] [e7] [7] [m2160p] [4K] (2019) [ID217].mp4", "encodeProgress": progress,
                 "availableResolutions": "720p"}
 
     async def get_page(library_id, key, page):
@@ -107,6 +111,25 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch):
         return bunny_stream.LibraryPage(totalItems=101, items=items if page == 1 else [])
 
     monkeypatch.setattr(bunny_stream, "library_page", get_page)
+    real_target = bunny_stream.automatic_target
+
+    async def resolve(path, params=None):
+        if path == "/search/tv":
+            assert params["query"] == "The Boys"
+            assert params["first_air_date_year"] == "2019"
+            results = [{"id": 76479, "name": "The Boys"}]
+            if not unique:
+                results.append({"id": 99999, "name": "The Boys"})
+            return {"results": results, "total_pages": 1}
+        if path == "/tv/76479":
+            return {"id": 76479, "name": "The Boys"}
+        assert path == "/tv/76479/season/1/episode/7"
+        return {"episode_number": 7}
+
+    async def test_target(name, _fetch):
+        return await real_target(name, resolve)
+
+    monkeypatch.setattr(bunny_stream, "automatic_target", test_target)
     sources = core.db["torrent_sources"]
     removed_id = bunny_stream.source_id(library, removed)
     sources.insert_one({"_id": removed_id, "bunny_state": "removed", "enabled": False})
@@ -115,12 +138,17 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch):
         assert api.post(path).status_code in (401, 403)
         response = api.post(path, token=token)
         assert response.status_code == 200, response.text
-        assert response.json() == {"imported": 1, "next_page": 2}
-        assert api.post(path, token=token).json()["imported"] == 0
-        assert api.post(f"{path}?page=2", token=token).json() == {"imported": 0, "next_page": None}
+        assert response.json() == {"imported": 1, "linked": int(unique), "next_page": 2}
+        assert api.post(path, token=token).json() == {"imported": 0, "linked": 0, "next_page": 2}
+        assert api.post(f"{path}?page=2", token=token).json() == {"imported": 0, "linked": 0, "next_page": None}
         result = sources.find_one({"_id": bunny_stream.source_id(library, ready)})
         assert result["hls_url"] == f"https://{host}/{ready}/playlist.m3u8"
-        assert result["bunny_state"] == "pending" and result["enabled"] is False
+        if unique:
+            assert result["bunny_state"] == "linked" and result["enabled"] is True
+            assert (result["title"], result["tmdb_id"], result["season"], result["episode"]) == ("The Boys", 76479, 1, 7)
+            assert result["generated_trailer"] == {"state": "queued", "duration": 90}
+        else:
+            assert result["bunny_state"] == "pending" and result["enabled"] is False
         assert sources.find_one({"_id": removed_id})["bunny_state"] == "removed"
         assert not sources.find_one({"_id": {"$in": [bunny_stream.source_id(library, pending), bunny_stream.source_id(library, foreign)]}})
     finally:
