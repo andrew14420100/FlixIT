@@ -1,6 +1,6 @@
 """Verifica il contratto Studio, worker e scheda sul database di integrazione."""
 def test_generated_trailer_lifecycle(api, make_user, monkeypatch):
-    _, admin = make_user(role="admin")
+    _, admin = make_user(role="superadmin")
     host = "video-demo.b-cdn.net"
     token = "test-worker-token"
     public_origin = "https://video.example.com/trailer-generati"
