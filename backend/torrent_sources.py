@@ -439,7 +439,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
     from services.trailers.generated import initial_job, register_generated_trailers
 
     register_generated_trailers(app, col)
-    register_bunny_stream(app, col, fetch_tmdb)
+    register_bunny_stream(app, col, fetch_tmdb, get_current_admin)
 
     def _oid(source_id: str):
         try:

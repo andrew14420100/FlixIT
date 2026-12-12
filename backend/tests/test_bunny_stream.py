@@ -84,3 +84,44 @@ def test_bunny_stream_import(api, core, make_user, monkeypatch, automatic):
             core.db["torrent_sources"].delete_one({"_id": ObjectId(source_id)})
         else:
             core.db["torrent_sources"].delete_one({"hls_url": url})
+
+
+def test_import_existing_bunny_videos(api, core, make_user, monkeypatch):
+    _, token = make_user(role="superadmin")
+    secret = "bunny-read-only-test"
+    host = "demo.b-cdn.net"
+    library = 12345
+    ready, pending, foreign, removed = (uuid4() for _ in range(4))
+    monkeypatch.setenv("FLIXIT_BUNNY_STREAM_READ_KEY", secret)
+    monkeypatch.setenv("FLIXIT_BUNNY_STREAM_LIBRARY_ID", str(library))
+    monkeypatch.setenv("FLIXIT_TRAILER_BUNNY_HOST", host)
+
+    def video(guid, progress=100, library_id=library):
+        return {"videoLibraryId": library_id, "guid": str(guid),
+                "title": "[tmdb:movie:12345] Film di prova", "encodeProgress": progress,
+                "availableResolutions": "720p"}
+
+    async def get_page(library_id, key, page):
+        assert (library_id, key) == (library, secret)
+        items = [video(ready), video(pending, 45), video(foreign, library_id=999), video(removed)]
+        return bunny_stream.LibraryPage(totalItems=101, items=items if page == 1 else [])
+
+    monkeypatch.setattr(bunny_stream, "library_page", get_page)
+    sources = core.db["torrent_sources"]
+    removed_id = bunny_stream.source_id(library, removed)
+    sources.insert_one({"_id": removed_id, "bunny_state": "removed", "enabled": False})
+    path = "/api/admin/torrent/sources/bunny/import"
+    try:
+        assert api.post(path).status_code in (401, 403)
+        response = api.post(path, token=token)
+        assert response.status_code == 200, response.text
+        assert response.json() == {"imported": 1, "next_page": 2}
+        assert api.post(path, token=token).json()["imported"] == 0
+        assert api.post(f"{path}?page=2", token=token).json() == {"imported": 0, "next_page": None}
+        result = sources.find_one({"_id": bunny_stream.source_id(library, ready)})
+        assert result["hls_url"] == f"https://{host}/{ready}/playlist.m3u8"
+        assert result["bunny_state"] == "pending" and result["enabled"] is False
+        assert sources.find_one({"_id": removed_id})["bunny_state"] == "removed"
+        assert not sources.find_one({"_id": {"$in": [bunny_stream.source_id(library, pending), bunny_stream.source_id(library, foreign)]}})
+    finally:
+        sources.delete_many({"_id": {"$in": [bunny_stream.source_id(library, guid) for guid in (ready, pending, foreign, removed)]}})
