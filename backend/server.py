@@ -470,6 +470,24 @@ _coming_loop = install_coming_streaming(app, _core)
 from local_video_bridge import install_local_video_bridge
 install_local_video_bridge(app, _core.get_current_user)
 
+# Preview only: no source requests, uploads or persistence.
+from fastapi import Depends
+from services.authorized_series_manifest import preview_manifest
+
+
+@app.post("/api/admin/authorized-series/preview", tags=["studio"])
+def authorized_series_preview(
+    payload: dict = Body(...),
+    admin=Depends(_core.get_current_superadmin),
+):
+    try:
+        return preview_manifest(
+            payload, os.environ.get("APPROVED_SERIES_MANIFEST_HOSTS", "")
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 if __name__ == "__main__":
     import uvicorn
 
