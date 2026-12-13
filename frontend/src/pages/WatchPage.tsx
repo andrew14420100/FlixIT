@@ -4,6 +4,7 @@
  * Reuses Hero/Detail stream warmup immediately, resolves only on a cold miss,
  * mounts the player as soon as a stream exists and persists Continue Watching.
  */
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, IconButton, Typography, CircularProgress, Button } from "@mui/material";
@@ -13,9 +14,9 @@ import VideocamOffOutlinedIcon from "@mui/icons-material/VideocamOffOutlined";
 import { MAIN_PATH } from "src/constant";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
-import { fetchTorrentSources, findTorrentHls, startTorrentStream, torrentSupported } from "src/torrent/torrentStream";
-import { fetchWatchVideo, youtubeWatchUrl } from "src/utils/watchVideo";
-import { describeProblem, problemFromError, problemFromStatus, worse } from "src/utils/playbackErrors";
+import { fetchTorrentSources } from "src/torrent/torrentStream";
+
+import { describeProblem, problemFromError, problemFromStatus } from "src/utils/playbackErrors";
 import type { PlaybackProblem } from "src/utils/playbackErrors";
 
 const LOCAL_STORAGE_KEY = "netflix_continue_watching";
@@ -24,7 +25,7 @@ const SAVE_INTERVAL_MS = 15000;
 const RESUME_RESOLVE_TIMEOUT_MS = 500;
 const RESUME_REWIND_SECONDS = 10;
 const STREAM_TIMEOUT_MS = 30000;
-const STREAM_CACHE_PREFIX = "watch_stream_cache:";
+
 
 function readLocalProgress(tmdbId) {
   try {
@@ -33,36 +34,6 @@ function readLocalProgress(tmdbId) {
   } catch {
     return null;
   }
-}
-
-function logicalParts(mediaType, tmdbId, season, episode) {
-  return {
-    type: mediaType === "tv" ? "tv" : "movie",
-    id: String(tmdbId),
-    season: mediaType === "tv" ? String(season || 1) : "0",
-    episode: mediaType === "tv" ? String(episode || 1) : "0",
-  };
-}
-
-function cacheKeyFor(mediaType, tmdbId, season, episode) {
-  const p = logicalParts(mediaType, tmdbId, season, episode);
-  return `${p.type}:${p.id}:${p.season}:${p.episode}`;
-}
-
-function cacheStream(mediaType, tmdbId, season, episode, data) {
-  if (!data?.stream) return;
-  try {
-    const key = cacheKeyFor(mediaType, tmdbId, season, episode);
-    sessionStorage.setItem(
-      STREAM_CACHE_PREFIX + key,
-      JSON.stringify({
-        stream: data.stream,
-        type: data.type || "hls",
-        source: data.source,
-        savedAt: Date.now(),
-      })
-    );
-  } catch {}
 }
 
 // Il foglio di stile del player si carica solo nella pagina di riproduzione.
@@ -81,10 +52,17 @@ export function Component() {
   const { mediaType, id } = useParams();
   const [searchParams] = useSearchParams();
   const playerKey = [mediaType, id, searchParams.get("s") || "1", searchParams.get("e") || "1"].join("-");
-  return <WatchPlayer key={playerKey} />;
+  const catalog = useHlsCatalog();
+  const item = catalog.get(mediaType, id);
+  const season = Number(searchParams.get("s") || 1);
+  const episode = Number(searchParams.get("e") || 1);
+  if (!item || (mediaType === "tv" && !item.episodes[season]?.includes(episode))) {
+    return <div role="status" style={{padding:"20vh 6%",color:"white"}}>{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Contenuto non disponibile."} <a href="/">Home</a></div>;
+  }
+  return <WatchPlayer key={playerKey} allowedNext={!!item.episodes[season]?.includes(episode + 1)} />;
 }
 
-function WatchPlayer() {
+function WatchPlayer({ allowedNext }) {
   const navigate = useNavigate();
   const { mediaType, id } = useParams<{ mediaType: string; id: string }>();
   const [searchParams] = useSearchParams();
@@ -112,8 +90,6 @@ function WatchPlayer() {
   // Incrementato da «Riprova»: rilancia la risoluzione della sorgente senza uscire dal player.
   const [retryAttempt, setRetryAttempt] = useState(0);
   // WebTorrent (sorgenti P2P autorizzate): stato del caricamento e stream attivo.
-  const [torrentStatus, setTorrentStatus] = useState(null);
-  const torrentRef = useRef(null);
   const [title, setTitle] = useState("");
   const [backdrop, setBackdrop] = useState("");
   const [episodeInfo, setEpisodeInfo] = useState({ name: "", hasNext: false });
@@ -187,154 +163,23 @@ function WatchPlayer() {
     };
   }, [tmdbId, startAt, matchesEpisode, isValidTmdbId]);
 
-  // Stream resolution. A recent Hero/Detail prefetch is authoritative for this
-  // short TTL and avoids a duplicate backend round-trip completely.
   useEffect(() => {
-    if (!isValidTmdbId) return;
-
-    const cached = null;
-    if (cached?.stream) {
-      cacheStream(mediaType, tmdbId, season, episode, cached);
-      setStreamState({
-        status: "ready",
-        stream: cached.stream,
-        type: cached.type || "hls",
-        source: cached.source,
-      });
-      return;
-    }
-
-    setStreamState({ status: "resolving" });
-    setTorrentStatus(null);
-    let cancelled = false;
-    let timedOut = false;
     const controller = new AbortController();
-    const torrentAbort = new AbortController();
-    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, STREAM_TIMEOUT_MS);
-    // Ogni esito passa da qui: le risposte di un episodio precedente (cancelled) non toccano lo stato attuale.
-    const settle = (next) => { if (!cancelled) setStreamState(next); };
-    const fail = (kind: PlaybackProblem, message?: string) => {
-      if (kind === "cancelled") return;
-      settle({ status: kind === "not_available" ? "unavailable" : "error", kind, message });
-    };
-
-    // Se la libreria non ha il video, prova le sorgenti P2P autorizzate. `previous` è l'esito della libreria:
-    // un guasto temporaneo lì non deve trasformarsi in «nessun video» se anche qui non c'è nulla.
-    const tryTorrentOr = async (previous: PlaybackProblem) => {
-      let info;
-      try {
-        info = await fetchTorrentSources(isTv ? "tv" : "movie", tmdbId, season, episode, torrentAbort.signal);
-      } catch (err) {
+    let cancelled = false;
+    const timeout = window.setTimeout(() => controller.abort(), STREAM_TIMEOUT_MS);
+    setStreamState({status:"resolving"});
+    fetchTorrentSources(mediaType, tmdbId, season, episode, controller.signal)
+      .then(info => {
         if (cancelled) return;
-        const kind = err?.status ? problemFromStatus(err.status) || "server_unreachable" : problemFromError(err, false);
-        fail(worse(kind, previous));
-        return;
-      }
-      if (cancelled) return;
-      if (!info.enabled || !info.sources.length) { fail(previous); return; }
-      const direct = info.sources.find((source) => source.hls_url);
-      if (direct) {
-        settle({ status: "ready", stream: direct.hls_url, type: "hls", source: "direct-hls" });
-        return;
-      }
-      for (const source of info.sources) {
-        try {
-          const playlist = await findTorrentHls(source, torrentAbort.signal);
-          if (cancelled) return;
-          if (playlist) {
-            settle({ status: "ready", stream: playlist, type: "hls", source: "torrent-hls" });
-            return;
-          }
-        } catch {
-          if (cancelled) return;
-        }
-      }
-      if (!torrentSupported()) { fail("unsupported_format"); return; }
-      setTorrentStatus({ phase: "metadata", peers: 0, speed: 0, progress: 0 });
-      let lastError = null;
-      for (const source of info.sources) {
-        try {
-          const stream = await startTorrentStream(source, {
-            signal: torrentAbort.signal,
-            onStatus: (next) => { if (!cancelled) setTorrentStatus(next); },
-          });
-          if (cancelled) { stream.destroy(); return; }
-          torrentRef.current = stream;
-          if (typeof window !== "undefined") window.__flixitTorrent = stream; // diagnostica (test)
-          settle({ status: "ready", stream: stream.url, type: "mp4", source: "webtorrent" });
-          return;
-        } catch (err) {
-          if (cancelled || err?.name === "AbortError") return;
-          lastError = err;
-        }
-      }
-      if (cancelled) return;
-      setTorrentStatus(null);
-      fail("server_unreachable", lastError?.message || "La sorgente P2P non è raggiungibile in questo momento.");
-    };
-
-    const resolveOwnSources = () => {
-      const url = isTv
-        ? `/api/local-video/resolve/tv/${tmdbId}/${season}/${episode}`
-        : `/api/local-video/resolve/movie/${tmdbId}`;
-      fetch(url, {
-        signal: controller.signal,
-        cache: "no-store",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${localStorage.getItem("user_token") || ""}`,
-        },
+        const direct = info.sources.find(source => source.hls_url);
+        setStreamState(direct ? {status:"ready", stream:direct.hls_url, type:"hls", source:"direct-hls"}
+          : {status:"unavailable", kind:"not_available"});
       })
-        .then(async (response) => {
-          if (cancelled) return;
-          const problem = problemFromStatus(response.status);
-          if (problem === "auth") { fail("auth"); return; }
-          if (problem) { void tryTorrentOr(problem); return; }
-          const data = await response.json().catch(() => null);
-          if (cancelled) return;
-          if (data?.success && data.stream) {
-            window.clearTimeout(timeout);
-            cacheStream(mediaType, tmdbId, season, episode, data);
-            settle({ status: "ready", stream: data.stream, type: data.type || "hls", source: data.source });
-          } else {
-            void tryTorrentOr(data?.reason === "temporary" ? "server_unreachable" : "not_available");
-          }
-        })
-        .catch((error) => {
-          if (cancelled) return;
-          const kind = problemFromError(error, timedOut);
-          if (kind === "timeout" || kind === "network_lost") { fail(kind); return; }
-          void tryTorrentOr(kind);
-        })
-        .finally(() => window.clearTimeout(timeout));
-    };
-
-    // Prima il video YouTube collegato dal pannello admin; se non c'è, le fonti di sempre.
-    fetchWatchVideo(isTv ? "tv" : "movie", tmdbId, season, episode, controller.signal)
-      .then((youtubeId) => {
-        if (cancelled) return;
-        if (youtubeId) {
-          window.clearTimeout(timeout);
-          settle({ status: "ready", stream: youtubeId, type: "youtube", source: "youtube" });
-        } else {
-          resolveOwnSources();
-        }
+      .catch(error => {
+        if (!cancelled) setStreamState({status:"error", kind:problemFromStatus(error?.status) || problemFromError(error, controller.signal.aborted)});
       })
-      .catch((error) => {
-        if (cancelled) return;
-        if (problemFromError(error, timedOut) === "timeout") { fail("timeout"); return; }
-        resolveOwnSources();
-      });
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-      controller.abort();
-      torrentAbort.abort();
-      // Chiude il torrent e cancella i pezzi temporanei.
-      torrentRef.current?.destroy?.();
-      torrentRef.current = null;
-    };
+      .finally(() => window.clearTimeout(timeout));
+    return () => { cancelled = true; window.clearTimeout(timeout); controller.abort(); };
   }, [tmdbId, mediaType, isTv, season, episode, isValidTmdbId, retryAttempt]);
 
   // Metadata/artwork load in parallel with stream resolution.
@@ -375,12 +220,12 @@ function WatchPlayer() {
       .then((data) => {
         const episodes = data?.episodes || [];
         const current = episodes.find((item) => item.episode_number === Number(episode));
-        const hasNext = episodes.some((item) => item.episode_number === Number(episode) + 1);
+        const hasNext = allowedNext && episodes.some((item) => item.episode_number === Number(episode) + 1);
         setEpisodeInfo({ name: current?.name || "", hasNext });
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [tmdbId, isTv, season, episode, isValidTmdbId]);
+  }, [tmdbId, isTv, season, episode, isValidTmdbId, allowedNext]);
 
   const persist = useCallback(() => {
     if (!isValidTmdbId) return;
@@ -604,37 +449,10 @@ function WatchPlayer() {
             {title ? `${title} - ` : ""}
             {isTv ? `Stagione ${season} - Episodio ${episode}` : "Film"}
           </Typography>
-          {torrentStatus ? (
-            <Typography
-              variant="caption"
-              data-testid="watch-torrent-status"
-              sx={{ color: "rgba(255,255,255,0.45)", mt: 1, position: "relative" }}
-            >
-              {torrentStatus.phase === "metadata" ? "Connessione alla rete P2P" : "Buffering"}
-              {" · "}{torrentStatus.peers} {torrentStatus.peers === 1 ? "fonte" : "fonti"}
-              {torrentStatus.speed ? ` · ${(torrentStatus.speed / 1048576).toFixed(1)} MB/s` : ""}
-            </Typography>
-          ) : null}
         </Box>
       )}
 
-      {playerReady && streamState.source === "youtube" && (
-        <Box sx={{ position: "absolute", inset: 0, bgcolor: "#000" }} data-testid="watch-youtube">
-          <Box
-            component="iframe"
-            key={`${storageKey}-${streamState.stream}`}
-            src={youtubeWatchUrl(streamState.stream, effectiveStartAt)}
-            title={title || (isTv ? "Serie TV" : "Film")}
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-            sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
-          />
-          {backButton}
-        </Box>
-      )}
-
-      {playerReady && streamState.source !== "youtube" && (
+      {playerReady && (
         <CustomVideoPlayer
           key={`${storageKey}-${streamState.stream}`}
           src={streamState.stream}

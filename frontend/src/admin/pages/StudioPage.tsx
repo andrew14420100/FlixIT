@@ -215,11 +215,8 @@ export default function StudioPage() {
       </Typography>
       {p.error && <Alert severity="error" sx={{ mt: 1 }}>{p.error}</Alert>}
     </Paper>; })}
-    <Paper component="section" variant="outlined" sx={{ p: 2 }}>
-      <Typography variant="h6">Sorgenti WebTorrent</Typography>
       <TorrentSourcesPanel notify={(message: string, severity: "success" | "error") => setTorrentNotice({ message, severity })} />
       {torrentNotice && <Alert severity={torrentNotice.severity} onClose={() => setTorrentNotice(null)}>{torrentNotice.message}</Alert>}
-    </Paper>
     <Typography variant="h6">Coda e archivio</Typography>
     {remote.items.length === 0 && <Typography color="text.secondary">Nessun caricamento registrato.</Typography>}
     {remote.items.map(j => <Paper key={j.id} variant="outlined" sx={{ p: 2 }}>

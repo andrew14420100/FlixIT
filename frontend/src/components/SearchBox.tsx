@@ -1,5 +1,6 @@
 // @ts-nocheck
-import { filterAvailableAsync } from "src/hooks/useAvailability";
+import useHlsCatalog from "src/hooks/useHlsCatalog";
+
 import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -14,10 +15,6 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import MovieIcon from "@mui/icons-material/Movie";
 import TvIcon from "@mui/icons-material/Tv";
-
-import { API_ENDPOINT_URL as TMDB_API } from "src/constant";
-const SEARCH_CACHE_MS = 5 * 60 * 1000;
-const searchCache = new Map<string, { at: number; items: any[] }>();
 
 function normalizedQuery(value: string) {
   return String(value || "").trim().toLocaleLowerCase("it-IT");
@@ -41,62 +38,13 @@ export default function SearchBox() {
   const isMobile = useMediaQuery("(max-width:899px)");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const catalog = useHlsCatalog();
+  const loading = catalog.isPending;
+  const term = normalizedQuery(query);
+  const results = term.length >= 2 ? catalog.items.filter(item => normalizedQuery(item.title).includes(term)) : [];
   const [tab, setTab] = useState("all");
   const inputRef = useRef(null);
   const containerRef = useRef(null);
-
-  useEffect(() => {
-    const key = normalizedQuery(query);
-    if (key.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    let alive = true;
-    const controller = new AbortController();
-    const hit = searchCache.get(key);
-    if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) {
-      setResults(hit.items);
-      setLoading(false);
-      return () => controller.abort();
-    }
-
-    const timer = window.setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`${TMDB_API}/search/multi?query=${encodeURIComponent(key)}&language=it-IT&page=1`, {
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        });
-        if (!res.ok || !alive) return;
-        const data = await res.json();
-        const candidates = (data.results || [])
-          .filter((item) => item.media_type === "movie" || item.media_type === "tv")
-          .slice(0, 35);
-        const available = (await filterAvailableAsync(candidates)).slice(0, 20);
-        if (!alive) return;
-        searchCache.set(key, { at: Date.now(), items: available });
-        if (searchCache.size > 60) {
-          const oldest = [...searchCache.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, 20);
-          oldest.forEach(([cacheKey]) => searchCache.delete(cacheKey));
-        }
-        setResults(available);
-      } catch (error: any) {
-        if (error?.name !== "AbortError" && alive) setResults([]);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    }, 320);
-
-    return () => {
-      alive = false;
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [query]);
 
   useEffect(() => {
     const handler = (event) => {
@@ -151,7 +99,7 @@ export default function SearchBox() {
     event.stopPropagation();
     if (query) {
       setQuery("");
-      setResults([]);
+
       inputRef.current?.focus();
     } else {
       setOpen(false);

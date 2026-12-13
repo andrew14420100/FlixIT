@@ -76,8 +76,7 @@ Quando la sorgente viene associata, «Guarda» è disponibile e il trailer entra
 in coda. La sola ricezione del webhook funziona sul backend web esistente.
 Il montaggio richiede che il worker descritto sopra sia in esecuzione.
 
-Per recuperare i video già pronti nella libreria, seleziona **Importa da Bunny**
-in **Studio → Video Bunny da associare**. Una corrispondenza TMDB univoca
+Il backend sincronizza la libreria all’avvio e cinque minuti dopo ogni scansione, anche con Studio chiuso. Il webhook continua a gestire gli eventi in tempo reale. Una corrispondenza TMDB univoca
 collega il video e accoda un trailer di 90 secondi. Per le serie sono
 riconosciuti sia `S01E07` sia `[s1] [e7]`. I video con titolo ambiguo
 rimangono da associare nello Studio. Le sorgenti già collegate restano al loro posto.

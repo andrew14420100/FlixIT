@@ -1,5 +1,6 @@
 """Riceve i video pronti da Bunny Stream e li registra nello Studio."""
 import asyncio
+import logging
 import hashlib
 import hmac
 import os
@@ -37,6 +38,7 @@ class LibraryVideo(BaseModel):
     videoLibraryId: int
     guid: UUID
     title: str = ""
+    status: int | None = None
     encodeProgress: int = 0
     availableResolutions: str | None = None
 
@@ -171,8 +173,7 @@ def save_resolution(col, row, resolutions):
 def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
     router = APIRouter()
 
-    @router.post("/api/admin/torrent/sources/bunny/import")
-    async def import_library(page: int = Query(1, ge=1), _admin=Depends(get_current_admin)):
+    async def sync_page(page):
         config = stream_config()
         if not config:
             raise HTTPException(503, "Configura libreria, chiave di sola lettura e host CDN di Bunny Stream.")
@@ -185,7 +186,7 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                 video = LibraryVideo.model_validate(item)
             except ValidationError:
                 continue
-            if video.videoLibraryId != library or video.encodeProgress != 100 or not video.availableResolutions:
+            if video.status not in (None, 3) or video.videoLibraryId != library or video.encodeProgress != 100 or not video.availableResolutions:
                 continue
             oid = source_id(library, video.guid)
             row = col.find_one({"hls_url": f"https://{host}/{video.guid}/playlist.m3u8"})
@@ -215,6 +216,40 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                 await asyncio.gather(*tasks, return_exceptions=True)
         return {"imported": imported, "linked": linked,
                 "next_page": page + 1 if page * IMPORT_PAGE_SIZE < response.totalItems else None}
+
+    @router.post("/api/admin/torrent/sources/bunny/import")
+    async def import_library(page: int = Query(1, ge=1), _admin=Depends(get_current_admin)):
+        return await sync_page(page)
+
+    async def reconcile():
+        await asyncio.sleep(10)
+        while True:
+            try:
+                page = 1
+                while page:
+                    result = await sync_page(page)
+                    page = result["next_page"]
+                    if page:
+                        await asyncio.sleep(1)
+            except Exception as exc:
+                logging.getLogger(__name__).warning("Sincronizzazione Bunny interrotta (%s)", type(exc).__name__)
+            await asyncio.sleep(300)
+
+    task = None
+
+    @app.on_event("startup")
+    async def start_sync():
+        nonlocal task
+        if stream_config() and (task is None or task.done()):
+            task = asyncio.create_task(reconcile())
+
+    @app.on_event("shutdown")
+    async def stop_sync():
+        nonlocal task
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            task = None
 
     @router.post("/api/webhooks/bunny-stream")
     async def stream_webhook(request: Request):

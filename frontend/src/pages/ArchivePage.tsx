@@ -1,4 +1,5 @@
 // @ts-nocheck
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useCallback, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { useUserFeatures } from "src/store/userFeatures";
 const fetchJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 
 export function Component() {
+  const studio = useHlsCatalog();
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => Object.fromEntries(FILTER_KEYS.map((k) => [k, params.get(k) || null])), [params]);
   const sort = params.get("sort") || "popularity";
@@ -23,7 +25,7 @@ export function Component() {
   const options = useMemo(() => (baseOptions ? { ...baseOptions, mine: !!mineIds } : baseOptions), [baseOptions, mineIds]);
 
   const queryString = useCallback((page) => {
-    const qs = new URLSearchParams();
+    const qs = new URLSearchParams({hls_only:"true"});
     FILTER_KEYS.forEach((k) => filters[k] && qs.set(k, k === "provider" && filters[k] === "mine" ? mineIds : filters[k]));
     qs.set("sort", sort);
     qs.set("page", String(page));
@@ -31,7 +33,7 @@ export function Component() {
   }, [filters, sort, mineIds]);
 
   const { data, isPending, isFetching, hasNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: ["archive", filters, sort, filters.provider === "mine" ? mineIds : ""],
+    queryKey: ["archive-hls", studio.items.map(item => item.type + item.id), filters, sort, filters.provider === "mine" ? mineIds : ""],
     queryFn: ({ pageParam = 1 }) => fetchJson(`/api/public/archive?${queryString(pageParam)}`),
     initialPageParam: 1,
     getNextPageParam: (last) => (last?.hasMore ? (last.page || 1) + 1 : undefined),
@@ -62,7 +64,7 @@ export function Component() {
       <ArchiveFilters options={options} filters={filters} onChange={(k, v) => update({ [k]: v })} onReset={() => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null])))} />
 
       <ArchiveGrid
-        pages={data?.pages}
+        pages={data?.pages.map(page => ({...page, items:page.items.filter(studio.includes)}))}
         total={data?.pages?.[0]?.total_estimate || 0}
         sort={sort}
         sorts={options?.sorts || [{ key: "popularity", label: "Popolarità" }]}

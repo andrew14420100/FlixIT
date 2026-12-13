@@ -11,17 +11,10 @@ import Play from "@mui/icons-material/PlayArrowRounded";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
 
-function aired(dateText) {
-  if (!dateText) return false;
-  const time = Date.parse(dateText);
-  return Number.isFinite(time) && time <= Date.now();
-}
-
-
-export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, fallbackStill, onPlayEpisode }) {
+export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, availableEpisodes, fallbackStill, onPlayEpisode }) {
   const seasons = useMemo(
-    () => (detail?.seasons || []).filter((season) => Number(season?.season_number) > 0 && Number(season?.episode_count || 0) > 0),
-    [detail?.seasons]
+    () => (detail?.seasons || []).filter((season) => Number(season?.season_number) > 0 && Number(season?.episode_count || 0) > 0 && !!availableEpisodes?.[season.season_number]?.length),
+    [detail?.seasons, availableEpisodes]
   );
   const firstSeason = Number(seasons[0]?.season_number || 1);
   const wanted = seasons.some((season) => Number(season.season_number) === Number(initialSeason))
@@ -47,8 +40,8 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
   });
 
   const episodes = useMemo(
-    () => (query.data?.episodes || []).filter((episode) => aired(episode?.air_date)),
-    [query.data]
+    () => (query.data?.episodes || []).filter((episode) => availableEpisodes?.[selected]?.includes(Number(episode.episode_number))),
+    [query.data, selected, availableEpisodes]
   );
 
   if (!seasons.length) return null;

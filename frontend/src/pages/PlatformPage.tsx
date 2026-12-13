@@ -3,6 +3,7 @@
  * Pagina di una piattaforma (/piattaforma/netflix) e elenco delle piattaforme (/piattaforme).
  * Ultime uscite, in arrivo, i più visti e i più votati in Italia.
  */
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -23,11 +24,13 @@ function setMeta(title, description) {
 }
 
 function Row({ section }) {
+  const items = section.items.filter(useHlsCatalog().includes);
+  if (!items.length) return null;
   return (
     <section className="pp-row">
       <h2 className="pp-row__title">{section.title}</h2>
       <div className="pp-row__track">
-        {section.items.map((item) => (
+        {items.map((item) => (
           <div className="pp-row__item" key={item.type + "-" + item.id}>
             <VideoItemWithHover video={item} mediaType={item.type === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie} suppressHover />
           </div>

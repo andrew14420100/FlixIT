@@ -1,4 +1,5 @@
 // @ts-nocheck
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useRef, useEffect } from "react";
 import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
@@ -8,7 +9,6 @@ import VideoItemWithHover from "./VideoItemWithHover";
 import { CustomGenre, Genre } from "src/types/Genre";
 import { PaginatedMovieResult } from "src/types/Common";
 import useIntersectionObserver from "src/hooks/useIntersectionObserver";
-import { useAvailableItems } from "src/hooks/useAvailability";
 
 interface GridWithInfiniteScrollProps {
   genre: Genre | CustomGenre;
@@ -22,7 +22,7 @@ export default function GridWithInfiniteScroll({
 }: GridWithInfiniteScrollProps) {
   const intersectionRef = useRef<HTMLDivElement>(null);
   const intersection = useIntersectionObserver(intersectionRef);
-  const availableResults = useAvailableItems(data.results);
+  const availableResults = data.results.filter(useHlsCatalog().includes);
 
   useEffect(() => {
     if (
