@@ -1,11 +1,13 @@
 """Riceve i video pronti da Bunny Stream e li registra nello Studio."""
 import asyncio
+import ipaddress
 import logging
 import hashlib
 import hmac
 import os
 import re
 from datetime import datetime, timezone
+from urllib.parse import unquote, urlsplit, urlunsplit
 from uuid import UUID
 
 import httpx
@@ -25,6 +27,9 @@ IMPORT_PAGE_SIZE = 100
 TRAILER_SECONDS = 90
 EPISODE_TAG = re.compile(r"\[s(\d{1,4})\]\s*\[e(\d{1,4})\]", re.I)
 ENCODING_TAG = re.compile(r"\[(?:m?(?:2160|1440|1080|720|480)p|[248]k|id\d+)\]", re.I)
+FETCH_MAX_ITEMS = 200
+FETCH_VIDEO_EXTENSIONS = (".mp4", ".mkv", ".mov", ".webm", ".m4v", ".avi")
+FETCH_BLOCKED_HOST = "altapremium.tv"
 
 
 class StreamEvent(BaseModel):
@@ -48,6 +53,18 @@ class LibraryPage(BaseModel):
     items: list[dict] | None = None
 
 
+class FetchUrlItem(BaseModel):
+    # Limiti e validazione semantica sono per-item: un errore in una riga non
+    # deve impedire il report (e l'import) delle altre.
+    title: str = Field(default="", max_length=1000)
+    url: str = Field(default="", max_length=8192)
+
+
+class FetchUrlRequest(BaseModel):
+    items: list[FetchUrlItem] = Field(min_length=1, max_length=FETCH_MAX_ITEMS)
+    rights_confirmed: bool = False
+
+
 def stream_config():
     key = os.environ.get("FLIXIT_BUNNY_STREAM_READ_KEY", "")
     library = os.environ.get("FLIXIT_BUNNY_STREAM_LIBRARY_ID", "")
@@ -55,6 +72,124 @@ def stream_config():
     if key and re.fullmatch(r"[1-9][0-9]{0,15}", library) and CDN_HOST.fullmatch(host):
         return key, int(library), host
     return None
+
+
+def fetch_write_config():
+    """(write_key, library_id) per l'import da URL; la read key non basta."""
+    key = os.environ.get("FLIXIT_BUNNY_STREAM_WRITE_KEY", "").strip()
+    library = os.environ.get("FLIXIT_BUNNY_STREAM_LIBRARY_ID", "").strip()
+    if key and re.fullmatch(r"[1-9][0-9]{0,15}", library):
+        return key, int(library)
+    return None
+
+
+def fetch_config_status():
+    library = os.environ.get("FLIXIT_BUNNY_STREAM_LIBRARY_ID", "").strip()
+    return {
+        "configured": fetch_write_config() is not None,
+        "write_key_configured": bool(os.environ.get("FLIXIT_BUNNY_STREAM_WRITE_KEY", "").strip()),
+        "library_configured": bool(re.fullmatch(r"[1-9][0-9]{0,15}", library)),
+        "max_items": FETCH_MAX_ITEMS,
+    }
+
+
+def normalize_title_key(title):
+    value = TARGET.sub("", str(title or "").strip())
+    value = " ".join(value.casefold().split())
+    return re.sub(r"\.(?:mp4|mkv|mov|webm|m4v|avi)$", "", value)
+
+
+def validate_fetch_item(item):
+    """Valida un link diretto; restituisce (dati, errore) senza mai loggare l'URL."""
+    title = " ".join(str(item.title or "").strip().split())
+    raw_url = str(item.url or "").strip()
+    if not 1 <= len(title) <= 200:
+        return None, "Il titolo deve avere da 1 a 200 caratteri."
+    if not raw_url or any(ord(char) <= 32 for char in raw_url):
+        return None, "URL non valido."
+    try:
+        parsed = urlsplit(raw_url)
+        port = parsed.port
+    except ValueError:
+        return None, "URL non valido."
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        return None, "Serve un URL http o https con host valido."
+    if parsed.username or parsed.password:
+        return None, "L'URL non deve contenere credenziali."
+    host = parsed.hostname.rstrip(".").lower()
+    if "%" in host:
+        return None, "URL non valido."
+    if host == FETCH_BLOCKED_HOST or host.endswith("." + FETCH_BLOCKED_HOST):
+        return None, "Questa sorgente non è accettata: usa un link diretto a un file di cui hai i diritti."
+    if host == "localhost" or host.endswith(".localhost") or host.endswith(".local"):
+        return None, "Gli host locali non sono accettati."
+    # IP letterali (anche forme numeriche alternative tipo 2130706433 o 0x7f000001):
+    # Bunny deve raggiungere un host pubblico, mai indirizzi interni.
+    labels = host.split(".")
+    numeric_host = all(re.fullmatch(r"(?:0x[0-9a-f]+|\d+)", label) for label in labels)
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        address = None
+    if address is not None and not address.is_global:
+        return None, "Gli indirizzi IP privati o riservati non sono accettati."
+    if address is None and numeric_host:
+        return None, "Gli indirizzi IP privati o riservati non sono accettati."
+    if not unquote(parsed.path).lower().endswith(FETCH_VIDEO_EXTENSIONS):
+        return None, "Serve il link diretto al file, non la pagina/player."
+    scheme = parsed.scheme.lower()
+    netloc = f"[{host}]" if ":" in host else host
+    if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
+        netloc = f"{netloc}:{port}"
+    normalized_url = urlunsplit((scheme, netloc, parsed.path, parsed.query, ""))
+    return {
+        "title": title,
+        "title_key": normalize_title_key(title),
+        "url": raw_url,
+        "url_hash": hashlib.sha256(normalized_url.encode()).hexdigest(),
+        "host": host,
+    }, None
+
+
+async def fetch_video_url(library, key, title, url):
+    """Accoda su Bunny il recupero di un file remoto.
+
+    Restituisce (guid, errore, stop): stop=True per errori di configurazione,
+    autenticazione o limite Bunny, così il batch non continua a martellare.
+    Il corpo della risposta Bunny non viene mai propagato/loggato: potrebbe
+    riecheggiare l'URL firmato.
+    """
+    endpoint = f"https://video.bunnycdn.com/library/{library}/videos/fetch"
+    try:
+        async with httpx.AsyncClient(timeout=30, follow_redirects=False) as client:
+            response = await client.post(
+                endpoint,
+                headers={"AccessKey": key, "Accept": "application/json",
+                         "Content-Type": "application/json"},
+                json={"url": url, "title": title},
+            )
+    except httpx.HTTPError:
+        return None, "Bunny non raggiungibile: riprova più tardi.", False
+    if response.status_code in (200, 201, 202):
+        guid = None
+        try:
+            data = response.json()
+        except ValueError:
+            data = {}
+        if isinstance(data, dict):
+            candidate = data.get("guid") or data.get("videoGuid") or data.get("id")
+            if candidate:
+                guid = str(candidate)[:100]
+        return guid, None, False
+    if response.status_code in (401, 403):
+        return None, "Chiave di scrittura Bunny rifiutata: controlla FLIXIT_BUNNY_STREAM_WRITE_KEY su Render.", True
+    if response.status_code == 404:
+        return None, "Libreria Bunny non trovata: controlla FLIXIT_BUNNY_STREAM_LIBRARY_ID su Render.", True
+    if response.status_code == 429:
+        return None, "Limite Bunny raggiunto: attendi e riprova gli item in errore.", True
+    if response.status_code >= 500:
+        return None, "Bunny ha risposto con un errore temporaneo: riprova più tardi.", False
+    return None, "Bunny ha rifiutato questo link: verifica che sia un file video diretto e ancora valido.", False
 
 
 def source_id(library, guid):
@@ -205,6 +340,12 @@ def save_resolution(col, row, resolutions):
 
 def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
     router = APIRouter()
+    imports_col = col.database["bunny_url_imports"]
+    try:
+        imports_col.create_index("url_hash", unique=True)
+        imports_col.create_index([("title_key", 1), ("status", 1)])
+    except Exception:
+        pass
 
     async def sync_page(page):
         config = stream_config()
@@ -264,6 +405,148 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
     @router.post("/api/admin/torrent/sources/bunny/import")
     async def import_library(page: int = Query(1, ge=1), _admin=Depends(get_current_admin)):
         return await sync_page(page)
+
+    @router.get("/api/admin/torrent/sources/bunny/fetch-url/status")
+    async def fetch_url_status(_admin=Depends(get_current_admin)):
+        return fetch_config_status()
+
+    @router.post("/api/admin/torrent/sources/bunny/fetch-url")
+    async def fetch_url_import(payload: FetchUrlRequest, admin=Depends(get_current_admin)):
+        config = fetch_write_config()
+        if not config:
+            if not os.environ.get("FLIXIT_BUNNY_STREAM_WRITE_KEY", "").strip():
+                raise HTTPException(
+                    503,
+                    "Import da link non configurato: aggiungi su Render "
+                    "FLIXIT_BUNNY_STREAM_WRITE_KEY con la chiave API completa della "
+                    "libreria Bunny Stream (non quella di sola lettura).",
+                )
+            raise HTTPException(
+                503,
+                "Import da link non configurato: aggiungi su Render "
+                "FLIXIT_BUNNY_STREAM_LIBRARY_ID con l'ID numerico della libreria Bunny Stream.",
+            )
+        if payload.rights_confirmed is not True:
+            raise HTTPException(422, "Conferma di avere i diritti sui contenuti da importare.")
+        key, library = config
+        actor = str((admin or {}).get("email") or (admin or {}).get("id")
+                    or (admin or {}).get("username") or "admin")
+        results = [None] * len(payload.items)
+        candidates = []
+        seen_urls, seen_titles = set(), set()
+        for index, item in enumerate(payload.items):
+            data, error = validate_fetch_item(item)
+            title = " ".join(str(item.title or "").strip().split())[:200]
+            if error:
+                results[index] = {"title": title, "status": "error", "message": error, "guid": None}
+                continue
+            if data["url_hash"] in seen_urls or data["title_key"] in seen_titles:
+                results[index] = {"title": data["title"], "status": "duplicate",
+                                  "message": "Duplicato nello stesso invio.", "guid": None}
+                continue
+            seen_urls.add(data["url_hash"])
+            seen_titles.add(data["title_key"])
+            candidates.append((index, data))
+
+        if candidates:
+            # Titoli già nelle sorgenti locali (pending/linked): niente doppioni.
+            local_titles = {
+                normalize_title_key(row.get("title"))
+                for row in col.find({"title": {"$exists": True}}, {"title": 1, "bunny_state": 1})
+                if row.get("bunny_state") != "removed" and row.get("title")
+            }
+            previous = list(imports_col.find(
+                {"status": {"$in": ["queued", "success"]},
+                 "$or": [{"url_hash": {"$in": [d["url_hash"] for _, d in candidates]}},
+                         {"title_key": {"$in": [d["title_key"] for _, d in candidates]}}]},
+                {"url_hash": 1, "title_key": 1},
+            ))
+            previous_urls = {row.get("url_hash") for row in previous}
+            previous_titles = {row.get("title_key") for row in previous}
+            still = []
+            for index, data in candidates:
+                if data["title_key"] in local_titles:
+                    results[index] = {"title": data["title"], "status": "duplicate",
+                                      "message": "Titolo già presente nelle sorgenti locali.", "guid": None}
+                elif data["url_hash"] in previous_urls or data["title_key"] in previous_titles:
+                    results[index] = {"title": data["title"], "status": "duplicate",
+                                      "message": "Già importato o in coda su Bunny.", "guid": None}
+                else:
+                    still.append((index, data))
+            candidates = still
+
+        # Prenota gli item come queued prima della chiamata Bunny: due invii
+        # simultanei dello stesso link non creano due video. Gli errori restano
+        # ritentabili (la prenotazione successiva li riattiva).
+        claimed = []
+        for index, data in candidates:
+            now = datetime.now(timezone.utc)
+            fields = {"title": data["title"], "title_key": data["title_key"], "host": data["host"],
+                      "status": "queued", "guid": None, "error": None,
+                      "created_by": actor, "updated_at": now}
+            updated = imports_col.update_one(
+                {"url_hash": data["url_hash"], "status": "error"},
+                {"$set": fields, "$inc": {"attempts": 1}},
+            )
+            if not updated.matched_count:
+                try:
+                    imports_col.insert_one({**fields, "url_hash": data["url_hash"],
+                                            "attempts": 1, "created_at": now})
+                except DuplicateKeyError:
+                    results[index] = {"title": data["title"], "status": "duplicate",
+                                      "message": "Già importato o in coda su Bunny.", "guid": None}
+                    continue
+            claimed.append((index, data))
+
+        stop_message = None
+        semaphore = asyncio.Semaphore(3)
+
+        async def run_one(index, data):
+            nonlocal stop_message
+            if stop_message:
+                guid, error = None, stop_message
+            else:
+                async with semaphore:
+                    if stop_message:
+                        guid, error = None, stop_message
+                    else:
+                        guid, error, stop = await fetch_video_url(
+                            library, key, data["title"], data["url"])
+                        if stop and not stop_message:
+                            stop_message = error
+            now = datetime.now(timezone.utc)
+            if error:
+                imports_col.update_one(
+                    {"url_hash": data["url_hash"]},
+                    {"$set": {"status": "error", "error": error, "guid": None, "updated_at": now}},
+                )
+                results[index] = {"title": data["title"], "status": "error",
+                                  "message": error, "guid": None}
+            else:
+                imports_col.update_one(
+                    {"url_hash": data["url_hash"]},
+                    {"$set": {"status": "success", "error": None, "guid": guid, "updated_at": now}},
+                )
+                results[index] = {"title": data["title"], "status": "queued",
+                                  "message": "In coda su Bunny: comparirà nel catalogo a codifica finita.",
+                                  "guid": guid}
+
+        if claimed:
+            # Il primo item fa da prova: se chiave/libreria sono sbagliate ci
+            # fermiamo subito invece di chiamare Bunny per tutto il batch.
+            await run_one(*claimed[0])
+            if len(claimed) > 1:
+                await asyncio.gather(*(run_one(index, data) for index, data in claimed[1:]))
+
+        summary = {"total": len(results),
+                   "queued": sum(r["status"] == "queued" for r in results),
+                   "duplicate": sum(r["status"] == "duplicate" for r in results),
+                   "error": sum(r["status"] == "error" for r in results)}
+        logging.getLogger("uvicorn.error").info(
+            "Bunny fetch-url totale=%d in_coda=%d duplicati=%d errori=%d",
+            summary["total"], summary["queued"], summary["duplicate"], summary["error"],
+        )
+        return {"items": results, "summary": summary}
 
     async def reconcile():
         await asyncio.sleep(10)

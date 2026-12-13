@@ -81,3 +81,22 @@ collega il video e accoda un trailer di 90 secondi. Per le serie sono
 riconosciuti sia `S01E07` sia `[s1] [e7]`. I video con titolo ambiguo
 rimangono da associare nello Studio. Le sorgenti già collegate restano al loro posto.
 Se la libreria ha altre pagine, **Importa altri video** continua dalla pagina successiva.
+
+## Import da link diretti (Studio)
+
+Per far recuperare a Bunny file video già ospitati altrove serve anche la
+chiave di scrittura: sul backend Render aggiungi
+`FLIXIT_BUNNY_STREAM_WRITE_KEY` con la **chiave API completa** della libreria
+Bunny Stream. È distinta da `FLIXIT_BUNNY_STREAM_READ_KEY` (sola lettura,
+usata da sincronizzazione e webhook) e non va mai messa nel frontend.
+
+Poi in **Studio → Importa su Bunny da link diretti** incolla fino a 200 righe
+`Titolo | https://…/file.mp4`, oppure solo URL con titolo base e stagione per
+generare automaticamente `Titolo S01E01`, `S01E02`, ecc. Sono accettati solo
+link diretti a file video (mp4, mkv, mov, webm, m4v, avi), non pagine o
+player; eventuali link firmati devono restare validi durante il trasferimento.
+La conferma dei diritti è obbligatoria ed è una semplice conferma dell'admin:
+non richiede documenti né verifiche del sito sorgente. Gli invii sono
+deduplicati (batch, import precedenti e titoli già presenti) e il pannello
+mostra un report per link; a codifica finita la sincronizzazione esistente
+registra il video e lo associa come gli altri contenuti Bunny.
