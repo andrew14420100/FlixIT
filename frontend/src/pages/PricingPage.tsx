@@ -1,13 +1,15 @@
 // @ts-nocheck
 /**
- * Pagina Premium (/premium) — rifatta da zero.
+ * Pagina Premium (/premium) — edizione Natale, a tutta pagina.
  *
- * Struttura: hero compatto, scelta durata subito sopra le card dei piani,
- * confronto in tabella, riepilogo con un solo totale, sezioni esclusive,
- * come funziona, FAQ e footer. I prezzi arrivano sempre da /api/public/plans
- * (documenti premium_plans, seedati dal backend): qui non c'è nessun prezzo
- * scritto a mano, solo le caratteristiche fisse di ogni livello, uguali per
- * tutte le durate.
+ * Hero immersivo full-bleed con locandine reali del catalogo, neve animata,
+ * luci natalizie, marquee di poster, sezioni a tutta larghezza (contenuto
+ * interno fino a ~1600px), piattaforme, piani con durate subito sopra le
+ * card, confronto, riepilogo con un solo totale, come funziona, FAQ e footer.
+ * I prezzi arrivano sempre da /api/public/plans: qui nessuna cifra scritta a
+ * mano, solo le caratteristiche fisse di ogni livello (Base fino a 1080p,
+ * Pro e Unlimited fino a 4K), uguali per tutte le durate.
+ * Effetti solo CSS/canvas leggero, tutti spenti con prefers-reduced-motion.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -15,14 +17,13 @@ import CircularProgress from "@mui/material/CircularProgress";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import MovieFilterOutlinedIcon from "@mui/icons-material/MovieFilterOutlined";
-import LocalMoviesOutlinedIcon from "@mui/icons-material/LocalMoviesOutlined";
-import MovieCreationOutlinedIcon from "@mui/icons-material/MovieCreationOutlined";
 import HdOutlinedIcon from "@mui/icons-material/HdOutlined";
 import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import CreditCardOutlinedIcon from "@mui/icons-material/CreditCardOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import CardGiftcardRoundedIcon from "@mui/icons-material/CardGiftcardRounded";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel } from "src/hooks/useCurrentUser";
 import "./pricing-page.css";
@@ -41,19 +42,19 @@ const PLAN_SPECS = [
   {
     key: "base", name: "Base",
     subtitle: "L'essenziale per guardare tutto il catalogo doveguardarlo.",
-    quality: "Fino a 720p", devices: "1 dispositivo",
+    quality: "Fino a 1080p", devices: "1 dispositivo",
     ads: "1 pubblicità a contenuto", priority: "Livello 3",
   },
   {
     key: "pro", name: "Pro", featured: true,
-    subtitle: "Più qualità e nessuna interruzione pubblicitaria.",
-    quality: "Fino a 1080p", devices: "2 dispositivi",
+    subtitle: "Qualità fino a 4K e nessuna interruzione pubblicitaria.",
+    quality: "Fino a 4K", devices: "2 dispositivi",
     ads: "Senza pubblicità", priority: "Livello 2",
   },
   {
     key: "unlimited", name: "Unlimited",
-    subtitle: "La massima libertà di visione su tutti i tuoi dispositivi.",
-    quality: "Fino a 1080p", devices: "Dispositivi illimitati",
+    subtitle: "La massima libertà di visione in 4K su tutti i tuoi dispositivi.",
+    quality: "Fino a 4K", devices: "Dispositivi illimitati",
     ads: "Senza pubblicità", priority: "Livello 1",
   },
 ];
@@ -63,6 +64,17 @@ const DURATION_OPTIONS = [
   { key: "quarter", label: "3 mesi", shortLabel: "3 mesi", months: 3, saveHint: "circa −15%" },
   { key: "half", label: "6 mesi", shortLabel: "6 mesi", months: 6, saveHint: "circa −33%" },
   { key: "year", label: "Annuale", shortLabel: "12 mesi", months: 12, saveHint: "circa −33%" },
+];
+
+/* Badge testuali stilizzati (niente loghi scaricati): i marchi restano dei
+   rispettivi proprietari e non promettiamo i loro cataloghi integrali. */
+const PLATFORMS = [
+  { name: "Netflix", className: "is-netflix" },
+  { name: "Prime Video", className: "is-prime" },
+  { name: "HBO Max", className: "is-hbo" },
+  { name: "Disney+", className: "is-disney" },
+  { name: "Apple TV+", className: "is-apple" },
+  { name: "Paramount+", className: "is-paramount" },
 ];
 
 function normalizeName(value) {
@@ -115,7 +127,7 @@ function priceBreakdown(plan, duration, monthlyPlan) {
 const FAQS = [
   {
     question: "Il piano si rinnova automaticamente?",
-    answer: "No. Paghi una sola volta il periodo che scegli (1, 3, 6 o 12 mesi): alla scadenza Premium termina da solo e decidi tu se acquistarlo di nuovo. Nessun addebito a sorpresa.",
+    answer: "No. Paghi una sola volta il periodo che scegli (1, 3, 6 o 12 mesi): alla scadenza Premium termina da solo e decidi tu se acquistarlo di nuovo. Nessun addebito a sorpresa, nemmeno dopo le feste.",
   },
   {
     question: "Quando si attiva Premium?",
@@ -123,7 +135,11 @@ const FAQS = [
   },
   {
     question: "Che differenza c'è tra Base, Pro e Unlimited?",
-    answer: "Base guarda tutto il catalogo fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto. Pro sale a 1080p su 2 dispositivi e toglie la pubblicità. Unlimited è come Pro, ma senza limite di dispositivi. Le sezioni esclusive Prime Visioni e Cinema d'Autore sono incluse in tutti i piani.",
+    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Base guarda fino a 1080p su 1 dispositivo, con 1 pubblicità a contenuto. Pro sale fino a 4K su 2 dispositivi e toglie la pubblicità. Unlimited è come Pro, ma senza limite di dispositivi.",
+  },
+  {
+    question: "La qualità 4K è sempre disponibile?",
+    answer: "Con Pro e Unlimited guardi fino a 4K quando il titolo lo prevede e la connessione lo permette; se un contenuto è disponibile solo in qualità inferiore, viene riprodotto alla migliore qualità possibile.",
   },
   {
     question: "Posso cambiare piano o durata?",
@@ -139,9 +155,182 @@ const FAQS = [
   },
   {
     question: "Cosa succede alla scadenza?",
-    answer: "Torni al piano gratuito: continui a guardare il catalogo, ma perdi sezioni esclusive, qualità superiore e gli altri vantaggi Premium. Puoi riattivarlo in qualsiasi momento da questa pagina.",
+    answer: "Torni al piano gratuito: continui a guardare il catalogo, ma perdi qualità fino a 4K e gli altri vantaggi Premium. Puoi riattivarlo in qualsiasi momento da questa pagina.",
   },
 ];
+
+/* ---------- Effetti natalizi ---------- */
+
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const onChange = (e) => setReduced(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+  return reduced;
+}
+
+/** Neve leggera su canvas fisso a tutta pagina; si ferma se la scheda è
+ *  nascosta e non parte affatto con prefers-reduced-motion. */
+function Snowfall({ reducedMotion }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
+    let width = 0;
+    let height = 0;
+    let flakes = [];
+    let raf = 0;
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+      const count = Math.min(140, Math.max(45, Math.round(width / 11)));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 0.8 + Math.random() * 2.4,
+        speed: 0.35 + Math.random() * 0.95,
+        drift: Math.random() * Math.PI * 2,
+        driftSpeed: 0.004 + Math.random() * 0.012,
+        alpha: 0.35 + Math.random() * 0.6,
+      }));
+    };
+    const tick = () => {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#ffffff";
+      for (const flake of flakes) {
+        flake.y += flake.speed;
+        flake.drift += flake.driftSpeed;
+        flake.x += Math.sin(flake.drift) * 0.45;
+        if (flake.y > height + 6) { flake.y = -6; flake.x = Math.random() * width; }
+        if (flake.x > width + 6) flake.x = -6;
+        if (flake.x < -6) flake.x = width + 6;
+        ctx.globalAlpha = flake.alpha;
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(tick);
+    };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(tick);
+    };
+    resize();
+    raf = requestAnimationFrame(tick);
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [reducedMotion]);
+  if (reducedMotion) return null;
+  return <canvas ref={canvasRef} className="pr-snow" aria-hidden="true" />;
+}
+
+/** Fila di lucine natalizie lampeggianti (decorativa). */
+function Garland({ count = 28 }) {
+  return (
+    <div className="pr-garland" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className={`pr-bulb is-${["red", "gold", "green", "blue"][i % 4]}`}
+          style={{ animationDelay: `${(i % 7) * 0.22}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Reveal on scroll: aggiunge .is-in agli elementi [data-reveal]. */
+function useReveal(rootRef, deps) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return undefined;
+    const targets = root.querySelectorAll("[data-reveal]:not(.is-in)");
+    if (!targets.length) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+/* ---------- Locandine reali del catalogo ---------- */
+
+function tmdbImage(path, size) {
+  if (!path) return null;
+  const text = String(path);
+  if (text.startsWith("http")) return text;
+  return `https://image.tmdb.org/t/p/${size}${text.startsWith("/") ? text : `/${text}`}`;
+}
+
+function useCatalogArtwork() {
+  const [artwork, setArtwork] = useState({ posters: [], backdrop: null });
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/public/archive?page=1`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        const items = Array.isArray(data?.items) ? data.items : [];
+        const posters = items
+          .map((item) => tmdbImage(item?.poster_path, "w342"))
+          .filter(Boolean)
+          .slice(0, 24);
+        const backdropItem = items.find((item) => item?.backdrop_path);
+        if (!cancelled && posters.length) {
+          setArtwork({ posters, backdrop: tmdbImage(backdropItem?.backdrop_path, "w1280") });
+        }
+      } catch {
+        /* Fallback elegante: hero con soli gradienti natalizi. */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+  return artwork;
+}
+
+function PosterMarquee({ posters, reverse = false }) {
+  if (!posters.length) return null;
+  const row = [...posters, ...posters];
+  return (
+    <div className={`pr-marquee${reverse ? " is-reverse" : ""}`} aria-hidden="true">
+      <div className="pr-marquee__track">
+        {row.map((src, i) => (
+          <img key={`${src}-${i}`} src={src} alt="" loading="lazy" decoding="async" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Card piano ---------- */
 
 function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
   const plan = slot.adminPlan;
@@ -151,6 +340,7 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
     <article
       className={`pr-card${slot.featured ? " is-featured" : ""}${active ? " is-active" : ""}${available ? "" : " is-unavailable"}`}
       data-testid={`premium-plan-${slot.key}`}
+      data-reveal
     >
       {slot.featured ? <span className="pr-card__badge">Più scelto</span> : null}
       <h3 className="pr-card__name">{slot.name}</h3>
@@ -176,7 +366,7 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
       </p>
 
       <ul className="pr-card__features">
-        <li><CheckRoundedIcon aria-hidden="true" /> Prime Visioni e Cinema d'Autore</li>
+        <li><CheckRoundedIcon aria-hidden="true" /> Catalogo vastissimo, sempre in crescita</li>
         <li><CheckRoundedIcon aria-hidden="true" /> Qualità {slot.quality.toLowerCase()}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.devices}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.ads}</li>
@@ -207,6 +397,9 @@ export function Component() {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const plansRef = useRef(null);
+  const rootRef = useRef(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const artwork = useCatalogArtwork();
 
   const loadPlans = useCallback(async () => {
     setPlans(null);
@@ -245,9 +438,13 @@ export function Component() {
     if (first) setSelectedKey(first.key);
   }, [plans, slots, selectedPlan?.id]);
 
+  useReveal(rootRef, [plans, durationKey, artwork.posters.length]);
+
   const selectDuration = (key) => { setDurationKey(key); setError(null); };
   const selectPlan = (key) => { setSelectedKey(key); setError(null); };
-  const scrollToPlans = () => plansRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  const scrollToPlans = () => plansRef.current?.scrollIntoView?.({
+    behavior: reducedMotion ? "auto" : "smooth", block: "start",
+  });
 
   const pay = async (provider) => {
     if (!selectedPlan?.id) return;
@@ -268,229 +465,292 @@ export function Component() {
     } catch (e) { setError(e?.message || "Pagamento non avviato"); setBusy(null); }
   };
 
+  const half = Math.ceil(artwork.posters.length / 2);
+  const marqueeA = artwork.posters.slice(0, half);
+  const marqueeB = artwork.posters.slice(half);
+
   return (
-    <main className="pr" data-testid="pricing-page">
+    <main className="pr" data-testid="pricing-page" ref={rootRef}>
+      <Snowfall reducedMotion={reducedMotion} />
+
+      {/* ---------- Hero immersivo a tutto schermo ---------- */}
       <section className="pr-hero">
-        <p className="pr-hero__eyebrow">
-          <WorkspacePremiumRoundedIcon aria-hidden="true" /> doveguardarlo Premium
-        </p>
-        <h1 className="pr-hero__title">Il cinema che ami,<br />senza limiti inutili.</h1>
-        <p className="pr-hero__text">
-          Sezioni esclusive <strong>Prime Visioni</strong> e <strong>Cinema d'Autore</strong>,
-          qualità fino a 1080p e fino a dispositivi illimitati. Paghi solo il periodo
-          che scegli: <strong>nessun rinnovo automatico</strong>.
-        </p>
-        <div className="pr-hero__actions">
-          <button type="button" className="pr-btn pr-btn--primary" onClick={scrollToPlans}>
-            Scegli il piano
-          </button>
-          <span className="pr-hero__note">Attivazione immediata · Carta{paypalEnabled ? " e PayPal" : ""}</span>
-        </div>
-        {user?.is_premium ? (
-          <p className="pr-hero__status" role="status"><CheckRoundedIcon aria-hidden="true" /> {premiumLabel(user)}</p>
+        {artwork.backdrop ? (
+          <img className="pr-hero__backdrop" src={artwork.backdrop} alt="" aria-hidden="true" decoding="async" />
         ) : null}
+        <div className="pr-hero__veil" aria-hidden="true" />
+        <Garland />
+        <div className="pr-inner pr-hero__content">
+          <p className="pr-hero__badge">
+            <CardGiftcardRoundedIcon aria-hidden="true" /> Offerta di Natale
+          </p>
+          <p className="pr-hero__eyebrow">
+            <WorkspacePremiumRoundedIcon aria-hidden="true" /> doveguardarlo Premium
+          </p>
+          <h1 className="pr-hero__title">
+            Questo Natale,<br />
+            <span className="pr-hero__title-gold">il cinema è in 4K.</span>
+          </h1>
+          <p className="pr-hero__text">
+            Fatti un regalo: i grandi titoli di <strong>Netflix, Prime Video, HBO Max</strong> e
+            delle altre piattaforme più amate, in un unico catalogo <strong>vastissimo e in
+            continua crescita</strong>, con qualità <strong>fino a 4K</strong> e fino a dispositivi
+            illimitati. Paghi solo il periodo che scegli: <strong>nessun rinnovo automatico</strong>.
+          </p>
+          <div className="pr-hero__actions">
+            <button type="button" className="pr-btn pr-btn--primary pr-btn--shimmer" onClick={scrollToPlans}>
+              Scopri i piani di Natale
+            </button>
+            <span className="pr-hero__note">Attivazione immediata · Carta{paypalEnabled ? " e PayPal" : ""}</span>
+          </div>
+          {user?.is_premium ? (
+            <p className="pr-hero__status" role="status"><CheckRoundedIcon aria-hidden="true" /> {premiumLabel(user)}</p>
+          ) : null}
+        </div>
+        <div className="pr-hero__marquees">
+          <PosterMarquee posters={marqueeA} />
+          <PosterMarquee posters={marqueeB} reverse />
+        </div>
       </section>
 
-      <section className="pr-plans" ref={plansRef} aria-labelledby="pr-plans-title">
-        <h2 id="pr-plans-title" className="pr-section-title">Scegli piano e durata</h2>
-        <p className="pr-section-sub">
-          Il prezzo grande è il costo al mese; sotto trovi il totale del periodo.
-          Più lungo è il periodo, più risparmi rispetto al mensile.
-        </p>
-
-        <div className="pr-durations" role="tablist" aria-label="Durata abbonamento Premium">
-          {DURATION_OPTIONS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={durationKey === item.key}
-              className={`pr-duration${durationKey === item.key ? " is-active" : ""}`}
-              onClick={() => selectDuration(item.key)}
-            >
-              <span>{item.label}</span>
-              {item.saveHint ? <small>{item.saveHint}</small> : <small>nessun vincolo</small>}
-            </button>
-          ))}
+      {/* ---------- Piattaforme ---------- */}
+      <section className="pr-band pr-band--green" aria-labelledby="pr-platforms-title">
+        <div className="pr-inner" data-reveal>
+          <h2 id="pr-platforms-title" className="pr-section-title pr-section-title--center">
+            Tutte le piattaforme che ami, un unico catalogo
+          </h2>
+          <p className="pr-section-sub pr-section-sub--center">
+            I grandi titoli delle piattaforme più amate, raccolti nel nostro catalogo
+            vastissimo e in continua crescita: film e serie TV da guardare in qualità
+            fino a 4K, senza saltare da un abbonamento all'altro.
+          </p>
+          <ul className="pr-platforms">
+            {PLATFORMS.map((platform) => (
+              <li key={platform.name} className={`pr-platform ${platform.className}`}>
+                {platform.name}
+              </li>
+            ))}
+          </ul>
+          <div className="pr-perks pr-perks--center">
+            <span><HdOutlinedIcon aria-hidden="true" /> Fino a 4K con Pro e Unlimited</span>
+            <span><DevicesOutlinedIcon aria-hidden="true" /> Fino a dispositivi illimitati</span>
+            <span><BlockOutlinedIcon aria-hidden="true" /> Senza pubblicità con Pro e Unlimited</span>
+            <span><CalendarMonthOutlinedIcon aria-hidden="true" /> 1, 3, 6 o 12 mesi, senza rinnovo automatico</span>
+          </div>
+          <p className="pr-platforms__note">
+            I marchi citati appartengono ai rispettivi proprietari; la disponibilità
+            dei singoli titoli può variare nel tempo.
+          </p>
         </div>
+      </section>
 
-        {plans === null ? (
-          <div className="pr-skeleton" role="status" aria-label="Caricamento dei piani Premium">
-            {[0, 1, 2].map((i) => <div key={i} className="pr-skeleton__card" aria-hidden="true" />)}
+      {/* ---------- Piani ---------- */}
+      <section className="pr-band pr-band--red" ref={plansRef} aria-labelledby="pr-plans-title">
+        <div className="pr-inner">
+          <div data-reveal>
+            <h2 id="pr-plans-title" className="pr-section-title pr-section-title--center">
+              Scegli piano e durata
+            </h2>
+            <p className="pr-section-sub pr-section-sub--center">
+              Il prezzo grande è il costo al mese; sotto trovi il totale del periodo.
+              Più lungo è il periodo, più risparmi rispetto al mensile: il regalo
+              perfetto da farsi sotto l'albero.
+            </p>
           </div>
-        ) : plansError ? (
-          <div className="pr-state" role="alert" data-testid="premium-plans-error">
-            <WorkspacePremiumRoundedIcon aria-hidden="true" />
-            <h3>I piani non sono stati caricati</h3>
-            <p>{plansError}</p>
-            <button type="button" className="pr-btn pr-btn--primary" onClick={loadPlans}>Riprova</button>
+
+          <div className="pr-durations" role="tablist" aria-label="Durata abbonamento Premium">
+            {DURATION_OPTIONS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={durationKey === item.key}
+                className={`pr-duration${durationKey === item.key ? " is-active" : ""}`}
+                onClick={() => selectDuration(item.key)}
+              >
+                <span>{item.label}</span>
+                {item.saveHint ? <small>{item.saveHint}</small> : <small>nessun vincolo</small>}
+              </button>
+            ))}
           </div>
-        ) : (
-          <>
-            {!hasAvailablePlan ? (
-              <p className="pr-unavailable" role="status" data-testid="premium-plans-unavailable">
-                I piani per la durata <strong>{duration.label.toLowerCase()}</strong> non sono
-                disponibili in questo momento. Prova un'altra durata oppure torna tra poco.
-              </p>
-            ) : null}
-            <div className="pr-grid">
-              {slots.map((slot) => (
-                <PlanCard
-                  key={`${durationKey}-${slot.key}`}
-                  slot={slot}
-                  duration={duration}
-                  monthlyPlan={monthlyPlanByKey[slot.key]}
-                  active={selectedKey === slot.key}
-                  onSelect={selectPlan}
-                />
-              ))}
+
+          {plans === null ? (
+            <div className="pr-skeleton" role="status" aria-label="Caricamento dei piani Premium">
+              {[0, 1, 2].map((i) => <div key={i} className="pr-skeleton__card" aria-hidden="true" />)}
             </div>
-          </>
-        )}
+          ) : plansError ? (
+            <div className="pr-state" role="alert" data-testid="premium-plans-error">
+              <WorkspacePremiumRoundedIcon aria-hidden="true" />
+              <h3>I piani non sono stati caricati</h3>
+              <p>{plansError}</p>
+              <button type="button" className="pr-btn pr-btn--primary" onClick={loadPlans}>Riprova</button>
+            </div>
+          ) : (
+            <>
+              {!hasAvailablePlan ? (
+                <p className="pr-unavailable" role="status" data-testid="premium-plans-unavailable">
+                  I piani per la durata <strong>{duration.label.toLowerCase()}</strong> non sono
+                  disponibili in questo momento. Prova un'altra durata oppure torna tra poco.
+                </p>
+              ) : null}
+              <div className="pr-grid">
+                {slots.map((slot) => (
+                  <PlanCard
+                    key={`${durationKey}-${slot.key}`}
+                    slot={slot}
+                    duration={duration}
+                    monthlyPlan={monthlyPlanByKey[slot.key]}
+                    active={selectedKey === slot.key}
+                    onSelect={selectPlan}
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
-        <section className="pr-checkout" aria-labelledby="pr-checkout-title">
-          <div className="pr-checkout__info">
-            <p className="pr-checkout__eyebrow">Riepilogo</p>
-            <h3 id="pr-checkout-title">
-              {selectedSlot ? `${selectedSlot.name} · ${duration.label}` : "Seleziona un piano"}
-            </h3>
-            {selectedPlan?.id ? (
-              <p className="pr-checkout__total">
-                Totale da pagare ora: <strong>{euro(selectedPricing.totalCents)}</strong>
-                {duration.months > 1
-                  ? <> per {duration.shortLabel} ({euro(selectedPricing.effectiveMonthlyCents)}/mese
-                      {selectedPricing.discounted ? <>, risparmi {euro(selectedPricing.savingsCents)}</> : null})</>
-                  : null}
-              </p>
-            ) : (
-              <p className="pr-checkout__total">Questa combinazione non è disponibile: scegli un'altra durata o riprova più tardi.</p>
-            )}
-            <ul className="pr-checkout__notes">
-              <li><CheckRoundedIcon aria-hidden="true" /> Attivazione immediata dopo la conferma del pagamento</li>
-              <li><CheckRoundedIcon aria-hidden="true" /> Nessun rinnovo automatico alla scadenza</li>
-              <li><LockOutlinedIcon aria-hidden="true" /> Pagamento sulle pagine protette di Stripe{paypalEnabled ? " o PayPal" : ""}</li>
-            </ul>
-            {!userToken() ? <p className="pr-checkout__login">Prima del pagamento ti verrà chiesto di accedere o registrarti.</p> : null}
-            {error ? <p className="pr-checkout__error" role="alert">{error}</p> : null}
-          </div>
-          <div className="pr-checkout__actions">
-            <button
-              type="button"
-              className="pr-btn pr-btn--pay"
-              disabled={!selectedPlan?.id || Boolean(busy)}
-              onClick={() => pay("stripe")}
-            >
-              {busy === "stripe"
-                ? <CircularProgress size={20} sx={{ color: "#111" }} />
-                : <><CreditCardOutlinedIcon aria-hidden="true" /> Paga {selectedPlan?.id ? euro(selectedPricing.totalCents) : ""} con carta</>}
-            </button>
-            {paypalEnabled ? (
+          <section className="pr-checkout" aria-labelledby="pr-checkout-title" data-reveal>
+            <div className="pr-checkout__info">
+              <p className="pr-checkout__eyebrow">Riepilogo</p>
+              <h3 id="pr-checkout-title">
+                {selectedSlot ? `${selectedSlot.name} · ${duration.label}` : "Seleziona un piano"}
+              </h3>
+              {selectedPlan?.id ? (
+                <p className="pr-checkout__total">
+                  Totale da pagare ora: <strong>{euro(selectedPricing.totalCents)}</strong>
+                  {duration.months > 1
+                    ? <> per {duration.shortLabel} ({euro(selectedPricing.effectiveMonthlyCents)}/mese
+                        {selectedPricing.discounted ? <>, risparmi {euro(selectedPricing.savingsCents)}</> : null})</>
+                    : null}
+                </p>
+              ) : (
+                <p className="pr-checkout__total">Questa combinazione non è disponibile: scegli un'altra durata o riprova più tardi.</p>
+              )}
+              <ul className="pr-checkout__notes">
+                <li><CheckRoundedIcon aria-hidden="true" /> Attivazione immediata dopo la conferma del pagamento</li>
+                <li><CheckRoundedIcon aria-hidden="true" /> Nessun rinnovo automatico alla scadenza</li>
+                <li><LockOutlinedIcon aria-hidden="true" /> Pagamento sulle pagine protette di Stripe{paypalEnabled ? " o PayPal" : ""}</li>
+              </ul>
+              {!userToken() ? <p className="pr-checkout__login">Prima del pagamento ti verrà chiesto di accedere o registrarti.</p> : null}
+              {error ? <p className="pr-checkout__error" role="alert">{error}</p> : null}
+            </div>
+            <div className="pr-checkout__actions">
               <button
                 type="button"
-                className="pr-btn pr-btn--glass"
+                className="pr-btn pr-btn--pay pr-btn--shimmer"
                 disabled={!selectedPlan?.id || Boolean(busy)}
-                onClick={() => pay("paypal")}
+                onClick={() => pay("stripe")}
               >
-                {busy === "paypal"
-                  ? <CircularProgress size={20} sx={{ color: "#fff" }} />
-                  : <>Paga {selectedPlan?.id ? euro(selectedPricing.totalCents) : ""} con PayPal</>}
+                {busy === "stripe"
+                  ? <CircularProgress size={20} sx={{ color: "#111" }} />
+                  : <><CreditCardOutlinedIcon aria-hidden="true" /> Paga {selectedPlan?.id ? euro(selectedPricing.totalCents) : ""} con carta</>}
               </button>
-            ) : null}
+              {paypalEnabled ? (
+                <button
+                  type="button"
+                  className="pr-btn pr-btn--glass"
+                  disabled={!selectedPlan?.id || Boolean(busy)}
+                  onClick={() => pay("paypal")}
+                >
+                  {busy === "paypal"
+                    ? <CircularProgress size={20} sx={{ color: "#fff" }} />
+                    : <>Paga {selectedPlan?.id ? euro(selectedPricing.totalCents) : ""} con PayPal</>}
+                </button>
+              ) : null}
+            </div>
+          </section>
+        </div>
+      </section>
+
+      {/* ---------- Confronto ---------- */}
+      <section className="pr-band" aria-labelledby="pr-compare-title">
+        <div className="pr-inner" data-reveal>
+          <h2 id="pr-compare-title" className="pr-section-title pr-section-title--center">Confronta i piani</h2>
+          <div className="pr-table-wrap">
+            <table className="pr-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span className="pr-visually-hidden">Caratteristica</span></th>
+                  {PLAN_SPECS.map((spec) => (
+                    <th key={spec.key} scope="col" className={spec.featured ? "is-featured" : undefined}>
+                      {spec.name}{spec.featured ? <small>Più scelto</small> : null}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Catalogo vastissimo Film e Serie TV</th><td>Sì</td><td>Sì</td><td>Sì</td></tr>
+                <tr><th scope="row">Grandi titoli Netflix, Prime Video, HBO Max e altre piattaforme</th><td>Sì</td><td>Sì</td><td>Sì</td></tr>
+                <tr><th scope="row">Qualità video</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.quality}</td>)}</tr>
+                <tr><th scope="row">Dispositivi</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.devices}</td>)}</tr>
+                <tr><th scope="row">Pubblicità</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.ads}</td>)}</tr>
+                <tr><th scope="row">Priorità</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.priority}</td>)}</tr>
+                <tr><th scope="row">Rinnovo automatico</th><td>No</td><td>No</td><td>No</td></tr>
+              </tbody>
+            </table>
           </div>
-        </section>
-      </section>
-
-      <section className="pr-compare" aria-labelledby="pr-compare-title">
-        <h2 id="pr-compare-title" className="pr-section-title">Confronta i piani</h2>
-        <div className="pr-table-wrap">
-          <table className="pr-table">
-            <thead>
-              <tr>
-                <th scope="col"><span className="pr-visually-hidden">Caratteristica</span></th>
-                {PLAN_SPECS.map((spec) => (
-                  <th key={spec.key} scope="col" className={spec.featured ? "is-featured" : undefined}>
-                    {spec.name}{spec.featured ? <small>Più scelto</small> : null}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Catalogo Film e Serie TV</th><td>Sì</td><td>Sì</td><td>Sì</td></tr>
-              <tr><th scope="row">Prime Visioni e Cinema d'Autore</th><td>Sì</td><td>Sì</td><td>Sì</td></tr>
-              <tr><th scope="row">Qualità video</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.quality}</td>)}</tr>
-              <tr><th scope="row">Dispositivi</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.devices}</td>)}</tr>
-              <tr><th scope="row">Pubblicità</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.ads}</td>)}</tr>
-              <tr><th scope="row">Priorità</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.priority}</td>)}</tr>
-              <tr><th scope="row">Rinnovo automatico</th><td>No</td><td>No</td><td>No</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="pr-compare__note">Priorità: il livello 1 è il più alto. La qualità effettiva dipende anche dal titolo e dalla connessione.</p>
-      </section>
-
-      <section className="pr-sections" aria-labelledby="pr-sections-title">
-        <h2 id="pr-sections-title" className="pr-section-title">Le sezioni esclusive</h2>
-        <p className="pr-section-sub">Due selezioni curate dalla redazione, riservate agli abbonati Premium.</p>
-        <div className="pr-sections__grid">
-          <article className="pr-section-card">
-            <span className="pr-section-card__icon"><LocalMoviesOutlinedIcon aria-hidden="true" /></span>
-            <h3>Prime Visioni</h3>
-            <p>Le uscite più attese, selezionate ogni settimana: i titoli del momento in anteprima per gli abbonati.</p>
-            <Link to="/p/prime-visioni">Scopri Prime Visioni</Link>
-          </article>
-          <article className="pr-section-card">
-            <span className="pr-section-card__icon"><MovieCreationOutlinedIcon aria-hidden="true" /></span>
-            <h3>Cinema d'Autore</h3>
-            <p>Registi, classici e capolavori indipendenti scelti a mano: un percorso curato tra i grandi maestri.</p>
-            <Link to="/p/cinema-d-autore">Scopri Cinema d'Autore</Link>
-          </article>
-          <article className="pr-section-card">
-            <span className="pr-section-card__icon"><MovieFilterOutlinedIcon aria-hidden="true" /></span>
-            <h3>Tutto il catalogo</h3>
-            <p>Film e serie TV del catalogo doveguardarlo, con la qualità e i dispositivi del piano che scegli.</p>
-            <Link to="/archivio">Vai al catalogo</Link>
-          </article>
-        </div>
-        <div className="pr-perks">
-          <span><HdOutlinedIcon aria-hidden="true" /> Fino a 1080p con Pro e Unlimited</span>
-          <span><DevicesOutlinedIcon aria-hidden="true" /> Fino a dispositivi illimitati</span>
-          <span><BlockOutlinedIcon aria-hidden="true" /> Senza pubblicità con Pro e Unlimited</span>
-          <span><CalendarMonthOutlinedIcon aria-hidden="true" /> 1, 3, 6 o 12 mesi, senza rinnovo automatico</span>
+          <p className="pr-compare__note">Priorità: il livello 1 è il più alto. La qualità effettiva, fino a 4K, dipende anche dal titolo e dalla connessione.</p>
         </div>
       </section>
 
-      <section className="pr-how" aria-labelledby="pr-how-title">
-        <h2 id="pr-how-title" className="pr-section-title">Come funziona</h2>
-        <ol className="pr-how__steps">
-          <li><strong>1 · Scegli</strong><span>Piano e durata: il totale è sempre chiaro prima di pagare.</span></li>
-          <li><strong>2 · Accedi</strong><span>Premium si lega al tuo account doveguardarlo.</span></li>
-          <li><strong>3 · Paga</strong><span>Carta con Stripe{paypalEnabled ? " o PayPal" : ""}, sulle pagine protette del fornitore.</span></li>
-          <li><strong>4 · Guarda</strong><span>Attivazione immediata, fino alla scadenza scelta.</span></li>
-        </ol>
+      {/* ---------- Catalogo / come funziona ---------- */}
+      <section className="pr-band pr-band--green" aria-labelledby="pr-catalog-title">
+        <div className="pr-inner">
+          <div data-reveal>
+            <h2 id="pr-catalog-title" className="pr-section-title pr-section-title--center">
+              Un catalogo vastissimo, per tutte le feste
+            </h2>
+            <p className="pr-section-sub pr-section-sub--center">
+              Film di Natale, grandi classici, serie da maratona e le uscite del momento:
+              il catalogo doveguardarlo cresce in continuazione, così durante le feste
+              trovi sempre qualcosa di nuovo da guardare, fino a 4K.
+            </p>
+          </div>
+          <div className="pr-catalog-marquee" data-reveal>
+            <PosterMarquee posters={artwork.posters} />
+          </div>
+          <p className="pr-catalog-cta" data-reveal>
+            <Link className="pr-btn pr-btn--glass" to="/archivio">
+              <MovieFilterOutlinedIcon aria-hidden="true" /> Esplora il catalogo
+            </Link>
+          </p>
+
+          <h2 id="pr-how-title" className="pr-section-title pr-section-title--center pr-how-title">Come funziona</h2>
+          <ol className="pr-how__steps">
+            <li data-reveal><strong>1 · Scegli</strong><span>Piano e durata: il totale è sempre chiaro prima di pagare.</span></li>
+            <li data-reveal><strong>2 · Accedi</strong><span>Premium si lega al tuo account doveguardarlo.</span></li>
+            <li data-reveal><strong>3 · Paga</strong><span>Carta con Stripe{paypalEnabled ? " o PayPal" : ""}, sulle pagine protette del fornitore.</span></li>
+            <li data-reveal><strong>4 · Guarda</strong><span>Attivazione immediata, fino alla scadenza scelta. Buone feste!</span></li>
+          </ol>
+        </div>
       </section>
 
-      <section className="pr-faq" aria-labelledby="pr-faq-title">
-        <h2 id="pr-faq-title" className="pr-section-title">Domande frequenti</h2>
-        <div className="pr-faq__list">
-          {FAQS.map((faq) => (
-            <details key={faq.question} className="pr-faq__item">
-              <summary>{faq.question}</summary>
-              <p>{faq.answer}</p>
-            </details>
-          ))}
+      {/* ---------- FAQ ---------- */}
+      <section className="pr-band pr-band--red" aria-labelledby="pr-faq-title">
+        <div className="pr-inner pr-inner--narrow" data-reveal>
+          <h2 id="pr-faq-title" className="pr-section-title pr-section-title--center">Domande frequenti</h2>
+          <div className="pr-faq__list">
+            {FAQS.map((faq) => (
+              <details key={faq.question} className="pr-faq__item">
+                <summary>{faq.question}</summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
       <footer className="pr-footer">
-        <p>doveguardarlo Premium · Pagamento una tantum, nessun rinnovo automatico.</p>
-        <nav aria-label="Collegamenti utili">
-          <Link to="/">Home</Link>
-          <Link to="/archivio">Catalogo</Link>
-          <Link to="/p/prime-visioni">Prime Visioni</Link>
-          <Link to="/p/cinema-d-autore">Cinema d'Autore</Link>
-          <Link to="/privacy">Privacy e cookie</Link>
-        </nav>
-        <p className="pr-footer__copy">doveguardarlo © {new Date().getFullYear()}</p>
+        <Garland count={36} />
+        <div className="pr-inner">
+          <p>doveguardarlo Premium · Pagamento una tantum, nessun rinnovo automatico. Buon Natale!</p>
+          <nav aria-label="Collegamenti utili">
+            <Link to="/">Home</Link>
+            <Link to="/archivio">Catalogo</Link>
+            <Link to="/piattaforme">Piattaforme</Link>
+            <Link to="/privacy">Privacy e cookie</Link>
+          </nav>
+          <p className="pr-footer__copy">doveguardarlo © {new Date().getFullYear()}</p>
+        </div>
       </footer>
     </main>
   );

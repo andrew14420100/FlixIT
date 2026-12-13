@@ -12,9 +12,16 @@ class FakePlans:
     def find(self, query=None):
         return [dict(d) for d in self.docs]
 
+    def find_one(self, query):
+        for doc in self.docs:
+            if doc.get("id") == query.get("id"):
+                return dict(doc)
+        return None
+
     def update_one(self, query, update, upsert=False):
         for doc in self.docs:
             if doc.get("id") == query.get("id"):
+                doc.update(update.get("$set") or {})
                 return type("R", (), {"upserted_id": None, "matched_count": 1})()
         if upsert:
             doc = dict(update["$setOnInsert"])
@@ -59,6 +66,33 @@ def test_seed_never_overwrites_or_duplicates_admin_plans():
     assert by_id["abc123"]["price_cents"] == 599
     assert "base-mensile" not in by_id and "pro-mensile" not in by_id
     assert premium.seed_premium_plans(plans, "2026-12-13T00:00:00+00:00") == 0
+
+
+def test_refresh_updates_only_seeded_plan_quality_and_platforms():
+    # Piani seedati dalla v2.27.0 con le vecchie specifiche + un piano admin.
+    seeded = [
+        {"id": "base-mensile", "name": "Base · Mensile", "price_cents": 499, "duration_days": 30,
+         "features": ["Tutto il catalogo Film e Serie TV", "Prime Visioni e Cinema d'Autore",
+                      "Fino a 720p", "1 dispositivo", "__monthly_price_cents=499"]},
+        {"id": "pro-mensile", "name": "Pro · Mensile", "price_cents": 799, "duration_days": 30,
+         "features": ["Prime Visioni e Cinema d'Autore", "Fino a 1080p", "2 dispositivi"]},
+        {"id": "unlimited-annuale", "name": "Unlimited · Annuale", "price_cents": 9599, "duration_days": 365,
+         "features": ["Fino a 1080p", "Dispositivi illimitati"]},
+        {"id": "admin1", "name": "Pro · 3 mesi", "price_cents": 2499, "duration_days": 90,
+         "features": ["Prime Visioni e Cinema d'Autore", "Fino a 720p"]},
+    ]
+    plans = FakePlans(seeded)
+    assert premium.refresh_seeded_plan_features(plans, "2026-12-13T12:00:00+00:00") == 3
+    by_id = {d["id"]: d for d in plans.docs}
+    assert "Fino a 1080p" in by_id["base-mensile"]["features"]
+    assert "Fino a 4K" in by_id["pro-mensile"]["features"]
+    assert "Fino a 4K" in by_id["unlimited-annuale"]["features"]
+    assert not any("Prime Visioni" in f for d in plans.docs[:3] for f in d["features"])
+    assert any("piattaforme" in f for f in by_id["base-mensile"]["features"])
+    # Prezzi intatti e piano admin mai toccato; secondo giro idempotente.
+    assert by_id["base-mensile"]["price_cents"] == 499
+    assert by_id["admin1"]["features"] == ["Prime Visioni e Cinema d'Autore", "Fino a 720p"]
+    assert premium.refresh_seeded_plan_features(plans, "2026-12-13T12:00:00+00:00") == 0
 
 
 def _video(status, progress, resolutions="720p,1080p"):
