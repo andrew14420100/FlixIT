@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.33.0",
+    releasedAt: "2026-12-13T21:04:37Z",
+    title: "Import su Bunny da link diretti",
+    changes: [
+      { text: "In **Studio** puoi importare su Bunny fino a 200 video per volta incollando **link diretti ai file** di cui hai i diritti: titoli automatici **S01E01, S01E02…** per le serie, controllo duplicati, coda e report per ogni link.", kind: "major", admin: true },
+    ],
+  },
+  {
     version: "2.32.0",
     releasedAt: "2026-12-13T14:58:05Z",
     title: "Episodi delle serie ridisegnati",
