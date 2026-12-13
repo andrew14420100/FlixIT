@@ -61,3 +61,10 @@ html body .t10__poster .netflix-standard-card-image { width: 100% !important; he
 .t10__trend.is-same { color: rgba(255, 255, 255, .7); }
 .t10__trend.is-new { color: #fff; background: #e50914; border-color: #e50914; letter-spacing: .02em; }
 @media (max-width: 899px) { .t10__trend { height: 19px; padding: 0 6px; font-size: 10px; } }
+
+/* Skeleton mentre arrivano le locandine: stessa altezza delle card vere. */
+.t10__poster--ghost { aspect-ratio: 2 / 3; border-radius: 10px;
+  background: linear-gradient(110deg, #17171c 30%, #23232a 50%, #17171c 70%);
+  background-size: 220% 100%; animation: t10-ghost 1.15s ease-in-out infinite; }
+@keyframes t10-ghost { to { background-position: -220% 0; } }
+@media (prefers-reduced-motion: reduce) { .t10__poster--ghost { animation: none; } }

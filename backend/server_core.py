@@ -3875,6 +3875,7 @@ def _archive_sort_key(sort: str):
         "rating": lambda i: (i.get("vote_average") or 0, i.get("vote_count") or 0),
         "votes": lambda i: i.get("vote_count") or 0,
         "title": lambda i: (i.get("title") or "").lower(),
+        "added": lambda i: i.get("added_at") or "",
     }.get(sort, lambda i: i.get("popularity") or 0)
 
 
@@ -4007,6 +4008,8 @@ async def _archive_from_ids(docs: list, total: int, page: int, batch: int, genre
                 return None
         if "views" in doc:
             item["views"] = doc["views"]
+        if doc.get("added_at"):
+            item["added_at"] = doc["added_at"]
         return item
 
     items = [i for i in await asyncio.gather(*(details(d) for d in docs)) if i]

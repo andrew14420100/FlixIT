@@ -316,10 +316,11 @@
   }
 
   html.flixit-home-reference [data-testid="home-rows"] > #continua { order: 1 !important; }
-  html.flixit-home-reference [data-testid="home-rows"] > .top10-row { order: 2 !important; }
-  html.flixit-home-reference [data-testid="home-rows"] > [data-testid*="hai-guardato"] { order: 3 !important; }
-  html.flixit-home-reference [data-testid="home-rows"] > [data-testid*="i-titoli-del-momento"] { order: 4 !important; }
-  html.flixit-home-reference [data-testid="home-rows"] > :not(#continua):not(.top10-row):not([data-testid*="hai-guardato"]):not([data-testid*="i-titoli-del-momento"]) { order: 5 !important; }
+  html.flixit-home-reference [data-testid="home-rows"] > #appena-aggiunti { order: 2 !important; }
+  html.flixit-home-reference [data-testid="home-rows"] > .top10-row { order: 3 !important; }
+  html.flixit-home-reference [data-testid="home-rows"] > [data-testid*="hai-guardato"] { order: 4 !important; }
+  html.flixit-home-reference [data-testid="home-rows"] > [data-testid*="i-titoli-del-momento"] { order: 5 !important; }
+  html.flixit-home-reference [data-testid="home-rows"] > :not(#continua):not(#appena-aggiunti):not(.top10-row):not([data-testid*="hai-guardato"]):not([data-testid*="i-titoli-del-momento"]) { order: 6 !important; }
 
   html.flixit-home-reference .slider-row {
     width: 100% !important;
