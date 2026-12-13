@@ -18,6 +18,8 @@ import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useAutomaticMediaAssets, { tmdbImageUrl } from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import useLocalAvailability, { SoonIcon, PlayGate } from "src/hooks/useLocalAvailability";
+import useHlsCatalog from "src/hooks/useHlsCatalog";
+import { firstAvailableEpisode } from "src/utils/firstEpisode";
 
 import TrailerPlayer from "./TrailerPlayer";
 import { youTubeKey } from "./YouTubeTrailer";
@@ -243,6 +245,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   const heroSettings = initialHero;
   const heroLoading = false;
   const { getProgress } = useContinueWatching();
+  const catalog = useHlsCatalog();
   const isPhone = useMediaQuery("(max-width:899px)");
 
   const featuredId = useMemo(
@@ -265,6 +268,12 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
 
   const typeSlug =
     featuredMediaType === MEDIA_TYPE.Movie ? "movie" : "tv";
+
+  // Primo episodio disponibile: la serie in evidenza può partire da una
+  // stagione successiva alla prima.
+  const firstEpisode = typeSlug === "tv"
+    ? firstAvailableEpisode(catalog.get("tv", featuredId)?.episodes)
+    : null;
 
   const skipQueries = heroLoading || !featuredId;
   const inlineDetail =
@@ -570,7 +579,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
 
     const url =
       typeSlug === "tv"
-        ? `/api/player/tv/${featuredId}/1/1`
+        ? `/api/player/tv/${featuredId}/${firstEpisode?.season || 1}/${firstEpisode?.episode || 1}`
         : `/api/player/movie/${featuredId}`;
 
     fetch(url, {
@@ -588,7 +597,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
       .catch(() => {
         prefetchedRef.current = "";
       });
-  }, [typeSlug, featuredId]);
+  }, [typeSlug, featuredId, firstEpisode]);
 
 
 const handlePlay = () => {
@@ -599,8 +608,8 @@ const handlePlay = () => {
 
     const params = new URLSearchParams();
     if (typeSlug === "tv") {
-      params.set("s", String(progress?.season || 1));
-      params.set("e", String(progress?.episode || 1));
+      params.set("s", String(firstEpisode?.season || 1));
+      params.set("e", String(firstEpisode?.episode || 1));
     }
     if (startTime > 0) params.set("t", String(startTime));
     navigate(`/${MAIN_PATH.watch}/${typeSlug}/${featuredId}` + (params.toString() ? "?" + params : ""));

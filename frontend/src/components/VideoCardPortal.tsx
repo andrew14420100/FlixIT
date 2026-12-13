@@ -29,6 +29,8 @@ import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
 import TrailerPlayer from "./TrailerPlayer";
 import { autoplayAllowed } from "src/utils/videoBudget";
+import useHlsCatalog from "src/hooks/useHlsCatalog";
+import { firstAvailableEpisode, hasEpisode } from "src/utils/firstEpisode";
 
 interface VideoCardModalProps {
   video: Movie;
@@ -46,6 +48,7 @@ export default function VideoCardModal({
   const { data: genres } = useGetGenresQuery(mediaType);
   const setPortal = usePortal();
   const { saveProgress, getProgress } = useContinueWatching();
+  const catalog = useHlsCatalog();
   const rect = anchorElement.getBoundingClientRect();
   const [muted, setMuted] = useState(true);
   const [showVideo, setShowVideo] = useState(false);
@@ -97,6 +100,14 @@ export default function VideoCardModal({
 
     const mType = mediaType === MEDIA_TYPE.Tv ? "tv" : "movie";
 
+    // Episodio di partenza: quello salvato se disponibile, altrimenti il
+    // primo presente in catalogo (la serie può non avere la stagione 1).
+    const saved = getProgress(video.id);
+    const episodes = mediaType === MEDIA_TYPE.Tv ? catalog.get("tv", video.id)?.episodes : null;
+    const target = hasEpisode(episodes, saved?.season, saved?.episode)
+      ? { season: Number(saved.season), episode: Number(saved.episode) }
+      : firstAvailableEpisode(episodes) || { season: 1, episode: 1 };
+
     // Save to Continue Watching
     saveProgress({
       tmdb_id: video.id,
@@ -106,14 +117,12 @@ export default function VideoCardModal({
       poster_path: video.poster_path || video.backdrop_path || "",
       progress: 0,
       duration: mType === "tv" ? 2700 : 7200,
-      ...(mediaType === MEDIA_TYPE.Tv && { season: 1, episode: 1 }),
+      ...(mediaType === MEDIA_TYPE.Tv && target),
     });
 
-    // Check for saved progress to resume
-    const saved = getProgress(video.id);
     if (mediaType === MEDIA_TYPE.Tv) {
-      const s = saved?.season || 1;
-      const ep = saved?.episode || 1;
+      const s = target.season;
+      const ep = target.episode;
       let url = `/${MAIN_PATH.watch}/tv/${video.id}?s=${s}&e=${ep}`;
       if (saved && saved.progress > 30) url += `&t=${Math.floor(saved.progress)}`;
       navigate(url);
