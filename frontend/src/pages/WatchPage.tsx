@@ -5,8 +5,9 @@
  * mounts the player as soon as a stream exists and persists Continue Watching.
  */
 import useHlsCatalog from "src/hooks/useHlsCatalog";
+import { firstAvailableEpisode } from "src/utils/firstEpisode";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, IconButton, Typography, CircularProgress, Button } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ErrorOutlineIcon from "@mui/icons-material/Error";
@@ -56,6 +57,12 @@ export function Component() {
   const item = catalog.get(mediaType, id);
   const season = Number(searchParams.get("s") || 1);
   const episode = Number(searchParams.get("e") || 1);
+  if (item && mediaType === "tv" && !item.episodes[season]?.includes(episode)) {
+    // Link senza episodio o a un episodio non caricato (es. serie che parte
+    // dalla stagione 2): vai al primo episodio disponibile.
+    const first = firstAvailableEpisode(item.episodes);
+    if (first) return <Navigate replace to={"/" + MAIN_PATH.watch + "/tv/" + id + "?s=" + first.season + "&e=" + first.episode} />;
+  }
   if (!item || (mediaType === "tv" && !item.episodes[season]?.includes(episode))) {
     return <div role="status" style={{padding:"20vh 6%",color:"white"}}>{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Contenuto non disponibile."} <a href="/">Home</a></div>;
   }

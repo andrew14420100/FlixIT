@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.31.0",
+    releasedAt: "2026-12-13T13:41:22Z",
+    title: "Serie visibili anche senza la prima stagione",
+    changes: [
+      { text: "Le serie compaiono in **home** e nel **Catalogo** anche se parti da una stagione successiva alla prima: basta un episodio disponibile.", kind: "major" },
+      { text: "Il pulsante **Guarda** parte dal primo episodio presente, e l'elenco episodi mostra le stagioni effettivamente caricate.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.30.0",
     releasedAt: "2026-12-13T13:13:19Z",
     title: "Badge Appena aggiunto sulle novità",

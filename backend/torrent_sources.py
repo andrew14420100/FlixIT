@@ -361,7 +361,9 @@ def hls_catalog(db):
                 item["title"] = row["title"]
     result = []
     for item in titles.values():
-        if item["type"] == "tv" and 1 not in item["episodes"].get("1", set()):
+        # Una serie compare se ha almeno un episodio disponibile, anche se
+        # manca la S1E1 (es. caricamento partito dalla stagione 2).
+        if item["type"] == "tv" and not any(item["episodes"].values()):
             continue
         item["episodes"] = {key: sorted(values) for key, values in item["episodes"].items()}
         result.append(item)
