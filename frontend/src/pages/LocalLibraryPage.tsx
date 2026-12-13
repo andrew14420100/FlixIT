@@ -4,6 +4,7 @@ import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { Link } from "react-router-dom";
 import { MAIN_PATH } from "src/constant";
 
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 function useLibrary(page) {
   const [data, setData] = useState({ items: [], total: 0 });
   const [error, setError] = useState("");
@@ -23,7 +24,8 @@ function useLibrary(page) {
     const timer = setInterval(load, 15000);
     return () => { alive = false; clearInterval(timer); };
   }, [page]);
-  return { ...data, error };
+  const items = data.items.filter(useHlsCatalog().includes);
+  return { ...data, items, error };
 }
 
 function VideoCard({ item }) {

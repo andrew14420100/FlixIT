@@ -1,4 +1,5 @@
 // @ts-nocheck
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +10,6 @@ import HeroSection from "src/components/HeroSection";
 import TelegramBanner from "src/components/telegram/TelegramBanner";
 import { MyPlatformsBar } from "src/components/myPlatforms/MyPlatforms";
 import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
-import { LocalLibraryPreview } from "src/pages/LocalLibraryPage";
 import HomepageSlider from "src/components/HomepageSlider";
 import Top10Row from "src/components/Top10Row";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
@@ -223,9 +223,10 @@ export function Component() {
   const currentMediaType = filterMediaType === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie;
   const { items: progressItems, username, removeItem } = useContinueWatching();
 
+  const catalog = useHlsCatalog();
   const continueItems = useMemo(() => {
     if (filteredPage) return [];
-    return (progressItems || [])
+    return (progressItems || []).filter(catalog.includes)
       .filter((item) => {
         const duration = Number(item?.duration || 0);
         const progress = Number(item?.progress || 0);
@@ -253,7 +254,7 @@ export function Component() {
           onRemove: () => removeItem(item.tmdb_id),
         },
       }));
-  }, [progressItems, filteredPage, removeItem]);
+  }, [progressItems, filteredPage, removeItem, catalog]);
 
   const continueKeys = useMemo(
     () => new Set(continueItems.map(itemKey).filter(Boolean)),
@@ -300,20 +301,30 @@ export function Component() {
     warmImage(heroWarm.image, "high");
   }, [heroLogoUrl, heroWarm]);
 
-  if (typeof window !== "undefined" && bootstrap?.hero?.contentId) {
-    window.__flixitHomeHero = bootstrap.hero;
-  }
 
-  const rows = useMemo(
-    () => normalizeRows(
-      (bootstrap?.rows || []).filter((row) => !HIDDEN_SECTION_TYPES.has(String(row?.section_type || ""))),
-      filterMediaType,
-      continueKeys
-    ),
-    [bootstrap?.rows, filterMediaType, continueKeys]
-  );
+  const available = useMemo(() => catalog.items.filter(item => !filteredPage || item.type === filterMediaType),
+    [catalog, filteredPage, filterMediaType]);
+  const hero = useMemo(() => {
+    const current = bootstrap?.hero;
+    if (available.some(item => item.type === current?.mediaType && item.id === Number(current?.contentId))) return current;
+    const first = available[0];
+    return first ? { contentId: String(first.id), mediaType: first.type, customTitle: first.title } : null;
+  }, [available, bootstrap?.hero]);
+  const rows = useMemo(() => {
+    const sections = (bootstrap?.rows || [])
+      .filter(row => !HIDDEN_SECTION_TYPES.has(String(row?.section_type || "")))
+      .map(row => ({...row, items: (row.items || []).filter(catalog.includes)}));
+    const result = normalizeRows(sections, filterMediaType, continueKeys);
+    const used = new Set([...continueKeys, ...result.flatMap(row => row.items.map(itemKey))]);
+    const extra = available.filter(item => !used.has(itemKey(item)));
+    for (let i = 0; i < extra.length; i += 20) {
+      result.push({key: "studio-" + i, name: i ? "Altri titoli" : "Da guardare", items:extra.slice(i, i + 20)});
+    }
+    return result;
+  }, [catalog, available, bootstrap?.rows, filterMediaType, continueKeys]);
 
-  const hasHero = !!bootstrap?.hero?.contentId;
+  const hasHero = !!hero;
+  if (typeof window !== "undefined") window.__flixitHomeHero = hero;
   const hasReadyRows = rows.length > 0 || continueItems.length > 0;
   const hasReadyHome = hasHero || hasReadyRows;
   const continueTitle = username ? `${username}, continua a guardare:` : "Continua a guardare:";
@@ -378,16 +389,11 @@ export function Component() {
         Dove guardare film e serie TV in Italia
       </h1>
       {hasHero ? (
-        <HeroSection mediaType={currentMediaType} initialHero={bootstrap?.hero || null} />
+        <HeroSection key={hero.mediaType + hero.contentId} mediaType={currentMediaType} initialHero={hero} />
       ) : (
-        <Box
-          aria-hidden="true"
-          sx={{
-            width: "100%",
-            height: { xs: "34em", sm: "30em", md: "35em" },
-            bgcolor: "#0f0f0f",
-          }}
-        />
+        <Box role="status" sx={{pt:18, px:"5%", color:"white"}}>
+          {catalog.isPending ? "Caricamento catalogo…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Nessun titolo disponibile."}
+        </Box>
       )}
 
       
@@ -416,7 +422,7 @@ export function Component() {
             <HomepageSlider rowId="continua" title={continueTitle} items={continueItems} compactSpacing />
 ) : null}
 
-{!filteredPage && <LocalLibraryPreview />}
+
 
           {shownRows.map((row) =>
             row.section_type === "top10" ? (

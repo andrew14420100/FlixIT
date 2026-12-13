@@ -4043,7 +4043,7 @@ async def _archive_by_views(types: list, min_views: int, page: int, genre, count
 
 @app.get("/api/public/archive")
 async def get_archive(  # provider: un id o più id separati da «|» (le mie piattaforme)
-    q: Optional[str] = None, type: str = "all", genre: Optional[int] = None, country: Optional[str] = None,
+    hls_only: bool = False, q: Optional[str] = None, type: str = "all", genre: Optional[int] = None, country: Optional[str] = None,
     year: Optional[str] = None, rating: Optional[int] = None, views: Optional[int] = None, provider: Optional[str] = None,
     age: Optional[str] = None, quality: Optional[str] = None, sort: str = "popularity", page: int = 1,
     offer: Optional[str] = None, runtime: Optional[str] = None, lang: Optional[str] = None, status: Optional[str] = None,
@@ -4055,7 +4055,18 @@ async def get_archive(  # provider: un id o più id separati da «|» (le mie pi
     page = max(1, page)
     total_estimate, has_more = 0, False
 
-    if quality == "4k" and not q:
+    if hls_only and not any((views, offer, runtime, lang, status)):
+        docs = [x for x in _torrent_sources.hls_catalog(db) if x["type"] in types
+                and (not q or q.casefold() in x["title"].casefold())
+                and (quality != "4k" or x["height"] >= 2160)
+                and (quality != "hd" or x["height"] >= 720)
+                and (quality != "sd" or 0 < x["height"] < 720)]
+        start = (page - 1) * ARCHIVE_PAGE_SIZE
+        items, total_estimate, has_more = await _archive_from_ids(
+            docs[start:start + ARCHIVE_PAGE_SIZE], len(docs), page, ARCHIVE_PAGE_SIZE,
+            genre, country, year, rating, provider)
+        items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
+    elif quality == "4k" and not q:
         items, total_estimate, has_more = await _archive_uhd(types, page, genre, country, year, rating, provider)
         if sort != "popularity":
             items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
@@ -4088,12 +4099,16 @@ async def get_archive(  # provider: un id o più id separati da «|» (le mie pi
         if len(plans) > 1:
             items.sort(key=_archive_sort_key(sort), reverse=sort != "title")
 
-    if quality == "4k" and q:
+    if hls_only:
+        allowed = {(x["type"], x["tmdbId"]) for x in _torrent_sources.hls_catalog(db)}
+        items = [i for i in items if (i["type"], i["tmdbId"]) in allowed]
+    elif quality == "4k" and q:
         uhd = set((db["uhd_titles"].find_one({"_id": "it"}) or {}).get("keys") or [])
         items = [i for i in items if f"{i.get('type')}:{i.get('tmdbId')}" in uhd]
     elif quality not in ("4k", "hd"):
         items = await _apply_quality(items, quality)
-    items = await filter_available(items, limit=ARCHIVE_PAGE_SIZE * 2)
+    if not hls_only:
+        items = await filter_available(items, limit=ARCHIVE_PAGE_SIZE * 2)
     items = await enrich_items(items)
     if age in ARCHIVE_AGE_GROUPS:
         items = [i for i in items if i.get("certification") in ARCHIVE_AGE_GROUPS[age]]

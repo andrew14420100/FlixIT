@@ -320,6 +320,46 @@ def _admin_row(row: dict) -> dict:
     return out
 
 
+def hls_catalog(db):
+    """Solo riferimenti pubblici. Nessun URL o token nelle risposte del catalogo."""
+    titles = {}
+    fields = dict.fromkeys(("tmdb_id", "media_type", "season", "episode", "title", "quality", "hls_url"), 1)
+    query = {"enabled": True, "hls_url": {"$type": "string", "$ne": ""},
+             "bunny_state": {"$nin": ["pending", "removed"]}}
+    for row in db["torrent_sources"].find(query, fields).sort("_id", -1):
+        kind, identifier = row.get("media_type"), row.get("tmdb_id")
+        if kind not in ("tv", "movie") or not isinstance(identifier, int) or identifier <= 0:
+            continue
+        try:
+            if not TorrentSource._hls_url(row["hls_url"]):
+                continue
+        except ValueError:
+            continue
+        season, number = row.get("season"), row.get("episode")
+        if kind == "tv" and not all(isinstance(n, int) and n > 0 for n in (season, number)):
+            continue
+        item = titles.setdefault((kind, identifier), {
+            "id": identifier, "tmdbId": identifier, "type": kind, "media_type": kind,
+            "title": row.get("title") or "", "episodes": {}, "height": 0,
+        })
+        quality = str(row.get("quality") or "").lower().strip()
+        if quality in ("4k", "4k uhd"):
+            quality = "2160p"
+        if re.fullmatch(r"[1-9]\d{2,3}p", quality):
+            item["height"] = max(item["height"], int(quality[:-1]))
+        if kind == "tv":
+            item["episodes"].setdefault(str(season), set()).add(number)
+            if season == number == 1 and row.get("title"):
+                item["title"] = row["title"]
+    result = []
+    for item in titles.values():
+        if item["type"] == "tv" and 1 not in item["episodes"].get("1", set()):
+            continue
+        item["episodes"] = {key: sorted(values) for key, values in item["episodes"].items()}
+        result.append(item)
+    return result
+
+
 def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=None):
     global _get_setting, _set_setting
     _get_setting, _set_setting = get_setting, set_setting
@@ -346,11 +386,15 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=404)
         return {"magnet": source.magnet, "fileHint": source.file_hint, "quality": source.quality}
 
+    @router.get("/api/public/torrent/catalog")
+    def public_hls_catalog():
+        return {"items": hls_catalog(db)}
+
     @router.get("/api/public/torrent/qualities")
     def public_qualities():
         fields = {"_id": 0, "media_type": 1, "tmdb_id": 1, "quality": 1, "season": 1, "episode": 1}
         result = {}
-        for row in db["torrent_sources"].find({"enabled": True, "quality": {"$exists": True}}, fields):
+        for row in db["torrent_sources"].find({"enabled": True, "hls_url": {"$type": "string", "$ne": ""}, "quality": {"$exists": True}}, fields):
             quality = str(row.get("quality") or "").strip().lower()
             if quality in ("4k", "4k uhd"):
                 quality = "2160p"
