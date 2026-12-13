@@ -5,6 +5,7 @@
  * Stili: pages/detail/detail-cinematic.css (prefisso dc-).
  */
 import useHlsCatalog from "src/hooks/useHlsCatalog";
+import { firstAvailableEpisode, hasEpisode } from "src/utils/firstEpisode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -97,13 +98,17 @@ function TitleDetail({ episodes }) {
     enabled: !!data.detail,
   });
 
-  // Film: riprende dal punto salvato. Serie: dall'episodio di "Continua a guardare", altrimenti S1:E1.
-  const playbackTarget = useMemo(() => ({
-    ready: true,
-    season: Math.max(1, Number(data.season || 1)),
-    episode: Math.max(1, Number(data.episode || 1)),
-    resumeValid: !!data.hasRealProgress,
-  }), [data.season, data.episode, data.hasRealProgress]);
+  // Film: riprende dal punto salvato. Serie: dall'episodio di "Continua a
+  // guardare" se disponibile, altrimenti dal primo episodio presente in
+  // catalogo (la serie può partire da una stagione successiva alla prima).
+  const firstEpisode = useMemo(() => firstAvailableEpisode(episodes), [episodes]);
+  const playbackTarget = useMemo(() => {
+    const resumeValid = !!data.hasRealProgress && hasEpisode(episodes, data.season, data.episode);
+    const target = resumeValid
+      ? { season: Number(data.season), episode: Number(data.episode) }
+      : firstEpisode || { season: 1, episode: 1 };
+    return { ready: true, ...target, resumeValid };
+  }, [data.season, data.episode, data.hasRealProgress, episodes, firstEpisode]);
 
   const safeData = useMemo(() => {
     if (!data.isTV) return data;
@@ -118,8 +123,9 @@ function TitleDetail({ episodes }) {
 
   const watchTorrent = useCallback(() => {
     window.scrollTo(0, 0);
-    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? "?s=1&e=1" : ""));
-  }, [navigate, typeSlug, mediaId]);
+    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId +
+      (typeSlug === "tv" ? "?s=" + playbackTarget.season + "&e=" + playbackTarget.episode : ""));
+  }, [navigate, typeSlug, mediaId, playbackTarget]);
 
   const playEpisode = useCallback((season, episode) => {
     if (!episodes[season]?.includes(episode)) return;
@@ -183,7 +189,7 @@ function TitleDetail({ episodes }) {
             mediaId={mediaId}
             detail={data.detail}
             progressItem={data.hasRealProgress ? data.progressItem : null}
-            initialSeason={1}
+            initialSeason={firstEpisode?.season || 1}
             availableEpisodes={episodes}
             fallbackStill={data.backdropUrl}
             onPlayEpisode={playEpisode}

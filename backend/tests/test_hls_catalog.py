@@ -16,7 +16,7 @@ class Collection:
         return self.results
 
 
-def test_catalog_requires_first_episode_and_enabled_urls():
+def test_catalog_series_without_first_episode_and_enabled_urls():
     movie = dict(media_type="movie", tmdb_id=42, title="Film", enabled=True,
                  hls_url="https://example.org/video.m3u8?secret=private")
     episode = dict(movie, media_type="tv", title="Serie", season=1, episode=9)
@@ -26,15 +26,32 @@ def test_catalog_requires_first_episode_and_enabled_urls():
             dict(movie, tmdb_id=3, hls_url="", magnet="magnet:"),
             dict(movie, tmdb_id=4, bunny_state="pending")]
     db = {"torrent_sources": Collection(rows)}
-    assert [r["title"] for r in hls_catalog(db)] == ["Film"]
+    # Senza S1E1 la serie compare comunque, con gli episodi disponibili.
+    result = hls_catalog(db)
+    assert [r["title"] for r in result] == ["Film", "Serie"]
+    assert result[1]["episodes"] == {"1": [9], "2": [4]}
     first["enabled"] = True
     result = hls_catalog(db)
     assert len(result) == 2
     assert result[1]["episodes"] == {"1": [1, 9], "2": [4]}
     assert "private" not in str(result)
+    # Zero episodi validi: serie esclusa.
     first["enabled"] = False
+    episode["enabled"] = False
+    rows[4]["enabled"] = False
     movie["enabled"] = False
     assert hls_catalog(db) == []
+
+
+def test_catalog_series_only_second_season():
+    base = dict(media_type="tv", tmdb_id=63174, title="Lucifer", enabled=True,
+                hls_url="https://example.org/v.m3u8")
+    rows = [dict(base, season=2, episode=17), dict(base, season=2, episode=9),
+            dict(base, season=2, episode=15),
+            dict(base, tmdb_id=99, title="Vuota", season=2, episode=1, enabled=False)]
+    result = hls_catalog({"torrent_sources": Collection(rows)})
+    assert [r["title"] for r in result] == ["Lucifer"]
+    assert result[0]["episodes"] == {"2": [9, 15, 17]}
 
 
 def test_catalog_newest_first_by_added_date():
