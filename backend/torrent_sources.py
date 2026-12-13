@@ -323,7 +323,8 @@ def _admin_row(row: dict) -> dict:
 def hls_catalog(db):
     """Solo riferimenti pubblici. Nessun URL o token nelle risposte del catalogo."""
     titles = {}
-    fields = dict.fromkeys(("tmdb_id", "media_type", "season", "episode", "title", "quality", "hls_url"), 1)
+    fields = dict.fromkeys(("tmdb_id", "media_type", "season", "episode", "title", "quality", "hls_url",
+                            "created_at", "updated_at"), 1)
     query = {"enabled": True, "hls_url": {"$type": "string", "$ne": ""},
              "bunny_state": {"$nin": ["pending", "removed"]}}
     for row in db["torrent_sources"].find(query, fields).sort("_id", -1):
@@ -340,8 +341,15 @@ def hls_catalog(db):
             continue
         item = titles.setdefault((kind, identifier), {
             "id": identifier, "tmdbId": identifier, "type": kind, "media_type": kind,
-            "title": row.get("title") or "", "episodes": {}, "height": 0,
+            "title": row.get("title") or "", "episodes": {}, "height": 0, "added_at": "",
         })
+        # Data di aggiunta del titolo: la più recente tra le sue sorgenti
+        # (per le serie un nuovo episodio rimette la serie in cima).
+        stamp = row.get("created_at") or row.get("updated_at")
+        if hasattr(stamp, "isoformat"):
+            stamp = stamp.isoformat()
+        if isinstance(stamp, str) and stamp > item["added_at"]:
+            item["added_at"] = stamp
         quality = str(row.get("quality") or "").lower().strip()
         if quality in ("4k", "4k uhd"):
             quality = "2160p"
@@ -357,6 +365,8 @@ def hls_catalog(db):
             continue
         item["episodes"] = {key: sorted(values) for key, values in item["episodes"].items()}
         result.append(item)
+    # Dal più recente al più vecchio; senza data in coda, ordine stabile.
+    result.sort(key=lambda item: item["added_at"], reverse=True)
     return result
 
 

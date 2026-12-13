@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import VideoItemWithHover from "src/components/VideoItemWithHover";
+import useArtworkBatch from "src/hooks/useArtworkBatch";
 import { MEDIA_TYPE } from "src/types/Common";
 import "./top10-row.css";
 
@@ -43,15 +44,24 @@ export default function Top10Row({ title, items }) {
   const [edges, setEdges] = useState({ start: true, end: false });
   const timer = useRef(0);
 
-  const list = useMemo(() => {
+  const ranked = useMemo(() => {
     const seen = new Set();
     return (items || []).filter((item) => {
       const key = keyOf(item);
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).slice(0, 10);
+    }).slice(0, 10).map((item, index) => ({ item, rank: index + 1 }));
   }, [items]);
+
+  // Solo titoli con locandina pronta: niente numeri con il buco accanto.
+  // In caricamento skeleton, a caricamento finito senza card la sezione sparisce.
+  const artwork = useArtworkBatch(ranked.map(({ item }) => item), ranked.length > 0);
+  const list = useMemo(
+    () => ranked.filter(({ item }) => artwork.isReady(item, "poster")),
+    [ranked, artwork]
+  );
+  const waitingForCards = list.length === 0 && artwork.isFetching;
 
   const measure = useCallback(() => {
     const el = trackRef.current;
@@ -79,7 +89,24 @@ export default function Top10Row({ title, items }) {
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
 
-  if (!list.length) return null;
+  if (!list.length && !waitingForCards) return null;
+  if (waitingForCards) {
+    return (
+      <section className="t10" data-testid="top10-slider" aria-label={title} aria-busy="true">
+        <div className="rank-head"><h2 className="t10__title">{title}</h2></div>
+        <div className="t10__rail">
+          <div className="t10__track" aria-hidden="true">
+            {ranked.slice(0, 5).map(({ item, rank }) => (
+              <div className="t10__item" key={keyOf(item)}>
+                <span className="t10__num">{rank}</span>
+                <div className="t10__poster t10__poster--ghost" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="t10" data-testid="top10-slider" aria-label={title}>
@@ -95,11 +122,11 @@ export default function Top10Row({ title, items }) {
       <div className="t10__rail">
 
         <ol className="t10__track" ref={trackRef} onScroll={onScroll}>
-          {list.map((item, index) => {
+          {list.map(({ item, rank }) => {
             const mediaType = item?.type === "tv" || item?.media_type === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie;
             return (
-              <li className={"t10__item" + (index === 9 ? " is-ten" : "")} key={keyOf(item)}>
-                <span className="t10__num" aria-hidden="true">{index + 1}</span>
+              <li className={"t10__item" + (rank === 10 ? " is-ten" : "")} key={keyOf(item)}>
+                <span className="t10__num" aria-hidden="true">{rank}</span>
                 <Trend trend={item?.trend} />
                 <div className="t10__poster">
                   <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover={phone || scrolling} />

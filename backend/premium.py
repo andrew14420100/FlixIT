@@ -67,13 +67,13 @@ PLAN_CATALOG = [
     # chiave, nome, descrizione, badge, ordine, qualità, dispositivi, pubblicità, priorità,
     # prezzi totali per durata (1, 3, 6, 12 mesi)
     ("base", "Base", "L'essenziale per guardare tutto il catalogo doveguardarlo.", "", 10,
-     "Fino a 720p", "1 dispositivo", "1 pubblicità a contenuto", "Priorità livello 3",
+     "Fino a 1080p", "1 dispositivo", "1 pubblicità a contenuto", "Priorità livello 3",
      (499, 1299, 1999, 3999)),
     ("pro", "Pro", "Più qualità e meno limiti per una visione più completa.", "Più scelto", 20,
-     "Fino a 1080p", "2 dispositivi", "Senza pubblicità", "Priorità livello 2",
+     "Fino a 4K", "2 dispositivi", "Senza pubblicità", "Priorità livello 2",
      (799, 1999, 3199, 6399)),
     ("unlimited", "Unlimited", "La massima libertà di visione su tutti i tuoi dispositivi.", "", 30,
-     "Fino a 1080p", "Dispositivi illimitati", "Senza pubblicità", "Priorità livello 1",
+     "Fino a 4K", "Dispositivi illimitati", "Senza pubblicità", "Priorità livello 1",
      (1199, 3099, 4799, 9599)),
 ]
 PLAN_DURATIONS = [
@@ -132,7 +132,7 @@ def catalog_plan_docs(ts: str) -> list:
                 "badge": badge,
                 "features": [
                     "Tutto il catalogo Film e Serie TV",
-                    "Prime Visioni e Cinema d'Autore",
+                    "I grandi titoli delle piattaforme più amate",
                     quality, devices, ads, priority,
                     f"{MONTHLY_META_PREFIX}{round(total / months)}",
                 ],
@@ -142,6 +142,46 @@ def catalog_plan_docs(ts: str) -> list:
                 "updatedAt": ts,
             })
     return docs
+
+
+_QUALITY_FEATURE = ("fino a 720p", "fino a 1080p", "fino a 4k", "fino a 2160p")
+_LEGACY_SECTIONS_FEATURE = "Prime Visioni e Cinema d'Autore"
+_PLATFORMS_FEATURE = "I grandi titoli delle piattaforme più amate"
+
+
+def refresh_seeded_plan_features(plans, ts: str) -> int:
+    """Allinea le righe descrittive dei soli piani seedati (id deterministici).
+
+    I piani creati dal seeding con specifiche vecchie (es. qualità 720p/1080p
+    prima del passaggio a 1080p/4K) ricevono la riga qualità corrente e la
+    riga piattaforme al posto delle vecchie sezioni. Prezzi, nome, durata,
+    stato attivo e ogni altra feature restano intatti; i piani creati
+    dall'admin (id diversi) non vengono mai toccati. Idempotente.
+    """
+    updated = 0
+    for doc in catalog_plan_docs(ts):
+        quality = next((f for f in doc["features"] if f.lower() in _QUALITY_FEATURE), None)
+        existing = plans.find_one({"id": doc["id"]}) if hasattr(plans, "find_one") else None
+        if not existing:
+            continue
+        features = [str(f) for f in (existing.get("features") or [])]
+        new_features = []
+        for feature in features:
+            if feature.lower() in _QUALITY_FEATURE and quality:
+                new_features.append(quality)
+            elif feature == _LEGACY_SECTIONS_FEATURE:
+                new_features.append(_PLATFORMS_FEATURE)
+            else:
+                new_features.append(feature)
+        if quality and not any(f.lower() in _QUALITY_FEATURE for f in new_features):
+            new_features.append(quality)
+        if new_features != features:
+            plans.update_one({"id": doc["id"]},
+                             {"$set": {"features": new_features, "updatedAt": ts}})
+            updated += 1
+    if updated:
+        logger.info(f"premium plans refresh: {updated} piani seedati aggiornati (qualità/piattaforme)")
+    return updated
 
 
 def seed_premium_plans(plans, ts: str) -> int:
@@ -168,6 +208,7 @@ def seed_premium_plans(plans, ts: str) -> int:
             created += 1
     if created:
         logger.info(f"premium plans seeded: {created} piani del catalogo creati")
+    refresh_seeded_plan_features(plans, ts)
     return created
 
 
