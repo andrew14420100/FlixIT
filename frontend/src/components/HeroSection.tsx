@@ -14,7 +14,6 @@ import useOffSetTop from "src/hooks/useOffSetTop";
 import { MEDIA_TYPE } from "src/types/Common";
 import { MAIN_PATH } from "src/constant";
 import { useGetAppendedVideosQuery } from "src/store/slices/discover";
-import { useHeroData } from "src/hooks/useHeroData";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import useAutomaticMediaAssets, { tmdbImageUrl } from "src/hooks/useAutomaticMediaAssets";
 import useResolvedTrailer from "src/hooks/useResolvedTrailer";
@@ -241,9 +240,9 @@ function InfoIcon() {
 
 export default function HeroSection({ mediaType: _mediaType, initialHero = null }) {
   const navigate = useNavigate();
-  const { data: heroSettings, isLoading: heroLoading } = useHeroData(initialHero);
+  const heroSettings = initialHero;
+  const heroLoading = false;
   const { getProgress } = useContinueWatching();
-  const isAvailable = useLocalAvailability();
   const isPhone = useMediaQuery("(max-width:899px)");
 
   const featuredId = useMemo(
@@ -591,10 +590,9 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
       });
   }, [typeSlug, featuredId]);
 
-  const heroPlayable = isAvailable(typeSlug, featuredId);
 
 const handlePlay = () => {
-    const progress = getProgress(featuredId);
+    const progress = typeSlug === "tv" ? null : getProgress(featuredId);
     const startTime = progress?.progress
       ? Math.floor(progress.progress)
       : 0;

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -60,7 +61,8 @@ export async function loader() { return null; }
 
 export function Component() {
   const [likes, setLikes] = useState(false);
-  const [myList, setMyList] = useState([]);
+  const catalog = useHlsCatalog();
+  const [saved, setMyList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [tab, setTab] = useState("all");
@@ -83,6 +85,7 @@ export function Component() {
       onClick={() => {setTab("all"); setLikes(!!i);}}>{label}</button>)}
   </div>;
 
+  const myList = saved.filter(catalog.includes);
   const filtered = myList.filter((x) => tab === "all" || x.type === tab);
 
   if (isMobile) {

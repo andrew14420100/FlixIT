@@ -4,12 +4,11 @@
  * Hero con logo, info, azioni e crediti; sotto: episodi (serie), trailer e video, titoli simili.
  * Stili: pages/detail/detail-cinematic.css (prefisso dc-).
  */
-import { useWatchVideoAvailable } from "src/utils/watchVideo";
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import { MAIN_PATH } from "src/constant";
-import useLocalAvailability from "src/hooks/useLocalAvailability";
 import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import useDetailData from "./detail/useDetailData";
@@ -18,17 +17,12 @@ import useTitleExtras from "./detail/useTitleExtras";
 import useUserTitleState from "./detail/useUserTitleState";
 import CinematicHero from "./detail/CinematicHero";
 
-import { useTorrentAvailable } from "src/torrent/torrentStream";
 import CinematicVideos from "./detail/CinematicVideos";
 import CinematicEpisodes from "./detail/CinematicEpisodes";
 import DetailSimilar from "./detail/DetailSimilar";
 import DetailComing from "./detail/DetailComing";
-import { API_URL, warmPlayback } from "./detail/detailUtils";
 import "./detail/detail-page.css";
 import "./detail/detail-cinematic.css";
-
-const AVAILABILITY_CACHE_PREFIX = "flixit:availability:v2-strict-it:";
-const AVAILABILITY_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 export async function loader() {
   return null;
@@ -37,29 +31,6 @@ export async function loader() {
 function parseMediaId(raw) {
   const value = Number(raw);
   return Number.isInteger(value) && value > 0 ? value : 0;
-}
-
-function availabilityKey(typeSlug, mediaId) {
-  return AVAILABILITY_CACHE_PREFIX + typeSlug + ":" + mediaId;
-}
-
-function readAvailability(typeSlug, mediaId) {
-  if (typeof window === "undefined" || !mediaId) return null;
-  try {
-    const parsed = JSON.parse(localStorage.getItem(availabilityKey(typeSlug, mediaId)) || "null");
-    if (!parsed?.state || !parsed?.savedAt) return null;
-    if (Date.now() - Number(parsed.savedAt) > AVAILABILITY_CACHE_MAX_AGE_MS) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeAvailability(typeSlug, mediaId, state) {
-  if (!mediaId || (state !== "available" && state !== "unavailable")) return;
-  try {
-    localStorage.setItem(availabilityKey(typeSlug, mediaId), JSON.stringify({ state, savedAt: Date.now() }));
-  } catch {}
 }
 
 /** Messaggio a comparsa in basso ("<Titolo> attualmente non disponibile"). */
@@ -81,76 +52,34 @@ function useNotice() {
 
 export function Component() {
   const { mediaType, id } = useParams();
-  return <TitleDetail key={mediaType + ":" + id} />;
+  const catalog = useHlsCatalog();
+  const item = catalog.get(mediaType, parseMediaId(id));
+  if (!item) return <div className="dp-state" role="status">{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Titolo non disponibile."} <Link to="/">Home</Link></div>;
+  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} />;
 }
 
-function TitleDetail() {
+function TitleDetail({ episodes }) {
   const { mediaType, id } = useParams();
   const navigate = useNavigate();
   const mediaId = parseMediaId(id);
   const validType = mediaType === "tv" || mediaType === "movie";
   const typeSlug = mediaType === "tv" ? "tv" : "movie";
 
+  const isAllowed = useHlsCatalog().includes;
   const data = useDetailData(typeSlug, validType ? mediaId : 0);
   const extras = useTitleExtras(typeSlug, validType ? mediaId : 0);
-  const isLocallyAvailable = useLocalAvailability();
+
   const { notice, show: showNotice, hide: hideNotice } = useNotice();
   const showError = useCallback((text) => showNotice({ text }), [showNotice]);
   const userState = useUserTitleState(typeSlug, validType ? mediaId : 0, data.detail, showError);
   const [videoActive, setVideoActive] = useState(false);
 
-  const [italianAvailability, setItalianAvailability] = useState(() => {
-    if (!validType || !mediaId) return "unavailable";
-    return readAvailability(typeSlug, mediaId)?.state || "available";
-  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
     setVideoActive(false);
     hideNotice();
   }, [mediaId, typeSlug, hideNotice]);
-
-  useEffect(() => {
-    if (!validType || !mediaId) {
-      setItalianAvailability("unavailable");
-      return undefined;
-    }
-    let alive = true;
-    let running = false;
-    const cached = readAvailability(typeSlug, mediaId);
-    setItalianAvailability(cached?.state || "available");
-
-    const check = async () => {
-      if (running) return;
-      running = true;
-      try {
-        const response = await fetch(API_URL + "/api/public/availability/" + typeSlug + "/" + mediaId, {
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-        });
-        const payload = response.ok ? await response.json() : null;
-        if (!alive || !payload?.catalog_loaded) return;
-        const next = payload.available === true ? "available" : "unavailable";
-        writeAvailability(typeSlug, mediaId, next);
-        setItalianAvailability(next);
-      } catch {
-        // Dato di sincronizzazione: un errore temporaneo non sostituisce mai la pagina gia' visibile.
-      } finally {
-        running = false;
-      }
-    };
-
-    const firstCheck = window.setTimeout(check, cached ? 1200 : 0);
-    const timer = window.setInterval(check, 90 * 1000);
-    const onFocus = () => check();
-    window.addEventListener("focus", onFocus);
-    return () => {
-      alive = false;
-      window.clearTimeout(firstCheck);
-      window.clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [mediaId, typeSlug, validType]);
 
   // Titolo della scheda del browser (la versione per Google la scrive la funzione Cloudflare).
   useEffect(() => {
@@ -165,7 +94,7 @@ function TitleDetail() {
     typeSlug,
     mediaId: validType ? mediaId : 0,
     genreId: data.primaryGenreId,
-    enabled: !!data.detail && italianAvailability === "available",
+    enabled: !!data.detail,
   });
 
   // Film: riprende dal punto salvato. Serie: dall'episodio di "Continua a guardare", altrimenti S1:E1.
@@ -180,61 +109,29 @@ function TitleDetail() {
     if (!data.isTV) return data;
     return {
       ...data,
+      seasonsCount: Object.keys(episodes).length,
       season: playbackTarget.season,
       episode: playbackTarget.episode || 1,
       hasRealProgress: playbackTarget.resumeValid,
     };
-  }, [data, playbackTarget]);
+  }, [data, playbackTarget, episodes]);
 
-  const canPlay = validType && !!mediaId
-    && italianAvailability === "available"
-    && isLocallyAvailable(typeSlug, mediaId);
-
-  const warm = useCallback(() => {
-    if (data.isTV && !playbackTarget.ready) return Promise.resolve(null);
-    return warmPlayback(typeSlug, mediaId, playbackTarget.season, playbackTarget.episode);
-  }, [data.isTV, typeSlug, mediaId, playbackTarget]);
-
-  useEffect(() => {
-    if (!canPlay || !data.detail) return undefined;
-    if (data.isTV && !playbackTarget.ready) return undefined;
-    const timer = window.setTimeout(() => { void warm(); }, 80);
-    return () => window.clearTimeout(timer);
-  }, [canPlay, data.detail, data.isTV, playbackTarget.ready, warm]);
-
-
-  // «Guarda»: titoli con una sorgente WebTorrent autorizzata (funzione disattivabile) o con un
-  // video YouTube collegato dal pannello admin.
-  const torrentAvailable = useTorrentAvailable(typeSlug, validType ? mediaId : 0);
-  const youtubeVideo = useWatchVideoAvailable(typeSlug, validType ? mediaId : 0);
   const watchTorrent = useCallback(() => {
     window.scrollTo(0, 0);
-    const first = youtubeVideo.available && !torrentAvailable ? youtubeVideo : playbackTarget.resumeValid ? playbackTarget : { season: 1, episode: 1 };
-    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? `?s=${first.season}&e=${first.episode}` : ""));
-  }, [navigate, typeSlug, mediaId, youtubeVideo, torrentAvailable, playbackTarget]);
+    navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId + (typeSlug === "tv" ? "?s=1&e=1" : ""));
+  }, [navigate, typeSlug, mediaId]);
 
   const playEpisode = useCallback((season, episode) => {
-    if (canPlay) void warmPlayback(typeSlug, mediaId, season, episode);
+    if (!episodes[season]?.includes(episode)) return;
     window.scrollTo(0, 0);
     navigate("/" + MAIN_PATH.watch + "/tv/" + mediaId + "?s=" + season + "&e=" + episode);
-  }, [canPlay, typeSlug, mediaId, navigate]);
+  }, [episodes, mediaId, navigate]);
 
   if (!mediaId || !validType) {
     return (
       <div className="dp-state" data-testid="detail-invalid">
         <div>
           <p>Titolo non trovato.</p>
-          <Link to="/">Torna alla Home</Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (italianAvailability === "unavailable") {
-    return (
-      <div className="dp-state" data-testid="detail-not-italian">
-        <div>
-          <p>Questo titolo non è ancora disponibile con doppiaggio italiano.</p>
           <Link to="/">Torna alla Home</Link>
         </div>
       </div>
@@ -286,7 +183,8 @@ function TitleDetail() {
             mediaId={mediaId}
             detail={data.detail}
             progressItem={data.hasRealProgress ? data.progressItem : null}
-            initialSeason={playbackTarget.season}
+            initialSeason={1}
+            availableEpisodes={episodes}
             fallbackStill={data.backdropUrl}
             onPlayEpisode={playEpisode}
           />
@@ -304,7 +202,7 @@ function TitleDetail() {
 
       {similar.items?.length || similar.loading ? (
         <section className="dc-similar dc-reveal" data-testid="detail-similar">
-          <DetailSimilar items={similar.items} loading={similar.loading} isTV={data.isTV} />
+          <DetailSimilar items={(similar.items || []).filter(isAllowed)} loading={similar.loading} isTV={data.isTV} />
         </section>
       ) : null}
 
