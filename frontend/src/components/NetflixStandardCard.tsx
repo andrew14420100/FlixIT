@@ -3,6 +3,8 @@ import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "r
 import "./NetflixMiniModalExact.css";
 import "./FlixitPosterCards.css";
 import "./coming.css";
+import RecentlyAddedBadge from "./RecentlyAddedBadge";
+import { isRecentlyAdded } from "src/utils/recentlyAdded";
 
 interface Props {
   imageUrl?: string | null;
@@ -22,6 +24,8 @@ interface Props {
   titleOverlay?: { logo?: string | null; title?: string } | null;
   comingBadge?: string | null;
   comingLogo?: string | null;
+  /** Data di ingresso nel catalogo: entro 14 giorni mostra «Appena aggiunto». */
+  addedAt?: string | null;
   heightLabel?: number;
   mark?: any;
 }
@@ -66,6 +70,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     titleOverlay = null,
     comingBadge = null,
     comingLogo = null,
+    addedAt = null,
     heightLabel,
     mark = null,
   },
@@ -161,7 +166,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     >
       <a
         href={href}
-        aria-label={title}
+        aria-label={title + (isRecentlyAdded(addedAt) ? ", appena aggiunto" : "")}
         data-uia="standard-card"
         className="netflix-standard-card-link"
         onClick={onClick}
@@ -214,6 +219,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
                 <span>{comingBadge}</span>
               </div>
             ) : null}
+
+            <RecentlyAddedBadge addedAt={addedAt} stacked={!!comingBadge} />
 
             {mark}
             {heightLabel ? <span className="dg-uhd" title="Risoluzione massima disponibile">{heightLabel === 2160 ? "4K UHD" : heightLabel + "p"}</span> : null}

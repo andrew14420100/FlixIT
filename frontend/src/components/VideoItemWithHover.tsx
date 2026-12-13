@@ -12,6 +12,7 @@ import { getCDNImageUrl } from "src/config/cdnMapping";
 import ExpandedCard from "./ExpandedCard";
 import { comingBadge, comingOf, platformLogoUrl } from "src/utils/coming";
 import useSourceHeight from "src/hooks/useUhdTitles";
+import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { MyPlatformMark } from "src/components/myPlatforms/MyPlatforms";
 import NetflixStandardCard from "./NetflixStandardCard";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
@@ -90,6 +91,12 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const typeSlug = mType === MEDIA_TYPE.Tv ? "tv" : "movie";
   const id = video?.id || video?.tmdbId || video?.tmdb_id;
   const height = useSourceHeight(typeSlug, id, watch);
+  // «Appena aggiunto»: la data arriva sull'item (archivio/Appena aggiunti)
+  // oppure si ricava dal catalogo HLS già caricato (righe home, ricerca...).
+  const catalog = useHlsCatalog();
+  const addedAt = video?.coming
+    ? null
+    : video?.added_at || catalog.get(typeSlug, id)?.added_at || null;
   const assetInput = useMemo(() => ({ ...video, id }), [video, id]);
 
   const embeddedStaticReady = useMemo(() => {
@@ -358,6 +365,7 @@ onBlur={handleBlur}
         watch={watch}
         testId={`video-card-${id}`}
         comingBadge={comingBadge(video)}
+        addedAt={addedAt}
         heightLabel={height}
         mark={video?.coming ? null : <MyPlatformMark type={video?.type || video?.media_type || mediaType} id={id} />}
         comingLogo={platformLogoUrl(comingOf(video))}

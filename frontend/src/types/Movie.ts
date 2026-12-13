@@ -49,6 +49,8 @@ export type Movie = {
   adult: boolean;
   overview: string;
   release_date: string;
+  /** Data di ingresso nel catalogo (badge «Appena aggiunto» entro 14 giorni). */
+  added_at?: string;
   genre_ids: number[];
   id: number;
   original_title: string;
