@@ -59,3 +59,28 @@ html body .dc-coming__tg { border: 0; background: none; padding: 2px 6px; color:
   html body .dg-coming-badge img { width: 15px; height: 15px; }
   html body .dg-uhd { right: 6px; padding: 0 7px; }
 }
+
+/* Sistema badge card su telefono: priorità chiara, mai sovrapposti.
+   Alto a sinistra: «Appena aggiunto» / «In arrivo» (uno sotto l'altro se entrambi).
+   Basso a destra: qualità. Basso a sinistra: piattaforma.
+   Con la barra "riprendi" la qualità sparisce (priorità al progresso). */
+@media (max-width: 899px) {
+  html body .netflix-standard-card-root .dg-uhd {
+    top: auto; bottom: 6px; right: 6px; height: 22px; padding: 0 8px;
+    font-size: 10.5px; background: rgba(9, 9, 12, .82);
+  }
+  html body .netflix-standard-card-root .dg-coming-badge {
+    height: 22px; max-width: calc(100% - 12px); background: rgba(9, 9, 12, .82);
+  }
+  html body .netflix-standard-card-root .dg-coming-badge span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  html body .netflix-standard-card-root .mpm {
+    height: 22px; max-width: calc(100% - 64px); background: rgba(9, 9, 12, .82);
+  }
+  html body .netflix-standard-card-root:has(.resume-glass) .dg-uhd { display: none; }
+  /* Il logo/titolo in basso sale sopra i badge d'angolo */
+  html body .netflix-standard-card-root .netflix-standard-card-title-overlay {
+    padding-bottom: 36px;
+  }
+}

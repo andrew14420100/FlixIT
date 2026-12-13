@@ -24,6 +24,7 @@ import DetailSimilar from "./detail/DetailSimilar";
 import DetailComing from "./detail/DetailComing";
 import "./detail/detail-page.css";
 import "./detail/detail-cinematic.css";
+import "./detail/detail-mobile.css";
 
 export async function loader() {
   return null;
@@ -56,10 +57,10 @@ export function Component() {
   const catalog = useHlsCatalog();
   const item = catalog.get(mediaType, parseMediaId(id));
   if (!item) return <div className="dp-state" role="status">{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Titolo non disponibile."} <Link to="/">Home</Link></div>;
-  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} />;
+  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} qualityHeight={item.height} />;
 }
 
-function TitleDetail({ episodes }) {
+function TitleDetail({ episodes, qualityHeight }) {
   const { mediaType, id } = useParams();
   const navigate = useNavigate();
   const mediaId = parseMediaId(id);
@@ -192,6 +193,7 @@ function TitleDetail({ episodes }) {
             initialSeason={firstEpisode?.season || 1}
             availableEpisodes={episodes}
             fallbackStill={data.backdropUrl}
+            qualityHeight={qualityHeight}
             onPlayEpisode={playEpisode}
           />
         ) : null}
