@@ -58,6 +58,119 @@ DEFAULT_MENU = [
 ]
 
 
+# Catalogo Premium venduto sulla pagina /premium: tre livelli x quattro durate.
+# price_cents è SEMPRE il totale una tantum del periodo (checkout Stripe/PayPal),
+# mai la tariffa mensile. Sconti coerenti con il Base già in produzione
+# (4,99/mese, 19,99 per 6 mesi, 39,99 per 12): 3 mesi circa -15%, 6 e 12 mesi
+# circa -33%, totali arrotondati a ,99.
+PLAN_CATALOG = [
+    # chiave, nome, descrizione, badge, ordine, qualità, dispositivi, pubblicità, priorità,
+    # prezzi totali per durata (1, 3, 6, 12 mesi)
+    ("base", "Base", "L'essenziale per guardare tutto il catalogo doveguardarlo.", "", 10,
+     "Fino a 720p", "1 dispositivo", "1 pubblicità a contenuto", "Priorità livello 3",
+     (499, 1299, 1999, 3999)),
+    ("pro", "Pro", "Più qualità e meno limiti per una visione più completa.", "Più scelto", 20,
+     "Fino a 1080p", "2 dispositivi", "Senza pubblicità", "Priorità livello 2",
+     (799, 1999, 3199, 6399)),
+    ("unlimited", "Unlimited", "La massima libertà di visione su tutti i tuoi dispositivi.", "", 30,
+     "Fino a 1080p", "Dispositivi illimitati", "Senza pubblicità", "Priorità livello 1",
+     (1199, 3099, 4799, 9599)),
+]
+PLAN_DURATIONS = [
+    # chiave id, etichetta, giorni, interval, mesi
+    ("mensile", "Mensile", 30, "month", 1),
+    ("3-mesi", "3 mesi", 90, "custom", 3),
+    ("6-mesi", "6 mesi", 180, "custom", 6),
+    ("annuale", "Annuale", 365, "year", 12),
+]
+MONTHLY_META_PREFIX = "__monthly_price_cents="
+
+
+def _plan_tier(name: str):
+    text = " " + "".join(c if c.isalnum() else " " for c in str(name or "").lower()) + " "
+    if " unlimited " in text or " illimitato " in text:
+        return "unlimited"
+    if " pro " in text or " standard " in text:
+        return "pro"
+    if " base " in text or " basic " in text:
+        return "base"
+    # Piani storici senza livello nel nome (Mensile/Annuale dei DEFAULT_PLANS):
+    # valgono come Base, così il seeding non crea duplicati accanto a loro.
+    if " mensile " in text or " annuale " in text:
+        return "base"
+    return None
+
+
+def _plan_duration_key(plan: dict):
+    days = int(plan.get("duration_days") or 0)
+    interval = str(plan.get("interval") or "").lower()
+    name = str(plan.get("name") or "").lower()
+    if days == 365 or interval == "year" or "annuale" in name:
+        return "annuale"
+    if days == 180 or "6 mesi" in name:
+        return "6-mesi"
+    if days == 90 or "3 mesi" in name:
+        return "3-mesi"
+    if days == 30 or interval == "month" or "mensile" in name:
+        return "mensile"
+    return None
+
+
+def catalog_plan_docs(ts: str) -> list:
+    docs = []
+    for key, label, description, badge, order, quality, devices, ads, priority, prices in PLAN_CATALOG:
+        for index, (duration_key, duration_label, days, interval, months) in enumerate(PLAN_DURATIONS):
+            total = prices[index]
+            docs.append({
+                "id": f"{key}-{duration_key}",
+                "name": f"{label} · {duration_label}",
+                "description": description,
+                "price_cents": total,
+                "currency": "EUR",
+                "interval": interval,
+                "duration_days": days,
+                "badge": badge,
+                "features": [
+                    "Tutto il catalogo Film e Serie TV",
+                    "Prime Visioni e Cinema d'Autore",
+                    quality, devices, ads, priority,
+                    f"{MONTHLY_META_PREFIX}{round(total / months)}",
+                ],
+                "active": True,
+                "order": order + index,
+                "createdAt": ts,
+                "updatedAt": ts,
+            })
+    return docs
+
+
+def seed_premium_plans(plans, ts: str) -> int:
+    """Crea i piani del catalogo mancanti, senza mai toccare quelli esistenti.
+
+    Un piano conta come presente se esiste già un documento (anche disattivato
+    dall'admin) con stesso livello e stessa durata, qualunque sia il suo id o
+    prezzo: le configurazioni dell'admin non vengono sovrascritte né duplicate.
+    Idempotente e sicuro a ogni avvio.
+    """
+    existing = set()
+    for plan in plans.find({}):
+        tier, duration_key = _plan_tier(plan.get("name")), _plan_duration_key(plan)
+        if tier and duration_key:
+            existing.add((tier, duration_key))
+    created = 0
+    for doc in catalog_plan_docs(ts):
+        tier = doc["id"].rsplit("-", 1)[0] if not doc["id"].endswith("-mesi") else doc["id"].split("-")[0]
+        duration_key = doc["id"][len(tier) + 1:]
+        if (tier, duration_key) in existing:
+            continue
+        result = plans.update_one({"id": doc["id"]}, {"$setOnInsert": doc}, upsert=True)
+        if getattr(result, "upserted_id", None) is not None:
+            created += 1
+    if created:
+        logger.info(f"premium plans seeded: {created} piani del catalogo creati")
+    return created
+
+
 def now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -147,6 +260,7 @@ def migrate(users, admin_users, menu_items, bcrypt_mod):
     plans = col("premium_plans")
     if plans.count_documents({}) == 0:
         plans.insert_many([{**p, "createdAt": ts, "updatedAt": ts} for p in DEFAULT_PLANS])
+    seed_premium_plans(plans, ts)
     pages = col("premium_pages")
     if pages.count_documents({}) == 0:
         pages.insert_many([{**p, "createdAt": ts, "updatedAt": ts} for p in DEFAULT_PAGES])

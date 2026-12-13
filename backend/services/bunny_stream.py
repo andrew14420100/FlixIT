@@ -61,6 +61,39 @@ def source_id(library, guid):
     return ObjectId(hashlib.sha256(f"bunny-stream:{library}:{guid}".encode()).hexdigest()[:24])
 
 
+def video_ready(video):
+    """True solo per video Bunny davvero finiti.
+
+    Attenzione ai due enum Bunny, diversi tra loro:
+    - API lista video: status 4 = encoding finito (3 = transcoding in corso);
+    - webhook: Status 3 = finito, 4 = singola risoluzione finita.
+    Qui siamo nell'API lista: il 4 è il segnale principale, accettato solo a
+    encoding completo per escludere i parziali; il 3 legacy è accettato solo
+    con progresso 100 e risoluzioni disponibili.
+    """
+    progress = video.encodeProgress
+    resolutions = bool(str(video.availableResolutions or "").strip())
+    if video.status == 4:
+        return progress is None or progress == 100
+    if video.status == 3:
+        return progress == 100 and resolutions
+    if video.status is None:
+        return progress == 100 and resolutions
+    return False
+
+
+def refresh_pending_title(col, row, title):
+    """Allinea il titolo di un pending alla libreria Bunny (rinomina inclusa)."""
+    title = str(title or "").strip()[:200]
+    if not row or row.get("bunny_state") != "pending" or not title or row.get("title") == title:
+        return row
+    col.update_one(
+        {"_id": row["_id"], "bunny_state": "pending"},
+        {"$set": {"title": title, "updated_at": datetime.now(timezone.utc)}},
+    )
+    return {**row, "title": title}
+
+
 def record_pending(col, library, host, guid, title):
     now = datetime.now(timezone.utc)
     title = str(title or guid).strip()[:200] or str(guid)
@@ -191,11 +224,7 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                 continue
             if video.videoLibraryId != library:
                 continue
-            # Status 3 is the same completion signal accepted by the signed webhook.
-            if video.status is None:
-                if video.encodeProgress != 100 or not video.availableResolutions:
-                    continue
-            elif video.status != 3:
+            if not video_ready(video):
                 continue
             ready += 1
             oid = source_id(library, video.guid)
@@ -203,6 +232,7 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
             if not row:
                 imported += record_pending(col, library, host, video.guid, video.title)
                 row = col.find_one({"_id": oid})
+            row = refresh_pending_title(col, row, video.title)
             save_resolution(col, row, video.availableResolutions)
             if row and row.get("bunny_state") == "pending":
                 pending.append(row)
@@ -309,12 +339,19 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
         row = col.find_one({"_id": oid})
         if row and row.get("bunny_state") != "pending":
             return {"status": "ignored"}
-        if not row:
+        try:
             info = await video_info(event, key)
-            if info is None:
-                return {"status": "ignored"}
-            record_pending(col, library, host, guid, info.get("title"))
+        except HTTPException:
+            if not row:
+                raise
+            info = None  # il pending esiste già: si prova comunque ad associarlo
+        if info is None and not row:
+            return {"status": "ignored"}
+        if not row:
+            record_pending(col, library, host, guid, (info or {}).get("title"))
             row = col.find_one({"_id": oid, "bunny_state": "pending"})
+        if info:
+            row = refresh_pending_title(col, row, info.get("title"))
             save_resolution(col, row, info.get("availableResolutions"))
         if row and await associate_if_identified(col, row, fetch_tmdb):
             return {"status": "linked"}
