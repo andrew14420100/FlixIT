@@ -156,7 +156,9 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch, unique)
         response = api.post(path, token=token)
         assert response.status_code == 200, response.text
         assert response.json() == {"imported": 1, "linked": int(unique), "next_page": 2}
-        assert api.post(path, token=token).json() == {"imported": 0, "linked": 0, "next_page": 2}
+        # Secondo passaggio: se ambiguo, la rinomina su Bunny ha aggiornato
+        # il titolo del pending e ora l'associazione esplicita riesce.
+        assert api.post(path, token=token).json() == {"imported": 0, "linked": int(not unique), "next_page": 2}
         assert api.post(f"{path}?page=2", token=token).json() == {"imported": 0, "linked": 0, "next_page": None}
         result = sources.find_one({"_id": bunny_stream.source_id(library, ready)})
         assert result["hls_url"] == f"https://{host}/{ready}/playlist.m3u8"
