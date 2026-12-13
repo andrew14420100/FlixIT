@@ -105,11 +105,24 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch, unique)
                 "title": "The Boys [s1] [e7] [7] [m2160p] [4K] (2019) [ID217].mp4", "encodeProgress": progress,
                 "availableResolutions": "720p"}
 
+    calls = {"page1": 0}
+
     async def get_page(library_id, key, page):
         assert (library_id, key) == (library, secret)
+        if page == 1:
+            calls["page1"] += 1
+        ready_video = video(ready)
+        if calls["page1"] > 1:
+            # Rinominato su Bunny dopo il primo import: il titolo del pending
+            # deve aggiornarsi e permettere l'associazione esplicita via TMDB.
+            ready_video = {**ready_video, "title": "[tmdb:tv:76479:1:7] The Boys"}
         items = [
-            dict(video(ready), status=3, encodeProgress=None),
-            dict(video(pending), status=2), dict(video(pending), status=4),
+            # API lista Bunny: status 4 = encoding finito.
+            dict(ready_video, status=4, encodeProgress=100),
+            # Esclusi: transcoding in corso (3), finito solo in parte (4 al 45%),
+            # stato assente con progresso incompleto, altra libreria, rimosso.
+            dict(video(pending), status=3, encodeProgress=45),
+            dict(video(pending), status=4, encodeProgress=45),
             video(pending, 45), video(foreign, library_id=999), video(removed),
         ]
         return bunny_stream.LibraryPage(totalItems=101, items=items if page == 1 else [])
@@ -148,13 +161,12 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch, unique)
         result = sources.find_one({"_id": bunny_stream.source_id(library, ready)})
         assert result["hls_url"] == f"https://{host}/{ready}/playlist.m3u8"
         assert result["quality"] == "720p"
-        if unique:
-            assert api.get("/api/public/torrent/qualities").json()["tv:76479:1:7"] == 720
-            assert result["bunny_state"] == "linked" and result["enabled"] is True
-            assert (result["title"], result["tmdb_id"], result["season"], result["episode"]) == ("The Boys", 76479, 1, 7)
-            assert result["generated_trailer"] == {"state": "queued", "duration": 90}
-        else:
-            assert result["bunny_state"] == "pending" and result["enabled"] is False
+        # In entrambi i casi alla fine è collegato: subito se il titolo è
+        # univoco, al secondo passaggio (dopo la rinomina) se è ambiguo.
+        assert api.get("/api/public/torrent/qualities").json()["tv:76479:1:7"] == 720
+        assert result["bunny_state"] == "linked" and result["enabled"] is True
+        assert (result["title"], result["tmdb_id"], result["season"], result["episode"]) == ("The Boys", 76479, 1, 7)
+        assert result["generated_trailer"] == {"state": "queued", "duration": 90}
         assert sources.find_one({"_id": removed_id})["bunny_state"] == "removed"
         assert not sources.find_one({"_id": {"$in": [bunny_stream.source_id(library, pending), bunny_stream.source_id(library, foreign)]}})
     finally:

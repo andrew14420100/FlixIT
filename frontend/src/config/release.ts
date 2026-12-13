@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.27.0",
+    releasedAt: "2026-12-13T11:30:00Z",
+    title: "Premium rifatto e nuovi contenuti",
+    changes: [
+      { text: "La pagina **Premium** è stata rifatta da zero: piani **Base, Pro e Unlimited** confrontabili a colpo d'occhio, durata subito sopra i prezzi e totale sempre chiaro, su computer e telefono.", kind: "major" },
+      { text: "Tutti i piani sono ora disponibili per **1, 3, 6 e 12 mesi**, con sconti crescenti sulle durate più lunghe e **nessun rinnovo automatico**.", kind: "major" },
+      { text: "Corretta l'importazione dei video da **Bunny Stream**: i contenuti appena caricati e pronti ora entrano nel catalogo invece di restare invisibili.", kind: "fix" },
+      { text: "Nuove sezioni informative su **Prime Visioni** e **Cinema d'Autore**, confronto completo dei piani e domande frequenti aggiornate.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.26.0",
     releasedAt: "2026-12-13T01:45:00Z",
     title: "Premium è arrivato",

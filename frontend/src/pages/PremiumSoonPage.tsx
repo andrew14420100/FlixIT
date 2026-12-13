@@ -39,7 +39,11 @@ export function PremiumSoon() {
 export function Component() {
   if (PREMIUM_ENABLED) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={(
+        <div role="status" aria-label="Caricamento della pagina Premium" style={{ minHeight: "70vh", display: "grid", placeItems: "center", color: "rgba(235,235,245,.64)", fontFamily: "var(--flixit-font, Inter, sans-serif)", fontSize: 15 }}>
+          Caricamento Premium…
+        </div>
+      )}>
         <PricingPage />
       </Suspense>
     );
