@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.26.0",
+    releasedAt: "2026-12-13T01:45:00Z",
+    title: "Premium è arrivato",
+    changes: [
+      { text: "La pagina **Premium** è attiva: scopri vantaggi, piani **Base, Pro e Unlimited** e durate da 1 a 12 mesi, con lo stesso stile in vetro del resto del sito.", kind: "major" },
+      { text: "Confronti in modo chiaro qualità, dispositivi, pubblicità e priorità prima di scegliere; il totale e l'eventuale sconto sono sempre visibili.", kind: "improve" },
+      { text: "**Nessun rinnovo automatico**: paghi solo il periodo scelto e Premium si attiva appena il pagamento viene confermato.", kind: "improve" },
+      { text: "Nuove **domande frequenti** su attivazione, dispositivi, account e pagamenti, con messaggi chiari se un piano non è disponibile.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.25.1",
     releasedAt: "2026-12-05T14:00:00Z",
     title: "Un sito più stabile",
