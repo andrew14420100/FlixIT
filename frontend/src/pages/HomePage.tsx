@@ -11,6 +11,7 @@ import TelegramBanner from "src/components/telegram/TelegramBanner";
 import { MyPlatformsBar } from "src/components/myPlatforms/MyPlatforms";
 import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
 import HomepageSlider from "src/components/HomepageSlider";
+import ContinueWatchingRow from "src/components/ContinueWatchingRow";
 import Top10Row from "src/components/Top10Row";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { MEDIA_TYPE } from "src/types/Common";
@@ -242,6 +243,9 @@ export function Component() {
         name: item.title,
         backdrop_path: item.backdrop_path,
         poster_path: item.poster_path,
+        year: item.year,
+        release_date: item.release_date,
+        first_air_date: item.first_air_date,
         genre_ids: item.genre_ids || [],
         watch: {
           progress: item.progress,
@@ -310,22 +314,60 @@ export function Component() {
     const first = available[0];
     return first ? { contentId: String(first.id), mediaType: first.type, customTitle: first.title } : null;
   }, [available, bootstrap?.hero]);
+  // «Appena aggiunti»: il catalogo reale caricati (HLS/Bunny), dal più recente.
+  // Le righe home-bootstrap sono liste TMDB (trending/now playing) filtrate sul
+  // catalogo: un titolo appena caricato che non è in quelle liste non compariva
+  // da nessuna parte in home. Qui invece la sorgente è l'archivio hls_only
+  // ordinato per data di aggiunta, con locandine TMDB; se non risponde si usa
+  // il catalogo HLS già caricato (stesso ordine, artwork risolto dalle card).
+  const { data: latestArchive } = useQuery({
+    queryKey: ["home-latest-catalog", filteredPage ? filterMediaType : "all"],
+    queryFn: async ({ signal }: any) => {
+      const type = filteredPage ? `&type=${filterMediaType}` : "";
+      const response = await fetch(`/api/public/archive?hls_only=true&sort=added&page=1${type}`, {
+        signal, cache: "no-store", headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`Archivio ${response.status}`);
+      const data = await response.json();
+      return Array.isArray(data?.items) ? data.items : [];
+    },
+    staleTime: 60 * 1000,
+    refetchInterval: 60 * 1000,
+    retry: 1,
+  });
+  const latestItems = useMemo(() => {
+    const source = latestArchive?.length ? latestArchive : available;
+    const seen = new Set();
+    return source
+      .filter((item) => {
+        const key = itemKey(item);
+        if (!key || seen.has(key) || continueKeys.has(key)) return false;
+        seen.add(key);
+        return catalog.includes(item);
+      })
+      .slice(0, 20);
+  }, [latestArchive, available, continueKeys, catalog]);
+  const latestKeys = useMemo(
+    () => new Set(latestItems.map(itemKey).filter(Boolean)),
+    [latestItems]
+  );
+
   const rows = useMemo(() => {
     const sections = (bootstrap?.rows || [])
       .filter(row => !HIDDEN_SECTION_TYPES.has(String(row?.section_type || "")))
       .map(row => ({...row, items: (row.items || []).filter(catalog.includes)}));
     const result = normalizeRows(sections, filterMediaType, continueKeys);
-    const used = new Set([...continueKeys, ...result.flatMap(row => row.items.map(itemKey))]);
+    const used = new Set([...continueKeys, ...latestKeys, ...result.flatMap(row => row.items.map(itemKey))]);
     const extra = available.filter(item => !used.has(itemKey(item)));
     for (let i = 0; i < extra.length; i += 20) {
       result.push({key: "studio-" + i, name: i ? "Altri titoli" : "Da guardare", items:extra.slice(i, i + 20)});
     }
     return result;
-  }, [catalog, available, bootstrap?.rows, filterMediaType, continueKeys]);
+  }, [catalog, available, bootstrap?.rows, filterMediaType, continueKeys, latestKeys]);
 
   const hasHero = !!hero;
   if (typeof window !== "undefined") window.__flixitHomeHero = hero;
-  const hasReadyRows = rows.length > 0 || continueItems.length > 0;
+  const hasReadyRows = rows.length > 0 || continueItems.length > 0 || latestItems.length > 0;
   const hasReadyHome = hasHero || hasReadyRows;
   const continueTitle = username ? `${username}, continua a guardare:` : "Continua a guardare:";
 
@@ -335,9 +377,16 @@ export function Component() {
   const [, providersTick] = useState(0);
   useEffect(() => {
     if (!onlyMine) return undefined;
-    requestProviders(rows.flatMap((row) => (row.items || []).map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId))));
+    requestProviders([
+      ...rows.flatMap((row) => (row.items || []).map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId))),
+      ...latestItems.map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId)),
+    ]);
     return onProviders(() => providersTick((n) => n + 1));
-  }, [onlyMine, rows]);
+  }, [onlyMine, rows, latestItems]);
+  const shownLatestItems = !onlyMine ? latestItems : latestItems.filter((item) => {
+    const names = providersOf(platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId));
+    return !!names && names.some((name) => myPlatforms.includes(name));
+  });
   const allShownRows = !onlyMine ? rows : rows
     .map((row) => ({
       ...row,
@@ -414,13 +463,17 @@ export function Component() {
           className="sliders"
           data-testid="home-rows"
         >
+          {!filteredPage && continueItems.length > 0 ? (
+            <ContinueWatchingRow title={continueTitle} items={continueItems} />
+          ) : null}
+
+          {shownLatestItems.length > 0 ? (
+            <HomepageSlider rowId="appena-aggiunti" title="Appena aggiunti" items={shownLatestItems} />
+          ) : null}
+
           {!filteredPage && <TelegramBanner />}
 
           {!filteredPage && <MyPlatformsBar />}
-
-          {!filteredPage && continueItems.length > 0 ? (
-            <HomepageSlider rowId="continua" title={continueTitle} items={continueItems} compactSpacing />
-) : null}
 
 
 

@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.29.0",
+    releasedAt: "2026-12-13T12:30:00Z",
+    title: "Home più pulita, Continua a guardare rifatta",
+    changes: [
+      { text: "Nuova sezione **Appena aggiunti** in cima alla home: i film e le serie appena caricati nel catalogo compaiono subito, dal più recente, anche se non sono tra i titoli del momento.", kind: "major" },
+      { text: "La home non mostra più **sezioni vuote**: se una fila non ha titoli da mostrare, sparisce del tutto invece di lasciare titoli e grandi vuoti.", kind: "fix" },
+      { text: "**Continua a guardare** è stata rifatta: card larghe con copertina in alta qualità, pulsante Play evidente, stagione ed episodio, tempo rimasto e barra di avanzamento sempre leggibili.", kind: "major" },
+      { text: "Su telefono le card scorrono con aggancio preciso e su computer si illuminano al passaggio del mouse; la rimozione dalla lista è discreta ma sempre a portata di mano.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.28.0",
     releasedAt: "2026-12-13T12:11:12Z",
     title: "Premium si veste di Natale, fino a 4K",

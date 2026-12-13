@@ -35,3 +35,19 @@ def test_catalog_requires_first_episode_and_enabled_urls():
     first["enabled"] = False
     movie["enabled"] = False
     assert hls_catalog(db) == []
+
+
+def test_catalog_newest_first_by_added_date():
+    base = dict(media_type="movie", enabled=True, hls_url="https://example.org/v.m3u8")
+    rows = [
+        dict(base, tmdb_id=1, title="Vecchio", created_at="2026-12-01T10:00:00+00:00"),
+        dict(base, tmdb_id=2, title="Nuovo", created_at="2026-12-13T10:00:00+00:00"),
+        dict(base, tmdb_id=3, title="Senza data"),
+        dict(base, media_type="tv", tmdb_id=4, title="Serie", season=1, episode=1,
+             created_at="2026-12-02T10:00:00+00:00"),
+        dict(base, media_type="tv", tmdb_id=4, title="Serie", season=1, episode=2,
+             created_at="2026-12-14T10:00:00+00:00"),
+    ]
+    result = hls_catalog({"torrent_sources": Collection(rows)})
+    assert [r["title"] for r in result] == ["Serie", "Nuovo", "Vecchio", "Senza data"]
+    assert result[0]["added_at"] == "2026-12-14T10:00:00+00:00"

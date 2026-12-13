@@ -266,8 +266,12 @@ export default function HomepageSlider({
 
   if (!visibleItems.length) return null;
 
+  // Sezione vuota = sezione inesistente. Finché l'artwork sta arrivando si
+  // mostra lo skeleton (altezza già riservata, niente salti); quando il
+  // caricamento è finito — riuscito o fallito — e nessuna card è pronta,
+  // titolo e fila spariscono del tutto invece di lasciare un vuoto.
   const waitingForFirstCards = readyItems.length === 0 && artworkBatch.isFetching;
-  if (!waitingForFirstCards && readyItems.length === 0 && artworkBatch.error) return null;
+  if (readyItems.length === 0 && !waitingForFirstCards) return null;
 
   // Telefono: fila semplice a scorrimento nativo (niente carosello), titolo chiaro
   // e «Tutti» per aprire la sezione intera.
