@@ -12,6 +12,7 @@ const STATIC_PAGES = {
   "/piattaforme": { title: "Piattaforme di streaming in Italia: novità e catalogo | doveguardarlo", description: "Netflix, Prime Video, Disney+, Apple TV, HBO Max, NOW e le altre: le novità di ogni piattaforma di streaming in Italia." },
   "/film": { title: "Film in streaming in Italia: dove guardarli | doveguardarlo", description: "I film disponibili in streaming in Italia e su quale piattaforma guardarli." },
   "/serie-tv": { title: "Serie TV in streaming in Italia: dove guardarle | doveguardarlo", description: "Le serie TV disponibili in streaming in Italia e su quale piattaforma guardarle." },
+  "/premium": { title: "Premium: piani, vantaggi e prezzi | doveguardarlo", description: "Scopri doveguardarlo Premium: sezioni esclusive Prime Visioni e Cinema d'Autore, qualità fino a 1080p, piani Base, Pro e Unlimited senza rinnovo automatico." },
   "/privacy": { title: "Privacy e cookie | doveguardarlo", description: "Quali dati raccoglie doveguardarlo, perché e per quanto tempo: niente cookie di profilazione, solo conteggi anonimi delle visite." },
 };
 

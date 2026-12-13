@@ -107,7 +107,11 @@ def test_import_existing_bunny_videos(api, core, make_user, monkeypatch, unique)
 
     async def get_page(library_id, key, page):
         assert (library_id, key) == (library, secret)
-        items = [dict(video(ready), status=3), dict(video(pending), status=2), video(pending, 45), video(foreign, library_id=999), video(removed)]
+        items = [
+            dict(video(ready), status=3, encodeProgress=None),
+            dict(video(pending), status=2), dict(video(pending), status=4),
+            video(pending, 45), video(foreign, library_id=999), video(removed),
+        ]
         return bunny_stream.LibraryPage(totalItems=101, items=items if page == 1 else [])
 
     monkeypatch.setattr(bunny_stream, "library_page", get_page)

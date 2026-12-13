@@ -1,7 +1,8 @@
 // @ts-nocheck
 /**
- * Premium non ancora attivo: al posto della pagina dei piani si mostra un avviso.
- * Vale per tutti, amministratore compreso: si riattiva con PREMIUM_ENABLED = true.
+ * Pagina Premium attiva: /premium mostra piani, vantaggi e pagamento.
+ * Impostando PREMIUM_ENABLED = false si torna temporaneamente all'avviso
+ * "non ancora disponibile", senza toccare rotte o pagina dei piani.
  */
 import { lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
@@ -11,7 +12,7 @@ import "./premium-soon.css";
 
 const PricingPage = lazy(() => import("src/pages/PricingPage"));
 
-export const PREMIUM_ENABLED = false;
+export const PREMIUM_ENABLED = true;
 
 export function PremiumSoon() {
   const navigate = useNavigate();
