@@ -12,6 +12,19 @@
 
 export const RELEASES = [
   {
+    version: "2.32.0",
+    releasedAt: "2026-12-13T14:58:05Z",
+    title: "Episodi delle serie ridisegnati",
+    changes: [
+      { text: "La zona **Episodi** nella scheda delle serie è stata rifatta: pillole per cambiare **stagione** con il numero di episodi, niente più menu a tendina.", kind: "major" },
+      { text: "Ogni episodio ha una card con **miniatura**, pulsante Play, durata, data e trama breve; quello che stavi guardando mostra **quanto ti manca** per finirlo.", kind: "improve" },
+      { text: "Se manca la miniatura di un episodio, ora compare un'elegante copertina con il suo numero invece di un rettangolo nero.", kind: "fix" },
+      { text: "Da **telefono** la scheda di film e serie è stata sistemata: copertina chiara in alto, titolo e trama leggibili, pulsante **Guarda** grande a tutta larghezza.", kind: "major" },
+      { text: "Sulle **locandine** da telefono le etichette non si sovrappongono più: **Appena aggiunto** in alto, qualità e piattaforma in basso agli angoli.", kind: "fix" },
+      { text: "Il **player** in finestra ora è grande quanto tutto lo schermo, senza fascia nera sotto e senza tagliare l'immagine.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.31.0",
     releasedAt: "2026-12-13T13:41:22Z",
     title: "Serie visibili anche senza la prima stagione",

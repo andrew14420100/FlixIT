@@ -1,17 +1,38 @@
 // @ts-nocheck
-/** Episodi della serie (TMDB, in italiano): selettore stagione + elenco episodi. */
-import { useEffect, useMemo, useState } from "react";
+/** Episodi della serie (TMDB, in italiano): pillole stagione + elenco episodi disponibili. */
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_ENDPOINT_URL } from "src/constant";
-
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
 import Play from "@mui/icons-material/PlayArrowRounded";
+import Check from "@mui/icons-material/CheckRounded";
+import "./episodes.css";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
 
-export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, availableEpisodes, fallbackStill, onPlayEpisode }) {
+function formatRuntime(minutes) {
+  const total = Number(minutes || 0);
+  if (!total) return "";
+  if (total < 60) return total + " min";
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m ? h + " h " + m + " min" : h + " h";
+}
+
+function formatAirDate(value) {
+  if (!value) return "";
+  const date = new Date(value + "T00:00:00");
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function qualityLabel(height) {
+  const h = Number(height || 0);
+  if (!h) return "";
+  if (h >= 2160) return "4K";
+  return h + "p";
+}
+
+export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, availableEpisodes, fallbackStill, qualityHeight, onPlayEpisode }) {
   const seasons = useMemo(
     () => (detail?.seasons || []).filter((season) => Number(season?.season_number) > 0 && Number(season?.episode_count || 0) > 0 && !!availableEpisodes?.[season.season_number]?.length),
     [detail?.seasons, availableEpisodes]
@@ -20,9 +41,16 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
   const wanted = seasons.some((season) => Number(season.season_number) === Number(initialSeason))
     ? Number(initialSeason)
     : firstSeason;
-  const [anchor, setAnchor] = useState(null);
   const [selected, setSelected] = useState(wanted);
+  const [brokenStills, setBrokenStills] = useState(() => new Set());
   useEffect(() => setSelected(wanted), [mediaId, wanted]);
+
+  const pillsRef = useRef(null);
+  useEffect(() => {
+    pillsRef.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [selected, seasons.length]);
 
   const query = useQuery({
     queryKey: ["dc-tv-season-v1", mediaId, selected],
@@ -46,74 +74,156 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
 
   if (!seasons.length) return null;
 
+  const availableCount = availableEpisodes?.[selected]?.length || episodes.length;
+  const selectedSeason = seasons.find((season) => Number(season.season_number) === selected);
+  const seasonYear = String(selectedSeason?.air_date || "").slice(0, 4);
+  const quality = qualityLabel(qualityHeight);
+
   const progressSeason = Number(progressItem?.season || 0);
   const progressEpisode = Number(progressItem?.episode || 0);
   const progressRatio = Number(progressItem?.duration || 0) > 0
     ? Math.min(1, Number(progressItem?.progress || 0) / Number(progressItem.duration))
     : 0;
+  const remainingMinutes = progressRatio > 0 && Number(progressItem?.duration || 0) > 0
+    ? Math.max(1, Math.round((Number(progressItem.duration) - Number(progressItem.progress || 0)) / 60))
+    : 0;
+
+  const onPillKeyDown = (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const pills = Array.from(pillsRef.current?.querySelectorAll("button") || []);
+    const index = pills.indexOf(event.currentTarget);
+    const next = pills[index + (event.key === "ArrowRight" ? 1 : -1)];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
 
   return (
-    <section className="dc-section dc-reveal" aria-labelledby="dc-episodes-title" data-testid="detail-episodes">
-      <div className="dc-section__head">
-        <h2 id="dc-episodes-title" className="dc-h2">Episodi</h2>
+    <section className="dce dc-reveal" aria-labelledby="dc-episodes-title" data-testid="detail-episodes">
+      <div className="dce__head">
+        <div className="dce__heading">
+          <h2 id="dc-episodes-title" className="dce__title">Episodi</h2>
+          <p className="dce__subtitle">
+            Stagione {selected}
+            {seasonYear ? " · " + seasonYear : ""}
+            {" · "}
+            {availableCount} {availableCount === 1 ? "episodio disponibile" : "episodi disponibili"}
+          </p>
+        </div>
         {seasons.length > 1 ? (
-          <>
-            <button type="button" className="lh-island season-glass" data-testid="detail-season-select"
-              aria-haspopup="menu" aria-expanded={!!anchor} aria-controls={anchor ? "season-menu" : undefined}
-              onClick={event => setAnchor(event.currentTarget)}>
-              <span className="lh-nav__link">Stagione {selected}<ExpandMore /></span>
-            </button>
-            <Menu id="season-menu" anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
-              anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-              transformOrigin={{ vertical: "top", horizontal: "right" }}
-              PaperProps={{className:"lh-pop lh-navpop season-options"}}
-              MenuListProps={{"aria-label":"Scegli stagione"}}>
-              {seasons.map(({season_number:n,name}) => (
-                <MenuItem key={n} selected={Number(n) === selected}
-                  className={"lh-navpop__item lh-mi" + (Number(n) === selected ? " is-active" : "")}
-                  onClick={() => {setSelected(Number(n)); setAnchor(null);}}>
-                  {name || "Stagione " + n}
-                </MenuItem>
-              ))}
-            </Menu>
-          </>
-
+          <div className="dce__pills" ref={pillsRef} role="group" aria-label="Scegli stagione">
+            {seasons.map((season) => {
+              const n = Number(season.season_number);
+              const active = n === selected;
+              const count = availableEpisodes?.[n]?.length || 0;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  className={"dce__pill" + (active ? " is-active" : "")}
+                  data-testid="detail-season-pill"
+                  aria-pressed={active}
+                  aria-label={`Stagione ${n}, ${count} episodi disponibili`}
+                  onClick={() => setSelected(n)}
+                  onKeyDown={onPillKeyDown}
+                >
+                  <span>Stagione {n}</span>
+                  <span className="dce__pill-count" aria-hidden="true">{count}</span>
+                </button>
+              );
+            })}
+          </div>
         ) : (
-          <span className="dc-section__count">{seasons[0].name || "Stagione 1"}</span>
+          <span className="dce__single">{selectedSeason?.name || "Stagione " + selected}</span>
         )}
       </div>
 
       {query.isLoading ? (
-        <div className="dc-episodes__empty">Caricamento episodi…</div>
+        <div className="dce__list" aria-busy="true" aria-label="Caricamento episodi">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="dce__skeleton" aria-hidden="true">
+              <span className="dce__skeleton-thumb" />
+              <span className="dce__skeleton-lines"><i /><i /><i /></span>
+            </div>
+          ))}
+        </div>
       ) : query.isError ? (
-        <button className="dc-glass dc-pill" onClick={() => query.refetch()}>Riprova a caricare gli episodi</button>
+        <div className="dce__empty">
+          <p>Non siamo riusciti a caricare gli episodi.</p>
+          <button type="button" className="dce__retry" onClick={() => query.refetch()}>Riprova</button>
+        </div>
       ) : episodes.length ? (
-        <ol className="dc-episodes">
-          {episodes.map((episode) => {
+        <ol className="dce__list" key={selected}>
+          {episodes.map((episode, index) => {
             const number = Number(episode.episode_number);
-            const still = episode.still_path ? STILL_BASE + "w780" + episode.still_path : fallbackStill;
-            const stillSet = episode.still_path
-              ? STILL_BASE + "w300" + episode.still_path + " 300w, " + STILL_BASE + "w780" + episode.still_path + " 780w, " + STILL_BASE + "original" + episode.still_path + " 1920w"
+            const stillKey = selected + "-" + number;
+            const still = brokenStills.has(stillKey)
+              ? null
+              : episode.still_path
+                ? STILL_BASE + "w780" + episode.still_path
+                : fallbackStill;
+            const stillSet = episode.still_path && still
+              ? STILL_BASE + "w300" + episode.still_path + " 300w, " + STILL_BASE + "w780" + episode.still_path + " 780w"
               : undefined;
             const current = progressSeason === Number(selected) && progressEpisode === number && progressRatio > 0;
-            const runtime = Number(episode.runtime || 0);
+            const runtime = formatRuntime(episode.runtime);
+            const airDate = formatAirDate(episode.air_date);
+            const vote = Number(episode.vote_average || 0);
+            const title = episode.name || "Episodio " + number;
             return (
-              <li key={episode.id || number}>
-                <button type="button" className={"dc-episode" + (current ? " is-current" : "")}
-                  aria-label={`Guarda stagione ${selected}, episodio ${number} · ${episode.name || ""}`}
-                  onClick={() => onPlayEpisode(selected, number)}>
-                  <span className="dc-episode__num" aria-hidden="true">{number}</span>
-                  <span className="dc-episode__thumb">
-                    {still ? <img src={still} srcSet={stillSet} sizes="(max-width: 700px) 132px, 208px" alt="" loading="lazy" decoding="async" /> : null}
-                    <span className="dc-episode__play" aria-hidden="true"><Play /></span>
-                    {current ? <span className="dc-episode__bar" style={{ width: Math.max(4, progressRatio * 100) + "%" }} /> : null}
+              <li key={episode.id || number} style={{ "--dce-i": Math.min(index, 10) }}>
+                <button
+                  type="button"
+                  className={"dce__episode" + (current ? " is-current" : "")}
+                  aria-label={`Guarda stagione ${selected}, episodio ${number} · ${title}${current ? " · riprendi da dove eri rimasto" : ""}`}
+                  onClick={() => onPlayEpisode(selected, number)}
+                >
+                  <span className="dce__num" aria-hidden="true">{number}</span>
+                  <span className="dce__thumb">
+                    {still ? (
+                      <img
+                        src={still}
+                        srcSet={stillSet}
+                        sizes="(max-width: 700px) 132px, 240px"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setBrokenStills((prev) => new Set(prev).add(stillKey))}
+                      />
+                    ) : (
+                      <span className="dce__thumb-fallback" aria-hidden="true">
+                        <span className="dce__thumb-fallback-code">S{selected} · E{number}</span>
+                        <span className="dce__thumb-fallback-num">{number}</span>
+                      </span>
+                    )}
+                    <span className="dce__thumb-shade" aria-hidden="true" />
+                    <span className="dce__play" aria-hidden="true"><Play /></span>
+                    <span className="dce__thumb-num" aria-hidden="true">{number}</span>
+                    {quality ? <span className="dce__quality" aria-hidden="true">{quality}</span> : null}
+                    {current ? (
+                      <span className="dce__bar" aria-hidden="true">
+                        <i style={{ width: Math.max(4, progressRatio * 100) + "%" }} />
+                      </span>
+                    ) : null}
                   </span>
-                  <span className="dc-episode__text">
-                    <span className="dc-episode__top">
-                      <span className="dc-episode__title">{episode.name || "Episodio " + number}</span>
-                      {runtime ? <span className="dc-episode__runtime">{runtime} min</span> : null}
+                  <span className="dce__text">
+                    <span className="dce__top">
+                      <span className="dce__episode-title">{title}</span>
+                      {current ? (
+                        <span className="dce__chip dce__chip--current">
+                          <Check aria-hidden="true" />
+                          {remainingMinutes ? `Riprendi · ${remainingMinutes} min rimasti` : "In corso"}
+                        </span>
+                      ) : null}
                     </span>
-                    {episode.overview ? <span className="dc-episode__desc">{episode.overview}</span> : null}
+                    <span className="dce__meta">
+                      <span>Episodio {number}</span>
+                      {runtime ? <span>{runtime}</span> : null}
+                      {airDate ? <span>{airDate}</span> : null}
+                      {vote > 0 ? <span className="dce__vote">★ {vote.toFixed(1).replace(".", ",")}</span> : null}
+                    </span>
+                    {episode.overview ? <span className="dce__desc">{episode.overview}</span> : null}
                   </span>
                 </button>
               </li>
@@ -121,7 +231,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
           })}
         </ol>
       ) : (
-        <div className="dc-episodes__empty">Nessun episodio disponibile per questa stagione.</div>
+        <div className="dce__empty">Nessun episodio disponibile per questa stagione.</div>
       )}
     </section>
   );
