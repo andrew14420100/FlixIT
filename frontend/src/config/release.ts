@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.30.0",
+    releasedAt: "2026-12-13T13:13:19Z",
+    title: "Badge Appena aggiunto sulle novità",
+    changes: [
+      { text: "I film e le serie entrati nel catalogo da **meno di due settimane** ora hanno un banner rosso **Appena aggiunto** ben visibile sulla locandina, così riconosci subito le novità.", kind: "major" },
+      { text: "Il badge compare nella sezione **Appena aggiunti**, nelle altre file della home e nel **Catalogo**, senza coprire il marchio **4K UHD**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.29.0",
     releasedAt: "2026-12-13T12:30:00Z",
     title: "Home più pulita, Continua a guardare rifatta",

@@ -6,6 +6,9 @@ type Title = {
   type: "movie" | "tv";
   title: string;
   episodes: Record<string, number[]>;
+  /** Data di ingresso nel catalogo (ISO, a volte senza fuso = UTC). */
+  added_at?: string;
+  height?: number;
 };
 const empty: Title[] = [];
 async function load({ signal }: { signal: AbortSignal }): Promise<Title[]> {
