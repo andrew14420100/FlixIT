@@ -37,9 +37,9 @@ class StreamEvent(BaseModel):
 class LibraryVideo(BaseModel):
     videoLibraryId: int
     guid: UUID
-    title: str = ""
+    title: str | None = ""
     status: int | None = None
-    encodeProgress: int = 0
+    encodeProgress: int | None = None
     availableResolutions: str | None = None
 
 
@@ -181,13 +181,23 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
         response = await library_page(library, key, page)
         imported = 0
         pending = []
+        invalid = 0
+        ready = 0
         for item in response.items or []:
             try:
                 video = LibraryVideo.model_validate(item)
             except ValidationError:
+                invalid += 1
                 continue
-            if video.status not in (None, 3) or video.videoLibraryId != library or video.encodeProgress != 100 or not video.availableResolutions:
+            if video.videoLibraryId != library:
                 continue
+            # Status 3 is the same completion signal accepted by the signed webhook.
+            if video.status is None:
+                if video.encodeProgress != 100 or not video.availableResolutions:
+                    continue
+            elif video.status != 3:
+                continue
+            ready += 1
             oid = source_id(library, video.guid)
             row = col.find_one({"hls_url": f"https://{host}/{video.guid}/playlist.m3u8"})
             if not row:
@@ -214,6 +224,10 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
                     if not task.done():
                         task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
+        logging.getLogger("uvicorn.error").info(
+            "Bunny pagina=%d totale=%d pronti=%d invalidi=%d nuovi=%d associati=%d in_attesa=%d",
+            page, response.totalItems, ready, invalid, imported, linked, len(pending) - linked,
+        )
         return {"imported": imported, "linked": linked,
                 "next_page": page + 1 if page * IMPORT_PAGE_SIZE < response.totalItems else None}
 
@@ -240,7 +254,10 @@ def register_bunny_stream(app, col, fetch_tmdb, get_current_admin):
     @app.on_event("startup")
     async def start_sync():
         nonlocal task
-        if stream_config() and (task is None or task.done()):
+        if not stream_config():
+            logging.getLogger("uvicorn.error").info("Bunny sync inattiva: configurazione assente o incompleta")
+            return
+        if task is None or task.done():
             task = asyncio.create_task(reconcile())
 
     @app.on_event("shutdown")
