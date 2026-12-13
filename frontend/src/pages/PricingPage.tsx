@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import CheckIcon from "@mui/icons-material/Check";
@@ -183,8 +183,8 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
         <FeatureRow icon={DevicesOutlinedIcon} label="Dispositivi" value={slot.devices} />
         <FeatureRow icon={slot.ads === "Senza pubblicità" ? BlockOutlinedIcon : PlayCircleOutlineIcon} label="Pubblicità" value={slot.ads} />
         <FeatureRow icon={BoltOutlinedIcon} label="Priorità" value={slot.priority} />
-        <button type="button" disabled={!available} onClick={(event) => { event.stopPropagation(); if (available) onSelect(slot.key); }} style={{ width: "100%", height: 50, marginTop: 22, border: active ? 0 : "1px solid rgba(255,255,255,.20)", borderRadius: 9, background: active ? "#fff" : "rgba(255,255,255,.06)", color: active ? "#0b0b0b" : "#fff", fontWeight: 700, fontSize: 15, cursor: available ? "pointer" : "not-allowed", opacity: available ? 1 : .46 }}>
-          {available ? (active ? "Piano selezionato" : `Scegli ${slot.name}`) : `Configura ${slot.name} · ${duration.label} nell'admin`}
+        <button type="button" disabled={!available} aria-pressed={available ? active : undefined} data-testid={`premium-select-${slot.key}`} onClick={(event) => { event.stopPropagation(); if (available) onSelect(slot.key); }} style={{ width: "100%", height: 50, marginTop: 22, border: active ? 0 : "1px solid rgba(255,255,255,.20)", borderRadius: 9, background: active ? "#fff" : "rgba(255,255,255,.06)", color: active ? "#0b0b0b" : "#fff", fontWeight: 700, fontSize: 15, cursor: available ? "pointer" : "not-allowed", opacity: available ? 1 : .46 }}>
+          {available ? (active ? "Piano selezionato" : `Scegli ${slot.name}`) : "Non disponibile per questa durata"}
         </button>
       </div>
     </section>
@@ -195,10 +195,44 @@ function HowStep({ icon: Icon, label, value }) {
   return <div className="dp-info" style={{ minHeight: 72 }}><span className="dp-info__icon"><Icon /></span><span className="dp-info__text"><span className="dp-info__label">{label}</span><span className="dp-info__value">{value}</span></span></div>;
 }
 
+function BenefitCard({ icon: Icon, title, text }) {
+  return (
+    <article className="dp-card premium-benefit-card">
+      <span className="premium-benefit-card__icon" aria-hidden="true"><Icon /></span>
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </article>
+  );
+}
+
+const PREMIUM_FAQS = [
+  {
+    question: "Il piano si rinnova automaticamente?",
+    answer: "No. Paghi solo il periodo che scegli: alla scadenza Premium termina e puoi decidere liberamente se acquistarlo di nuovo.",
+  },
+  {
+    question: "Quando si attiva Premium?",
+    answer: "Appena il pagamento viene confermato, il piano si attiva sul tuo account. Se sei già Premium, il nuovo periodo si aggiunge a quello rimasto.",
+  },
+  {
+    question: "Qualità e dispositivi sono uguali per tutti i piani?",
+    answer: "No: Base, Pro e Unlimited hanno limiti diversi di qualità, dispositivi, pubblicità e priorità. Li trovi confrontati nelle schede qui sopra prima di pagare.",
+  },
+  {
+    question: "Devo avere un account?",
+    answer: "Sì, perché Premium è legato al tuo profilo e ti segue su tutti i dispositivi. Se non hai ancora effettuato l'accesso, te lo chiediamo prima del pagamento.",
+  },
+  {
+    question: "Come pago in sicurezza?",
+    answer: "Il pagamento avviene sulle pagine protette del fornitore scelto, con carta oppure PayPal quando disponibile. I dati della carta non vengono salvati da doveguardarlo.",
+  },
+];
+
 export function Component() {
   const { user } = useCurrentUser();
   const openAuthModal = useAuthModal((s) => s.openModal);
   const [plans, setPlans] = useState(null);
+  const [plansError, setPlansError] = useState(null);
   const [paypalEnabled, setPaypalEnabled] = useState(false);
   const [durationKey, setDurationKey] = useState("month");
   const [selectedKey, setSelectedKey] = useState("pro");
@@ -208,9 +242,22 @@ export function Component() {
   const plansRef = useRef(null);
   const paymentRef = useRef(null);
 
-  useEffect(() => {
-    fetch(`${API_URL}/api/public/plans`, { headers: { Accept: "application/json" } }).then((r) => r.json()).then((data) => { setPlans(Array.isArray(data?.items) ? data.items : []); setPaypalEnabled(Boolean(data?.paypal_enabled)); }).catch(() => setPlans([]));
+  const loadPlans = useCallback(async () => {
+    setPlans(null);
+    setPlansError(null);
+    try {
+      const response = await fetch(`${API_URL}/api/public/plans`, { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("plans_unavailable");
+      const data = await response.json();
+      setPlans(Array.isArray(data?.items) ? data.items : []);
+      setPaypalEnabled(Boolean(data?.paypal_enabled));
+    } catch {
+      setPlans([]);
+      setPlansError("Non riusciamo a caricare i piani in questo momento. Controlla la connessione e riprova.");
+    }
   }, []);
+
+  useEffect(() => { loadPlans(); }, [loadPlans]);
 
   useEffect(() => {
     let alive = true;
@@ -252,6 +299,7 @@ export function Component() {
   const selectedPlan = selectedSlot?.adminPlan || null;
   const selectedMonthlyPlan = selectedSlot ? monthlyPlanByKey[selectedSlot.key] : null;
   const selectedPricing = priceBreakdown(selectedPlan, duration, selectedMonthlyPlan);
+  const hasAvailablePlan = slots.some((slot) => slot.adminPlan?.id);
 
   useEffect(() => {
     if (plans === null || selectedPlan?.id) return;
@@ -289,9 +337,9 @@ export function Component() {
         </div>
         <div className="dp-hero__content">
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12, color: "#e50914", fontWeight: 800, letterSpacing: ".08em", fontSize: 13, textTransform: "uppercase" }}><WorkspacePremiumOutlinedIcon style={{ fontSize: 20 }} /> doveguardarlo Premium</div>
-          <h1 className="dp-hero__title" style={{ textTransform: "none", maxWidth: "min(38vw,720px)" }}>Scegli il piano. Decidi la durata.</h1>
-          <p style={{ margin: "0 0 22px", maxWidth: 670, color: "rgba(255,255,255,.92)", fontSize: "clamp(16px,1.14vw,22px)", lineHeight: 1.55, textShadow: "0 2px 8px rgba(0,0,0,.65)" }}>Tutto il catalogo film e serie TV. Prima scegli per quanto tempo vuoi Premium, poi confronta Base, Pro e Unlimited in modo semplice e immediato.</p>
-          <div className="dp-hero__meta" style={{ marginBottom: 18 }}><span className="dp-badge">FINO A 1080p</span><span>Nessun rinnovo automatico</span><span className="dp-hero__dot">•</span><span>Attivazione immediata</span></div>
+          <h1 className="dp-hero__title" style={{ textTransform: "none", maxWidth: "min(38vw,720px)" }}>Il cinema che ami, senza limiti inutili.</h1>
+          <p style={{ margin: "0 0 22px", maxWidth: 670, color: "rgba(255,255,255,.92)", fontSize: "clamp(16px,1.14vw,22px)", lineHeight: 1.55, textShadow: "0 2px 8px rgba(0,0,0,.65)" }}>Sblocca le sezioni esclusive <strong>Prime Visioni</strong> e <strong>Cinema d'Autore</strong>, guarda in qualità superiore e scegli tu piano e durata. Nessun rinnovo automatico: paghi solo il periodo che vuoi.</p>
+          <div className="dp-hero__meta" style={{ marginBottom: 18 }}><span className="dp-badge">FINO A 1080p</span><span>Sezioni esclusive</span><span className="dp-hero__dot">•</span><span>Attivazione immediata</span></div>
           <button className="dp-play-btn" type="button" onClick={scrollToPlans} style={{ minWidth: 225 }}><WorkspacePremiumOutlinedIcon /> Scegli l'abbonamento</button>
         </div>
       </section>
@@ -299,9 +347,39 @@ export function Component() {
       <div className="dp-tabs-wrap" ref={plansRef}><div className="dp-tabs premium-duration-tabs" role="tablist" aria-label="Durata abbonamento Premium">{DURATION_OPTIONS.map((item) => <button key={item.key} type="button" role="tab" className={`dp-tab ${durationKey === item.key ? "is-active" : ""}`} aria-selected={durationKey === item.key} onClick={() => selectDuration(item.key)}>{item.label}</button>)}</div></div>
 
       <div className="dp-content"><section className="dp-panel">
+        <section aria-labelledby="premium-benefits-title" style={{ marginBottom: 38 }}>
+          <p className="dp-section-sub" style={{ margin: 0, color: "#ff4650", fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>Perché Premium</p>
+          <h2 id="premium-benefits-title" className="dp-section-title" style={{ textTransform: "none", marginTop: 7 }}>Più scelta, più qualità, zero vincoli</h2>
+          <p className="dp-section-sub">Premium è pensato per chi vuole andare oltre il catalogo gratuito senza abbonamenti che si rinnovano da soli.</p>
+          <div className="premium-benefits-grid">
+            <BenefitCard icon={MovieFilterOutlinedIcon} title="Sezioni esclusive" text="Prime Visioni e Cinema d'Autore: selezioni curate per scoprire film e serie senza perderti nel catalogo." />
+            <BenefitCard icon={HdOutlinedIcon} title="Qualità superiore" text="Fino a 1080p con i piani Pro e Unlimited, per goderti ogni dettaglio su TV, computer e telefono." />
+            <BenefitCard icon={DevicesOutlinedIcon} title="Sui tuoi dispositivi" text="Da un dispositivo fino a dispositivi illimitati, a seconda del piano che scegli." />
+            <BenefitCard icon={CalendarMonthOutlinedIcon} title="Nessun rinnovo automatico" text="Scegli 1, 3, 6 o 12 mesi. Alla scadenza decidi tu se continuare: nessuna sorpresa." />
+          </div>
+        </section>
+
         <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 24, marginBottom: 22 }} className="premium-heading-row"><div><div style={{ display: "flex", alignItems: "center", gap: 8, color: "rgba(255,255,255,.58)", fontSize: 13, marginBottom: 7 }}><CalendarMonthOutlinedIcon style={{ fontSize: 18 }} /> Durata selezionata: <strong style={{ color: "#fff" }}>{duration.label}</strong></div><h2 className="dp-section-title" style={{ textTransform: "none" }}>Scegli il livello Premium</h2><p className="dp-section-sub">Il prezzo grande è sempre il costo equivalente al mese. Per 3, 6 e 12 mesi lo sconto viene calcolato automaticamente rispetto al piano mensile.</p></div>{user?.is_premium ? <div style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "#8ee6a9", fontSize: 14, fontWeight: 700 }}><CheckIcon style={{ fontSize: 18 }} /> {premiumLabel(user)}</div> : null}</div>
 
-        {plans === null ? <div style={{ minHeight: 320, display: "grid", placeItems: "center" }}><CircularProgress sx={{ color: "#e50914" }} /></div> : <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: "clamp(14px,1.2vw,24px)" }} className="premium-plans-grid">{slots.map((slot) => <PlanCard key={`${durationKey}-${slot.key}`} slot={slot} duration={duration} monthlyPlan={monthlyPlanByKey[slot.key]} active={selectedKey === slot.key} onSelect={selectPlan} />)}</div>}
+        {plans === null ? (
+          <div style={{ minHeight: 320, display: "grid", placeItems: "center" }} role="status" aria-label="Caricamento dei piani Premium"><CircularProgress sx={{ color: "#e50914" }} /></div>
+        ) : plansError ? (
+          <div className="dp-card premium-empty-state" role="alert" data-testid="premium-plans-error">
+            <WorkspacePremiumOutlinedIcon aria-hidden="true" />
+            <h3>I piani non sono stati caricati</h3>
+            <p>{plansError}</p>
+            <button type="button" className="dp-play-btn" onClick={loadPlans}>Riprova</button>
+          </div>
+        ) : (
+          <>
+            {!hasAvailablePlan ? (
+              <div className="premium-unavailable-note" role="status" data-testid="premium-plans-unavailable">
+                I piani per la durata <strong>{duration.label.toLowerCase()}</strong> non sono disponibili in questo momento. Prova un'altra durata oppure torna tra poco.
+              </div>
+            ) : null}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: "clamp(14px,1.2vw,24px)" }} className="premium-plans-grid">{slots.map((slot) => <PlanCard key={`${durationKey}-${slot.key}`} slot={slot} duration={duration} monthlyPlan={monthlyPlanByKey[slot.key]} active={selectedKey === slot.key} onSelect={selectPlan} />)}</div>
+          </>
+        )}
 
         <section ref={paymentRef} className="dp-card" style={{ marginTop: 24, padding: "clamp(22px,1.8vw,34px)" }}><div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(300px,.75fr)", gap: 28, alignItems: "center" }} className="premium-payment-grid">
           <div>
@@ -312,7 +390,7 @@ export function Component() {
               {selectedPricing.discounted ? <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8, color: "rgba(255,255,255,.50)", fontSize: 13 }}><span>Prezzo pieno <span style={{ textDecoration: "line-through" }}>{euro(selectedPricing.fullTotalCents)}</span></span><span style={{ color: "#ff6971", fontWeight: 800 }}>-{selectedPricing.discountPercent}%</span><span>Risparmi {euro(selectedPricing.savingsCents)}</span></div> : null}
               <div style={{ marginTop: 8, color: "rgba(255,255,255,.52)", fontSize: 13 }}>Equivale a <strong style={{ color: "rgba(255,255,255,.82)" }}>{euro(selectedPricing.effectiveMonthlyCents)}/mese</strong> per {duration.label.toLowerCase()}.</div>
             </div> : null}
-            <p className="dp-plot" style={{ marginTop: 15, fontSize: "clamp(15px,1vw,19px)", lineHeight: 1.55, WebkitLineClamp: "unset" }}>{selectedPlan?.id ? <>Il totale indicato sopra è quello del periodo selezionato. </> : <>Questa combinazione non è ancora configurata nell'admin. </>}Dopo la conferma del pagamento il piano si attiva immediatamente sul tuo account. Alla scadenza termina senza rinnovo automatico.</p>
+            <p className="dp-plot" style={{ marginTop: 15, fontSize: "clamp(15px,1vw,19px)", lineHeight: 1.55, WebkitLineClamp: "unset" }}>{selectedPlan?.id ? <>Il totale indicato sopra è quello del periodo selezionato. </> : <>Questa combinazione non è disponibile in questo momento: scegli un'altra durata o riprova più tardi. </>}Dopo la conferma del pagamento il piano si attiva immediatamente sul tuo account. Alla scadenza termina senza rinnovo automatico.</p>
             {!userToken() ? <p className="dp-section-sub">Prima del pagamento ti verrà chiesto di accedere o registrarti.</p> : null}
             {error ? <div style={{ marginTop: 13, color: "#ff8b91", fontSize: 14 }}>{error}</div> : null}
           </div>
@@ -324,10 +402,42 @@ export function Component() {
         </div></section>
 
         <section style={{ marginTop: 34 }}><h2 className="dp-section-title" style={{ textTransform: "none" }}>Come funziona</h2><p className="dp-section-sub">Quattro passaggi chiari, senza rinnovo automatico.</p><div className="dp-info-grid premium-how-grid" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }}><HowStep icon={CalendarMonthOutlinedIcon} label="1 · Durata" value="Mensile, 3, 6 o 12 mesi" /><HowStep icon={WorkspacePremiumOutlinedIcon} label="2 · Piano" value="Base, Pro o Unlimited" /><HowStep icon={CreditCardOutlinedIcon} label="3 · Pagamento" value="Completa il pagamento" /><HowStep icon={CheckIcon} label="4 · Attivazione" value="Immediata dopo la conferma" /></div></section>
+
+        <section aria-labelledby="premium-faq-title" style={{ marginTop: 42 }}>
+          <p className="dp-section-sub" style={{ margin: 0, color: "#ff4650", fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>Domande frequenti</p>
+          <h2 id="premium-faq-title" className="dp-section-title" style={{ textTransform: "none", marginTop: 7 }}>Tutto chiaro, prima di scegliere</h2>
+          <div className="premium-faq-list">
+            {PREMIUM_FAQS.map((faq) => (
+              <details key={faq.question} className="dp-card premium-faq-item">
+                <summary>{faq.question}</summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </section></div>
 
       <style>{`
-        [data-testid="pricing-page"], [data-testid="pricing-page"] *, [data-testid="pricing-page"] button, [data-testid="pricing-page"] input, [data-testid="pricing-page"] textarea, [data-testid="pricing-page"] select { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important; }
+        [data-testid="pricing-page"], [data-testid="pricing-page"] *, [data-testid="pricing-page"] button, [data-testid="pricing-page"] input, [data-testid="pricing-page"] textarea, [data-testid="pricing-page"] select { font-family: var(--flixit-font, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif) !important; }
+        .premium-benefits-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.1vw, 22px); margin-top: 24px; }
+        .premium-benefit-card { padding: clamp(20px, 1.6vw, 30px); min-height: 196px; }
+        .premium-benefit-card__icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #ff3d4f, #e50914 58%, #a8127f); box-shadow: 0 14px 34px rgba(229,9,20,.28), inset 0 1px 0 rgba(255,255,255,.32); }
+        .premium-benefit-card__icon svg { font-size: 26px; }
+        .premium-benefit-card h3 { margin: 18px 0 8px; font-size: clamp(18px, 1.25vw, 23px); line-height: 1.2; letter-spacing: -.02em; }
+        .premium-benefit-card p { margin: 0; color: rgba(255,255,255,.68); font-size: 14.5px; line-height: 1.55; }
+        .premium-unavailable-note { margin-bottom: 18px; padding: 16px 18px; border: 1px solid rgba(252,211,77,.28); border-radius: 18px; background: rgba(252,211,77,.08); color: rgba(255,255,255,.82); line-height: 1.5; }
+        .premium-empty-state { min-height: 320px; padding: 42px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .premium-empty-state > svg { font-size: 44px; color: #ff4650; }
+        .premium-empty-state h3 { margin: 16px 0 8px; font-size: 24px; letter-spacing: -.02em; }
+        .premium-empty-state p { max-width: 520px; margin: 0 0 22px; color: rgba(255,255,255,.68); line-height: 1.55; }
+        .premium-faq-list { display: grid; gap: 12px; margin-top: 22px; }
+        .premium-faq-item { padding: 0 clamp(18px, 1.6vw, 28px); overflow: hidden; }
+        .premium-faq-item summary { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 18px; cursor: pointer; list-style: none; font-size: clamp(16px, 1.1vw, 19px); font-weight: 750; letter-spacing: -.01em; }
+        .premium-faq-item summary::-webkit-details-marker { display: none; }
+        .premium-faq-item summary::after { content: "+"; flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 22px; font-weight: 400; transition: transform .25s ease, background-color .25s ease; }
+        .premium-faq-item[open] summary::after { transform: rotate(45deg); background: rgba(229,9,20,.16); }
+        .premium-faq-item p { max-width: 860px; margin: 0; padding: 0 52px 22px 0; color: rgba(255,255,255,.68); font-size: 15px; line-height: 1.65; }
+        [data-testid="pricing-page"] button:focus-visible, .premium-faq-item summary:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
         .premium-elevator-hero { overflow: hidden; background: #09090c; }
         .premium-elevator-media { background: radial-gradient(circle at 16% 46%, rgba(229,9,20,.14), transparent 34%), radial-gradient(circle at 78% 42%, rgba(9,9,12,.28), transparent 44%), #09090c; }
         .premium-poster-stage { position: absolute; z-index: 1; top: -24%; right: -5%; width: min(72vw, 1180px); height: 155%; overflow: hidden; opacity: .98; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 9%, #000 91%, transparent 100%); }
@@ -342,9 +452,11 @@ export function Component() {
         .premium-poster-vignette { position: absolute; z-index: 2; inset: 0; pointer-events: none; background: linear-gradient(90deg, #09090c 0%, rgba(9,9,12,.97) 22%, rgba(9,9,12,.73) 39%, rgba(9,9,12,.17) 61%, rgba(9,9,12,.02) 78%), linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.76) 11%, rgba(9,9,12,.08) 36%, transparent 58%); }
         .premium-plans-grid { align-items: stretch; } .premium-plan-card { height: 100%; } .premium-plan-card-body { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; } .premium-plan-card-body > button { margin-top: auto !important; }
         @keyframes premium-elevator-up { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -50%, 0); } }
-        @media (max-width: 899px) { .premium-duration-tabs { width: min(94vw, 620px); justify-content: flex-start; } .premium-plans-grid { grid-template-columns: 1fr !important; } .premium-payment-grid { grid-template-columns: 1fr !important; } .premium-heading-row { align-items: flex-start !important; flex-direction: column; } .premium-how-grid { grid-template-columns: 1fr !important; } [data-testid="pricing-page"] .dp-hero__content { width: min(88vw, 680px); left: 6vw; bottom: 54px; } [data-testid="pricing-page"] .dp-hero__title { max-width: 88vw !important; font-size: clamp(38px, 12vw, 64px); } .premium-poster-stage { top: -15%; right: -32%; width: 115vw; height: 145%; opacity: .52; } .premium-poster-tilt { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; transform: rotate(-11deg) translate3d(0,0,0); } .premium-poster-column-4 { display: none; } .premium-poster-vignette { background: linear-gradient(90deg, rgba(9,9,12,.88) 0%, rgba(9,9,12,.76) 42%, rgba(9,9,12,.30) 100%), linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.72) 16%, transparent 54%); } }
+        @media (max-width: 1180px) { .premium-benefits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 899px) { .premium-duration-tabs { width: min(94vw, 620px); justify-content: flex-start; } .premium-plans-grid { grid-template-columns: 1fr !important; } .premium-payment-grid { grid-template-columns: 1fr !important; } .premium-heading-row { align-items: flex-start !important; flex-direction: column; } .premium-how-grid { grid-template-columns: 1fr !important; } .premium-benefit-card { min-height: 0; } .premium-faq-item p { padding-right: 0; } [data-testid="pricing-page"] .dp-hero__content { width: min(88vw, 680px); left: 6vw; bottom: 54px; } [data-testid="pricing-page"] .dp-hero__title { max-width: 88vw !important; font-size: clamp(38px, 12vw, 64px); } .premium-poster-stage { top: -15%; right: -32%; width: 115vw; height: 145%; opacity: .52; } .premium-poster-tilt { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; transform: rotate(-11deg) translate3d(0,0,0); } .premium-poster-column-4 { display: none; } .premium-poster-vignette { background: linear-gradient(90deg, rgba(9,9,12,.88) 0%, rgba(9,9,12,.76) 42%, rgba(9,9,12,.30) 100%), linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.72) 16%, transparent 54%); } }
         @media (min-width: 900px) { [data-testid="pricing-page"] .premium-plan-card:hover { transform: translateY(-3px); } .premium-poster-stage { right: -6%; width: min(88vw, 1420px); } .premium-poster-vignette { background: linear-gradient(90deg, rgba(9,9,12,.82) 0%, rgba(9,9,12,.72) 18%, rgba(9,9,12,.50) 35%, rgba(9,9,12,.16) 59%, rgba(9,9,12,.02) 80%), linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.76) 11%, rgba(9,9,12,.08) 36%, transparent 58%); } }
-        @media (prefers-reduced-motion: reduce) { .premium-poster-track { animation-play-state: paused !important; } }
+        @media (max-width: 560px) { .premium-benefits-grid { grid-template-columns: 1fr; } }
+        @media (prefers-reduced-motion: reduce) { .premium-poster-track { animation-play-state: paused !important; } .premium-faq-item summary::after { transition: none; } }
       `}</style>
     </Box>
   );
