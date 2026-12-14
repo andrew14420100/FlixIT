@@ -146,8 +146,75 @@ def norm(text):
     return " ".join(re.findall(r"\w+", str(text or "").casefold()))
 
 
+# Tag tipici dei nomi "release" (es. "Buen Camino 2025 2160p NF WEB-DL DD 5 1
+# H 265-playWEB"): da qui in poi non è più titolo. Confronto su token ripuliti.
+RELEASE_TAGS = {
+    # qualità / risoluzione
+    "2160p", "1440p", "1080p", "720p", "576p", "480p", "360p",
+    "m2160p", "m1440p", "m1080p", "m720p", "4k", "8k", "2k", "uhd", "fhd",
+    # sorgente / piattaforma
+    "webdl", "webrip", "bluray", "brrip", "bdrip", "hdrip", "dvdrip",
+    "dvdscr", "hdtv", "pdtv", "remux", "nf", "amzn", "dsnp", "hmax",
+    "atvp", "pcok", "hulu", "stan", "crave",
+    # codec video / audio
+    "x264", "x265", "h264", "h265", "hevc", "avc", "xvid", "divx", "av1",
+    "10bit", "8bit", "dd51", "dd71", "dd20", "dts", "dtshd", "truehd",
+    "atmos", "aac", "ac3", "eac3", "mp3", "flac", "opus",
+    # extra
+    "hdr", "hdr10", "dv", "dolby", "proper", "repack", "extended",
+    "unrated", "theatrical", "limited", "internal", "retail", "multi",
+    "dubbed", "subbed", "ita", "eng",
+}
+_RELEASE_SUBS = (
+    (r"\bWEB[ ._-]?DL\b", " WEBDL "),
+    (r"\bBlu[ ._-]?Ray\b", " BLURAY "),
+    (r"\bH[ .]?26([45])\b", r" H26\1 "),
+    (r"\bDD[ .]?([57])[ .]1\b", r" DD\g<1>1 "),
+    (r"\bDD[ .]?2[ .]0\b", " DD20 "),
+    (r"\bDTS[ ._-]?HD\b", " DTSHD "),
+    (r"\[[^\]]*\]", " "),          # [m1440p], [2K], [ID221], [9]...
+    (r"\([^)]*\)", " "),           # gruppi tra parentesi non-anno
+)
+
+
+def _release_tokens(segment):
+    text = str(segment or "")
+    for pattern, replacement in _RELEASE_SUBS:
+        text = re.sub(pattern, replacement, text, flags=re.I)
+    return [token.strip(" ._-") for token in re.split(r"[\s._]+", text)
+            if token.strip(" ._-")]
+
+
+def parse_release_name(segment, *, before_episode=False):
+    """(titolo, anno|None) da un nome file stile release.
+
+    L'anno nudo (es. "Buen Camino 2025 2160p...") vale come anno di uscita
+    solo se è plausibile e seguito da un tag release (o subito prima del
+    marcatore episodio): così titoli come "1917", "Blade Runner 2049" e
+    "2001 Odissea nello spazio" non vengono troncati. L'anno tra parentesi
+    è gestito dal chiamante e ha precedenza.
+    """
+    tokens = _release_tokens(segment)
+    max_year = time.localtime().tm_year + 2
+    title, year = [], None
+    for index, token in enumerate(tokens):
+        lowered = token.casefold().strip("-")
+        if lowered in RELEASE_TAGS:
+            break
+        if (index > 0 and re.fullmatch(r"(?:19|20)\d{2}", token)
+                and int(token) <= max_year):
+            following = [t.casefold().strip("-") for t in tokens[index + 1:]]
+            if any(t in RELEASE_TAGS for t in following) or (
+                    before_episode and index == len(tokens) - 1):
+                year = token
+                break
+        title.append(token)
+    return " ".join(title).strip(" ._-"), year
+
+
 async def identify_target(fetch_tmdb, stem):
-    episode = re.search(r"S(\d+)E(\d+)", stem, re.I)
+    episode = (re.search(r"S(\d+)E(\d+)", stem, re.I)
+               or re.search(r"\[s(\d+)\]\s*\[e(\d+)\]", stem, re.I))
     kind = "tv" if episode else "movie"
     season, ep = map(int, episode.groups()) if episode else (0, 0)
     if episode and (season < 1 or ep < 1):
@@ -156,13 +223,15 @@ async def identify_target(fetch_tmdb, stem):
     if explicit:
         media_id = int(explicit.group(1))
     else:
-        year = re.search(r"\((\d{4})\)", stem)
-        title = re.split(r"\(\d{4}\)|S\d+E\d+", stem, maxsplit=1, flags=re.I)[0].strip(" ._-")
+        paren_year = re.search(r"\((\d{4})\)", stem)
+        cut = min([m.start() for m in (episode, paren_year) if m], default=len(stem))
+        title, bare_year = parse_release_name(stem[:cut], before_episode=bool(episode))
+        year = paren_year.group(1) if paren_year else bare_year
         if not title:
             fail(422, "Titolo non riconosciuto: aggiungere [tmdb-ID]")
         q = {"query": title, "include_adult": "false"}
         if year:
-            q["first_air_date_year" if episode else "primary_release_year"] = year.group(1)
+            q["first_air_date_year" if episode else "primary_release_year"] = year
         data = await fetch_tmdb(f"/search/{kind}", q) or {}
         found = [x for x in data.get("results", []) if norm(title) in {
             norm(x.get(f)) for f in ("title", "original_title", "name", "original_name")

@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.34.1",
+    releasedAt: "2026-12-14T15:05:05Z",
+    title: "Nomi file riconosciuti meglio",
+    changes: [
+      { text: "I film caricati con nomi tipo **Buen Camino 2025 2160p** vengono riconosciuti e compaiono automaticamente nel catalogo.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.34.0",
     releasedAt: "2026-12-14T14:15:13Z",
     title: "Premium vero: dispositivi e pubblicità",
