@@ -11,6 +11,7 @@ import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import { DgGlassIcon, WordmarkText } from "src/components/Logo";
 import { authErrorMessage } from "src/utils/authErrors";
+import { deviceHeaders } from "src/utils/device";
 import "./auth-page.css";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
@@ -54,7 +55,7 @@ export function Component() {
     try {
       const res = await fetch(`${API_URL}/api/auth/invite/${encodeURIComponent(token)}/accept`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
         body: JSON.stringify({ password }),
       });
       const data = await res.json().catch(() => ({}));

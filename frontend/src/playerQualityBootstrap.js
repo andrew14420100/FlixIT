@@ -1,5 +1,9 @@
 // Dove Guardarlo plan-aware HLS quality enforcement.
-// Free + Base: max 720p. Pro + Unlimited: max 1080p. Superadmin: unrestricted.
+// Free/anonimi: max 720p. Premium (Base, Pro, Unlimited) e admin/co-admin:
+// nessuna limitazione, qualità sorgente fino a 4K. Andrea per ora carica
+// solo contenuti 4K e ha chiesto di lasciare la qualità normale: il cap
+// Base fino a 1080p dichiarato nella pagina Premium va attivato qui (e in
+// hooks/useCurrentUser.ts) solo quando Andrea lo chiede esplicitamente.
 // The cap is applied to ABR and manual level changes, not only to the UI.
 import Hls from "hls.js";
 
@@ -109,9 +113,8 @@ async function refreshPolicyFromSession() {
       const response = await fetch(`${base}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (response.ok) {
         const user = await response.json();
-        const planName = String(user?.premium?.plan_name || "").toLowerCase();
-        if (user?.role === "superadmin") cap = 0;
-        else if (user?.is_premium && (planName.includes("pro") || planName.includes("unlimited") || planName.includes("illimit"))) cap = 1080;
+        // Premium (qualsiasi piano) e admin/co-admin: nessun cap, vedi nota in testa al file.
+        if (user?.role === "admin" || user?.role === "superadmin" || user?.is_premium) cap = 0;
       }
     }
     localStorage.setItem(QUALITY_CAP_KEY, String(cap));

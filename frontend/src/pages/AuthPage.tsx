@@ -16,6 +16,7 @@ import BookmarkRoundedIcon from "@mui/icons-material/BookmarkRounded";
 import NotificationsActiveRoundedIcon from "@mui/icons-material/NotificationsActiveRounded";
 import { DgGlassIcon, WordmarkText } from "src/components/Logo";
 import { authErrorMessage, needsOtp } from "src/utils/authErrors";
+import { deviceHeaders } from "src/utils/device";
 import "./auth-page.css";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
@@ -114,7 +115,7 @@ export function Component() {
     try {
       const res = await fetch(`${API_URL}/api/auth/${isRegister ? "register" : "login"}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
         body: JSON.stringify(isRegister ? { email, password, name } : { email, password, otp }),
       });
       const data = await res.json().catch(() => ({}));
@@ -125,6 +126,11 @@ export function Component() {
         return;
       }
       if (!res.ok) {
+        if (data?.detail?.code === "device_limit") {
+          // Limite dispositivi del piano: messaggio dedicato con link a Premium.
+          setAlert({ type: "error", text: data.detail.message, premium: true });
+          return;
+        }
         throw new Error(authErrorMessage(res.status, data, isRegister ? "Non è stato possibile creare l'account." : "Email o password non corrette."));
       }
       storeSession(data, false);
@@ -195,7 +201,7 @@ export function Component() {
           {alert ? (
             <div className={"ap__alert is-" + alert.type} role="alert" data-testid="auth-page-alert">
               {alert.type === "success" ? <CheckCircleRoundedIcon /> : <ErrorOutlineRoundedIcon />}
-              <span>{alert.text}</span>
+              <span>{alert.text}{alert.premium ? <> <Link to="/premium" data-testid="auth-device-limit-premium">Vedi i piani Premium</Link></> : null}</span>
             </div>
           ) : null}
 

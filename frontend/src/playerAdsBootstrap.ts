@@ -29,10 +29,12 @@ function policyHeaders() {
 }
 
 function campaignFor(policy: any, slot: number, key: string) {
-  const campaigns = Array.isArray(policy?.campaigns) ? policy.campaigns.filter((item) => item?.video_url) : [];
+  // Una pubblicità a caso tra quelle attive (video o house ad Premium).
+  const campaigns = Array.isArray(policy?.campaigns)
+    ? policy.campaigns.filter((item) => item?.video_url || item?.kind === 'house')
+    : [];
   if (!campaigns.length) return null;
-  const start = hash(key) % campaigns.length;
-  return campaigns[(start + slot) % campaigns.length] || campaigns[0];
+  return campaigns[Math.floor(Math.random() * campaigns.length)] || campaigns[0];
 }
 
 function createLabel(text: string) {
@@ -49,7 +51,7 @@ function createLabel(text: string) {
 }
 
 function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: any, slot: number, total: number, onDone: () => void) {
-  if (!campaign?.video_url || !player?.isConnected || !contentVideo?.isConnected) {
+  if ((!campaign?.video_url && campaign?.kind !== 'house') || !player?.isConnected || !contentVideo?.isConnected) {
     onDone();
     return;
   }
@@ -124,7 +126,78 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
     audioButton.style.display = 'none';
   });
 
-  overlay.append(adVideo, label, bottom, audioButton);
+  const skipButton = document.createElement('button');
+  skipButton.type = 'button';
+  skipButton.textContent = 'Salta tra 5 s';
+  skipButton.disabled = true;
+  skipButton.setAttribute('data-flixit-ad-skip', 'true');
+  Object.assign(skipButton.style, {
+    position: 'absolute', right: '28px', bottom: '110px', zIndex: '6',
+    border: '1px solid rgba(255,255,255,.32)', borderRadius: '7px',
+    background: 'rgba(18,28,39,.78)', color: 'rgba(255,255,255,.55)', padding: '10px 15px',
+    fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif', fontSize: '13px', fontWeight: '750',
+    cursor: 'default', backdropFilter: 'blur(12px)',
+  });
+  let skipIn = 5;
+  const skipTimer = window.setInterval(() => {
+    skipIn -= 1;
+    if (skipIn > 0) {
+      skipButton.textContent = `Salta tra ${skipIn} s`;
+    } else {
+      window.clearInterval(skipTimer);
+      skipButton.disabled = false;
+      skipButton.textContent = 'Salta pubblicità ›';
+      skipButton.style.color = '#fff';
+      skipButton.style.cursor = 'pointer';
+    }
+  }, 1000);
+
+  if (campaign.kind === 'house' && !campaign.video_url) {
+    // House ad Premium: nessuna campagna caricata dall'admin, promuoviamo l'upgrade.
+    overlay.style.background = 'radial-gradient(120% 120% at 20% 0%, rgba(229,9,20,.45), rgba(0,0,0,0) 55%), linear-gradient(160deg, #1a0508, #09090c 70%)';
+    const card = document.createElement('div');
+    Object.assign(card.style, {
+      maxWidth: 'min(560px, 88vw)', textAlign: 'center', padding: '32px 28px',
+      fontFamily: 'Inter, Helvetica Neue, Arial, sans-serif', color: '#fff',
+    });
+    const eyebrow = document.createElement('div');
+    eyebrow.textContent = 'DOVEGUARDARLO PREMIUM';
+    Object.assign(eyebrow.style, { color: '#ff5a63', fontSize: '12px', fontWeight: '900', letterSpacing: '.14em', marginBottom: '12px' });
+    const title = document.createElement('div');
+    title.textContent = campaign.name || 'Passa a Premium';
+    Object.assign(title.style, { fontSize: 'clamp(24px,3.4vw,40px)', fontWeight: '850', lineHeight: '1.12', marginBottom: '12px' });
+    const text = document.createElement('div');
+    text.textContent = campaign.text || '';
+    Object.assign(text.style, { color: 'rgba(255,255,255,.75)', fontSize: 'clamp(14px,1.4vw,17px)', lineHeight: '1.5' });
+    card.append(eyebrow, title, text);
+    overlay.append(card, label, bottom, skipButton);
+    if (cta) overlay.append(cta);
+    player.appendChild(overlay);
+    let houseFinished = false;
+    const finishHouse = () => {
+      if (houseFinished) return;
+      houseFinished = true;
+      window.clearInterval(skipTimer);
+      overlay.remove();
+      onDone();
+      if (slot === 0 || wasPlaying) contentVideo.play().catch(() => {});
+    };
+    skipButton.addEventListener('click', finishHouse);
+    const totalSeconds = Math.max(6, Number(campaign.duration_seconds || 10));
+    let remaining = totalSeconds;
+    countdown.textContent = `${remaining} s`;
+    const houseTimer = window.setInterval(() => {
+      remaining -= 1;
+      countdown.textContent = `${Math.max(0, remaining)} s`;
+      if (remaining <= 0) {
+        window.clearInterval(houseTimer);
+        finishHouse();
+      }
+    }, 1000);
+    return;
+  }
+
+  overlay.append(adVideo, label, bottom, audioButton, skipButton);
   if (cta) overlay.append(cta);
   player.appendChild(overlay);
 
@@ -132,6 +205,7 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
   const finish = () => {
     if (finished) return;
     finished = true;
+    window.clearInterval(skipTimer);
     try { adVideo.pause(); } catch {}
     overlay.remove();
     onDone();
@@ -149,6 +223,7 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
   };
   adVideo.addEventListener('loadedmetadata', updateTime);
   adVideo.addEventListener('timeupdate', updateTime);
+  skipButton.addEventListener('click', finish);
   adVideo.addEventListener('ended', finish, { once: true });
   adVideo.addEventListener('error', finish, { once: true });
 

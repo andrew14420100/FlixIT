@@ -24,6 +24,7 @@ import { avatarSrc } from "src/config/avatars";
 import Popover from "@mui/material/Popover";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
+import { logoutEverywhere } from "src/utils/device";
 import "./liquid-header.css";
 
 const API_URL = "";
@@ -401,10 +402,9 @@ const MainHeader = () => {
             user={userInfo}
             avatarImage={avatarImage}
             onNavigate={(to) => { setAnchorElUser(null); navigate(to); }}
-            onLogout={() => {
+            onLogout={async () => {
               setAnchorElUser(null);
-              localStorage.removeItem('user_token');
-              localStorage.removeItem('admin_token');
+              await logoutEverywhere();
               localStorage.removeItem(USER_CACHE_KEY);
               window.location.reload();
             }}
