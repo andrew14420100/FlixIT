@@ -78,9 +78,14 @@ export function premiumLabel(user) {
 }
 
 export function playbackQualityCap(user) {
-  if (user?.role === "superadmin") return 0;
-  const name = String(user?.premium?.plan_name || "").toLowerCase();
-  if (user?.is_premium && (name.includes("pro") || name.includes("unlimited") || name.includes("illimit"))) return 1080;
+  // Per ora nessuna limitazione di qualità per i piani Premium (Base, Pro,
+  // Unlimited) e per admin/co-admin: Andrea carica solo contenuti 4K e ha
+  // chiesto di lasciare la qualità sorgente ("lo lasci normale"). Il cap
+  // Base fino a 1080p dichiarato nella pagina Premium va attivato qui (e in
+  // playerQualityBootstrap.js) solo quando Andrea lo chiede esplicitamente.
+  // Utenti free/anonimi: comportamento invariato (max 720p).
+  if (user?.role === "admin" || user?.role === "superadmin") return 0;
+  if (user?.is_premium) return 0;
   return 720;
 }
 

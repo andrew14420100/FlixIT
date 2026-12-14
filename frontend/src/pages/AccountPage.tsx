@@ -25,6 +25,8 @@ import { useCurrentUser, userToken, premiumLabel, fmtDate } from "src/hooks/useC
 import { AVATARS, avatarSrc } from "src/config/avatars";
 import { MAIN_PATH } from "src/constant";
 import { openAdminPanel } from "src/utils/adminSession";
+import { deviceHeaders, logoutEverywhere } from "src/utils/device";
+import DevicesOtherRoundedIcon from "@mui/icons-material/DevicesOtherRounded";
 import { getQualityPref, QUALITY_EVENT, setQualityPref, type QualityPref } from "src/utils/qualityPreference";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
@@ -216,12 +218,55 @@ function SubscriptionSection({ user }) {
         </Box>
         {user.role !== "superadmin" && <Box component="button" type="button" onClick={() => navigate("/premium")} data-testid="subscription-upgrade" sx={btnSx}>{active ? "Estendi / cambia piano" : "Passa a Premium"}</Box>}
       </Box>
+      <DevicesSection />
       <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mt: 4, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Storico pagamenti</Typography>
       {payments.length === 0 ? <Typography sx={{ color: "#666", fontSize: 14 }} data-testid="payments-empty">Nessun pagamento registrato.</Typography> : payments.map((p) => (
         <Box key={p.id} data-testid={`payment-row-${p.id}`} sx={{ display: "flex", alignItems: "center", gap: 2, py: 1.4, borderBottom: "1px solid rgba(255,255,255,0.06)", flexWrap: "wrap" }}>
           <Box sx={{ flex: 1, minWidth: 160 }}><Typography sx={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{p.plan_name}</Typography><Typography sx={{ fontSize: 12.5, color: "#777" }}>{fmtDate(p.created_at)} · {p.provider === "stripe" ? "Carta (Stripe)" : "PayPal"} · Rif. {p.id.slice(0, 8)}</Typography></Box>
           <Typography sx={{ fontSize: 14, color: "#fff", fontWeight: 600 }}>{(p.amount_cents / 100).toLocaleString("it-IT", { style: "currency", currency: p.currency || "EUR" })}</Typography>
           <Typography sx={{ fontSize: 12, px: 1.2, py: 0.3, borderRadius: 999, fontWeight: 600, color: p.status === "paid" ? "#4ade80" : p.status === "refunded" ? "#fbbf24" : "#A3A3A3", bgcolor: "rgba(255,255,255,0.06)" }}>{STATUS_IT[p.status] || p.status}</Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+
+function DevicesSection() {
+  const [info, setInfo] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const load = () => fetch(`${API_URL}/api/auth/devices`, { headers: { ...authHeaders(), ...deviceHeaders() } })
+    .then((r) => (r.ok ? r.json() : null)).then(setInfo).catch(() => {});
+  useEffect(() => { load(); }, []);
+  if (!info) return null;
+  if (info.exempt) return (
+    <Box data-testid="account-devices-exempt" sx={{ mt: 4 }}>
+      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Dispositivi collegati</Typography>
+      <Typography sx={{ color: "#A3A3A3", fontSize: 14 }}>Account amministratore: nessun limite di dispositivi e nessuna pubblicità.</Typography>
+    </Box>
+  );
+  const remove = async (device) => {
+    const res = await fetch(`${API_URL}/api/auth/devices/${device.id}`, { method: "DELETE", headers: authHeaders() });
+    setMsg(res.ok ? ["success", `${device.name} disconnesso: lo slot è libero.`] : ["error", "Rimozione non riuscita"]);
+    load();
+  };
+  const limitText = info.limit == null ? "Dispositivi illimitati" : `${info.devices.length} di ${info.limit} ${info.limit === 1 ? "dispositivo" : "dispositivi"} (piano ${info.plan_label})`;
+  return (
+    <Box data-testid="account-devices" sx={{ mt: 4 }}>
+      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Dispositivi collegati</Typography>
+      <Notice kind={msg?.[0]} text={msg?.[1]} />
+      <Typography sx={{ color: "#A3A3A3", fontSize: 13, mb: 1.5 }}>{limitText}. Se cambi telefono, disconnetti qui il vecchio dispositivo.</Typography>
+      {info.devices.length === 0 ? <Typography sx={{ color: "#666", fontSize: 14 }}>Nessun dispositivo registrato: si registra al prossimo accesso.</Typography> : info.devices.map((d) => (
+        <Box key={d.id} data-testid={`device-row-${d.id}`} sx={{ display: "flex", alignItems: "center", gap: 2, py: 1.4, borderBottom: "1px solid rgba(255,255,255,0.06)", flexWrap: "wrap" }}>
+          <DevicesOtherRoundedIcon sx={{ color: d.current ? "#ff5a63" : "rgba(255,255,255,0.6)", fontSize: 22 }} />
+          <Box sx={{ flex: 1, minWidth: 160 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{d.name}{d.current ? " · questo dispositivo" : ""}</Typography>
+            <Typography sx={{ fontSize: 12.5, color: "#777" }}>Ultimo accesso {d.last_seen_at ? new Date(d.last_seen_at).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</Typography>
+          </Box>
+          <Box component="button" type="button" onClick={() => remove(d)} data-testid={`device-remove-${d.id}`}
+            sx={{ height: 38, px: 2, borderRadius: "10px", cursor: "pointer", color: "#ff8a90", bgcolor: "rgba(229,9,20,0.1)", border: "1px solid rgba(229,9,20,0.35)", fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 12.5 }}>
+            Disconnetti
+          </Box>
         </Box>
       ))}
     </Box>
@@ -254,7 +299,7 @@ export function Component() {
     </Box>
   );
 
-  const logout = () => { localStorage.removeItem("user_token"); localStorage.removeItem("admin_token"); window.location.href = "/"; };
+  const logout = async () => { await logoutEverywhere(API_URL); window.location.href = "/"; };
   // Prima portava a /admin, che rimanda alla home: il pannello non si apriva da qui.
   const goAdmin = () => openAdminPanel();
   const openItem = (it) => navigate(`/${MAIN_PATH.browse}/${it.media_type}/${it.media_id}`);

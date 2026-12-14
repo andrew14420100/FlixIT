@@ -17,6 +17,7 @@ import httpx
 import asyncio
 import time
 from services.bounded_cache import BoundedCache, json_weight
+from services import devices as device_rules  # limite dispositivi Premium
 import random
 import json
 import ssl
@@ -313,6 +314,10 @@ def _decode_token_user(credentials: HTTPAuthorizationCredentials) -> dict:
         raise HTTPException(status_code=401, detail="Sessione scaduta, accedi di nuovo")
     if user.get("banned"):
         raise HTTPException(status_code=403, detail={"code": "banned", "message": "Account sospeso", "reason": user.get("ban_reason") or ""})
+    # Dispositivo rimosso dalla pagina Account: la sua sessione non vale più.
+    # I token senza claim "dev" (emessi prima del limite dispositivi) restano validi.
+    if payload.get("dev") and not device_rules.device_still_registered(db, user, payload["dev"]):
+        raise HTTPException(status_code=401, detail={"code": "device_removed", "message": "Questo dispositivo è stato disconnesso dall'account. Accedi di nuovo."})
     changed_at = user.get("password_changed_at")
     if changed_at and payload.get("iat") and datetime.fromisoformat(changed_at).timestamp() > float(payload["iat"]) + 1:
         raise HTTPException(status_code=401, detail="Sessione scaduta, accedi di nuovo")
@@ -2014,7 +2019,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     return user
 
 
-def issue_user_token(user: dict) -> str:
+def issue_user_token(user: dict, device_hash: Optional[str] = None) -> str:
     payload = {
         "user_id": user["id"],
         "email": user["email"],
@@ -2022,7 +2027,26 @@ def issue_user_token(user: dict) -> str:
         "iat": datetime.now(timezone.utc),
         "sv": int(user.get("session_version") or 0),
     }
+    if device_hash:
+        payload["dev"] = device_hash
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def register_login_device(request: Request, user: dict) -> Optional[str]:
+    """Limite dispositivi Premium all'accesso (admin/co-admin esenti).
+
+    Solleva 403 con codice device_limit se il piano non ammette altri
+    dispositivi: in quel caso nessun token viene emesso.
+    """
+    try:
+        return device_rules.register_device(
+            db, user,
+            request.headers.get("x-flixit-device-id"),
+            user_agent=request.headers.get("user-agent", ""),
+            device_name=request.headers.get("x-flixit-device-name", ""),
+        )
+    except device_rules.DeviceLimitReached as exc:
+        raise HTTPException(status_code=403, detail=exc.detail())
 
 
 def public_user(user: dict) -> dict:
@@ -2032,7 +2056,7 @@ def public_user(user: dict) -> dict:
     })
 
 @app.post("/api/auth/register")
-def register_user(data: UserRegister):
+def register_user(data: UserRegister, request: Request):
     """Register new user"""
     import uuid
     
@@ -2063,13 +2087,35 @@ def register_user(data: UserRegister):
         "updatedAt": now
     }
     users.insert_one(user)
-    return {"token": issue_user_token(user), "user": public_user(user)}
+    return {"token": issue_user_token(user, register_login_device(request, user)), "user": public_user(user)}
 
 @app.post("/api/auth/login")
-def login_user(data: UserLogin):
-    """Accesso: limiti ai tentativi, account bloccati e verifica in due passaggi in services/security."""
+def login_user(data: UserLogin, request: Request):
+    """Accesso: limiti ai tentativi, account bloccati e verifica in due passaggi in services/security.
+    Poi il limite dispositivi del piano Premium: oltre il limite, niente token."""
     user = account_security.authenticate(data.email, data.password, data.otp)
-    return {"token": issue_user_token(user), "user": public_user(user)}
+    return {"token": issue_user_token(user, register_login_device(request, user)), "user": public_user(user)}
+
+
+@app.post("/api/auth/logout")
+def logout_user(request: Request, user = Depends(get_current_user)):
+    """Uscita: libera lo slot del dispositivo corrente (limite dispositivi Premium)."""
+    released = device_rules.release_device(db, user, request.headers.get("x-flixit-device-id"))
+    return {"ok": True, "device_released": released}
+
+
+@app.get("/api/auth/devices")
+def list_my_devices(request: Request, user = Depends(get_current_user)):
+    """Dispositivi collegati all'account, con limite del piano (admin esenti)."""
+    return device_rules.list_devices(db, user, request.headers.get("x-flixit-device-id"))
+
+
+@app.delete("/api/auth/devices/{device_id}")
+def remove_my_device(device_id: str, user = Depends(get_current_user)):
+    """Disconnette un dispositivo: libera lo slot e invalida le sue sessioni."""
+    if not device_rules.remove_device(db, user, device_id):
+        raise HTTPException(status_code=404, detail="Dispositivo non trovato")
+    return {"ok": True}
 
 @app.get("/api/auth/me")
 def get_user_profile(user = Depends(get_current_user)):
@@ -2077,7 +2123,7 @@ def get_user_profile(user = Depends(get_current_user)):
     return _premium.attach_status(dict(user))
 
 @app.put("/api/auth/profile")
-def update_user_profile(data: UserUpdate, user = Depends(get_current_user)):
+def update_user_profile(data: UserUpdate, request: Request, user = Depends(get_current_user)):
     """Update user profile"""
     update_data = {"updatedAt": datetime.now(timezone.utc).isoformat()}
     # Email e password si cambiano solo confermando la password attuale: un token rubato non
@@ -2120,7 +2166,7 @@ def update_user_profile(data: UserUpdate, user = Depends(get_current_user)):
         account_security.record("email_changed", user, {"new_email": update_data["email"]})
     updated = users.find_one({"id": user["id"]}, {"_id": 0, "password": 0})
     if data.password is not None:
-        updated["token"] = issue_user_token(updated)
+        updated["token"] = issue_user_token(updated, register_login_device(request, updated))
     return updated
 
 @app.get("/api/auth/history")

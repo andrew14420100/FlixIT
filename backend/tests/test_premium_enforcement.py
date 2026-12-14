@@ -1,0 +1,149 @@
+"""Enforcement Premium: limite dispositivi, pubblicità per piano, esenzione admin.
+
+Unit test con collezioni finte, senza MongoDB.
+"""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from services import devices
+from services.ads import HOUSE_ADS
+
+NOW = datetime(2026, 12, 14, 15, 0, tzinfo=timezone.utc)
+
+
+class FakeCollection:
+    def __init__(self, docs=()):
+        self.docs = [dict(d) for d in docs]
+
+    def create_index(self, *args, **kwargs):
+        return "idx"
+
+    def find(self, query=None, projection=None):
+        return [dict(d) for d in self.docs if self._match(d, query or {})]
+
+    def find_one(self, query, projection=None):
+        for doc in self.docs:
+            if self._match(doc, query):
+                return dict(doc)
+        return None
+
+    def insert_one(self, doc):
+        self.docs.append(dict(doc))
+        return type("R", (), {"inserted_id": doc.get("id")})()
+
+    def update_one(self, query, update, upsert=False):
+        for doc in self.docs:
+            if self._match(doc, query):
+                doc.update(update.get("$set") or {})
+                return type("R", (), {"matched_count": 1})()
+        return type("R", (), {"matched_count": 0})()
+
+    def delete_one(self, query):
+        before = len(self.docs)
+        self.docs = [d for d in self.docs if not self._match(d, query)]
+        return type("R", (), {"deleted_count": before - len(self.docs)})()
+
+    @staticmethod
+    def _match(doc, query):
+        return all(doc.get(k) == v for k, v in query.items())
+
+
+class FakeDb(dict):
+    def __getitem__(self, name):
+        return self.setdefault(name, FakeCollection())
+
+
+def user(plan_name=None, role="user", active=True):
+    premium = {"active": False, "expiresAt": None, "plan_id": None, "plan_name": None}
+    if plan_name:
+        premium = {"active": active, "expiresAt": (NOW + timedelta(days=30)).isoformat(),
+                   "plan_id": plan_name.lower().split(" ")[0] + "-mensile", "plan_name": plan_name}
+    return {"id": "u1", "email": "a@example.com", "role": role, "premium": premium}
+
+
+def test_base_second_device_blocked():
+    db = FakeDb()
+    base = user("Base · Mensile")
+    assert devices.register_device(db, base, "device-phone-1", now=NOW)
+    # Stesso dispositivo: entra sempre.
+    assert devices.register_device(db, base, "device-phone-1", now=NOW)
+    with pytest.raises(devices.DeviceLimitReached) as exc:
+        devices.register_device(db, base, "device-tv-2", now=NOW)
+    detail = exc.value.detail()
+    assert detail["code"] == "device_limit"
+    assert detail["limit"] == 1
+    assert "piano Base (1 dispositivo)" in detail["message"]
+
+
+def test_pro_two_devices_third_blocked():
+    db = FakeDb()
+    pro = user("Pro · Mensile")
+    devices.register_device(db, pro, "device-one-1", now=NOW)
+    devices.register_device(db, pro, "device-two-2", now=NOW)
+    with pytest.raises(devices.DeviceLimitReached):
+        devices.register_device(db, pro, "device-three-3", now=NOW)
+
+
+def test_unlimited_and_free_unlimited_devices():
+    db = FakeDb()
+    for account in (user("Unlimited · Mensile"), user()):
+        for i in range(5):
+            assert devices.register_device(db, account, f"device-{account['id']}-{i}-x", now=NOW)
+
+
+def test_admin_and_coadmin_exempt():
+    db = FakeDb()
+    for role in ("admin", "superadmin"):
+        account = user("Base · Mensile", role=role)
+        # Nessuna registrazione, nessun blocco, nessuna pubblicità.
+        assert devices.register_device(db, account, "device-any-1", now=NOW) is None
+        assert devices.device_limit(account) is None
+        assert devices.ad_count(account) == 0
+        assert devices.list_devices(db, account)["exempt"] is True
+
+
+def test_removal_and_logout_free_slot():
+    db = FakeDb()
+    base = user("Base · Mensile")
+    devices.register_device(db, base, "device-old-phone", now=NOW)
+    listed = devices.list_devices(db, base, "device-old-phone", now=NOW)
+    assert listed["limit"] == 1 and listed["devices"][0]["current"] is True
+    # Rimozione dalla pagina Account: slot libero e sessione invalidata.
+    row_id = listed["devices"][0]["id"]
+    device_hash = devices.hash_device_id("device-old-phone")
+    assert devices.device_still_registered(db, base, device_hash)
+    assert devices.remove_device(db, base, row_id)
+    assert not devices.device_still_registered(db, base, device_hash)
+    devices.register_device(db, base, "device-new-phone", now=NOW)
+    # Logout libera lo slot.
+    assert devices.release_device(db, base, "device-new-phone")
+    devices.register_device(db, base, "device-third-3", now=NOW)
+
+
+def test_stale_device_expires_after_30_days():
+    db = FakeDb()
+    base = user("Base · Mensile")
+    devices.register_device(db, base, "device-old-1", now=NOW - timedelta(days=31))
+    # Il vecchio dispositivo è scaduto: il nuovo entra.
+    devices.register_device(db, base, "device-new-2", now=NOW)
+    assert len(devices.list_devices(db, base, now=NOW)["devices"]) == 1
+
+
+def test_ad_counts_per_plan():
+    assert devices.ad_count(user("Base · Mensile")) == 1
+    assert devices.ad_count(user("Pro · Mensile")) == 0
+    assert devices.ad_count(user("Unlimited · Annuale")) == 0
+    assert devices.ad_count(user()) == 2  # free: policy storica invariata
+    assert devices.ad_count(user("Base · Mensile", active=False)) == 2  # scaduto = free
+
+
+def test_house_ads_ready_when_no_campaigns():
+    assert len(HOUSE_ADS) >= 2
+    assert all(ad["kind"] == "house" and ad["click_url"] == "/premium" for ad in HOUSE_ADS)
+
+
+def test_no_device_id_keeps_current_behaviour():
+    db = FakeDb()
+    assert devices.register_device(db, user("Base · Mensile"), None, now=NOW) is None
+    assert devices.register_device(db, user("Base · Mensile"), "", now=NOW) is None

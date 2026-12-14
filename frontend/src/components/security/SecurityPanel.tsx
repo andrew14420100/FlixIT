@@ -4,11 +4,12 @@
  * delle sessioni sugli altri dispositivi. Usato nella pagina Account e nel pannello admin.
  */
 import { useCallback, useEffect, useState } from "react";
+import { deviceHeaders } from "src/utils/device";
 import "./security.css";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
 const token = () => { try { return localStorage.getItem("user_token") || ""; } catch { return ""; } };
-const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${token()}` });
+const headers = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${token()}`, ...deviceHeaders() });
 
 async function call(path, body, method = "POST") {
   const res = await fetch(`${API_URL}${path}`, { method, headers: headers(), body: body ? JSON.stringify(body) : undefined });
