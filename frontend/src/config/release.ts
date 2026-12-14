@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.34.0",
+    releasedAt: "2026-12-14T14:15:13Z",
+    title: "Premium vero: dispositivi e pubblicità",
+    changes: [
+      { text: "I piani **Premium** ora funzionano come scritto: **Base** 1 dispositivo e 1 pubblicità a contenuto, **Pro** 2 dispositivi senza pubblicità, **Unlimited** dispositivi illimitati senza pubblicità.", kind: "major" },
+      { text: "Se provi ad accedere da un dispositivo in più rispetto al tuo piano, l'accesso viene **bloccato** con un messaggio chiaro.", kind: "major" },
+      { text: "In **Account → Abbonamento** vedi i **dispositivi collegati** e puoi disconnettere quello vecchio quando cambi telefono.", kind: "improve" },
+      { text: "La pubblicità del piano Base si può **saltare dopo 5 secondi**.", kind: "improve" },
+      { text: "Tutti i piani **Premium** guardano alla **qualità sorgente**, fino a **4K** quando il titolo lo prevede.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.33.0",
     releasedAt: "2026-12-13T21:04:37Z",
     title: "Import su Bunny da link diretti",

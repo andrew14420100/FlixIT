@@ -126,11 +126,20 @@ def register_security_api(app, core, security):
         return {"recovery_codes": codes}
 
     @router.post("/api/auth/logout-all")
-    def logout_all(user=Depends(core.get_current_user)):
+    def logout_all(request: Request, user=Depends(core.get_current_user)):
         version = security.revoke_sessions(user, "esci da tutti i dispositivi")
         fresh = users.find_one({"id": user["id"]}, {"_id": 0})
         fresh["session_version"] = version
-        return {"ok": True, "token": core.issue_user_token(fresh)}
+        # Registro dispositivi allineato: resta solo il dispositivo corrente.
+        from services import devices as device_rules
+        current_id = request.headers.get("x-flixit-device-id")
+        keep = device_rules.hash_device_id(current_id.strip()) if device_rules.valid_device_id(current_id) else None
+        query = {"user_id": user["id"]}
+        if keep:
+            query["device_hash"] = {"$ne": keep}
+        core.db["user_devices"].delete_many(query)
+        device_hash = core.register_login_device(request, fresh)
+        return {"ok": True, "token": core.issue_user_token(fresh, device_hash)}
 
     # ---------------------------------------------------- amministrazione
     def _event(e: dict) -> dict:

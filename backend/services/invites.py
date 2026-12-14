@@ -16,7 +16,7 @@ import uuid
 from datetime import timedelta
 from typing import Dict, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 from pymongo import ReturnDocument
 
@@ -180,7 +180,7 @@ def register_invites(app, core, security, site_url: str):
         return {"kind": inv["kind"], "email": inv.get("email"), "name": inv.get("name"), "role": inv.get("role"), "expires_at": iso(inv.get("expires_at"))}
 
     @router.post("/api/auth/invite/{token}/accept")
-    def accept(token: str, data: AcceptIn):
+    def accept(token: str, data: AcceptIn, request: Request):
         security.check_rate("")
         problem = password_problem(data.password)
         if problem:
@@ -190,6 +190,17 @@ def register_invites(app, core, security, site_url: str):
         except HTTPException:
             security.note_failure("", "link non valido")
             raise
+        # Limite dispositivi: controllato PRIMA di consumare il link, così un
+        # blocco non brucia un link di accesso monouso.
+        if inv["kind"] == "access":
+            existing_user = users.find_one({"id": inv["user_id"]}, {"_id": 0})
+            if existing_user:
+                from services import devices as device_rules
+                try:
+                    device_rules.check_device_allowed(
+                        core.db, existing_user, request.headers.get("x-flixit-device-id"))
+                except device_rules.DeviceLimitReached as exc:
+                    raise HTTPException(status_code=403, detail=exc.detail())
         # Consumo atomico: due richieste simultanee non possono usare lo stesso link.
         claimed = invites.find_one_and_update(
             {"id": inv["id"], "used_at": None, "revoked_at": None, "expires_at": {"$gt": now()}},
@@ -230,7 +241,8 @@ def register_invites(app, core, security, site_url: str):
             users.insert_one(dict(user))
             security.record("invite_accepted", user, {"invite_id": inv["id"], "role": user["role"]})
         fresh = users.find_one({"id": user["id"]}, {"_id": 0})
-        return {"token": core.issue_user_token(fresh), "user": core.public_user(fresh)}
+        return {"token": core.issue_user_token(fresh, core.register_login_device(request, fresh)),
+                "user": core.public_user(fresh)}
 
     # Il vecchio primo accesso con la sola email è chiuso: risponde sempre «non idoneo».
     @router.post("/api/auth/first-access")

@@ -2,8 +2,12 @@
 
 Policy:
 - free / unauthenticated viewers: 2 ads per content (pre-roll + mid-roll)
-- Base: 1 ad per content (pre-roll)
+- Base: 1 ad per content (pre-roll), chosen at random
 - Pro / Unlimited: no ads
+- admin / co-admin: no ads, ever
+
+When no campaign is configured, house ads promoting Premium are served so the
+Base rule is real from day one; real campaigns from Admin replace them.
 
 Advertising videos can be supplied as direct browser-playable URLs or uploaded
 from Admin. Uploaded media is stored in MongoDB GridFS so it survives ephemeral
@@ -37,6 +41,20 @@ ALLOWED_UPLOADS = {
     ".mov": "video/quicktime",
 }
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"}
+
+# Pubblicità interne mostrate finché l'admin non carica campagne vere:
+# promuovono l'upgrade e rendono vera la regola "1 pubblicità a contenuto".
+HOUSE_ADS = [
+    {"id": "house-pro", "kind": "house", "name": "Passa a Pro: niente pubblicità",
+     "text": "Con Pro guardi tutto in 4K, su 2 dispositivi e senza interruzioni.",
+     "click_url": "/premium", "duration_seconds": 10},
+    {"id": "house-unlimited", "kind": "house", "name": "Unlimited: tutti i tuoi dispositivi",
+     "text": "Telefono, TV e computer insieme, qualità fino a 4K e zero pubblicità.",
+     "click_url": "/premium", "duration_seconds": 10},
+    {"id": "house-premium", "kind": "house", "name": "Il cinema è più bello senza pause",
+     "text": "Scopri i piani Premium: da 4,99 € al mese, disdici quando vuoi.",
+     "click_url": "/premium", "duration_seconds": 10},
+]
 
 
 def _now_iso() -> str:
@@ -147,44 +165,15 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
             return None
         return users.find_one(query, {"_id": 0, "password": 0})
 
-    def premium_active(user: Optional[dict]) -> bool:
-        if not user:
-            return False
-        if user.get("role") == "superadmin":
-            return True
-        premium = user.get("premium") or {}
-        if not premium.get("active"):
-            return False
-        expires_at = _parse_dt(premium.get("expiresAt"))
-        return expires_at is None or expires_at > datetime.now(timezone.utc)
-
     def ad_policy(user: Optional[dict]):
-        if not user or not premium_active(user):
+        from services import devices as device_rules
+
+        if not user:
             return 2, "free"
-        if user.get("role") == "superadmin":
-            return 0, "superadmin"
-
-        premium = user.get("premium") or {}
-        plan = plans.find_one({"id": premium.get("plan_id")}, {"_id": 0}) if premium.get("plan_id") else None
-        plan_name = str((plan or {}).get("name") or premium.get("plan_name") or "").strip()
-        features = [str(value or "").lower() for value in ((plan or {}).get("features") or [])]
-        feature_text = " | ".join(features)
-
-        if "senza pubblic" in feature_text:
-            return 0, plan_name or "premium"
-        if "2 pubblic" in feature_text:
-            return 2, plan_name or "premium"
-        if "1 pubblic" in feature_text:
-            return 1, plan_name or "premium"
-
-        normalized = plan_name.lower()
-        if "base" in normalized or "basic" in normalized:
-            return 1, "base"
-        if "pro" in normalized:
-            return 0, "pro"
-        if "unlimited" in normalized or "illimit" in normalized:
-            return 0, "unlimited"
-        return 0, plan_name or "premium"
+        if device_rules.is_exempt(user):
+            return 0, user.get("role") or "admin"
+        tier = device_rules.plan_tier(user, plans)
+        return device_rules.AD_COUNTS[tier], tier
 
     def currently_active(doc: dict) -> bool:
         if not doc.get("active", True):
@@ -324,6 +313,7 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
         public_campaigns = [
             {
                 "id": doc.get("id"),
+                "kind": "video",
                 "name": doc.get("name"),
                 "video_url": doc.get("video_url"),
                 "click_url": doc.get("click_url") or "",
@@ -331,6 +321,8 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
             for doc in docs[:12]
             if doc.get("video_url")
         ]
+        if count and not public_campaigns:
+            public_campaigns = [dict(ad) for ad in HOUSE_ADS]
         effective_count = count if public_campaigns else 0
         return {
             "tier": tier,
