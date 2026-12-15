@@ -316,7 +316,7 @@ export default function CinematicVideos({ mediaType, mediaId, directItems, video
 
   return (
     <section className="dc-section dc-reveal" aria-labelledby="dc-videos-title" data-testid="detail-videos">
-      <div className="dc-section__head">
+      <div className="dc-section__head dc-section__head--videos">
         <h2 id="dc-videos-title" className="dc-h2">Trailer e video</h2>
         <span className="dc-section__count">{count === 1 ? "1 video" : count + " video"}</span>
       </div>

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { activeSkip, creditsStart, markersComplete, nextAvailableEpisode, shouldStartNextCountdown } from "./episodeFlow";
+import { activeSkip, creditsStart, markersComplete, mergeMarkers, nextAvailableEpisode, shouldStartNextCountdown } from "./episodeFlow";
 
 describe("nextAvailableEpisode", () => {
   it("passa alla stagione successiva", () => {
@@ -72,5 +72,20 @@ describe("markersComplete", () => {
     expect(markersComplete({ credits_start: 2280 })).toBe(false);
     expect(markersComplete({ intro: { start: 100, end: 40 }, credits_start: 2280 })).toBe(false);
     expect(markersComplete(null)).toBe(false);
+  });
+});
+
+describe("mergeMarkers", () => {
+  it("un polling incompleto non cancella marker noti (niente lampeggio)", () => {
+    const known = { intro: { start: 45, end: 105 }, recap: null, credits_start: 2280 };
+    expect(mergeMarkers(known, { intro: null, recap: null, credits_start: null })).toBe(known);
+    expect(mergeMarkers(known, null)).toBe(known);
+    expect(mergeMarkers(known, { intro: { start: 45, end: 105 }, credits_start: 2280 })).toBe(known);
+  });
+  it("accetta campi nuovi e correzioni valide", () => {
+    const partial = { intro: { start: 45, end: 105 }, recap: null, credits_start: null };
+    const merged = mergeMarkers(partial, { intro: null, recap: { start: 0, end: 45 }, credits_start: 2280 });
+    expect(merged).toEqual({ intro: { start: 45, end: 105 }, recap: { start: 0, end: 45 }, credits_start: 2280 });
+    expect(mergeMarkers(merged, { intro: { start: 46, end: 104 } }).intro).toEqual({ start: 46, end: 104 });
   });
 });

@@ -12,6 +12,24 @@
 
 export const RELEASES = [
   {
+    version: "2.46.0",
+    releasedAt: "2026-12-15T20:01:58Z",
+    title: "I film con anno sbagliato nel nome entrano da soli",
+    changes: [
+      { text: "I contenuti caricati con **anno sbagliato nel nome file** o suffissi come **_t1** vengono riconosciuti e compaiono in catalogo da soli, senza rinominare niente.", kind: "major" },
+    ],
+  },
+  {
+    version: "2.45.0",
+    releasedAt: "2026-12-15T19:53:07Z",
+    title: "Salta intro stabile e scheda telefono rifatta",
+    changes: [
+      { text: "**Salta intro** e **Salta** non lampeggiano più: compaiono una volta, restano stabili per tutto l'intervallo e spariscono una volta sola, con un nuovo pulsante elegante in vetro scuro.", kind: "major" },
+      { text: "La card del **prossimo episodio** ai titoli di coda è ridisegnata: miniatura, titolo, anello col conto alla rovescia e pulsanti **Guarda ora** e **Annulla** ben chiari.", kind: "major" },
+      { text: "La **scheda da telefono** è rifatta sotto l'immagine: crediti compatti e ordinati, tab con fondo pieno che non lasciano scorrere il contenuto dietro, trailer interi e leggibili e **Titoli simili** senza vuoti neri né tagli dalla barra inferiore.", kind: "major" },
+    ],
+  },
+  {
     version: "2.44.0",
     releasedAt: "2026-12-15T17:36:29Z",
     title: "Salta intro automatico, prossimo ai titoli di coda",

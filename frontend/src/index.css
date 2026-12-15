@@ -96,6 +96,19 @@ code {
     from { opacity: 0; }
     to { opacity: 1; }
 }
+/* Player: entrata/uscita una sola volta per Salta intro e card prossimo
+   episodio (niente lampeggi da mount/unmount ripetuti). */
+@keyframes dgPlayerPopIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dgPlayerPopOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dg-player-pop { animation: none !important; }
+}
 
 /* ========== CARD ANIMATIONS - StreamingCommunity style ========== */
 .slick-slider {

@@ -86,6 +86,47 @@ export function shouldStartNextCountdown({
 }
 
 /**
+ * Fusione monotona dei marker tra un polling e l'altro.
+ *
+ * Il rilevamento automatico popola i campi in tempi diversi e una risposta
+ * transitoria può arrivare con un campo ancora null (o una richiesta può
+ * fallire): sostituire in blocco lo stato faceva sparire e ricomparire
+ * "Salta intro" a ogni giro. Qui un campo valido già noto non viene mai
+ * perso: si accetta solo un valore nuovo altrettanto valido (correzione
+ * manuale o rilevamento più preciso). Restituisce `previous` stesso se
+ * non cambia niente, così React non ri-renderizza inutilmente.
+ */
+export function mergeMarkers(previous, incoming) {
+  if (!incoming || typeof incoming !== "object") return previous || null;
+  const merged = { ...(previous || {}) };
+  let changed = !previous;
+  for (const kind of ["recap", "intro"]) {
+    const next = validRange(incoming[kind]);
+    const current = validRange(merged[kind]);
+    if (next && (!current || next.start !== current.start || next.end !== current.end)) {
+      merged[kind] = next;
+      changed = true;
+    } else if (!current && merged[kind] !== null) {
+      merged[kind] = null;
+    }
+  }
+  const nextCredits = Number(incoming.credits_start);
+  const currentCredits = Number(merged.credits_start);
+  if (Number.isFinite(nextCredits) && nextCredits > 0
+    && (!Number.isFinite(currentCredits) || currentCredits <= 0 || nextCredits !== currentCredits)) {
+    merged.credits_start = nextCredits;
+    changed = true;
+  } else if (!Number.isFinite(currentCredits) || currentCredits <= 0) {
+    if (merged.credits_start !== null) merged.credits_start = null;
+  }
+  if (incoming.sources && JSON.stringify(incoming.sources) !== JSON.stringify(merged.sources)) {
+    merged.sources = incoming.sources;
+    changed = true;
+  }
+  return changed ? merged : previous;
+}
+
+/**
  * Marker completi per smettere di ricontrollare il backend: intro e crediti
  * presenti. Il recap non è richiesto (molti episodi non ce l'hanno).
  */
