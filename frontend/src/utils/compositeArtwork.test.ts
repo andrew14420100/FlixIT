@@ -1,14 +1,14 @@
 // @ts-nocheck
 import { badgePlacement, compositeArtworkUrl, logoPlacement } from "./compositeArtwork";
 
-test("logo in basso a sinistra entro i limiti della card", () => {
+test("logo grande a sinistra centrato in verticale, come foto riferimento", () => {
   const wide = logoPlacement(1280, 720, 2000, 500);
-  expect(wide.x).toBe(58);
-  expect(wide.width).toBeLessThanOrEqual(1280 * 0.42);
-  expect(wide.y + wide.height).toBe(720 - 58);
+  expect(wide.x).toBe(64);
+  expect(wide.width).toBeLessThanOrEqual(1280 * 0.46);
+  expect(Math.abs(wide.y + wide.height / 2 - 360)).toBeLessThanOrEqual(1);
   const tall = logoPlacement(1280, 720, 600, 900);
-  expect(tall.height).toBeLessThanOrEqual(720 * 0.30);
-  expect(tall.y + tall.height).toBe(720 - 58);
+  expect(tall.height).toBeLessThanOrEqual(720 * 0.44);
+  expect(Math.abs(tall.y + tall.height / 2 - 360)).toBeLessThanOrEqual(1);
 });
 
 test("badge in alto a sinistra, sotto In arrivo se stacked", () => {
