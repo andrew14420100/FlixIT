@@ -259,6 +259,15 @@ export default function CustomVideoPlayer({
   // posizione residua del vecchio episodio prima che i metadati del nuovo
   // siano arrivati.
   const [nextCountdown, setNextCountdown] = useState(null);
+  // Pulsante Salta intro/Salta stabile: {segment, phase}. Entra una volta,
+  // resta per tutto l'intervallo, esce una volta (animazione di uscita).
+  // Prima era derivato a ogni render da currentTime/markers: polling dei
+  // marker, reset del tempo al cambio sorgente e resume lo facevano
+  // comparire e scomparire a ripetizione.
+  const [skipUi, setSkipUi] = useState(null);
+  const skipUiRef = useRef(null);
+  const skipExitTimerRef = useRef(null);
+  const dismissedSkipsRef = useRef(new Map());
   const nextFlowRef = useRef({ key: "", started: false, cancelled: false });
   const metadataKeyRef = useRef("");
   const episodeFlowKey = `${storageKey || ""}|${src || ""}`;
@@ -266,6 +275,9 @@ export default function CustomVideoPlayer({
     nextFlowRef.current = { key: episodeFlowKey, started: false, cancelled: false };
     metadataKeyRef.current = "";
     setNextCountdown(null);
+    clearTimeout(skipExitTimerRef.current);
+    skipUiRef.current = null;
+    setSkipUi(null);
   }, [episodeFlowKey]);
   const [videoQuality, setVideoQuality] = useState(null);
 
@@ -529,7 +541,11 @@ export default function CustomVideoPlayer({
     const onLoadedMeta = () => {
       setDuration(video.duration || 0);
       if (video.duration > 0) metadataKeyRef.current = episodeFlowKey;
-      applyResume(); updateVideoQuality();
+      applyResume();
+      // Tempo reale subito (dopo il resume): senza, lo stato restava a 0 e
+      // Salta/Salta intro lampeggiavano prima del primo timeupdate.
+      setCurrentTime(video.currentTime || 0);
+      updateVideoQuality();
     };
     const onDuration = () => {
       setDuration(video.duration || 0);
@@ -689,15 +705,83 @@ export default function CustomVideoPlayer({
     setCurrentTime(v.currentTime);
   }, []);
 
-  const skipSegment = activeSkip(markers, currentTime);
+  const skipKeyFor = useCallback((segment) => (
+    segment ? `${episodeFlowKey}|${segment.kind}` : ""
+  ), [episodeFlowKey]);
+
+  const hideSkip = useCallback((immediate = false) => {
+    const current = skipUiRef.current;
+    if (!current) return;
+    clearTimeout(skipExitTimerRef.current);
+    if (immediate || current.phase === "out") {
+      skipUiRef.current = null;
+      setSkipUi(null);
+      return;
+    }
+    const leaving = { ...current, phase: "out" };
+    skipUiRef.current = leaving;
+    setSkipUi(leaving);
+    skipExitTimerRef.current = setTimeout(() => {
+      if (skipUiRef.current?.phase === "out") {
+        skipUiRef.current = null;
+        setSkipUi(null);
+      }
+    }, 280);
+  }, []);
+
+  // Valutazione stabile: durante seek/preparazione/countdown si congela lo
+  // stato; un marker aggiornato dal polling aggiorna solo la fine del
+  // segmento già mostrato, senza rimontare il pulsante.
+  useEffect(() => {
+    if (!src || fatalError || nextCountdown !== null
+      || metadataKeyRef.current !== episodeFlowKey) {
+      hideSkip(true);
+      return;
+    }
+    if (seekingRef.current) return; // congela: niente toggle durante lo scrub
+    // Un salto già usato si dimentica quando si esce dall'intervallo: se
+    // l'utente torna indietro nell'intro, il pulsante ricompare.
+    for (const [key, range] of dismissedSkipsRef.current) {
+      if (currentTime < range.start - 2 || currentTime > range.end + 1) {
+        dismissedSkipsRef.current.delete(key);
+      }
+    }
+    const candidate = activeSkip(markers, currentTime);
+    const current = skipUiRef.current;
+    if (candidate && !dismissedSkipsRef.current.has(skipKeyFor(candidate))) {
+      clearTimeout(skipExitTimerRef.current);
+      if (!current || current.segment.kind !== candidate.kind || current.phase === "out") {
+        const next = { segment: candidate, phase: "in" };
+        skipUiRef.current = next;
+        setSkipUi(next);
+      } else if (current.segment.end !== candidate.end || current.segment.start !== candidate.start) {
+        const next = { segment: candidate, phase: "in" };
+        skipUiRef.current = next;
+        setSkipUi(next);
+      }
+      return;
+    }
+    if (current?.phase === "in") {
+      // Isteresi a fine intervallo: resta fino alla fine vera, esce una volta.
+      if (currentTime >= current.segment.start && currentTime < current.segment.end) return;
+      hideSkip();
+    }
+  }, [markers, currentTime, src, fatalError, nextCountdown, episodeFlowKey, hideSkip, skipKeyFor]);
+
+  useEffect(() => () => clearTimeout(skipExitTimerRef.current), []);
+
+  const skipSegment = skipUi?.segment || null;
   const doSkip = useCallback(() => {
     const v = videoRef.current;
-    const active = activeSkip(markers, v?.currentTime || 0);
-    if (!v || !active) return;
-    v.currentTime = active.end;
-    setCurrentTime(active.end);
-    setControlsVisible(true);
-  }, [markers]);
+    const segment = skipUiRef.current?.segment
+      || activeSkip(markers, v?.currentTime || 0);
+    if (!v || !segment) return;
+    dismissedSkipsRef.current.set(skipKeyFor(segment), segment);
+    hideSkip();
+    v.currentTime = segment.end + 0.05;
+    setCurrentTime(segment.end + 0.05);
+    if (v.paused) v.play().catch(() => {});
+  }, [markers, hideSkip, skipKeyFor]);
 
   const changeVolume = useCallback((value) => {
     const v = videoRef.current; if (!v) return;
@@ -1083,49 +1167,103 @@ export default function CustomVideoPlayer({
       </Box>
 
       {skipSegment && !fatalError && nextCountdown === null && (
-        <Box component="button" type="button" onClick={doSkip} data-testid={skipSegment.kind === "recap" ? "skip-recap-button" : "skip-intro-button"}
+        <Box component="button" type="button" onClick={doSkip}
+          key={`skip-${skipSegment.kind}`}
+          className="dg-player-pop"
+          data-testid={skipSegment.kind === "recap" ? "skip-recap-button" : "skip-intro-button"}
           aria-label={`${skipSegment.label} (tasto S)`}
-          sx={{ position: "absolute", right: { xs: 16, md: 40 }, bottom: { xs: 104, md: 128 }, zIndex: 15,
-            px: 2.5, py: 1.25, borderRadius: 1.5, border: "1px solid rgba(255,255,255,.65)",
-            bgcolor: "rgba(10,10,12,.72)", backdropFilter: "blur(12px)", color: "#fff",
-            fontFamily: "inherit", fontSize: { xs: 14, md: 16 }, fontWeight: 800, cursor: "pointer",
-            boxShadow: "0 10px 30px rgba(0,0,0,.45)", transition: "background-color .16s ease, transform .16s ease",
-            "&:hover, &:focus-visible": { bgcolor: "#e50914", borderColor: "transparent", transform: "translateY(-1px)" },
-            "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 2 } }}>
-          {skipSegment.label} ›
+          sx={{ position: "absolute", right: { xs: 16, md: 44 },
+            bottom: { xs: "calc(104px + env(safe-area-inset-bottom))", md: 132 }, zIndex: 15,
+            display: "inline-flex", alignItems: "center", gap: 1,
+            minHeight: { xs: 48, md: 54 }, pl: { xs: 2.25, md: 3 }, pr: { xs: 1.75, md: 2.25 },
+            borderRadius: 999, border: "1px solid rgba(255,255,255,.55)",
+            bgcolor: "rgba(8,8,11,.66)", backdropFilter: "blur(16px) saturate(160%)",
+            color: "#fff", fontFamily: "inherit", fontSize: { xs: 15, md: 17 },
+            fontWeight: 800, letterSpacing: .2, cursor: "pointer",
+            boxShadow: "0 14px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.22)",
+            animation: skipUi?.phase === "out"
+              ? "dgPlayerPopOut 260ms ease both"
+              : "dgPlayerPopIn 340ms cubic-bezier(.2,.9,.25,1.2) both",
+            pointerEvents: skipUi?.phase === "out" ? "none" : "auto",
+            transition: "background-color .16s ease, border-color .16s ease, box-shadow .16s ease",
+            "&:hover, &:focus-visible": { bgcolor: "rgba(229,9,20,.92)", borderColor: "rgba(255,255,255,.9)",
+              boxShadow: "0 16px 40px rgba(229,9,20,.45), inset 0 1px 0 rgba(255,255,255,.35)" },
+            "&:active": { transform: "scale(.97)" },
+            "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 3 } }}>
+          {skipSegment.label}
+          <SkipNextRoundedIcon aria-hidden="true" sx={{ fontSize: { xs: 24, md: 28 }, mr: -.5 }} />
         </Box>
       )}
 
       {nextCountdown !== null && hasNext && !fatalError && (
         <Box data-testid="next-episode-countdown" role="status" aria-live="polite"
-          sx={{ position: "absolute", right: { xs: 16, md: 40 }, bottom: { xs: 104, md: 128 }, zIndex: 16,
-            width: { xs: "min(320px, calc(100vw - 32px))", md: 360 }, borderRadius: 3, overflow: "hidden",
-            bgcolor: "rgba(12,12,16,.92)", backdropFilter: "blur(18px) saturate(150%)",
-            border: "1px solid rgba(255,255,255,.16)", boxShadow: "0 24px 60px rgba(0,0,0,.6)", color: "#fff" }}>
-          {nextInfo?.still && <Box component="img" src={nextInfo.still} alt="" sx={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />}
-          <Box sx={{ p: 2 }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: "#ff6b72", textTransform: "uppercase" }}>
-              Prossimo episodio tra {nextCountdown}…
-            </Typography>
-            <Typography sx={{ mt: .5, fontSize: 17, fontWeight: 800, lineHeight: 1.25 }}>
-              {nextInfo ? `S${nextInfo.season}:E${nextInfo.episode}${nextInfo.name ? ` · ${nextInfo.name}` : ""}` : "Episodio successivo"}
-            </Typography>
-            <Box sx={{ mt: 1.5, height: 4, borderRadius: 99, bgcolor: "rgba(255,255,255,.18)", overflow: "hidden" }} aria-hidden="true">
-              <Box sx={{ height: "100%", width: `${(nextCountdown / 3) * 100}%`, bgcolor: "#e50914", transition: "width 1s linear" }} />
+          className="dg-player-pop"
+          sx={{ position: "absolute", right: { xs: 12, md: 44 },
+            bottom: { xs: "calc(96px + env(safe-area-inset-bottom))", md: 124 }, zIndex: 16,
+            width: { xs: "min(340px, calc(100vw - 24px))", md: 392 }, borderRadius: 4, overflow: "hidden",
+            bgcolor: "rgba(10,10,14,.94)", backdropFilter: "blur(22px) saturate(160%)",
+            border: "1px solid rgba(255,255,255,.18)",
+            boxShadow: "0 28px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.14)", color: "#fff",
+            animation: "dgPlayerPopIn 380ms cubic-bezier(.2,.9,.25,1.15) both" }}>
+          <Box sx={{ position: "relative" }}>
+            {nextInfo?.still
+              ? <Box component="img" src={nextInfo.still} alt="" sx={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />
+              : <Box sx={{ width: "100%", aspectRatio: "16/9",
+                  background: "linear-gradient(135deg, rgba(229,9,20,.55), rgba(20,20,28,.95) 65%)" }} />}
+            <Box aria-hidden="true" sx={{ position: "absolute", inset: 0,
+              background: "linear-gradient(to top, rgba(10,10,14,.96) 0%, rgba(10,10,14,.25) 45%, transparent 70%)" }} />
+            <Box sx={{ position: "absolute", left: 16, right: 16, bottom: 12, display: "flex",
+              alignItems: "flex-end", justifyContent: "space-between", gap: 2 }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontSize: 11.5, fontWeight: 900, letterSpacing: 1.6,
+                  color: "#ff7a80", textTransform: "uppercase" }}>
+                  Prossimo episodio
+                </Typography>
+                <Typography sx={{ mt: .4, fontSize: { xs: 16, md: 18 }, fontWeight: 850, lineHeight: 1.25,
+                  textShadow: "0 2px 10px rgba(0,0,0,.8)" }}>
+                  {nextInfo ? `S${nextInfo.season}:E${nextInfo.episode}${nextInfo.name ? ` · ${nextInfo.name}` : ""}` : "Episodio successivo"}
+                </Typography>
+                {title && <Typography noWrap sx={{ mt: .2, fontSize: 13, color: "rgba(255,255,255,.78)" }}>{title}</Typography>}
+              </Box>
+              <Box aria-hidden="true" sx={{ position: "relative", flex: "0 0 auto", width: 52, height: 52 }}>
+                <svg width="52" height="52" viewBox="0 0 52 52" style={{ transform: "rotate(-90deg)" }}>
+                  <circle cx="26" cy="26" r="22" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.22)" strokeWidth="4" />
+                  <circle cx="26" cy="26" r="22" fill="none" stroke="#e50914" strokeWidth="4"
+                    strokeLinecap="round" strokeDasharray={2 * Math.PI * 22}
+                    strokeDashoffset={2 * Math.PI * 22 * (1 - Math.max(nextCountdown, 0) / 3)}
+                    style={{ transition: "stroke-dashoffset 1s linear" }} />
+                </svg>
+                <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center",
+                  fontSize: 20, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>
+                  {Math.max(nextCountdown, 0)}
+                </Box>
+              </Box>
             </Box>
-            <Stack direction="row" spacing={1.25} sx={{ mt: 2 }}>
+          </Box>
+          <Box sx={{ px: 2, pb: 2, pt: 1.5 }}>
+            <Typography sx={{ fontSize: 13, color: "rgba(255,255,255,.72)" }}>
+              Parte tra {Math.max(nextCountdown, 0)} {nextCountdown === 1 ? "secondo" : "secondi"}
+            </Typography>
+            <Stack direction="row" spacing={1.25} sx={{ mt: 1.5 }}>
               <Box component="button" type="button" autoFocus data-testid="next-episode-now"
                 onClick={() => { nextFlowRef.current.cancelled = true; setNextCountdown(null); onNext?.(); }}
-                sx={{ flex: 1, border: 0, borderRadius: 1.5, px: 2, py: 1.25, bgcolor: "#fff", color: "#000",
-                  fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer",
-                  "&:hover": { bgcolor: "rgba(255,255,255,.85)" }, "&:focus-visible": { outline: "2px solid #e50914", outlineOffset: 2 } }}>
+                sx={{ flex: 1.25, minHeight: 50, border: 0, borderRadius: 2, px: 2,
+                  display: "inline-flex", alignItems: "center", justifyContent: "center", gap: .75,
+                  bgcolor: "#fff", color: "#000", fontFamily: "inherit", fontWeight: 850, fontSize: 15.5, cursor: "pointer",
+                  transition: "background-color .16s ease, transform .16s ease",
+                  "&:hover": { bgcolor: "rgba(255,255,255,.86)" }, "&:active": { transform: "scale(.98)" },
+                  "&:focus-visible": { outline: "2px solid #e50914", outlineOffset: 2 } }}>
+                <PlayArrowRoundedIcon aria-hidden="true" sx={{ fontSize: 24, ml: -.75 }} />
                 Guarda ora
               </Box>
               <Box component="button" type="button" data-testid="next-episode-cancel"
                 onClick={() => { nextFlowRef.current.cancelled = true; setNextCountdown(null); }}
-                sx={{ flex: 1, borderRadius: 1.5, px: 2, py: 1.25, bgcolor: "rgba(109,109,110,.55)", color: "#fff",
-                  border: "1px solid rgba(255,255,255,.25)", fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer",
-                  "&:hover": { bgcolor: "rgba(109,109,110,.8)" }, "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 2 } }}>
+                sx={{ flex: 1, minHeight: 50, borderRadius: 2, px: 2, bgcolor: "rgba(255,255,255,.10)",
+                  color: "#fff", border: "1px solid rgba(255,255,255,.28)", fontFamily: "inherit",
+                  fontWeight: 800, fontSize: 15, cursor: "pointer",
+                  transition: "background-color .16s ease, transform .16s ease",
+                  "&:hover": { bgcolor: "rgba(255,255,255,.18)" }, "&:active": { transform: "scale(.98)" },
+                  "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 2 } }}>
                 Annulla
               </Box>
             </Stack>

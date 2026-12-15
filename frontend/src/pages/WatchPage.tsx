@@ -6,7 +6,7 @@
  */
 import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { firstAvailableEpisode } from "src/utils/firstEpisode";
-import { markersComplete, nextAvailableEpisode } from "src/utils/episodeFlow";
+import { markersComplete, mergeMarkers, nextAvailableEpisode } from "src/utils/episodeFlow";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, IconButton, Typography, CircularProgress, Button } from "@mui/material";
@@ -33,6 +33,10 @@ const STREAM_TIMEOUT_MS = 30000;
 // compare appena il rilevamento finisce senza ricaricare la pagina.
 const MARKERS_POLL_MS = 13000;
 const MARKERS_POLL_MAX_MS = 4 * 60 * 1000;
+// Cache marker per episodio (sopravvive a cambio episodio e rientro nella
+// pagina): il pulsante Salta intro non deve sparire e ricomparire perché
+// lo stato riparte da null o un polling risponde incompleto.
+const markersCache = new Map();
 
 
 function readLocalProgress(tmdbId) {
@@ -111,7 +115,7 @@ function WatchPlayer({ nextEpisode }) {
   const [backdrop, setBackdrop] = useState("");
   const [episodeInfo, setEpisodeInfo] = useState({ name: "" });
   const [nextInfo, setNextInfo] = useState(null);
-  const [markers, setMarkers] = useState(null);
+  const [markers, setMarkers] = useState(() => markersCache.get(storageKey) || null);
   // Una volta montato, il player non si smonta più tra un episodio e l'altro:
   // durante la risoluzione della nuova sorgente resta a schermo (in
   // fullscreen se c'era) con lo spinner, invece di distruggere l'elemento
@@ -153,7 +157,7 @@ function WatchPlayer({ nextEpisode }) {
     setStartAt(startTimeParam !== null ? Math.max(0, parseInt(startTimeParam, 10) || 0) : null);
     setEpisodeInfo({ name: "" });
     setNextInfo(null);
-    setMarkers(null);
+    setMarkers(markersCache.get(storageKey) || null);
   }, [storageKey, season, episode, startTimeParam]);
 
   const matchesEpisode = useCallback(
@@ -296,13 +300,19 @@ function WatchPlayer({ nextEpisode }) {
         data = response.ok ? await response.json() : null;
       } catch { data = null; }
       if (cancelled) return;
-      if (data) setMarkers(data);
-      if (markersComplete(data)) return;
+      // Fusione monotona: un polling incompleto o fallito non cancella mai
+      // marker già noti (era la causa del pulsante che lampeggiava).
+      const merged = mergeMarkers(markersCache.get(storageKey) || null, data);
+      if (merged) {
+        markersCache.set(storageKey, merged);
+        setMarkers((current) => (current === merged ? current : merged));
+      }
+      if (markersComplete(merged)) return;
       if (Date.now() - openedAt < MARKERS_POLL_MAX_MS) timer = window.setTimeout(load, MARKERS_POLL_MS);
     };
     load();
     return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
-  }, [tmdbId, isTv, season, episode, isValidTmdbId]);
+  }, [tmdbId, isTv, season, episode, isValidTmdbId, storageKey]);
 
   const persist = useCallback(() => {
     if (!isValidTmdbId) return;

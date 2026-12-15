@@ -136,7 +136,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
     extras.novel.length ? { label: "Dal romanzo di", value: extras.novel.join(", ") } : null,
     extras.loaded ? { label: "Audio", value: extras.audio.join(", ") } : null,
     extras.loaded ? { label: "Sottotitoli", value: extras.subtitles.join(", ") } : null,
-  ].filter(Boolean);
+  ].filter((row) => row && row.value);
 
   const showLogo = !!logo && !logoFailed;
   const quality = Number(qualityHeight || 0) >= 2160 ? "4K UHD" : Number(qualityHeight || 0) > 0 ? qualityHeight + "p" : "";
