@@ -1,6 +1,6 @@
 // Dove Guardarlo plan-aware HLS quality enforcement (attivo dal 15 dic 2026).
-// Free/anonimi: max 720p. Base: max 1080p. Pro/Unlimited: max 4K.
-// Admin/co-admin: nessuna limitazione. I contenuti sono solo 4K su Bunny,
+// Free/anonimi e Base: max 720p. Pro: max 1080p. Unlimited: max 4K.
+// Admin/superadmin: nessuna limitazione. I contenuti sono solo 4K su Bunny,
 // che crea le rendition più basse: qui si scelgono i livelli HLS.
 // La riproduzione parte già dal livello massimo consentito dal piano
 // (startLevel), restando adattiva in discesa se la rete cala.
@@ -127,10 +127,10 @@ function qualityFromUser(user) {
       return { tier: "unlimited", planLabel: "Unlimited", maxHeight: 2160, maxLabel: "4K UHD" };
     }
     if (name.includes(" pro ") || name.includes(" standard ")) {
-      return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+      return { tier: "pro", planLabel: "Pro", maxHeight: 1080, maxLabel: "1080p" };
     }
     if (name.includes(" base ") || name.includes(" basic ") || name.includes(" mensile ") || name.includes(" annuale ")) {
-      return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
+      return { tier: "base", planLabel: "Base", maxHeight: 720, maxLabel: "720p" };
     }
     return { tier: "unlimited", planLabel: "Premium", maxHeight: 2160, maxLabel: "4K UHD" };
   }

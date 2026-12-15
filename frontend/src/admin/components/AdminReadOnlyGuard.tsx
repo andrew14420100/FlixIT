@@ -17,8 +17,9 @@ export default function AdminReadOnlyGuard({ editPermission, children }) {
     api('/api/admin/permissions/me')
       .then((data) => {
         if (!alive) return;
-        const superadmin = data?.role === 'superadmin';
-        setState({ loading: false, allowed: superadmin || Boolean(data?.permissions?.[editPermission]) });
+        // Admin nominato: nessuna pagina in sola lettura, come il superadmin.
+        const fullAccess = ['admin', 'superadmin'].includes(data?.role);
+        setState({ loading: false, allowed: fullAccess || Boolean(data?.permissions?.[editPermission]) });
       })
       .catch(() => {
         if (alive) setState({ loading: false, allowed: true });
@@ -36,7 +37,7 @@ export default function AdminReadOnlyGuard({ editPermission, children }) {
     <Box data-testid={`read-only-${editPermission}`}>
       <Alert
         severity="info"
-        sx={{ mb: 2.2, bgcolor: 'rgba(96,165,250,.08)', color: '#bfdbfe', border: '1px solid rgba(96,165,250,.18)' }}
+        sx={{ mb: 2.2 }}
       >
         Modalità sola lettura · Solo Superadmin può modificare questa sezione.
       </Alert>

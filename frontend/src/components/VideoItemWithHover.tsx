@@ -100,6 +100,9 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
   const addedAt = video?.coming
     ? null
     : video?.added_at || catalog.get(typeSlug, id)?.added_at || null;
+  const earlyUntil = video?.coming
+    ? null
+    : video?.early_until || catalog.get(typeSlug, id)?.early_until || null;
   const assetInput = useMemo(() => ({ ...video, id }), [video, id]);
 
   const embeddedStaticReady = useMemo(() => {
@@ -382,6 +385,7 @@ onBlur={handleBlur}
         testId={`video-card-${id}`}
         comingBadge={comingBadge(video)}
         addedAt={addedAt}
+        earlyUntil={earlyUntil}
         heightLabel={height}
         mark={video?.coming ? null : <MyPlatformMark type={video?.type || video?.media_type || mediaType} id={id} />}
         comingLogo={platformLogoUrl(comingOf(video))}

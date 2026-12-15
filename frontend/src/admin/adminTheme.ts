@@ -188,7 +188,62 @@ const adminTheme = createTheme({
       },
     },
     MuiSelect: {
-      styleOverrides: { icon: { color: 'rgba(255,255,255,.7)' } },
+      defaultProps: {
+        MenuProps: {
+          PaperProps: { sx: { mt: 1, maxHeight: 420 } },
+          MenuListProps: { dense: false },
+          transitionDuration: { enter: 220, exit: 140 },
+        },
+      },
+      styleOverrides: {
+        icon: { color: 'rgba(255,255,255,.75)', transition: 'transform .28s cubic-bezier(.22,1,.36,1), color .2s ease' },
+        select: { borderRadius: 16, '&:focus': { backgroundColor: 'transparent', borderRadius: 16 } },
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        paper: { background: 'rgba(20,20,24,.97)', border: `1px solid ${line}`, borderRadius: 22, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.18), 0 30px 80px rgba(0,0,0,.6)' },
+        listbox: { padding: 6 },
+        option: { borderRadius: 14, minHeight: 44, '&[aria-selected="true"]': { backgroundColor: '#fff', color: '#09090c', fontWeight: 700 } },
+        tag: { borderRadius: 999 },
+      },
+    },
+    MuiBackdrop: {
+      styleOverrides: { root: { backgroundColor: 'rgba(4,4,6,.72)', backdropFilter: 'blur(8px)' } },
+    },
+    MuiListItemButton: {
+      styleOverrides: { root: { borderRadius: 16, transition: 'background-color .2s ease, transform .2s ease', '&:hover': { backgroundColor: glass }, '&.Mui-selected': { backgroundColor: '#fff', color: '#09090c' } } },
+    },
+    MuiTableRow: {
+      styleOverrides: { root: { transition: 'background-color .18s ease' } },
+    },
+    MuiTablePagination: {
+      styleOverrides: {
+        root: { color: 'rgba(255,255,255,.62)' },
+        select: { borderRadius: 999, paddingLeft: 12 },
+        actions: { '& .MuiIconButton-root': { borderRadius: 999 } },
+      },
+    },
+    MuiPaginationItem: {
+      styleOverrides: {
+        root: { borderRadius: 999, color: 'rgba(255,255,255,.78)', '&:hover': { backgroundColor: 'rgba(255,255,255,.12)' }, '&.Mui-selected': { backgroundColor: '#fff', color: '#09090c', fontWeight: 800 } },
+      },
+    },
+    MuiSkeleton: {
+      defaultProps: { animation: 'wave' },
+      styleOverrides: { root: { backgroundColor: 'rgba(255,255,255,.08)', borderRadius: 16 } },
+    },
+    MuiBadge: {
+      styleOverrides: { badge: { background: 'linear-gradient(135deg,#FF3D4F,#E50914 55%,#A8127F)', color: '#fff', fontWeight: 800, boxShadow: '0 6px 18px rgba(229,9,20,.35)' } },
+    },
+    MuiToggleButtonGroup: {
+      styleOverrides: { root: { borderRadius: 999, backgroundColor: 'rgba(20,20,24,.9)', border: `1px solid ${line}`, padding: 4, gap: 2 } },
+    },
+    MuiToggleButton: {
+      styleOverrides: { root: { border: 0, borderRadius: '999px !important', textTransform: 'none', fontWeight: 680, color: 'rgba(255,255,255,.68)', '&.Mui-selected': { backgroundColor: '#fff', color: '#09090c' }, '&:hover': { backgroundColor: 'rgba(255,255,255,.1)', color: '#fff' } } },
+    },
+    MuiAccordion: {
+      styleOverrides: { root: { backgroundColor: '#141418', border: '1px solid rgba(255,255,255,.09)', borderRadius: '20px !important', boxShadow: 'none', '&:before': { display: 'none' } } },
     },
     MuiSwitch: {
       styleOverrides: {
@@ -226,16 +281,27 @@ const adminTheme = createTheme({
         colorError: { backgroundColor: 'rgba(229,9,20,.16)', color: '#ff8a93', borderColor: 'rgba(229,9,20,.38)' },
         colorPrimary: { backgroundColor: 'rgba(229,9,20,.16)', color: '#ff8a93', borderColor: 'rgba(229,9,20,.38)' },
         colorWarning: { backgroundColor: 'rgba(252,211,77,.14)', color: '#fcd34d', borderColor: 'rgba(252,211,77,.3)' },
+        colorInfo: { backgroundColor: 'rgba(255,255,255,.12)', color: '#fff', borderColor: 'rgba(255,255,255,.2)' },
       },
     },
     MuiAlert: {
-      styleOverrides: { root: { borderRadius: 16, alignItems: 'center' } },
+      styleOverrides: {
+        root: { borderRadius: 18, alignItems: 'center', backgroundColor: 'rgba(20,20,24,.96)', border: `1px solid ${line}`, color: '#fff' },
+        standardError: { borderColor: 'rgba(229,9,20,.5)', '& .MuiAlert-icon': { color: '#ff8a93' } },
+        standardSuccess: { borderColor: 'rgba(70,211,105,.4)', '& .MuiAlert-icon': { color: '#7ee89c' } },
+        standardWarning: { borderColor: 'rgba(252,211,77,.38)', '& .MuiAlert-icon': { color: '#fcd34d' } },
+        standardInfo: { '& .MuiAlert-icon': { color: '#ff8a93' } },
+        filledError: { backgroundColor: 'rgba(20,20,24,.97)', border: '1px solid rgba(229,9,20,.6)', color: '#fff' },
+        filledSuccess: { backgroundColor: 'rgba(20,20,24,.97)', border: '1px solid rgba(70,211,105,.5)', color: '#fff' },
+        filledWarning: { backgroundColor: 'rgba(20,20,24,.97)', border: '1px solid rgba(252,211,77,.45)', color: '#fff' },
+        filledInfo: { backgroundColor: 'rgba(20,20,24,.97)', border: `1px solid ${line}`, color: '#fff' },
+      },
     },
     MuiSnackbarContent: {
-      styleOverrides: { root: { borderRadius: 16, background: 'rgba(20,20,24,.97)', border: `1px solid ${line}` } },
+      styleOverrides: { root: { borderRadius: 999, padding: '8px 18px', fontWeight: 650, background: 'rgba(20,20,24,.97)', border: `1px solid ${line}`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.18), 0 26px 64px rgba(0,0,0,.6), 0 10px 34px rgba(229,9,20,.32)' } },
     },
     MuiLinearProgress: {
-      styleOverrides: { root: { borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)' }, bar: { borderRadius: 999, backgroundColor: red } },
+      styleOverrides: { root: { borderRadius: 999, backgroundColor: 'rgba(255,255,255,.1)' }, bar: { borderRadius: 999, background: 'linear-gradient(90deg,#FF3D4F,#E50914 55%,#A8127F)', boxShadow: '0 0 14px rgba(229,9,20,.65)' } },
     },
     MuiCircularProgress: {
       defaultProps: { color: 'primary', 'aria-label': 'Caricamento' },

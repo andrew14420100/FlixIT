@@ -179,8 +179,7 @@ def register_security_api(app, core, security):
 
     @router.put("/api/admin/security/settings")
     def put_settings(data: SettingsIn, admin=Depends(core.get_current_admin)):
-        if admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo il superadmin")
+        # Admin e superadmin hanno gli stessi poteri, sicurezza inclusa.
         out = security.set_settings(require_admin_2fa=data.require_admin_2fa)
         security.record("security_settings_changed", admin, out)
         return out
@@ -195,15 +194,17 @@ def register_security_api(app, core, security):
 
     @router.post("/api/admin/users/{user_id}/mfa-reset")
     def reset_mfa(user_id: str, admin=Depends(core.get_current_admin)):
-        # Telefono perso: il superadmin toglie la verifica in due passaggi e chiude le sessioni.
-        if admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo il superadmin")
+        # Telefono perso: un amministratore toglie la verifica in due
+        # passaggi e chiude le sessioni. Solo l'account superadmin del
+        # proprietario resta protetto dagli admin.
         target = users.find_one({"id": user_id}, {"_id": 0, "password": 0})
         if not target:
             raise HTTPException(status_code=404, detail="Utente non trovato")
+        if target.get("role") == "superadmin" and admin.get("role") != "superadmin":
+            raise HTTPException(status_code=403, detail="Solo il superadmin")
         security.mfa.delete_one({"user_id": user_id})
         users.update_one({"id": user_id}, {"$set": {"mfa_enabled": False}})
-        security.revoke_sessions(target, "verifica in due passaggi azzerata dal superadmin")
+        security.revoke_sessions(target, "verifica in due passaggi azzerata da un amministratore")
         security.record("mfa_reset", target)
         return {"ok": True}
 

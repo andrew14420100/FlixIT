@@ -1,12 +1,16 @@
 """Limite dispositivi Premium, pubblicità e tetto qualità per piano.
 
-Regole (pagina /premium, confermate da Andrea il 14-15 dicembre 2026):
-- Base: 1 dispositivo, 1 pubblicità a contenuto, qualità fino a 1080p.
-- Pro: 2 dispositivi, nessuna pubblicità, qualità fino a 4K.
-- Unlimited: dispositivi illimitati, nessuna pubblicità, qualità fino a 4K.
+Regole (pagina /premium, approvate da Andrea il 15 dicembre 2026):
+- Base 4,99 €: 1 dispositivo, 1 pubblicità a contenuto, qualità fino a
+  720p, niente download.
+- Pro 7,99 €: 2 dispositivi, nessuna pubblicità, qualità fino a 1080p,
+  download fino a 1080p.
+- Unlimited 11,99 €: dispositivi illimitati, nessuna pubblicità, qualità
+  fino a 4K, download fino a 4K e accesso anticipato di 24 ore.
 - Admin e co-admin (ruoli "admin"/"superadmin"): esenti da tutto.
 - Utenti gratuiti: nessun limite dispositivi (comportamento attuale),
-  pubblicità secondo la policy storica (2 a contenuto), qualità fino a 720p.
+  pubblicità secondo la policy storica (2 a contenuto), qualità fino a
+  720p, niente download.
 I contenuti sono caricati solo in 4K su Bunny Stream, che crea da solo le
 rendition HLS più basse: il tetto si applica scegliendo i livelli HLS.
 
@@ -32,7 +36,10 @@ ADMIN_ROLES = ("admin", "superadmin")
 DEVICE_LIMITS = {"base": 1, "pro": 2, "unlimited": None, "free": None}
 AD_COUNTS = {"base": 1, "pro": 0, "unlimited": 0, "free": 2}
 # Altezza massima consentita per piano; admin/co-admin esenti (None).
-QUALITY_CAPS = {"base": 1080, "pro": 2160, "unlimited": 2160, "free": 720}
+QUALITY_CAPS = {"base": 720, "pro": 1080, "unlimited": 2160, "free": 720}
+# Altezza massima scaricabile per piano; None = download non incluso.
+# Admin/co-admin esenti (nessun tetto, vedi download_cap).
+DOWNLOAD_CAPS = {"base": None, "pro": 1080, "unlimited": 2160, "free": None}
 QUALITY_LABELS = {720: "720p", 1080: "1080p", 2160: "4K"}
 PLAN_LABELS = {"base": "Base", "pro": "Pro", "unlimited": "Unlimited", "free": "gratuito"}
 STALE_AFTER_DAYS = 30
@@ -82,17 +89,63 @@ def quality_cap(user: Optional[dict], plans=None) -> Optional[int]:
     return QUALITY_CAPS[plan_tier(user, plans)]
 
 
+def download_cap(user: Optional[dict], plans=None) -> Optional[int]:
+    """Altezza massima scaricabile; None = niente download (o admin esente).
+
+    Distinguere i due casi con is_exempt()/download_allowed().
+    """
+    if is_exempt(user):
+        return None
+    return DOWNLOAD_CAPS[plan_tier(user, plans)]
+
+
+def download_allowed(user: Optional[dict], plans=None) -> bool:
+    return is_exempt(user) or DOWNLOAD_CAPS[plan_tier(user, plans)] is not None
+
+
+def early_access_allowed(user: Optional[dict], plans=None) -> bool:
+    """Accesso anticipato 24h: solo Unlimited e admin/co-admin."""
+    return is_exempt(user) or plan_tier(user, plans) == "unlimited"
+
+
+def plan_entitlements(user: Optional[dict], plans=None) -> dict:
+    """Tutti i diritti del piano, calcolati server-side (fonte per la UI)."""
+    exempt = is_exempt(user)
+    tier = plan_tier(user, plans)
+    quality = playback_quality(user, plans)
+    dl_cap = None if exempt else DOWNLOAD_CAPS[tier]
+    return {
+        "tier": tier,
+        "plan_label": PLAN_LABELS[tier],
+        "exempt": exempt,
+        "quality": quality,
+        "devices": None if exempt else DEVICE_LIMITS[tier],
+        "ads": 0 if exempt else AD_COUNTS[tier],
+        "download": {
+            "allowed": exempt or dl_cap is not None,
+            "max_height": dl_cap,
+            "max_label": "4K UHD" if exempt or dl_cap == 2160 else (
+                f"{dl_cap}p" if dl_cap else None),
+        },
+        "early_access": exempt or tier == "unlimited",
+    }
+
+
 def playback_quality(user: Optional[dict], plans=None) -> dict:
     """Tetto qualità effettivo calcolato server-side da piano/ruolo."""
     exempt = is_exempt(user)
     tier = plan_tier(user, plans)
     cap = None if exempt else QUALITY_CAPS[tier]
+    dl_cap = None if exempt else DOWNLOAD_CAPS[tier]
     return {
         "tier": tier,
         "plan_label": PLAN_LABELS[tier],
         "max_height": cap,
-        "max_label": "4K UHD" if cap is None else QUALITY_LABELS.get(cap, f"{cap}p"),
+        "max_label": "4K UHD" if cap is None or cap == 2160 else QUALITY_LABELS.get(cap, f"{cap}p"),
         "exempt": exempt,
+        "download_allowed": exempt or dl_cap is not None,
+        "download_max_height": dl_cap,
+        "early_access": exempt or tier == "unlimited",
     }
 
 

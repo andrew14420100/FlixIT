@@ -1,0 +1,401 @@
+/* ==========================================================================
+   Dove Guardarlo — Admin design system (stile identico al sito principale)
+   Dark #09090c · rosso #e50914 · vetro · pillole · gradienti · glow.
+   Ereditato da TUTTE le pagine admin/studio: shell (.ax), contenuto (.ax-main)
+   e portali MUI fuori dall'albero (dropdown, modali, toast, tooltip), che
+   esistono solo mentre html.ax-html è attivo (AdminLayout).
+   Nessuna regola qui cambia funzioni, permessi o API: solo presentazione.
+   ========================================================================== */
+
+.ax {
+  --ax-bg: #09090c;
+  --ax-panel: #141418;
+  --ax-panel-2: #1a1a20;
+  --ax-glass: rgba(255, 255, 255, .07);
+  --ax-glass-strong: rgba(255, 255, 255, .12);
+  --ax-line: rgba(255, 255, 255, .1);
+  --ax-line-strong: rgba(255, 255, 255, .2);
+  --ax-soft: rgba(255, 255, 255, .66);
+  --ax-dim: rgba(255, 255, 255, .45);
+  --ax-red: #e50914;
+  --ax-red-soft: #ff5a63;
+  --ax-grad: linear-gradient(135deg, #ff3d4f, #e50914 55%, #a8127f);
+  --ax-glow: 0 10px 34px rgba(229, 9, 20, .32);
+  --ax-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 24px 60px rgba(0, 0, 0, .45);
+  --ax-ease: cubic-bezier(.22, 1, .36, 1);
+  background:
+    radial-gradient(720px 420px at 88% -6%, rgba(229, 9, 20, .16), transparent 68%),
+    radial-gradient(560px 380px at -6% 22%, rgba(168, 18, 127, .08), transparent 70%),
+    radial-gradient(900px 600px at 50% 115%, rgba(229, 9, 20, .06), transparent 70%),
+    var(--ax-bg);
+  background-attachment: fixed;
+}
+.ax ::selection { background: rgba(229, 9, 20, .55); color: #fff; }
+.ax ::-webkit-scrollbar, html.ax-html .MuiDialog-paper::-webkit-scrollbar,
+html.ax-html .MuiMenu-paper::-webkit-scrollbar { width: 9px; height: 9px; }
+.ax ::-webkit-scrollbar-thumb, html.ax-html .MuiMenu-paper::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .18); border-radius: 999px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+.ax ::-webkit-scrollbar-thumb:hover { background: rgba(229, 9, 20, .55); background-clip: padding-box; }
+.ax ::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Shell: sidebar / header / contenuto centrato e statico ---------- */
+.ax-side {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 32%),
+    radial-gradient(340px 220px at 0% 0%, rgba(229, 9, 20, .14), transparent 70%),
+    rgba(18, 18, 22, .88);
+  border-color: var(--ax-line-strong);
+  box-shadow: var(--ax-shadow);
+  scrollbar-width: thin;
+}
+.ax-brand__logo { transition: transform .35s var(--ax-ease), box-shadow .35s ease; }
+.ax-brand__logo:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), var(--ax-glow); }
+.ax-badge { background: var(--ax-grad); box-shadow: var(--ax-glow); }
+.ax-nav__item { position: relative; transition: background-color .22s ease, color .22s ease, transform .22s var(--ax-ease); }
+.ax-nav__item:hover { background: var(--ax-glass); transform: translateX(3px); }
+.ax-nav__item:hover svg { color: var(--ax-red-soft); }
+.ax-nav__item.is-active {
+  background: linear-gradient(180deg, #fff, #e9e9ee);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .4), 0 0 0 1px rgba(255,255,255,.5), inset 0 -2px 5px rgba(0,0,0,.08);
+}
+.ax-nav__item.is-active::before {
+  content: ""; position: absolute; left: 7px; top: 50%; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--ax-red); transform: translateY(-50%);
+  box-shadow: 0 0 10px rgba(229, 9, 20, .9);
+}
+.ax-nav__item:focus-visible, .ax-foot__btn:focus-visible,
+.ax-tabs__bar button:focus-visible, .ax-sheet__head button:focus-visible {
+  outline: 2px solid var(--ax-red-soft); outline-offset: 2px;
+}
+.ax-foot__btn { transition: background-color .22s ease, color .22s ease, transform .22s var(--ax-ease); }
+.ax-foot__btn:hover { transform: translateX(3px); }
+.ax-foot__btn.is-danger:hover { background: rgba(229, 9, 20, .14); color: #ffb4b9; }
+
+.ax-top {
+  background: linear-gradient(180deg, rgba(9, 9, 12, .94) 55%, rgba(9, 9, 12, 0));
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+.ax-top__title h1 {
+  background: linear-gradient(180deg, #fff 30%, rgba(255, 255, 255, .72));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.ax-top__role {
+  flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 13px;
+  border-radius: 999px; border: 1px solid var(--ax-line-strong); background: var(--ax-glass);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+  font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: #fff;
+  white-space: nowrap;
+}
+.ax-top__role.is-super { border-color: rgba(229, 9, 20, .55); background: rgba(229, 9, 20, .16); box-shadow: var(--ax-glow); }
+
+/* Contenuto: larghezza piena ma centrata, nessun ingrandimento automatico. */
+.ax-main { width: 100%; margin-inline: auto; }
+.ax-main > * { animation: ax-page-in .45s var(--ax-ease) both; }
+@keyframes ax-page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.ax-tabs__bar { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 22px 50px rgba(0,0,0,.55), var(--ax-glow); }
+.ax-tabs__bar button:active { transform: scale(.96); }
+.ax-sheet { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.ax-sheet__panel {
+  background:
+    radial-gradient(420px 200px at 50% 0%, rgba(229, 9, 20, .16), transparent 70%),
+    rgba(20, 20, 24, .98);
+}
+
+/* ---------- Superfici: card / paper / pannelli (tutte le pagine) ---------- */
+.ax-main .MuiPaper-root:not(.MuiAlert-root):not(.MuiSnackbarContent-root),
+html.ax-html .MuiDialog-paper {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, .045), transparent 46%),
+    var(--ax-panel) !important;
+  border: 1px solid var(--ax-line) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--ax-shadow) !important;
+  color: #fff;
+}
+.ax-main .MuiCard-root { overflow: hidden; transition: border-color .25s ease, transform .25s var(--ax-ease), box-shadow .25s ease; }
+.ax-main .MuiCard-root:hover { border-color: var(--ax-line-strong) !important; transform: translateY(-2px); }
+.ax-main .MuiDivider-root, html.ax-html .MuiDialog-root .MuiDivider-root { border-color: rgba(255, 255, 255, .08) !important; }
+.ax-main .MuiTypography-overline { color: var(--ax-red-soft) !important; font-weight: 800; letter-spacing: .12em; }
+.ax-main .MuiTypography-caption, .ax-main .MuiFormHelperText-root { color: var(--ax-dim); }
+
+/* ---------- Pulsanti: pillola bianca primaria, vetro secondaria ---------- */
+.ax-main .MuiButton-root, html.ax-html .MuiDialog-root .MuiButton-root {
+  border-radius: 999px !important; text-transform: none !important; font-weight: 720 !important;
+  transition: background-color .22s ease, border-color .22s ease, transform .22s var(--ax-ease), box-shadow .22s ease !important;
+}
+.ax-main .MuiButton-root:hover:not(.Mui-disabled),
+html.ax-html .MuiDialog-root .MuiButton-root:hover:not(.Mui-disabled) { transform: translateY(-1px); }
+.ax-main .MuiButton-root:active:not(.Mui-disabled),
+html.ax-html .MuiDialog-root .MuiButton-root:active:not(.Mui-disabled) { transform: scale(.97); }
+.ax-main .MuiButton-contained:not(.MuiButton-containedError),
+html.ax-html .MuiDialog-root .MuiButton-contained:not(.MuiButton-containedError) {
+  background: linear-gradient(180deg, #fff, #e9e9ee) !important; color: #09090c !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .38), inset 0 -2px 5px rgba(0, 0, 0, .08) !important;
+}
+.ax-main .MuiButton-contained:not(.MuiButton-containedError):hover:not(.Mui-disabled),
+html.ax-html .MuiDialog-root .MuiButton-contained:not(.MuiButton-containedError):hover:not(.Mui-disabled) {
+  background: #fff !important; box-shadow: 0 10px 30px rgba(229, 9, 20, .28), inset 0 -2px 5px rgba(0,0,0,.08) !important;
+}
+.ax-main .MuiButton-containedError, html.ax-html .MuiDialog-root .MuiButton-containedError {
+  background: var(--ax-grad) !important; color: #fff !important; box-shadow: var(--ax-glow) !important;
+}
+.ax-main .MuiButton-outlined, html.ax-html .MuiDialog-root .MuiButton-outlined {
+  background: var(--ax-glass) !important; border-color: var(--ax-line-strong) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+}
+.ax-main .MuiButton-outlined:hover:not(.Mui-disabled),
+html.ax-html .MuiDialog-root .MuiButton-outlined:hover:not(.Mui-disabled) {
+  background: var(--ax-glass-strong) !important; border-color: rgba(255, 255, 255, .34) !important;
+}
+.ax-main .MuiButton-text, html.ax-html .MuiDialog-root .MuiButton-text { color: rgba(255, 255, 255, .82) !important; }
+.ax-main .MuiButton-text:hover:not(.Mui-disabled),
+html.ax-html .MuiDialog-root .MuiButton-text:hover:not(.Mui-disabled) { background: var(--ax-glass) !important; color: #fff !important; }
+.ax-main .MuiButton-root.Mui-disabled, html.ax-html .MuiDialog-root .MuiButton-root.Mui-disabled {
+  background: rgba(255, 255, 255, .1) !important; color: rgba(255, 255, 255, .42) !important; box-shadow: none !important;
+}
+.ax-main .MuiIconButton-root, html.ax-html .MuiDialog-root .MuiIconButton-root {
+  border-radius: 999px; color: rgba(255, 255, 255, .8);
+  transition: background-color .2s ease, color .2s ease, transform .2s var(--ax-ease);
+}
+.ax-main .MuiIconButton-root:hover, html.ax-html .MuiDialog-root .MuiIconButton-root:hover {
+  background: var(--ax-glass-strong); color: #fff; transform: translateY(-1px);
+}
+.ax-main .MuiButton-root:focus-visible, .ax-main .MuiIconButton-root:focus-visible,
+html.ax-html .MuiDialog-root .MuiButton-root:focus-visible {
+  outline: 2px solid var(--ax-red-soft) !important; outline-offset: 2px;
+}
+
+/* ---------- Form: campi vetro, anello rosso, dropdown custom ---------- */
+.ax-main .MuiOutlinedInput-root, html.ax-html .MuiDialog-root .MuiOutlinedInput-root {
+  border-radius: 16px !important; background: rgba(255, 255, 255, .055) !important; color: #fff !important;
+  transition: background-color .22s ease, box-shadow .22s ease !important;
+}
+.ax-main .MuiOutlinedInput-root:hover, html.ax-html .MuiDialog-root .MuiOutlinedInput-root:hover { background: rgba(255, 255, 255, .08) !important; }
+.ax-main .MuiOutlinedInput-notchedOutline, html.ax-html .MuiDialog-root .MuiOutlinedInput-notchedOutline { border-color: rgba(255, 255, 255, .14) !important; }
+.ax-main .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline,
+html.ax-html .MuiDialog-root .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline { border-color: rgba(255, 255, 255, .3) !important; }
+.ax-main .MuiOutlinedInput-root.Mui-focused, html.ax-html .MuiDialog-root .MuiOutlinedInput-root.Mui-focused {
+  background: rgba(255, 255, 255, .04) !important; box-shadow: 0 0 0 4px rgba(229, 9, 20, .24), var(--ax-glow) !important;
+}
+.ax-main .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline,
+html.ax-html .MuiDialog-root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ax-red) !important; border-width: 1px !important;
+}
+.ax-main .MuiOutlinedInput-root.Mui-error { box-shadow: 0 0 0 4px rgba(229, 9, 20, .18) !important; }
+.ax-main .MuiOutlinedInput-root.Mui-disabled { opacity: .55; }
+.ax-main .MuiInputLabel-root, html.ax-html .MuiDialog-root .MuiInputLabel-root { color: var(--ax-soft) !important; }
+.ax-main .MuiInputLabel-root.Mui-focused, html.ax-html .MuiDialog-root .MuiInputLabel-root.Mui-focused { color: #fff !important; }
+.ax-main input::placeholder, .ax-main textarea::placeholder,
+html.ax-html .MuiDialog-root input::placeholder, html.ax-html .MuiDialog-root textarea::placeholder {
+  color: rgba(255, 255, 255, .38) !important; opacity: 1;
+}
+.ax-main input[type="date"], .ax-main input[type="datetime-local"], .ax-main input[type="time"],
+html.ax-html .MuiDialog-root input[type="date"], html.ax-html .MuiDialog-root input[type="datetime-local"] { color-scheme: dark; }
+.ax-main .MuiSelect-select, html.ax-html .MuiDialog-root .MuiSelect-select { border-radius: 16px !important; }
+.ax-main .MuiSelect-icon, html.ax-html .MuiDialog-root .MuiSelect-icon {
+  color: rgba(255, 255, 255, .75) !important; transition: transform .28s var(--ax-ease), color .2s ease;
+}
+.ax-main .MuiSelect-iconOpen, html.ax-html .MuiDialog-root .MuiSelect-iconOpen { color: var(--ax-red-soft) !important; }
+
+/* Dropdown / menu (portale): vetro scuro, pillole, selezionato bianco */
+html.ax-html .MuiPopover-paper, html.ax-html .MuiMenu-paper, html.ax-html .MuiAutocomplete-popper .MuiPaper-root {
+  background:
+    radial-gradient(320px 160px at 50% 0%, rgba(229, 9, 20, .14), transparent 72%),
+    rgba(20, 20, 24, .97) !important;
+  border: 1px solid var(--ax-line-strong) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 32px 80px rgba(0, 0, 0, .65), var(--ax-glow) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  color: #fff !important;
+  overflow: hidden auto;
+}
+html.ax-html .MuiMenu-list, html.ax-html .MuiAutocomplete-listbox { padding: 6px !important; }
+html.ax-html .MuiMenuItem-root, html.ax-html .MuiAutocomplete-option {
+  min-height: 44px; margin: 2px 0; border-radius: 14px !important;
+  color: rgba(255, 255, 255, .84) !important; font-size: 14.5px;
+  transition: background-color .18s ease, color .18s ease, transform .18s var(--ax-ease);
+}
+html.ax-html .MuiMenuItem-root:hover, html.ax-html .MuiAutocomplete-option:hover,
+html.ax-html .MuiAutocomplete-option.Mui-focused {
+  background: var(--ax-glass-strong) !important; color: #fff !important; transform: translateX(2px);
+}
+html.ax-html .MuiMenuItem-root.Mui-selected, html.ax-html .MuiMenuItem-root.Mui-selected:hover,
+html.ax-html .MuiAutocomplete-option[aria-selected="true"] {
+  background: linear-gradient(180deg, #fff, #e9e9ee) !important; color: #09090c !important; font-weight: 720;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+}
+html.ax-html .MuiMenuItem-root.Mui-disabled { opacity: .42; }
+html.ax-html .MuiListSubheader-root { background: transparent; color: var(--ax-dim); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+
+/* Switch / checkbox / radio: rosso del sito, mai verdi/blu legacy */
+.ax-main .MuiSwitch-track, html.ax-html .MuiDialog-root .MuiSwitch-track {
+  border-radius: 999px !important; background: rgba(255, 255, 255, .26) !important; opacity: 1 !important;
+}
+.ax-main .MuiSwitch-switchBase.Mui-checked, html.ax-html .MuiDialog-root .MuiSwitch-switchBase.Mui-checked { color: #fff !important; }
+.ax-main .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track,
+html.ax-html .MuiDialog-root .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
+  background: var(--ax-grad) !important; opacity: 1 !important; box-shadow: var(--ax-glow);
+}
+.ax-main .MuiCheckbox-root, .ax-main .MuiRadio-root { color: rgba(255, 255, 255, .5) !important; }
+.ax-main .MuiCheckbox-root.Mui-checked, .ax-main .MuiRadio-root.Mui-checked,
+html.ax-html .MuiDialog-root .MuiCheckbox-root.Mui-checked { color: var(--ax-red) !important; }
+.ax-main .MuiFormControlLabel-label { color: rgba(255, 255, 255, .86); }
+
+/* ---------- Badge / chip / tab / paginazione ---------- */
+.ax-main .MuiChip-root, html.ax-html .MuiDialog-root .MuiChip-root {
+  border-radius: 999px !important; font-weight: 680 !important;
+  border: 1px solid var(--ax-line-strong); background: var(--ax-glass); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: transform .2s var(--ax-ease), background-color .2s ease;
+}
+.ax-main .MuiChip-clickable:hover { transform: translateY(-1px); background: var(--ax-glass-strong); }
+.ax-main .MuiChip-colorSuccess { background: rgba(70, 211, 105, .16) !important; color: #7ee89c !important; border-color: rgba(70, 211, 105, .34) !important; }
+.ax-main .MuiChip-colorError, .ax-main .MuiChip-colorPrimary {
+  background: rgba(229, 9, 20, .18) !important; color: #ffb4b9 !important; border-color: rgba(229, 9, 20, .42) !important;
+}
+.ax-main .MuiChip-colorWarning { background: rgba(252, 211, 77, .14) !important; color: #fcd34d !important; border-color: rgba(252, 211, 77, .32) !important; }
+.ax-main .MuiChip-colorInfo { background: var(--ax-glass-strong) !important; color: #fff !important; }
+.ax-main .MuiChip-deleteIcon { color: rgba(255, 255, 255, .6) !important; }
+.ax-main .MuiChip-deleteIcon:hover { color: #ffb4b9 !important; }
+.ax-main .MuiBadge-badge { background: var(--ax-grad); color: #fff; font-weight: 800; box-shadow: var(--ax-glow); }
+.ax-main .MuiAvatar-root { border: 1px solid var(--ax-line-strong); background: var(--ax-glass-strong); font-weight: 750; }
+
+.ax-main .MuiTabs-root {
+  min-height: 48px; padding: 5px; border-radius: 999px;
+  background: rgba(20, 20, 24, .9); border: 1px solid var(--ax-line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 18px 44px rgba(0, 0, 0, .4);
+  width: fit-content; max-width: 100%;
+}
+.ax-main .MuiTabs-indicator { display: none; }
+.ax-main .MuiTab-root {
+  min-height: 38px; border-radius: 999px; text-transform: none !important;
+  font-weight: 680 !important; color: rgba(255, 255, 255, .68) !important;
+  transition: background-color .25s ease, color .25s ease, transform .2s var(--ax-ease);
+}
+.ax-main .MuiTab-root:hover { color: #fff !important; }
+.ax-main .MuiTab-root.Mui-selected {
+  background: linear-gradient(180deg, #fff, #e9e9ee); color: #09090c !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.ax-main .MuiPaginationItem-root {
+  border-radius: 999px !important; color: rgba(255, 255, 255, .78) !important;
+  border: 1px solid transparent; transition: background-color .2s ease, transform .2s var(--ax-ease);
+}
+.ax-main .MuiPaginationItem-root:hover { background: var(--ax-glass-strong) !important; color: #fff !important; transform: translateY(-1px); }
+.ax-main .MuiPaginationItem-root.Mui-selected {
+  background: linear-gradient(180deg, #fff, #e9e9ee) !important; color: #09090c !important; font-weight: 800;
+}
+.ax-main .MuiTablePagination-root { color: var(--ax-soft); }
+.ax-main .MuiTablePagination-select { border-radius: 999px; }
+
+/* ---------- Tabelle (MUI e tabelle semplici di shared.tableSx) ---------- */
+.ax-main .MuiTableContainer-root {
+  border-radius: 22px !important; border: 1px solid var(--ax-line) !important;
+  background: linear-gradient(160deg, rgba(255,255,255,.04), transparent 46%), var(--ax-panel) !important;
+  box-shadow: var(--ax-shadow); overflow: auto;
+}
+.ax-main .MuiTableHead-root .MuiTableCell-root, .ax-main table th {
+  color: var(--ax-dim) !important; font-size: 12px !important; font-weight: 800 !important;
+  letter-spacing: .07em !important; text-transform: uppercase; background: rgba(255, 255, 255, .035) !important;
+}
+.ax-main .MuiTableCell-root { border-bottom-color: rgba(255, 255, 255, .07) !important; color: rgba(255, 255, 255, .88); }
+.ax-main .MuiTableBody-root .MuiTableRow-root { transition: background-color .18s ease; }
+.ax-main .MuiTableBody-root .MuiTableRow-root:hover { background: rgba(229, 9, 20, .06) !important; }
+.ax-main table td { transition: background-color .18s ease; }
+.ax-main table tbody tr:hover td { background: rgba(229, 9, 20, .07) !important; }
+.ax-main table img, .ax-main .MuiTableCell-root img { border-radius: 10px; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.ax-main .MuiListItemButton-root { border-radius: 16px !important; transition: background-color .2s ease, transform .2s var(--ax-ease); }
+.ax-main .MuiListItemButton-root:hover { background: var(--ax-glass) !important; transform: translateX(2px); }
+.ax-main .MuiListItemButton-root.Mui-selected { background: #fff !important; color: #09090c !important; }
+
+/* ---------- Alert / toast / modali / tooltip ---------- */
+.ax-main .MuiAlert-root, html.ax-html .MuiDialog-root .MuiAlert-root {
+  border-radius: 18px !important; align-items: center;
+  background: linear-gradient(160deg, rgba(255,255,255,.05), transparent 55%), rgba(20, 20, 24, .96) !important;
+  border: 1px solid var(--ax-line-strong) !important; color: #fff !important;
+  box-shadow: var(--ax-shadow); animation: ax-page-in .35s var(--ax-ease) both;
+}
+.ax-main .MuiAlert-standardError, html.ax-html .MuiDialog-root .MuiAlert-standardError { border-color: rgba(229, 9, 20, .5) !important; background: linear-gradient(160deg, rgba(229,9,20,.18), transparent 60%), rgba(20,20,24,.96) !important; }
+.ax-main .MuiAlert-standardSuccess { border-color: rgba(70, 211, 105, .4) !important; }
+.ax-main .MuiAlert-standardWarning { border-color: rgba(252, 211, 77, .38) !important; }
+.ax-main .MuiAlert-icon { color: var(--ax-red-soft) !important; }
+.ax-main .MuiAlert-standardSuccess .MuiAlert-icon { color: #7ee89c !important; }
+.ax-main .MuiAlert-standardWarning .MuiAlert-icon { color: #fcd34d !important; }
+.ax-main .MuiAlert-action .MuiIconButton-root { color: rgba(255, 255, 255, .75); }
+
+html.ax-html .MuiSnackbar-root .MuiSnackbarContent-root,
+html.ax-html .MuiSnackbar-root .MuiAlert-root {
+  border-radius: 999px !important; padding: 8px 10px 8px 18px !important;
+  background: rgba(20, 20, 24, .97) !important; border: 1px solid var(--ax-line-strong) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 26px 64px rgba(0,0,0,.6), var(--ax-glow) !important;
+  color: #fff !important; font-weight: 650;
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+}
+html.ax-html .MuiSnackbar-root .MuiAlert-standardError { border-color: rgba(229, 9, 20, .6) !important; }
+html.ax-html .MuiSnackbar-root .MuiAlert-standardSuccess { border-color: rgba(70, 211, 105, .5) !important; }
+
+html.ax-html .MuiBackdrop-root { background: rgba(4, 4, 6, .72) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html.ax-html .MuiDialog-paper {
+  border-radius: 28px !important; border-color: var(--ax-line-strong) !important;
+  background:
+    radial-gradient(520px 240px at 50% 0%, rgba(229, 9, 20, .15), transparent 72%),
+    linear-gradient(165deg, rgba(255,255,255,.05), transparent 48%), #141418 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 44px 110px rgba(0,0,0,.7), var(--ax-glow) !important;
+  overflow: hidden auto;
+}
+html.ax-html .MuiDialogTitle-root { font-family: "Sora", "Inter", sans-serif !important; font-weight: 750 !important; letter-spacing: -.02em; padding: 24px 26px 10px !important; }
+html.ax-html .MuiDialogContent-root { padding: 14px 26px !important; color: rgba(255, 255, 255, .88); }
+html.ax-html .MuiDialogActions-root { padding: 14px 22px 22px !important; gap: 8px; flex-wrap: wrap; }
+html.ax-html .MuiTooltip-tooltip {
+  background: rgba(20, 20, 24, .97) !important; border: 1px solid var(--ax-line-strong);
+  border-radius: 12px !important; font-size: 12.5px !important; padding: 7px 11px !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+}
+
+/* ---------- Loading / progress / empty ---------- */
+.ax-main .MuiCircularProgress-root, html.ax-html .MuiDialog-root .MuiCircularProgress-root { color: var(--ax-red) !important; filter: drop-shadow(0 0 10px rgba(229, 9, 20, .55)); }
+.ax-main .MuiLinearProgress-root, html.ax-html .MuiDialog-root .MuiLinearProgress-root {
+  height: 8px; border-radius: 999px !important; background: rgba(255, 255, 255, .1) !important; overflow: hidden;
+}
+.ax-main .MuiLinearProgress-bar, html.ax-html .MuiDialog-root .MuiLinearProgress-bar {
+  border-radius: 999px !important; background: var(--ax-grad) !important;
+  box-shadow: 0 0 14px rgba(229, 9, 20, .65); transition: transform .45s var(--ax-ease) !important;
+}
+.ax-main .MuiSkeleton-root { background: rgba(255, 255, 255, .08) !important; border-radius: 16px; }
+.ax-main .MuiSkeleton-root::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent); }
+
+/* Utility condivise per stati vuoti/caricamento delle pagine */
+.ax-empty, .ax-loading {
+  min-height: 240px; display: grid; place-items: center; text-align: center; gap: 10px;
+  padding: 36px 24px; border-radius: 24px; border: 1px dashed rgba(255, 255, 255, .18);
+  background: radial-gradient(420px 200px at 50% 0%, rgba(229,9,20,.1), transparent 72%), rgba(255,255,255,.025);
+  color: var(--ax-soft); animation: ax-page-in .4s var(--ax-ease) both;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1023px) {
+  .ax-top__role { display: none; }
+  .ax-main .MuiTabs-root { width: 100%; overflow-x: auto; }
+  .ax-main .MuiButton-root { min-height: 44px; }
+  .ax-main .MuiChip-root { min-height: 30px; }
+  html.ax-html .MuiDialog-paper { border-radius: 24px !important; }
+  html.ax-html .MuiDialogTitle-root { padding: 20px 20px 8px !important; }
+  html.ax-html .MuiDialogContent-root { padding: 12px 20px !important; }
+  html.ax-html .MuiDialogActions-root { padding: 12px 16px 18px !important; }
+  html.ax-html .MuiDialogActions-root .MuiButton-root { flex: 1 1 auto; min-height: 46px; }
+  html.ax-html .MuiMenu-paper, html.ax-html .MuiPopover-paper { max-width: calc(100vw - 24px) !important; border-radius: 20px !important; }
+  html.ax-html .MuiMenuItem-root { min-height: 48px; }
+  html.ax-html .MuiSnackbar-root { left: 12px !important; right: 12px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important; }
+  html.ax-html .MuiSnackbar-root .MuiAlert-root,
+  html.ax-html .MuiSnackbar-root .MuiSnackbarContent-root { width: 100%; border-radius: 20px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-main > *, .ax-main .MuiAlert-root, .ax-empty, .ax-loading { animation: none !important; }
+  .ax *, html.ax-html .MuiDialog-root *, html.ax-html .MuiMenu-paper * { transition: none !important; }
+  .ax-nav__item:hover, .ax-foot__btn:hover, .ax-main .MuiButton-root:hover { transform: none !important; }
+}

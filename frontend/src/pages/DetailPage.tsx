@@ -26,6 +26,8 @@ import "./detail/detail-page.css";
 import "./detail/detail-cinematic.css";
 import "./detail/detail-mobile.css";
 import "./detail/detail-hero-v2.css";
+import { useCurrentUser } from "src/hooks/useCurrentUser";
+import { isEarlyAccessActive, planEntitlements } from "src/utils/premiumAccess";
 
 export async function loader() {
   return null;
@@ -61,7 +63,8 @@ export function Component() {
     if (catalog.isPending) return <DetailSkeleton />;
     return <div className="dp-state" role="status">{catalog.isError ? "Catalogo temporaneamente non disponibile." : "Titolo non disponibile."} <Link to="/">Home</Link></div>;
   }
-  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} qualityHeight={item.height} addedAt={item.added_at} />;
+  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} qualityHeight={item.height} addedAt={item.added_at}
+    earlyUntil={item.early_until} earlyEpisodes={item.early_episodes} />;
 }
 
 /** Skeleton scheda: stessa sagoma della hero (titolo, meta, CTA), mai testo isolato. */
@@ -78,7 +81,7 @@ function DetailSkeleton() {
   );
 }
 
-function TitleDetail({ episodes, qualityHeight, addedAt }) {
+function TitleDetail({ episodes, qualityHeight, addedAt, earlyUntil, earlyEpisodes }) {
   const { mediaType, id } = useParams();
   const navigate = useNavigate();
   const mediaId = parseMediaId(id);
@@ -140,17 +143,33 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
     };
   }, [data, playbackTarget, episodes]);
 
+  // Accesso anticipato: nelle prime 24 ore guarda/scarica solo Unlimited
+  // (e admin). Per gli altri la scheda resta visibile, Guarda è un upsell.
+  const { user: currentUser } = useCurrentUser();
+  const entitlements = planEntitlements(currentUser || null);
+  const targetEarlyUntil = typeSlug === "tv"
+    ? earlyEpisodes?.[playbackTarget.season + ":" + playbackTarget.episode] || null
+    : earlyUntil || null;
+  const targetEarlyActive = isEarlyAccessActive(targetEarlyUntil);
+  const targetEarlyLocked = targetEarlyActive && !entitlements.earlyAccess;
+  const episodeEarlyLocked = useCallback((season, episode) => {
+    const until = earlyEpisodes?.[season + ":" + episode];
+    return isEarlyAccessActive(until) && !entitlements.earlyAccess;
+  }, [earlyEpisodes, entitlements.earlyAccess]);
+
   const watchTorrent = useCallback(() => {
+    if (targetEarlyLocked) { navigate("/premium"); return; }
     window.scrollTo(0, 0);
     navigate("/" + MAIN_PATH.watch + "/" + typeSlug + "/" + mediaId +
       (typeSlug === "tv" ? "?s=" + playbackTarget.season + "&e=" + playbackTarget.episode : ""));
-  }, [navigate, typeSlug, mediaId, playbackTarget]);
+  }, [navigate, typeSlug, mediaId, playbackTarget, targetEarlyLocked]);
 
   const playEpisode = useCallback((season, episode) => {
     if (!episodes[season]?.includes(episode)) return;
+    if (episodeEarlyLocked(season, episode)) { navigate("/premium"); return; }
     window.scrollTo(0, 0);
     navigate("/" + MAIN_PATH.watch + "/tv/" + mediaId + "?s=" + season + "&e=" + episode);
-  }, [episodes, mediaId, navigate]);
+  }, [episodes, mediaId, navigate, episodeEarlyLocked]);
 
   // I film non hanno la tab Episodi: si parte da Trailer, mai nessuna attiva.
   const [activeTab, setActiveTab] = useState(typeSlug === "tv" ? "episodi" : "trailer");
@@ -250,6 +269,11 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
         addedAt={addedAt}
         episodesCount={episodesCount}
         playback={playbackTarget}
+        earlyUntil={targetEarlyUntil}
+        earlyActive={targetEarlyActive}
+        earlyLocked={targetEarlyLocked}
+        download={{ mediaType: typeSlug, tmdbId: mediaId,
+          season: playbackTarget.season, episode: playbackTarget.episode }}
         onTrailer={() => goToSection("trailer", "dc-section-trailer")}
       />
 
@@ -281,6 +305,9 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
             availableEpisodes={episodes}
             fallbackStill={data.backdropUrl}
             qualityHeight={qualityHeight}
+            earlyEpisodes={earlyEpisodes}
+            earlyLockedFor={episodeEarlyLocked}
+            seriesTitle={data.title}
             onPlayEpisode={playEpisode}
           />
           </div>

@@ -48,6 +48,16 @@ def test_seed_creates_full_catalog_once():
     assert by_id["pro-3-mesi"]["duration_days"] == 90
     assert by_id["pro-3-mesi"]["name"] == "Pro · 3 mesi"
     assert any(f.startswith("__monthly_price_cents=") for f in by_id["pro-3-mesi"]["features"])
+    # Specifiche approvate: Base 720p senza download, Pro 1080p + download
+    # 1080p, Unlimited 4K + download 4K + accesso anticipato.
+    assert "Fino a 720p" in by_id["base-mensile"]["features"]
+    assert "Senza download" in by_id["base-mensile"]["features"]
+    assert "Fino a 1080p" in by_id["pro-mensile"]["features"]
+    assert "Download fino a 1080p" in by_id["pro-mensile"]["features"]
+    assert "Fino a 4K" in by_id["unlimited-mensile"]["features"]
+    assert "Download fino a 4K" in by_id["unlimited-mensile"]["features"]
+    assert any("Accesso anticipato" in f for f in by_id["unlimited-mensile"]["features"])
+    assert not any("Accesso anticipato" in f for f in by_id["pro-mensile"]["features"])
 
 
 def test_seed_never_overwrites_or_duplicates_admin_plans():
@@ -68,7 +78,7 @@ def test_seed_never_overwrites_or_duplicates_admin_plans():
     assert premium.seed_premium_plans(plans, "2026-12-13T00:00:00+00:00") == 0
 
 
-def test_refresh_updates_only_seeded_plan_quality_and_platforms():
+def test_refresh_updates_only_seeded_plan_specs():
     # Piani seedati dalla v2.27.0 con le vecchie specifiche + un piano admin.
     seeded = [
         {"id": "base-mensile", "name": "Base · Mensile", "price_cents": 499, "duration_days": 30,
@@ -84,9 +94,15 @@ def test_refresh_updates_only_seeded_plan_quality_and_platforms():
     plans = FakePlans(seeded)
     assert premium.refresh_seeded_plan_features(plans, "2026-12-13T12:00:00+00:00") == 3
     by_id = {d["id"]: d for d in plans.docs}
-    assert "Fino a 1080p" in by_id["base-mensile"]["features"]
-    assert "Fino a 4K" in by_id["pro-mensile"]["features"]
+    # Valori approvati riallineati, righe mancanti aggiunte, meta intatta.
+    assert "Fino a 720p" in by_id["base-mensile"]["features"]
+    assert "Senza download" in by_id["base-mensile"]["features"]
+    assert "__monthly_price_cents=499" in by_id["base-mensile"]["features"]
+    assert "Fino a 1080p" in by_id["pro-mensile"]["features"]
+    assert "Download fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Fino a 4K" in by_id["unlimited-annuale"]["features"]
+    assert "Download fino a 4K" in by_id["unlimited-annuale"]["features"]
+    assert any("Accesso anticipato" in f for f in by_id["unlimited-annuale"]["features"])
     assert not any("Prime Visioni" in f for d in plans.docs[:3] for f in d["features"])
     assert any("piattaforme" in f for f in by_id["base-mensile"]["features"])
     # Prezzi intatti e piano admin mai toccato; secondo giro idempotente.

@@ -62,7 +62,7 @@ export function PaymentsTable({ items, onRefund, compact = false }) {
             <td><Typography sx={{ fontWeight: 700 }}>{euro(t.amount_cents, t.currency)}</Typography></td>
             <td><Chip size="small" label={t.provider === 'stripe' ? 'Stripe' : 'PayPal'} sx={{ bgcolor: t.provider === 'stripe' ? 'rgba(99,91,255,0.2)' : 'rgba(0,112,186,0.25)', color: '#fff', fontWeight: 600 }} /></td>
             <td><Chip size="small" label={STATUS_IT[t.status] || t.status} data-testid={`payment-status-${t.id}`} sx={{ bgcolor: 'rgba(255,255,255,0.06)', color: STATUS_COLOR[t.status] || '#fff', fontWeight: 600 }} /></td>
-            <td><Typography sx={{ fontSize: 11.5, color: 'grey.500', fontFamily: 'monospace' }}>{t.provider_payment_id || t.session_id || t.order_id || t.id.slice(0, 8)}</Typography>{t.refund_id && <Typography sx={{ fontSize: 11, color: '#60a5fa' }}>Rimborso {t.refund_id}</Typography>}</td>
+            <td><Typography sx={{ fontSize: 11.5, color: 'grey.500', fontFamily: 'monospace' }}>{t.provider_payment_id || t.session_id || t.order_id || t.id.slice(0, 8)}</Typography>{t.refund_id && <Typography sx={{ fontSize: 11, color: '#ff8a93' }}>Rimborso {t.refund_id}</Typography>}</td>
             <td style={{ textAlign: 'right' }}>{t.status === 'paid' && <Button size="small" startIcon={<ReplayIcon />} onClick={() => onRefund(t)} data-testid={`payment-refund-${t.id}`} sx={{ color: '#fbbf24', textTransform: 'none' }}>Rimborsa</Button>}</td>
           </tr>
         ))}
@@ -87,7 +87,7 @@ const PaymentsPage: React.FC = () => {
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 3 }}>
         <Stat label="Incasso" value={euro(data?.stats?.revenue_cents)} color="#4ade80" testId="payments-stat-revenue" />
         <Stat label="Pagati" value={data?.stats?.paid ?? '—'} testId="payments-stat-paid" />
-        <Stat label="Rimborsati" value={data?.stats?.refunded ?? '—'} color="#60a5fa" testId="payments-stat-refunded" />
+        <Stat label="Rimborsati" value={data?.stats?.refunded ?? '—'} color="#ff8a93" testId="payments-stat-refunded" />
         <Stat label="In attesa" value={data?.stats?.pending ?? '—'} color="#fbbf24" testId="payments-stat-pending" />
       </Box>
       <Box sx={{ ...cardSx, p: 2.5 }}>

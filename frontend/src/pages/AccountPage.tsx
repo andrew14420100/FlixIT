@@ -214,7 +214,7 @@ function SubscriptionSection({ user }) {
         <Box sx={{ width: 52, height: 52, borderRadius: "14px", display: "grid", placeItems: "center", bgcolor: active ? "#E50914" : "rgba(255,255,255,0.08)" }}><WorkspacePremiumIcon sx={{ color: "#fff", fontSize: 28 }} /></Box>
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <Typography data-testid="subscription-status" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 16, color: "#fff" }}>{premiumLabel(user)}</Typography>
-          <Typography sx={{ color: "#A3A3A3", fontSize: 13, mt: 0.3 }}>{active ? (user.premium?.plan_name ? `Piano ${user.premium.plan_name}` : "Accesso completo alle sezioni Premium") : "Sblocca Prime Visioni e Cinema d'Autore."}</Typography>
+          <Typography sx={{ color: "#A3A3A3", fontSize: 13, mt: 0.3 }}>{active ? (user.premium?.plan_name ? `Piano ${user.premium.plan_name}` : "Accesso completo alle sezioni Premium") : "Fino a 4K, download e accesso anticipato con Unlimited."}</Typography>
         </Box>
         {user.role !== "superadmin" && <Box component="button" type="button" onClick={() => navigate("/premium")} data-testid="subscription-upgrade" sx={btnSx}>{active ? "Estendi / cambia piano" : "Passa a Premium"}</Box>}
       </Box>

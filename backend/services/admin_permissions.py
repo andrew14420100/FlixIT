@@ -1,9 +1,11 @@
 """
 Ruoli e permessi del pannello di amministrazione.
 
-- Il superadmin può tutto ed è l'unico a gestire amministratori, ruoli e impostazioni di sicurezza.
-- Ogni amministratore ha un ruolo (`admin_roles`): un insieme di permessi definito dal superadmin.
-  Alcuni ruoli predefiniti fanno da modello e si possono modificare.
+- Il superadmin (proprietario) può tutto ed è l'unico a gestire amministratori e impostazioni di sicurezza.
+- Ogni amministratore nominato vede e usa tutte le sezioni e funzioni del pannello come il
+  superadmin: nessun permesso granulare lo limita. Restano riservate al proprietario solo le
+  azioni già esistenti: gestire amministratori/ruoli, impostazioni di sicurezza, cambio
+  ruolo/email e azzeramento 2FA altrui, azioni su altri amministratori.
 - Il controllo è uno solo, dentro l'autenticazione admin (server_core.require_role): ogni rotta
   /api/admin/... è legata a un permesso; una rotta non prevista qui è riservata al superadmin.
 """
@@ -61,7 +63,7 @@ PERMISSION_GROUPS = [
 ALL_PERMISSIONS: List[str] = [key for group in PERMISSION_GROUPS for key, _ in group["items"]]
 
 BUILTIN_ROLES = [
-    {"id": "completo", "name": "Amministratore completo", "description": "Tutti i permessi tranne la gestione di amministratori e sicurezza.",
+    {"id": "completo", "name": "Amministratore completo", "description": "Tutti i permessi: admin e superadmin hanno gli stessi poteri.",
      "permissions": {k: True for k in ALL_PERMISSIONS}},
     {"id": "redazione", "name": "Redazione contenuti", "description": "Catalogo, home, uscite, Top 10 e Telegram.",
      "permissions": {k: True for k in ("catalog_view", "catalog_edit", "home_view", "home_edit", "telegram_view", "telegram_manage", "logs_view")}},
@@ -90,6 +92,9 @@ ROUTES = [
     ("/api/admin/coming-streaming", "catalog_view", "catalog_edit"),
     ("/api/admin/top10", "catalog_view", "catalog_edit"),
     ("/api/admin/studio", "catalog_view", "catalog_edit"),
+    ("/api/admin/watch-videos", "catalog_view", "catalog_edit"),  # Video Guarda: anche admin
+    ("/api/admin/torrent/settings", "settings_view", "settings_edit"),
+    ("/api/admin/torrent", "catalog_view", "catalog_edit"),  # fonti, feed e import Bunny (Studio)
     ("/api/admin/tv", "catalog_view", "catalog_edit"),  # marker intro/recap episodi (Studio)
     ("/api/admin/tmdb", "catalog_view", "catalog_view"),
     ("/api/admin/hero", "home_view", "home_edit"),
@@ -101,8 +106,8 @@ ROUTES = [
     ("/api/admin/telegram", "telegram_view", "telegram_manage"),
     ("/api/admin/settings", "settings_view", "settings_edit"),
     ("/api/admin/logs", "logs_view", "logs_view"),
-    ("/api/admin/security/events", "security_view", "__superadmin__"),
-    ("/api/admin/security/summary", "security_view", "__superadmin__"),
+    ("/api/admin/security/events", "security_view", "__admin__"),
+    ("/api/admin/security/summary", "security_view", "__admin__"),
 ]
 
 USER_ROUTE = re.compile(r"^/api/admin/users(?:/([^/]+))?(/.*)?$")
@@ -113,8 +118,10 @@ def _now():
 
 
 def required_permission(path: str, method: str) -> Optional[str]:
-    """Permesso richiesto per una rotta admin; None = libera per ogni admin;
-    "__superadmin__" = solo superadmin (anche per tutte le rotte non previste)."""
+    """Permesso storico richiesto per una rotta admin; None = libera per
+    ogni admin; "__admin__" = admin/superadmin (anche rotte non previste).
+    Oggi admin e superadmin hanno tutti i permessi: la mappa resta come
+    inventario delle rotte per i test."""
     path = str(path or "").rstrip("/") or "/"
     method = str(method or "GET").upper()
     reading = method in ("GET", "HEAD", "OPTIONS")
@@ -137,7 +144,7 @@ def required_permission(path: str, method: str) -> Optional[str]:
             return "users_reset_password"
         if rest == "" and method == "DELETE":
             return "users_delete"
-        return "__superadmin__"  # cambio di ruolo/email (PATCH), 2FA altrui e il resto
+        return "__admin__"  # cambio di ruolo/email (PATCH), 2FA altrui e il resto
     if path.startswith("/api/admin/ads"):
         if reading:
             return "ads_view"
@@ -147,7 +154,7 @@ def required_permission(path: str, method: str) -> Optional[str]:
     for prefix, view, edit in ROUTES:
         if path == prefix or path.startswith(prefix + "/"):
             return view if reading else edit
-    return "__superadmin__"
+    return "__admin__"
 
 
 class RoleIn(BaseModel):
@@ -189,32 +196,47 @@ def register_admin_permissions(app, core, security):
         return roles.find_one({"id": rid}, {"_id": 0}) if rid else None
 
     def effective(user: dict) -> Dict[str, bool]:
-        if (user or {}).get("role") == "superadmin":
+        # Admin = superadmin: tutti i permessi, qualunque ruolo storico.
+        if (user or {}).get("role") in ("admin", "superadmin"):
             return {k: True for k in ALL_PERMISSIONS}
-        perms = (role_of(user) or {}).get("permissions") or {}
-        return {k: bool(perms.get(k)) for k in ALL_PERMISSIONS}
+        return {k: False for k in ALL_PERMISSIONS}
 
     def authorize(user: dict, path: str, method: str):
-        """Chiamata da require_role per ogni richiesta admin."""
+        """Chiamata da require_role per ogni richiesta admin.
+
+        Admin e superadmin possono tutto; l'unico limite è che un admin non
+        agisce sull'account superadmin del proprietario (modifica,
+        sospensione, eliminazione, 2FA, link di accesso, Premium...).
+        La promozione a superadmin è controllata nell'endpoint, perché il
+        ruolo richiesto sta nel corpo della richiesta.
+        """
+        if user.get("role") not in ("admin", "superadmin"):
+            raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Permessi insufficienti"})
         if user.get("role") == "superadmin":
             return
-        needed = required_permission(path, method)
-        if needed is None:
+        if str(method).upper() in ("GET", "HEAD", "OPTIONS"):
             return
-        if needed == "__superadmin__" or not effective(user).get(needed):
-            raise HTTPException(status_code=403, detail={"code": "forbidden", "permission": needed, "message": "Il tuo ruolo non comprende questa azione"})
-        m = USER_ROUTE.match(str(path).rstrip("/"))
-        if m and m.group(1) and m.group(1) != "manual-create" and str(method).upper() not in ("GET", "HEAD"):
-            target = users.find_one({"id": m.group(1)}, {"_id": 0, "role": 1})
-            if target and target.get("role") in ("admin", "superadmin"):
-                raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Solo il superadmin può agire su altri amministratori"})
+        clean = str(path or "").rstrip("/")
+        target_id = None
+        m = USER_ROUTE.match(clean)
+        if m and m.group(1) and m.group(1) != "manual-create":
+            target_id = m.group(1)
+        else:
+            m = re.match(r"^/api/admin/admins/([^/]+)(?:/.*)?$", clean)
+            if m:
+                target_id = m.group(1)
+        if target_id:
+            target = users.find_one({"id": target_id}, {"_id": 0, "role": 1})
+            if target and target.get("role") == "superadmin":
+                raise HTTPException(status_code=403, detail={
+                    "code": "owner_only",
+                    "message": "Solo il superadmin può agire sull'account superadmin"})
 
     def groups_payload():
         return [{"id": g["id"], "label": g["label"], "items": [{"key": k, "label": label} for k, label in g["items"]]} for g in PERMISSION_GROUPS]
 
-    def require_superadmin(admin=Depends(core.get_current_admin)):
-        if admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo il superadmin")
+    def require_admin_full(admin=Depends(core.get_current_admin)):
+        # Admin e superadmin hanno gli stessi poteri (Team, ruoli inclusi).
         return admin
 
     router = APIRouter()
@@ -222,11 +244,13 @@ def register_admin_permissions(app, core, security):
     @router.get("/api/admin/permissions/me")
     def my_permissions(admin=Depends(core.get_current_admin)):
         role = role_of(admin)
-        return {"role": admin.get("role"), "admin_role": {"id": role["id"], "name": role["name"]} if role else None,
+        return {"role": admin.get("role"),
+                "is_owner": admin.get("role") == "superadmin",
+                "admin_role": {"id": role["id"], "name": role["name"]} if role else None,
                 "permissions": effective(admin), "groups": groups_payload()}
 
     @router.get("/api/admin/roles")
-    def list_roles(admin=Depends(require_superadmin)):
+    def list_roles(admin=Depends(require_admin_full)):
         items = []
         for r in roles.find({}, {"_id": 0}).sort("name", 1):
             r["admins"] = users.count_documents({"role": "admin", "admin_role_id": r["id"]})
@@ -237,7 +261,7 @@ def register_admin_permissions(app, core, security):
         return {k: bool(perms.get(k)) for k in ALL_PERMISSIONS}
 
     @router.post("/api/admin/roles")
-    def create_role(data: RoleIn, admin=Depends(require_superadmin)):
+    def create_role(data: RoleIn, admin=Depends(require_admin_full)):
         doc = {"id": str(uuid.uuid4()), "name": data.name.strip(), "description": data.description.strip(),
                "permissions": _clean(data.permissions), "builtin": False, "created_at": _now(), "updated_at": _now()}
         roles.insert_one(dict(doc))
@@ -245,7 +269,7 @@ def register_admin_permissions(app, core, security):
         return doc
 
     @router.put("/api/admin/roles/{role_id}")
-    def update_role(role_id: str, data: RoleIn, admin=Depends(require_superadmin)):
+    def update_role(role_id: str, data: RoleIn, admin=Depends(require_admin_full)):
         if not roles.find_one({"id": role_id}):
             raise HTTPException(status_code=404, detail="Ruolo non trovato")
         update = {"name": data.name.strip(), "description": data.description.strip(), "permissions": _clean(data.permissions), "updated_at": _now()}
@@ -254,7 +278,7 @@ def register_admin_permissions(app, core, security):
         return roles.find_one({"id": role_id}, {"_id": 0})
 
     @router.delete("/api/admin/roles/{role_id}")
-    def delete_role(role_id: str, admin=Depends(require_superadmin)):
+    def delete_role(role_id: str, admin=Depends(require_admin_full)):
         role = roles.find_one({"id": role_id})
         if not role:
             raise HTTPException(status_code=404, detail="Ruolo non trovato")
@@ -267,7 +291,7 @@ def register_admin_permissions(app, core, security):
         return {"ok": True}
 
     @router.get("/api/admin/admins")
-    def list_admins(admin=Depends(require_superadmin)):
+    def list_admins(admin=Depends(require_admin_full)):
         items = []
         for row in users.find({"role": {"$in": ["admin", "superadmin"]}}, {"_id": 0, "password": 0}).sort("email", 1):
             role = role_of(row)
@@ -280,7 +304,7 @@ def register_admin_permissions(app, core, security):
         return {"items": items}
 
     @router.put("/api/admin/admins/{user_id}/role")
-    def assign_role(user_id: str, data: AssignIn, admin=Depends(require_superadmin)):
+    def assign_role(user_id: str, data: AssignIn, admin=Depends(require_admin_full)):
         target = users.find_one({"id": user_id}, {"_id": 0, "password": 0})
         if not target or target.get("role") not in ("admin", "user"):
             raise HTTPException(status_code=404, detail="Utente non trovato o superadmin")
@@ -292,7 +316,9 @@ def register_admin_permissions(app, core, security):
         return {"ok": True}
 
     @router.post("/api/admin/admins/{user_id}/demote")
-    def demote(user_id: str, admin=Depends(require_superadmin)):
+    def demote(user_id: str, admin=Depends(require_admin_full)):
+        if user_id == admin.get("id"):
+            raise HTTPException(status_code=400, detail="Non puoi toglierti il ruolo di amministratore")
         target = users.find_one({"id": user_id, "role": "admin"}, {"_id": 0, "password": 0})
         if not target:
             raise HTTPException(status_code=404, detail="Amministratore non trovato")

@@ -297,8 +297,8 @@ def register(app, db, get_current_user, get_current_admin, jwt_secret, log_admin
             upd["name"] = data.name.strip()[:60]
         unset = {}
         if upd.get("role") == "admin" and not u.get("admin_role_id"):
-            # Nuovo amministratore senza ruolo: parte dalla sola lettura (il superadmin lo cambia in «Team»).
-            upd["admin_role_id"] = "lettura"
+            # Nuovo amministratore: accesso completo come il superadmin (salvo riserve proprietario).
+            upd["admin_role_id"] = "completo"
         if "role" in upd and upd["role"] != "admin":
             unset["admin_role_id"] = ""
         users.update_one({"id": user_id}, {"$set": upd, **({"$unset": unset} if unset else {})})

@@ -20,7 +20,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           justifyContent: 'center',
           alignItems: 'center',
           minHeight: '100vh',
-          bgcolor: '#0a0a0a',
+          background: 'radial-gradient(720px 420px at 88% -6%, rgba(229,9,20,.16), transparent 68%), #09090c',
         }}
         data-testid="admin-loading"
       >
