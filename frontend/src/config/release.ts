@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.36.0",
+    releasedAt: "2026-12-15T01:18:15Z",
+    title: "Scheda ed episodi chiari da telefono",
+    changes: [
+      { text: "Anche da **telefono** la scheda di film e serie è a **tutto schermo** come sul computer: logo grande, informazioni compatte, **Riproduci** a tutta larghezza e azioni chiare.", kind: "major" },
+      { text: "Gli **episodi** da telefono sono rifatti: miniatura grande, numero **E1, E2…** evidente, titolo e durata leggibili e pulsante **Guarda episodio** su ogni scheda.", kind: "major" },
+    ],
+  },
+  {
     version: "2.35.2",
     releasedAt: "2026-12-15T00:58:06Z",
     title: "Stagioni leggibili per intero",
