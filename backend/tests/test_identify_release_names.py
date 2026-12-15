@@ -126,3 +126,79 @@ def test_explicit_tmdb_id_unchanged():
     key, _ = identify(fetch, "Qualsiasi cosa 2025 2160p [tmdb-123]")
     assert key == "movie/123"
     assert not any(path.startswith("/search/") for path, _ in fetch.calls)
+
+
+def year_aware_tmdb(catalog):
+    """Come fake_tmdb, ma il filtro anno esclude davvero i titoli di altri anni."""
+    calls = []
+
+    async def fetch(path, params=None):
+        calls.append((path, params))
+        if path.startswith("/search/"):
+            kind = path.split("/")[2]
+            results = catalog.get((kind, params["query"]), [])
+            year = params.get("primary_release_year") or params.get("first_air_date_year")
+            if year:
+                results = [x for x in results
+                           if (x.get("release_date") or x.get("first_air_date") or "")[:4] == year]
+            return {"results": results, "total_pages": 1}
+        parts = path.strip("/").split("/")
+        if len(parts) == 2:
+            return {"id": int(parts[1]), "title": "Titolo", "name": "Titolo"}
+        return {"episode_number": int(parts[-1])}
+
+    fetch.calls = calls
+    return fetch
+
+
+ENDGAME = {"id": 299534, "title": "Avengers: Endgame", "release_date": "2019-04-24"}
+
+
+def test_avengers_wrong_year_and_suffixes():
+    # Foto Bunny: anno 2026 sbagliato, [ID20489] non TMDB, suffisso _t1.
+    from services import bunny_stream
+    fetch = year_aware_tmdb({("movie", "Avengers Endgame"): [ENDGAME]})
+    target, _ = asyncio.run(bunny_stream.automatic_target(
+        "Avengers - Endgame [m2160p] [4K] (2026) [ID20489]_t1.mkv", fetch))
+    assert target == {"media_type": "movie", "tmdb_id": 299534, "season": None, "episode": None}
+    searches = [params for path, params in fetch.calls if path.startswith("/search/")]
+    assert searches[0]["primary_release_year"] == "2026"
+    assert "primary_release_year" not in searches[1]
+
+
+def test_wrong_year_ambiguity_still_rejected():
+    fetch = year_aware_tmdb({("movie", "Avengers Endgame"): [
+        ENDGAME, {"id": 1, "title": "Avengers: Endgame", "release_date": "2026-01-01"}]})
+    # Con anno 2026 il match è unico e vince quello: nessuna ambiguità.
+    key, _ = identify(fetch, "Avengers - Endgame (2026) [ID20489]_t1")
+    assert key == "movie/1"
+    fetch = year_aware_tmdb({("movie", "Avengers Endgame"): [
+        ENDGAME, {"id": 2, "title": "Avengers: Endgame", "release_date": "2020-01-01"}]})
+    # Anno sbagliato e due titoli esatti: resta pending, non sceglie a caso.
+    with pytest.raises(HTTPException) as error:
+        identify(fetch, "Avengers - Endgame (2026) [ID20489]_t1")
+    assert error.value.status_code == 422
+
+
+def test_copy_suffixes_ignored_without_year():
+    fetch = fake_tmdb({("movie", "Avengers Endgame"): [ENDGAME]})
+    key, _ = identify(fetch, "Avengers - Endgame [ID20489]_t1")
+    assert key == "movie/299534"
+    assert fetch.calls[0][1]["query"] == "Avengers Endgame"
+    for stem in ("Avengers - Endgame_part1", "Avengers - Endgame CD2",
+                 "Avengers - Endgame ID20489", "Avengers - Endgame Part 1"):
+        fetch = fake_tmdb({("movie", "Avengers Endgame"): [ENDGAME]})
+        key, _ = identify(fetch, stem)
+        assert key == "movie/299534", stem
+
+
+def test_spiderman_photo_name_parses():
+    # Il nome è a posto: il problema foto è "0 Bytes" lato Bunny, non il parser.
+    from services import bunny_stream
+    fetch = year_aware_tmdb({("movie", "Spider-Man Far From Home"): [
+        {"id": 429617, "title": "Spider-Man: Far From Home", "release_date": "2019-07-02"}]})
+    target, _ = asyncio.run(bunny_stream.automatic_target(
+        "Spider-Man - Far From Home [m2160p] [4K] (2019) [ID20490].mkv", fetch))
+    assert target == {"media_type": "movie", "tmdb_id": 429617, "season": None, "episode": None}
+    searches = [params for path, params in fetch.calls if path.startswith("/search/")]
+    assert len(searches) == 1 and searches[0]["primary_release_year"] == "2019"

@@ -201,6 +201,13 @@ def parse_release_name(segment, *, before_episode=False):
         lowered = token.casefold().strip("-")
         if lowered in RELEASE_TAGS:
             break
+        # Suffissi di copia/parte e ID interni non-TMDB (es. "[ID20489]_t1",
+        # "_part1", "CD2"): non sono titolo. Solo dopo un titolo già iniziato,
+        # così titoli che iniziano con sigle simili non vengono troncati.
+        if title and (re.fullmatch(r"(?:t|pt|part|cd|disc|disk|dvd)\d{1,2}|id\d+", lowered)
+                      or (lowered in {"part", "pt", "cd", "disc", "disk"}
+                          and index + 1 < len(tokens) and tokens[index + 1].isdigit())):
+            break
         if (index > 0 and re.fullmatch(r"(?:19|20)\d{2}", token)
                 and int(token) <= max_year):
             following = [t.casefold().strip("-") for t in tokens[index + 1:]]
@@ -229,14 +236,29 @@ async def identify_target(fetch_tmdb, stem):
         year = paren_year.group(1) if paren_year else bare_year
         if not title:
             fail(422, "Titolo non riconosciuto: aggiungere [tmdb-ID]")
-        q = {"query": title, "include_adult": "false"}
-        if year:
-            q["first_air_date_year" if episode else "primary_release_year"] = year
-        data = await fetch_tmdb(f"/search/{kind}", q) or {}
-        found = [x for x in data.get("results", []) if norm(title) in {
-            norm(x.get(f)) for f in ("title", "original_title", "name", "original_name")
-        }]
-        if len(found) != 1 or data.get("total_pages", 0) > 1:
+        async def exact_matches(year_value):
+            """Risultati con titolo esattamente uguale, verificati su tutte le pagine (max 5)."""
+            q = {"query": title, "include_adult": "false"}
+            if year_value:
+                q["first_air_date_year" if episode else "primary_release_year"] = year_value
+            data = await fetch_tmdb(f"/search/{kind}", q) or {}
+            pages = data.get("total_pages", 0) or 0
+            found = {}
+            for page in range(1, min(pages, 5) + 1):
+                if page > 1:
+                    data = await fetch_tmdb(f"/search/{kind}", {**q, "page": str(page)}) or {}
+                for x in data.get("results", []):
+                    if norm(title) in {norm(x.get(f)) for f in
+                                       ("title", "original_title", "name", "original_name")}:
+                        found[x.get("id")] = x
+            return pages, list(found.values())
+
+        pages, found = await exact_matches(year)
+        if year and len(found) != 1:
+            # Anno nel nome sbagliato (es. "Avengers - Endgame (2026)"): riprova
+            # senza anno, accettando solo un titolo esatto unico su TMDB.
+            pages, found = await exact_matches(None)
+        if len(found) != 1 or pages > 5:
             fail(422, "Corrispondenza TMDB ambigua o assente: aggiungere [tmdb-ID] al nome")
         media_id = int(found[0]["id"])
     details = await fetch_tmdb(f"/{kind}/{media_id}")
