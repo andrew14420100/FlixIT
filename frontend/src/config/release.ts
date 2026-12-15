@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.44.0",
+    releasedAt: "2026-12-15T17:36:29Z",
+    title: "Salta intro automatico, prossimo ai titoli di coda",
+    changes: [
+      { text: "**Salta intro** ora si attiva da solo: i tempi vengono rilevati automaticamente e il pulsante compare nel player senza ricaricare la pagina.", kind: "major" },
+      { text: "Il **prossimo episodio** parte ai **titoli di coda**, con conto alla rovescia di 3 secondi: puoi guardare subito o annullare e restare sui crediti.", kind: "major" },
+      { text: "Il rilevamento è automatico ma non infallibile: se un tempo è leggermente fuori posto, **Annulla** ferma il passaggio per quell'episodio.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.43.0",
     releasedAt: "2026-12-15T16:25:31Z",
     title: "Prossimo episodio, salta intro e recap",
