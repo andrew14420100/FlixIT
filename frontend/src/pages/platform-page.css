@@ -34,7 +34,7 @@ html body .pp-row__item .netflix-standard-card-image { width: 100% !important; h
   .pp-head { gap: 14px; margin-bottom: 24px; }
   .pp-head__logo { width: 60px; height: 60px; border-radius: 18px; }
   .pp-row__track { margin: 0 -16px; padding: 2px 16px 6px; gap: 10px; }
-  .pp-row__item { width: min(31vw, 132px); }
+  .pp-row__item { width: min(36vw, 176px); }
   .pp-links__grid { grid-template-columns: 1fr 1fr; }
   .pp-link { height: 52px; font-size: 13.5px; }
   .pp-link img, .pp-link__ph { width: 34px; height: 34px; }

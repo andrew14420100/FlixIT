@@ -35,3 +35,18 @@ html body .dg-recent-badge__dot {
 @media (prefers-reduced-motion: reduce) {
   html body .dg-recent-badge__dot { animation: none; }
 }
+
+/* v2.38 — Mobile: badge discreto, la copertina resta pulita.
+   Pallino + scritta piccola in alto a sinistra; qualita in basso a destra
+   e logo piattaforma in basso a sinistra (coming.css / my-platforms.css). */
+@media (max-width: 899px) {
+  html body .dg-recent-badge {
+    top: 7px; left: 7px; height: 19px; padding: 0 8px 0 7px; gap: 5px;
+    font-size: 9.5px; font-weight: 800; letter-spacing: .01em;
+    background: rgba(190, 8, 20, .92);
+    border-color: rgba(255, 255, 255, .28);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+  }
+  html body .dg-recent-badge.is-stacked { top: 31px; }
+  html body .dg-recent-badge__dot { width: 5px; height: 5px; }
+}

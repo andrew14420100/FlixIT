@@ -73,3 +73,13 @@ html body .mpm span { overflow: hidden; text-overflow: ellipsis; }
   html body .mpm img { width: 24px; height: 24px; }
   html body .mpm span { display: none; }
 }
+
+/* v2.38 — Mobile: logo piattaforma piu piccolo e integrato nell'angolo */
+@media (max-width: 899px) {
+  html body .mpm {
+    left: 7px; bottom: 7px; height: 26px; padding: 3px;
+    background: rgba(9, 9, 12, .72); border-color: rgba(255, 255, 255, .16);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .3);
+  }
+  html body .mpm img { width: 20px; height: 20px; }
+}
