@@ -81,7 +81,7 @@ export default function Top10Row({ title, items }) {
   // Scadenza skeleton (10 s): poi errore compatto con riprova, mai eterno.
   const [skeletonExpired, setSkeletonExpired] = useState(false);
   useEffect(() => { setSkeletonExpired(false); }, [title, ranked.length]);
-  const waitingRaw = list.length < 3 && artwork.isFetching;
+  const waitingRaw = list.length < 1 && artwork.isFetching;
   useEffect(() => {
     if (!waitingRaw || skeletonExpired) return undefined;
     const timer = window.setTimeout(() => setSkeletonExpired(true), 10000);
@@ -115,10 +115,10 @@ export default function Top10Row({ title, items }) {
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
 
-  // Top 10 con meno di 3 titoli reali: sezione nascosta, niente vuoto enorme.
-  // Con 3-9 titoli si mostrano quelli reali, senza riempitivi.
-  if (ranked.length < 3) return null;
-  if (list.length < 3 && !waitingForCards) {
+  // Top 10 sempre visibile con almeno 1 titolo reale (v2.40.0): si riempie
+  // man mano che arrivano contenuti. Vuota del tutto = niente sezione.
+  if (ranked.length < 1) return null;
+  if (list.length < 1 && !waitingForCards) {
     if (!list.length && (artwork.error || skeletonExpired)) {
       return (
         <section className="t10" data-testid="top10-error" aria-label={title}>

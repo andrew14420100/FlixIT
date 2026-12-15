@@ -4,7 +4,8 @@ import "./NetflixMiniModalExact.css";
 import "./FlixitPosterCards.css";
 import "./coming.css";
 import RecentlyAddedBadge from "./RecentlyAddedBadge";
-import { isRecentlyAdded } from "src/utils/recentlyAdded";
+import { isRecentlyAdded, parseAddedAt, RECENTLY_ADDED_DAYS } from "src/utils/recentlyAdded";
+import { badgedCoverUrl } from "src/utils/compositeArtwork";
 
 interface Props {
   imageUrl?: string | null;
@@ -129,6 +130,37 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
 
   const src = candidates[candidateIndex] || null;
 
+  // Badge «Appena aggiunto» dentro l'immagine copertina (composita canvas,
+  // cache per copertina): si genera solo quando la card è vicino allo
+  // schermo. Overlay HTML solo se la generazione è impossibile (CORS).
+  // Scaduti i 14 giorni si torna alla copertina normale.
+  const [recent, setRecent] = useState(() => isRecentlyAdded(addedAt));
+  useEffect(() => {
+    setRecent(isRecentlyAdded(addedAt));
+    const added = parseAddedAt(addedAt);
+    if (added === null) return undefined;
+    const msLeft = added + RECENTLY_ADDED_DAYS * 24 * 60 * 60 * 1000 - Date.now();
+    if (msLeft <= 0) return undefined;
+    const timer = window.setTimeout(() => setRecent(false), Math.min(msLeft, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [addedAt]);
+  const [badgedSrc, setBadgedSrc] = useState(null);
+  const [badgeFailed, setBadgeFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    setBadgedSrc(null);
+    setBadgeFailed(false);
+    if (near && recent && src) {
+      const source = tmdbSized(src, portrait ? "w500" : "w780") || src;
+      badgedCoverUrl(source, portrait, !!comingBadge).then((url) => {
+        if (cancelled) return;
+        if (url) setBadgedSrc(url);
+        else setBadgeFailed(true);
+      });
+    }
+    return () => { cancelled = true; };
+  }, [near, recent, src, portrait, comingBadge]);
+
   useEffect(() => {
     const img = imgRef.current;
     setLoaded(!!(img && img.complete && img.naturalWidth > 0));
@@ -166,7 +198,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     >
       <a
         href={href}
-        aria-label={title + (isRecentlyAdded(addedAt) ? ", appena aggiunto" : "")}
+        aria-label={title + (recent ? ", appena aggiunto" : "")}
         data-uia="standard-card"
         className="netflix-standard-card-link"
         onClick={onClick}
@@ -185,8 +217,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
             ) : null}
             <img
               ref={imgRef}
-              src={near ? src : undefined}
-              srcSet={near ? srcSet : undefined}
+              src={near ? (badgedSrc || src) : undefined}
+              srcSet={near && !badgedSrc ? srcSet : undefined}
               sizes={near && srcSet ? POSTER_SIZES : undefined}
               alt=""
               width={portrait ? 500 : 342}
@@ -220,7 +252,9 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
               </div>
             ) : null}
 
-            <RecentlyAddedBadge addedAt={addedAt} stacked={!!comingBadge} />
+            {recent && badgeFailed ? (
+              <RecentlyAddedBadge addedAt={addedAt} stacked={!!comingBadge} />
+            ) : null}
 
             {mark}
             {heightLabel ? <span className="dg-uhd" title="Risoluzione massima disponibile">{heightLabel === 2160 ? "4K UHD" : heightLabel + "p"}</span> : null}

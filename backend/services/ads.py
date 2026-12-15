@@ -16,8 +16,13 @@ HTML5 player.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import json
 import os
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,7 +32,7 @@ from urllib.parse import unquote, urlparse
 import jwt
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from gridfs import GridFS
 from pydantic import BaseModel, Field, field_validator
 
@@ -174,6 +179,35 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
             return 0, user.get("role") or "admin"
         tier = device_rules.plan_tier(user, plans)
         return device_rules.AD_COUNTS[tier], tier
+
+    # Token qualità firmato (6 ore): Safari/HLS nativo non può mandare
+    # l'header Authorization né scegliere i livelli, quindi il player chiede
+    # la master playlist già filtrata al tetto del piano. Il tetto viaggia
+    # nel token firmato dal server, mai deciso dal client, e il JWT di
+    # sessione non finisce mai in un URL.
+    def _quality_secret() -> bytes:
+        return __import__("secrets_config").require_jwt_secret().encode()
+
+    def sign_quality_token(quality: dict) -> str:
+        payload = {"cap": quality.get("max_height"), "tier": quality.get("tier"),
+                   "exp": int(time.time()) + 6 * 3600}
+        body = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
+        signature = hmac.new(_quality_secret(), body.encode(), hashlib.sha256).hexdigest()
+        return f"{body}.{signature}"
+
+    def verify_quality_token(token: str) -> Optional[dict]:
+        try:
+            body, signature = str(token or "").split(".", 1)
+            expected = hmac.new(_quality_secret(), body.encode(), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(signature, expected):
+                return None
+            payload = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+            if int(payload.get("exp") or 0) < int(time.time()):
+                return None
+            cap = payload.get("cap")
+            return {"cap": int(cap) if cap else None, "tier": payload.get("tier")}
+        except Exception:
+            return None
 
     def currently_active(doc: dict) -> bool:
         if not doc.get("active", True):
@@ -324,13 +358,47 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
         if count and not public_campaigns:
             public_campaigns = [dict(ad) for ad in HOUSE_ADS]
         effective_count = count if public_campaigns else 0
+        from services import devices as device_rules
+        quality = device_rules.playback_quality(user, plans)
         return {
             "tier": tier,
             "ad_count": effective_count,
             "configured_ad_count": count,
             "breaks": (["preroll", "midroll"] if effective_count >= 2 else (["preroll"] if effective_count == 1 else [])),
             "campaigns": public_campaigns,
+            # Tetto qualità del piano (server-side) + token per il manifest
+            # filtrato di Safari/HLS nativo.
+            "quality": quality,
+            "max_quality_height": quality["max_height"],
+            "quality_token": sign_quality_token(quality),
         }
+
+    @router.get("/api/public/playback/manifest")
+    def playback_manifest(src: str, qt: str):
+        """Master playlist Bunny filtrata al tetto qualità del piano.
+
+        Solo host Bunny (pull zone *.b-cdn.net) in HTTPS: niente proxy
+        generico. Senza token valido nessun manifest.
+        """
+        import httpx
+        from services import devices as device_rules
+
+        token = verify_quality_token(qt)
+        if token is None:
+            raise HTTPException(status_code=403, detail="Token qualità non valido o scaduto")
+        parsed = urlparse(str(src or ""))
+        host = str(parsed.hostname or "").lower()
+        if (parsed.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+\.b-cdn\.net", host)
+                or not parsed.path.lower().endswith(".m3u8")):
+            raise HTTPException(status_code=400, detail="Sorgente non consentita")
+        try:
+            response = httpx.get(src, timeout=10, follow_redirects=True)
+            response.raise_for_status()
+        except Exception:
+            raise HTTPException(status_code=502, detail="Playlist non raggiungibile")
+        filtered = device_rules.filter_master_playlist(response.text, src, token["cap"])
+        return Response(content=filtered, media_type="application/vnd.apple.mpegurl",
+                        headers={"Cache-Control": "private, max-age=300"})
 
     @router.get("/api/admin/ads")
     def admin_list_ads(admin=Depends(get_current_admin)):

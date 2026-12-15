@@ -117,9 +117,10 @@ function normalizeRows(rows = [], filterMediaType, initialClaimed = new Set()) {
 
       const limit = type === "top10" ? 10 : 50;
       const visible = items.slice(0, limit);
-      // Sotto soglia la sezione sparisce SENZA reclamare i titoli: restano
-      // disponibili per le file successive / «Da guardare».
-      if (visible.length < (type === "top10" ? 3 : 4)) {
+      // Sezione senza titoli reali: sparisce senza reclamare nulla.
+      // Con anche 1 solo titolo resta visibile: si riempie man mano che
+      // Andrea aggiunge contenuti (richiesta esplicita, v2.40.0).
+      if (visible.length < 1) {
         return { ...row, key: row?.key || `${type || "row"}-${rowIndex}`, items: [] };
       }
       if (!filteredPage) visible.forEach((item) => claimed.add(itemKey(item)));
@@ -129,9 +130,8 @@ function normalizeRows(rows = [], filterMediaType, initialClaimed = new Set()) {
         items: visible,
       };
     })
-    // Niente sezioni quasi vuote: Top 10 sotto i 3 titoli e file generiche
-    // sotto le 4 card non si mostrano (vuoti neri con 1 card).
-    .filter((row) => row.items.length >= (row.section_type === "top10" ? 3 : 4)
+    // Tutte le sezioni con almeno 1 titolo reale restano (v2.40.0).
+    .filter((row) => row.items.length >= 1
       && (!filteredPage || row.section_type !== "top10"));
 }
 
@@ -383,12 +383,8 @@ export function Component() {
     const extra = available.filter(item => !used.has(itemKey(item)));
     for (let i = 0; i < extra.length; i += 20) {
       const chunk = extra.slice(i, i + 20);
-      // Coda corta (<4): si accoda alla fila precedente invece di una sezione quasi vuota.
-      if (chunk.length < 4 && result.length && String(result[result.length - 1].key).startsWith("studio-")) {
-        result[result.length - 1] = { ...result[result.length - 1], items: [...result[result.length - 1].items, ...chunk] };
-      } else if (chunk.length >= 4 || !result.length) {
-        if (chunk.length) result.push({key: "studio-" + i, name: i ? "Altri titoli" : "Da guardare", items: chunk});
-      }
+      // Anche la coda corta resta una sezione visibile (v2.40.0).
+      if (chunk.length) result.push({key: "studio-" + i, name: i ? "Altri titoli" : "Da guardare", items: chunk});
     }
     return result;
   }, [catalog, available, bootstrap?.rows, filterMediaType, continueKeys, latestKeys]);
@@ -424,7 +420,7 @@ export function Component() {
         return !!names && names.some((name) => myPlatforms.includes(name));
       }),
     }))
-    .filter((row) => row.items.length >= (row.section_type === "top10" ? 3 : 4));
+    .filter((row) => row.items.length >= 1);
 
   // File disegnate a scaglioni: subito le prime quattro e quelle che il telefono mette in alto
   // (mobile-home-reference.css le riordina con `order`), le altre a gruppi di quattro quando il
@@ -510,7 +506,7 @@ export function Component() {
             row.section_type === "top10" ? (
               <Top10Row key={row.key} title={row.name} items={row.items} />
             ) : (
-              <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} minItems={4} />
+              <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} minItems={1} />
             )
           )}
         </Stack>

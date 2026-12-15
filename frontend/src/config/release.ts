@@ -12,6 +12,26 @@
 
 export const RELEASES = [
   {
+    version: "2.41.0",
+    releasedAt: "2026-12-15T14:15:55Z",
+    title: "Qualità del tuo piano, subito al massimo",
+    changes: [
+      { text: "La **qualità** segue davvero l'abbonamento: **720p** col piano gratuito, **1080p** con **Base**, **4K UHD** con **Pro e Unlimited**.", kind: "major" },
+      { text: "Niente più **Automatica**: il player parte già dalla **qualità massima del tuo piano** e la mostra in chiaro, senza salire piano piano.", kind: "improve" },
+      { text: "Passando il mouse sulle **card**, l'immagine mostra il **logo del titolo già dentro la foto**, come sulle grandi piattaforme.", kind: "improve" },
+      { text: "Anche il badge **Appena aggiunto** ora è **dentro la copertina**, come immagine unica.", kind: "improve" },
+    ],
+  },
+  {
+    version: "2.40.0",
+    releasedAt: "2026-12-15T13:56:12Z",
+    title: "Scheda telefono ariosa, sezioni di nuovo tutte",
+    changes: [
+      { text: "La **scheda da telefono** respira: immagine grande in alto, titolo e informazioni con spazio, pulsanti grandi separati e testi leggibili. Niente più tutto ammassato in una schermata.", kind: "major" },
+      { text: "In **home** tornano **tutte le sezioni**, anche con pochi titoli: man mano che arrivano nuovi contenuti si riempiono da sole.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.39.0",
     releasedAt: "2026-12-15T12:40:48Z",
     title: "Niente più schermate nere",

@@ -77,23 +77,50 @@ export function premiumLabel(user) {
   return `Premium attivo fino al ${fmtDate(user.premium?.expiresAt)}`;
 }
 
+export function playbackQuality(user) {
+  // Tetto qualità per piano, attivo dal 15 dicembre 2026 su richiesta di
+  // Andrea: free 720p, Base 1080p, Pro/Unlimited 4K, admin/co-admin senza
+  // limite (0). La fonte è il server (playback_quality in /api/auth/me);
+  // il nome piano è solo riserva per sessioni/cache precedenti.
+  if (user?.role === "admin" || user?.role === "superadmin") {
+    return { tier: user.role, planLabel: "Admin", maxHeight: 0, maxLabel: "4K UHD" };
+  }
+  const server = user?.playback_quality;
+  if (server && (server.max_height === null || Number(server.max_height) > 0)) {
+    return {
+      tier: server.tier || "free",
+      planLabel: server.plan_label || "",
+      maxHeight: server.max_height === null ? 0 : Number(server.max_height),
+      maxLabel: server.max_label || "4K UHD",
+    };
+  }
+  if (user?.is_premium) {
+    const name = ` ${String(user?.premium?.plan_name || "").toLowerCase().replace(/[^a-z]+/g, " ")} `;
+    if (name.includes(" unlimited ") || name.includes(" illimitato ")) {
+      return { tier: "unlimited", planLabel: "Unlimited", maxHeight: 2160, maxLabel: "4K UHD" };
+    }
+    if (name.includes(" pro ") || name.includes(" standard ")) {
+      return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+    }
+    // Piano Premium senza livello riconoscibile: non penalizzare chi ha pagato.
+    if (name.includes(" base ") || name.includes(" basic ") || name.includes(" mensile ") || name.includes(" annuale ")) {
+      return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
+    }
+    return { tier: "unlimited", planLabel: "Premium", maxHeight: 2160, maxLabel: "4K UHD" };
+  }
+  return { tier: "free", planLabel: "gratuito", maxHeight: 720, maxLabel: "720p" };
+}
+
 export function playbackQualityCap(user) {
-  // Per ora nessuna limitazione di qualità per i piani Premium (Base, Pro,
-  // Unlimited) e per admin/co-admin: Andrea carica solo contenuti 4K e ha
-  // chiesto di lasciare la qualità sorgente ("lo lasci normale"). Il cap
-  // Base fino a 1080p dichiarato nella pagina Premium va attivato qui (e in
-  // playerQualityBootstrap.js) solo quando Andrea lo chiede esplicitamente.
-  // Utenti free/anonimi: comportamento invariato (max 720p).
-  if (user?.role === "admin" || user?.role === "superadmin") return 0;
-  if (user?.is_premium) return 0;
-  return 720;
+  return playbackQuality(user).maxHeight;
 }
 
 function publishQualityCap(user) {
   try {
-    const maxHeight = playbackQualityCap(user);
-    localStorage.setItem(QUALITY_CAP_KEY, String(maxHeight));
-    window.dispatchEvent(new CustomEvent("flixit-quality-cap-changed", { detail: { maxHeight } }));
+    const quality = playbackQuality(user);
+    localStorage.setItem(QUALITY_CAP_KEY, String(quality.maxHeight));
+    localStorage.setItem("flixit_quality_plan", JSON.stringify(quality));
+    window.dispatchEvent(new CustomEvent("flixit-quality-cap-changed", { detail: quality }));
   } catch {}
 }
 

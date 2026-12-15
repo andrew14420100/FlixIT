@@ -1,12 +1,14 @@
-"""Limite dispositivi Premium e policy pubblicità per piano.
+"""Limite dispositivi Premium, pubblicità e tetto qualità per piano.
 
-Regole (pagina /premium, confermate da Andrea il 14 dicembre 2026):
-- Base: 1 dispositivo, 1 pubblicità a contenuto.
-- Pro: 2 dispositivi, nessuna pubblicità.
-- Unlimited: dispositivi illimitati, nessuna pubblicità.
+Regole (pagina /premium, confermate da Andrea il 14-15 dicembre 2026):
+- Base: 1 dispositivo, 1 pubblicità a contenuto, qualità fino a 1080p.
+- Pro: 2 dispositivi, nessuna pubblicità, qualità fino a 4K.
+- Unlimited: dispositivi illimitati, nessuna pubblicità, qualità fino a 4K.
 - Admin e co-admin (ruoli "admin"/"superadmin"): esenti da tutto.
 - Utenti gratuiti: nessun limite dispositivi (comportamento attuale),
-  pubblicità secondo la policy storica (2 a contenuto).
+  pubblicità secondo la policy storica (2 a contenuto), qualità fino a 720p.
+I contenuti sono caricati solo in 4K su Bunny Stream, che crea da solo le
+rendition HLS più basse: il tetto si applica scegliendo i livelli HLS.
 
 Il dispositivo è identificato da un id persistente generato dal client
 (localStorage) e salvato qui solo come hash SHA-256. Il token di sessione
@@ -22,12 +24,16 @@ import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import urljoin
 
 import premium as _premium
 
 ADMIN_ROLES = ("admin", "superadmin")
 DEVICE_LIMITS = {"base": 1, "pro": 2, "unlimited": None, "free": None}
 AD_COUNTS = {"base": 1, "pro": 0, "unlimited": 0, "free": 2}
+# Altezza massima consentita per piano; admin/co-admin esenti (None).
+QUALITY_CAPS = {"base": 1080, "pro": 2160, "unlimited": 2160, "free": 720}
+QUALITY_LABELS = {720: "720p", 1080: "1080p", 2160: "4K"}
 PLAN_LABELS = {"base": "Base", "pro": "Pro", "unlimited": "Unlimited", "free": "gratuito"}
 STALE_AFTER_DAYS = 30
 _DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
@@ -67,6 +73,80 @@ def ad_count(user: Optional[dict], plans=None) -> int:
     if is_exempt(user):
         return 0
     return AD_COUNTS[plan_tier(user, plans)]
+
+
+def quality_cap(user: Optional[dict], plans=None) -> Optional[int]:
+    """Altezza massima consentita; None = nessun limite (admin/co-admin)."""
+    if is_exempt(user):
+        return None
+    return QUALITY_CAPS[plan_tier(user, plans)]
+
+
+def playback_quality(user: Optional[dict], plans=None) -> dict:
+    """Tetto qualità effettivo calcolato server-side da piano/ruolo."""
+    exempt = is_exempt(user)
+    tier = plan_tier(user, plans)
+    cap = None if exempt else QUALITY_CAPS[tier]
+    return {
+        "tier": tier,
+        "plan_label": PLAN_LABELS[tier],
+        "max_height": cap,
+        "max_label": "4K UHD" if cap is None else QUALITY_LABELS.get(cap, f"{cap}p"),
+        "exempt": exempt,
+    }
+
+
+_RESOLUTION_RE = re.compile(r"RESOLUTION=(\d+)x(\d+)")
+_URI_ATTR_RE = re.compile(r'URI="([^"]+)"')
+
+
+def filter_master_playlist(text: str, base_url: str, cap: Optional[int]) -> str:
+    """Filtra le varianti di una master playlist HLS sopra il tetto.
+
+    Per Safari/HLS nativo, dove il client non può scegliere i livelli:
+    restano solo le varianti con altezza <= cap (URI riscritti assoluti,
+    tracce audio/sottotitoli EXT-X-MEDIA conservate). Se nessuna variante
+    rientra nel tetto (Bunny non ha ancora creato le rendition basse),
+    resta la più bassa disponibile: la visione non si blocca mai.
+    """
+    lines = str(text or "").splitlines()
+    variants = []  # (altezza, indice riga EXT-X-STREAM-INF, indice riga URI)
+    for i, line in enumerate(lines):
+        if line.startswith("#EXT-X-STREAM-INF"):
+            match = _RESOLUTION_RE.search(line)
+            height = int(match.group(2)) if match else 0
+            uri_index = next((j for j in range(i + 1, len(lines))
+                              if lines[j].strip() and not lines[j].startswith("#")), None)
+            variants.append((height, i, uri_index))
+    if not variants or not cap:
+        keep = None  # nessuna variante o nessun tetto: tutto resta
+    else:
+        allowed = [v for v in variants if v[0] and v[0] <= cap]
+        if allowed:
+            keep = {v[1] for v in allowed}
+        else:
+            lowest = min((v[0] for v in variants if v[0]), default=0)
+            keep = {v[1] for v in variants if v[0] == lowest} or {variants[0][1]}
+    dropped = set()
+    if keep is not None:
+        for _height, tag_index, uri_index in variants:
+            if tag_index not in keep:
+                dropped.add(tag_index)
+                if uri_index is not None:
+                    dropped.add(uri_index)
+    out = []
+    for i, line in enumerate(lines):
+        if i in dropped:
+            continue
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            out.append(urljoin(base_url, stripped))
+        elif 'URI="' in line:
+            out.append(_URI_ATTR_RE.sub(
+                lambda m: f'URI="{urljoin(base_url, m.group(1))}"', line))
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
 
 
 def hash_device_id(device_id: str) -> str:

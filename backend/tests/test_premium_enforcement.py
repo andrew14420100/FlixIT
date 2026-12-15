@@ -138,6 +138,56 @@ def test_ad_counts_per_plan():
     assert devices.ad_count(user("Base · Mensile", active=False)) == 2  # scaduto = free
 
 
+def test_quality_caps_per_plan():
+    assert devices.quality_cap(user()) == 720
+    assert devices.quality_cap(None) == 720
+    assert devices.quality_cap(user("Base · Mensile")) == 1080
+    assert devices.quality_cap(user("Pro · Mensile")) == 2160
+    assert devices.quality_cap(user("Unlimited · Annuale")) == 2160
+    assert devices.quality_cap(user("Base · Mensile", active=False)) == 720
+    for role in ("admin", "superadmin"):
+        assert devices.quality_cap(user("Base · Mensile", role=role)) is None
+    quality = devices.playback_quality(user("Base · Mensile"))
+    assert quality == {"tier": "base", "plan_label": "Base", "max_height": 1080,
+                       "max_label": "1080p", "exempt": False}
+    assert devices.playback_quality(user(role="superadmin"))["max_label"] == "4K UHD"
+
+
+MASTER = """#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Italiano",URI="audio/it.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=1280x720,AUDIO="audio"
+720p/video.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080,AUDIO="audio"
+1080p/video.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=16000000,RESOLUTION=3840x2160,AUDIO="audio"
+2160p/video.m3u8
+"""
+
+
+def test_filter_master_playlist_caps_variants():
+    base = "https://demo.b-cdn.net/guid/playlist.m3u8"
+    filtered = devices.filter_master_playlist(MASTER, base, 1080)
+    assert "2160p" not in filtered
+    assert "https://demo.b-cdn.net/guid/1080p/video.m3u8" in filtered
+    assert "https://demo.b-cdn.net/guid/720p/video.m3u8" in filtered
+    assert 'URI="https://demo.b-cdn.net/guid/audio/it.m3u8"' in filtered
+    free = devices.filter_master_playlist(MASTER, base, 720)
+    assert "1080p" not in free and "720p/video.m3u8" in free
+    # Nessun tetto (admin): tutto resta, URI assoluti.
+    assert "2160p/video.m3u8" in devices.filter_master_playlist(MASTER, base, None)
+
+
+def test_filter_master_playlist_fallback_lowest_rendition():
+    # Bunny non ha ancora creato le rendition basse: resta la più bassa,
+    # la visione non si blocca.
+    only_4k = MASTER.split("#EXT-X-STREAM-INF:BANDWIDTH=16000000")[0].split("#EXT-X-STREAM-INF")[0] + \
+        "#EXT-X-STREAM-INF:BANDWIDTH=16000000,RESOLUTION=3840x2160\n2160p/video.m3u8\n"
+    filtered = devices.filter_master_playlist(
+        only_4k, "https://demo.b-cdn.net/guid/playlist.m3u8", 720)
+    assert "2160p/video.m3u8" in filtered
+
+
 def test_house_ads_ready_when_no_campaigns():
     assert len(HOUSE_ADS) >= 2
     assert all(ad["kind"] == "house" and ad["click_url"] == "/premium" for ad in HOUSE_ADS)
