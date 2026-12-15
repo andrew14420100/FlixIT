@@ -92,6 +92,8 @@ def test_ambiguity_still_rejected():
     with pytest.raises(HTTPException) as error:
         identify(fetch, "Buen Camino 2025 2160p NF WEB-DL")
     assert error.value.status_code == 422
+    # Più match esatti già con l'anno: nessuna seconda ricerca senza anno.
+    assert len([1 for path, _ in fetch.calls if path.startswith("/search/")]) == 1
 
 
 def test_andrea_bracket_format_unchanged():

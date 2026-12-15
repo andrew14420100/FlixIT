@@ -254,9 +254,10 @@ async def identify_target(fetch_tmdb, stem):
             return pages, list(found.values())
 
         pages, found = await exact_matches(year)
-        if year and len(found) != 1:
+        if year and not found:
             # Anno nel nome sbagliato (es. "Avengers - Endgame (2026)"): riprova
-            # senza anno, accettando solo un titolo esatto unico su TMDB.
+            # senza anno, accettando solo un titolo esatto unico su TMDB. Se con
+            # l'anno ci sono già più titoli esatti è ambiguità vera: niente retry.
             pages, found = await exact_matches(None)
         if len(found) != 1 or pages > 5:
             fail(422, "Corrispondenza TMDB ambigua o assente: aggiungere [tmdb-ID] al nome")
