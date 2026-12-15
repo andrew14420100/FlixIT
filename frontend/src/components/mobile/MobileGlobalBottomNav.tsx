@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { headerMenuItems } from "src/components/layouts/MainHeader";
+import { activeNavIndex } from "src/components/layouts/navActive";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
@@ -55,19 +56,16 @@ export default function MobileGlobalBottomNav() {
     return () => window.clearTimeout(timer);
   }, [isMobile, isWatch, items]);
 
-  const activeIndex = useMemo(() => {
-    const path = location.pathname;
-    const match = (target: string) => {
-      if (target === "/" || target === "/browse") return path === "/" || path === "/browse";
-      if (target === "/film") return path === "/film" || path.startsWith("/film/") || path === "/cinema" || path.startsWith("/browse/movie/");
-      if (target === "/serie-tv") return path === "/serie-tv" || path.startsWith("/serie-tv/") || path === "/serie" || path.startsWith("/browse/tv/");
-      return path === target || path.startsWith(target + "/");
-    };
-    return items.findIndex((item) => match(item.path));
-  }, [location.pathname, items]);
+  // Stessa regola dell'header (navActive.ts): una sola voce attiva anche su
+  // scheda dettaglio, piattaforme e pagine Premium /p/...
+  const activeIndex = useMemo(
+    () => activeNavIndex(items, location.pathname),
+    [location.pathname, items]
+  );
 
   useEffect(() => setPendingPath(null), [location.pathname]);
-  const shownIndex = pendingPath ? items.findIndex((item) => item.path === pendingPath) : activeIndex;
+  const pendingIndex = pendingPath ? items.findIndex((item) => item.path === pendingPath) : -1;
+  const shownIndex = pendingIndex >= 0 ? pendingIndex : activeIndex;
 
   const measure = useCallback(() => {
     const item = shownIndex >= 0 ? items[shownIndex] : null;
@@ -82,6 +80,19 @@ export default function MobileGlobalBottomNav() {
   }, [shownIndex, items]);
 
   useLayoutEffect(() => { measure(); }, [measure, isMobile]);
+
+  // Se le voci non entrano tutte, la barra scorre da sola fino a quella attiva
+  // (solo la barra, mai la pagina).
+  useEffect(() => {
+    const bar = barRef.current;
+    const item = shownIndex >= 0 ? items[shownIndex] : null;
+    const el = item ? linkRefs.current[item.label] : null;
+    if (!bar || !el || bar.scrollWidth <= bar.clientWidth) return;
+    const left = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    const t = window.setTimeout(measure, 350);
+    return () => window.clearTimeout(t);
+  }, [shownIndex, items, measure, isMobile]);
 
   useEffect(() => {
     const bar = barRef.current;

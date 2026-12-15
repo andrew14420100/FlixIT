@@ -508,3 +508,27 @@
   .dc-stream__source { display: none; }
   .dc-select > span { display: none; }
 }
+
+/* ---------- Sotto-nav scheda (Episodi / Trailer e video / Consigliati) ----------
+   Sticky subito sotto l'header (alto 80px, APP_BAR_HEIGHT): fondo scuro
+   sfocato così episodi e locandine non le scorrono sotto in trasparenza, e
+   z-index sotto l'header (1100) ma sopra i contenuti. Le ancore lasciano
+   spazio a header + tab, così il titolo di sezione non finisce coperto. */
+.dc-page .dc-tabs {
+  position: sticky;
+  top: 80px;
+  z-index: 900;
+  background: rgba(9, 9, 12, .86);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.dc-page .dc-anchor { scroll-margin-top: 146px; }
+@media (max-width: 899px) {
+  /* Telefono: niente sfocatura (prestazioni), fondo quasi pieno. */
+  .dc-page .dc-tabs {
+    background: rgba(9, 9, 12, .96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dc-page .dc-anchor { scroll-margin-top: 142px; }
+}

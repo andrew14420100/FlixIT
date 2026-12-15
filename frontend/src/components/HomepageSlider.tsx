@@ -56,7 +56,11 @@ interface HomepageSliderProps {
   linkTo?: string;
   compactSpacing?: boolean;
   rowId?: string;
+  /** Sotto questa soglia la sezione non si mostra (niente file da 1 card). */
+  minItems?: number;
 }
+
+const SKELETON_EXPIRY_MS = 10000;
 
 const MOBILE_FIRST_ITEMS = 8;
 
@@ -83,6 +87,7 @@ export default function HomepageSlider({
   linkTo,
   compactSpacing = false,
   rowId,
+  minItems = 1,
 }: HomepageSliderProps) {
   const sliderRef = useRef<Slider>(null);
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -110,6 +115,18 @@ export default function HomepageSlider({
     [visibleItems, artworkBatch.data, isMobile]
   );
 
+  // Scadenza skeleton: oltre 10 s senza card si passa allo stato errore/riprova
+  // (o si nasconde la sezione se troppo piccola), mai skeleton eterno.
+  const [skeletonExpired, setSkeletonExpired] = useState(false);
+  const firstItemKey = visibleItems[0] ? itemKey(visibleItems[0]) : "";
+  useEffect(() => { setSkeletonExpired(false); }, [rowId, title, firstItemKey]);
+  const waitingRaw = readyItems.length < minItems && artworkBatch.isFetching;
+  useEffect(() => {
+    if (!waitingRaw || skeletonExpired) return undefined;
+    const timer = window.setTimeout(() => setSkeletonExpired(true), SKELETON_EXPIRY_MS);
+    return () => window.clearTimeout(timer);
+  }, [waitingRaw, skeletonExpired]);
+
   const initialRenderCount = useMemo(
     () => Math.min(TARGET_ROW_ITEMS, Math.max(isMobile ? 12 : 18, Math.ceil(visibleTiles * 3))),
     [isMobile, visibleTiles]
@@ -126,14 +143,39 @@ export default function HomepageSlider({
       setMobileNear(true);
       return undefined;
     }
+    let done = false;
+    const reveal = () => {
+      if (done) return;
+      done = true;
+      setMobileNear(true);
+    };
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setMobileNear(true);
-        observer.disconnect();
-      }
+      if (entries.some((entry) => entry.isIntersecting)) reveal();
     }, { rootMargin: "500px 0px" });
     observer.observe(node);
-    return () => observer.disconnect();
+    // Rete di sicurezza: se IntersectionObserver non scatta (iOS, antenati con
+    // overflow/transform, riordini CSS) la fila non deve restare skeleton.
+    // Controllo geometrico a scroll/resize + scadenza dura a 6 s.
+    let frame = 0;
+    const checkRect = () => {
+      frame = 0;
+      const rect = node.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 600 && rect.bottom > -600) reveal();
+    };
+    const onScrollOrResize = () => {
+      if (!frame) frame = window.requestAnimationFrame(checkRect);
+    };
+    checkRect();
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+    const fallbackTimer = window.setTimeout(reveal, 6000);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.clearTimeout(fallbackTimer);
+    };
   }, [isMobile, mobileNear, visibleItems.length]);
 
   useEffect(() => {
@@ -264,14 +306,41 @@ export default function HomepageSlider({
   }, [growRailIfNeeded, activeSlideIndex, scrollTiles]);
   const handlePrevious = useCallback(() => sliderRef.current?.slickPrev(), []);
 
-  if (!visibleItems.length) return null;
+  if (visibleItems.length < minItems) return null;
 
-  // Sezione vuota = sezione inesistente. Finché l'artwork sta arrivando si
-  // mostra lo skeleton (altezza già riservata, niente salti); quando il
-  // caricamento è finito — riuscito o fallito — e nessuna card è pronta,
-  // titolo e fila spariscono del tutto invece di lasciare un vuoto.
-  const waitingForFirstCards = readyItems.length === 0 && artworkBatch.isFetching;
-  if (readyItems.length === 0 && !waitingForFirstCards) return null;
+  // Sezione vuota/quasi vuota = sezione inesistente. Finché l'artwork sta
+  // arrivando si mostra lo skeleton (con scadenza); a caricamento finito o
+  // scaduto, sotto soglia la sezione sparisce, senza card si mostra un
+  // errore compatto con «Riprova» invece dello skeleton eterno.
+  const waitingForFirstCards = waitingRaw && !skeletonExpired;
+  if (readyItems.length < minItems && !waitingForFirstCards) {
+    if (readyItems.length === 0 && (artworkBatch.error || skeletonExpired)) {
+      return (
+        <section
+          className="dgr"
+          data-testid={`homepage-slider-error-${title.toLowerCase().replace(/\s+/g, "-")}`}
+          aria-label={title}
+          style={{ padding: "10px var(--dgm-gutter, 4%) 18px" }}
+        >
+          <h2 className="dgr__title" style={{ margin: "0 0 8px" }}>{title}</h2>
+          <p style={{ margin: 0, color: "rgba(255,255,255,.65)", fontSize: 14 }}>
+            Non riusciamo a caricare le copertine.{" "}
+            <button
+              type="button"
+              onClick={() => { setSkeletonExpired(false); artworkBatch.refetch?.(); }}
+              style={{
+                background: "rgba(255,255,255,.1)", color: "#fff", border: "1px solid rgba(255,255,255,.25)",
+                borderRadius: 999, padding: "6px 14px", fontWeight: 700, cursor: "pointer",
+              }}
+            >
+              Riprova
+            </button>
+          </p>
+        </section>
+      );
+    }
+    return null;
+  }
 
   // Telefono: fila semplice a scorrimento nativo (niente carosello), titolo chiaro
   // e «Tutti» per aprire la sezione intera.
