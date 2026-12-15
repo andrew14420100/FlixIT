@@ -190,7 +190,7 @@ def test_creazione_login_e_notifica_admin(env):
     notes = db["notifications"].docs
     assert len(notes) == 1 and notes[0]["recipient"] == "admin"
     assert notes[0]["type"] == "title_request_new"
-    assert notes[0]["link"] == f"/admin/title-requests?id={item['id']}"
+    assert notes[0]["link"] == f"/admin/richieste-titoli?id={item['id']}"
 
     mine = http.get("/api/title-requests/mine", headers=H("u1")).json()
     assert mine["total"] == 1 and mine["counts"]["pending"] == 1
