@@ -32,6 +32,8 @@ import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRound
 import PictureInPictureAltRoundedIcon from "@mui/icons-material/PictureInPictureAltRounded";
 import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 
 const CONTROLS_HIDE_MS = 3000;
@@ -785,11 +787,15 @@ export default function CustomVideoPlayer({
   const qualityButtonLabel = selectedQuality === null || !chosenLevel
     ? qualityPlan.maxLabel
     : chosenLevel.label;
-  const qualityNote = qualityPlan.tier === "free"
-    ? `Fino a ${qualityPlan.maxLabel} col piano gratuito`
-    : qualityPlan.planLabel
-      ? `Fino a ${qualityPlan.maxLabel} col piano ${qualityPlan.planLabel}`
-      : `Fino a ${qualityPlan.maxLabel}`;
+  const qualityNote = qualityPlan.planLabel
+    ? `Fino a ${qualityPlan.maxLabel} col piano ${qualityPlan.planLabel}`
+    : `Fino a ${qualityPlan.maxLabel}`;
+  // Upsell Premium nel menu qualità: solo per chi ha un tetto da sbloccare.
+  const premiumUpsell = qualityPlan.tier === "base"
+    ? { headline: "4K UHD con Pro e Unlimited", subline: "Il tuo piano Base arriva fino a 1080p" }
+    : qualityPlan.tier === "free"
+      ? { headline: "1080p e 4K UHD con Premium", subline: "Ora guardi fino a 720p, con pubblicità" }
+      : null;
   const showQualityButton = allowedLevels.length > 0 || qualityPlan.maxHeight > 0;
 
   return (
@@ -974,7 +980,8 @@ export default function CustomVideoPlayer({
             <Menu container={containerRef.current} anchorEl={menu?.anchor} open={menuOpen} onClose={closeMenu}
               anchorOrigin={{ vertical: "top", horizontal: "right" }} transformOrigin={{ vertical: "bottom", horizontal: "right" }}
               PaperProps={{ className: "watch-glass-menu", sx: {
-                mb: 1, minWidth: { xs: 168, sm: 208 }, maxWidth: "calc(100vw - 24px)", bgcolor: "rgba(9,9,12,.87)",
+                mb: 1, minWidth: menu?.kind === "quality" && premiumUpsell ? { xs: 248, sm: 272 } : { xs: 168, sm: 208 },
+                maxWidth: "calc(100vw - 24px)", bgcolor: "rgba(9,9,12,.87)",
                 backdropFilter: "blur(20px) saturate(150%)", color: "#fff",
                 borderRadius: 2, border: "1px solid rgba(255,255,255,.14)",
               } }}>
@@ -982,13 +989,59 @@ export default function CustomVideoPlayer({
                 ...allowedLevels.map((q) => row(`quality-option-${q.height}`, q.label,
                   chosenLevel?.index === q.index,
                   () => { selectQuality(q.index); closeMenu(); })),
-                <MenuItem key="quality-plan-note" className="watch-menu-row" data-testid="quality-plan-note"
-                  {...((qualityPlan.tier === "free" || qualityPlan.tier === "base")
-                    ? { component: "a", href: "/premium" } : {})}
-                  sx={{ fontSize: 12, opacity: .75, whiteSpace: "normal", lineHeight: 1.35 }}>
-                  {qualityNote}
-                  {(qualityPlan.tier === "free" || qualityPlan.tier === "base") ? " · Passa a Premium ›" : ""}
-                </MenuItem>,
+                premiumUpsell ? (
+                  <MenuItem key="quality-premium-upsell" component="a" href="/premium"
+                    data-testid="quality-premium-upsell"
+                    aria-label={`Passa a Premium: ${premiumUpsell.headline}, da 4,99 euro al mese`}
+                    sx={{
+                      m: 1, mt: 1.25, p: 1.5, minHeight: 64, borderRadius: 2.5, whiteSpace: "normal",
+                      color: "#fff", textDecoration: "none",
+                      background: "linear-gradient(120deg, rgba(229,9,20,.92) 0%, rgba(140,10,24,.94) 46%, rgba(96,58,4,.96) 100%)",
+                      border: "1px solid rgba(255,196,64,.55)",
+                      boxShadow: "0 10px 28px rgba(229,9,20,.35), inset 0 1px 0 rgba(255,255,255,.28)",
+                      transition: "transform .16s ease, box-shadow .16s ease, filter .16s ease",
+                      "&:hover, &:focus-visible": {
+                        background: "linear-gradient(120deg, rgba(244,24,36,.97) 0%, rgba(163,12,28,.97) 46%, rgba(122,74,6,.98) 100%)",
+                        boxShadow: "0 14px 34px rgba(229,9,20,.45), inset 0 1px 0 rgba(255,255,255,.35)",
+                        filter: "brightness(1.06)",
+                      },
+                      "&:active": { transform: "scale(.985)" },
+                      "&.Mui-focusVisible": { outline: "2px solid #ffc440", outlineOffset: 2 },
+                    }}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, width: "100%" }}>
+                      <Box aria-hidden="true" sx={{
+                        flex: "0 0 auto", width: 40, height: 40, borderRadius: "50%",
+                        display: "grid", placeItems: "center", color: "#1a1200",
+                        background: "linear-gradient(145deg, #ffe08a, #f5b301 58%, #c47f02)",
+                        boxShadow: "0 4px 14px rgba(245,179,1,.45), inset 0 1px 0 rgba(255,255,255,.7)",
+                      }}>
+                        <WorkspacePremiumRoundedIcon sx={{ fontSize: 24 }} />
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography component="span" sx={{ display: "block", fontSize: 14.5, fontWeight: 800, lineHeight: 1.2, letterSpacing: .1 }}>
+                          {premiumUpsell.headline}
+                        </Typography>
+                        <Typography component="span" sx={{ display: "block", mt: .35, fontSize: 12, lineHeight: 1.3, color: "rgba(255,255,255,.86)" }}>
+                          {premiumUpsell.subline}
+                        </Typography>
+                        <Typography component="span" sx={{
+                          display: "inline-flex", alignItems: "center", gap: .25, mt: .8,
+                          px: 1.1, py: .45, borderRadius: 999, fontSize: 12.5, fontWeight: 800,
+                          color: "#1a1200", background: "linear-gradient(145deg, #ffe08a, #f5b301)",
+                          boxShadow: "0 3px 10px rgba(0,0,0,.28)",
+                        }}>
+                          Passa a Premium · da 4,99 €/mese
+                          <ChevronRightRoundedIcon sx={{ fontSize: 17, mr: -.5 }} aria-hidden="true" />
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </MenuItem>
+                ) : (
+                  <MenuItem key="quality-plan-note" className="watch-menu-row" data-testid="quality-plan-note"
+                    sx={{ fontSize: 12, opacity: .75, whiteSpace: "normal", lineHeight: 1.35 }}>
+                    {qualityNote}
+                  </MenuItem>
+                ),
               ] : menu?.kind === "audio" ? [
                 row("settings-back", "‹ Impostazioni", false, () => setMenu({ ...menu, kind: "settings" })),
                 ...audioTracks.map((t) => row(`audio-option-${t.id}`, t.name, t.id === audioTrackId, () => selectAudioTrack(t.id))),

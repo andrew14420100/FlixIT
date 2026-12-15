@@ -12,13 +12,15 @@ const CACHE_LIMIT = 60;
 const cache = new Map();
 
 export function logoPlacement(canvasWidth, canvasHeight, logoWidth, logoHeight) {
-  const margin = Math.round(canvasWidth * 0.045);
-  const maxWidth = canvasWidth * 0.42;
-  const maxHeight = canvasHeight * 0.30;
+  // Come foto di riferimento: logo grande a sinistra, centrato in verticale
+  // dentro l'immagine 16:9 (key art pulita, niente UI sopra).
+  const margin = Math.round(canvasWidth * 0.05);
+  const maxWidth = canvasWidth * 0.46;
+  const maxHeight = canvasHeight * 0.44;
   const scale = Math.min(maxWidth / logoWidth, maxHeight / logoHeight);
   const width = Math.floor(logoWidth * scale);
   const height = Math.floor(logoHeight * scale);
-  return { x: margin, y: canvasHeight - margin - height, width, height };
+  return { x: margin, y: Math.round((canvasHeight - height) / 2), width, height };
 }
 
 function loadImage(src) {
@@ -60,14 +62,14 @@ async function buildComposite(backdropUrl, logoUrl) {
   const drawHeight = backdrop.naturalHeight * scale;
   ctx.drawImage(backdrop, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
 
-  // Gradiente scuro in basso (e rinforzo a sinistra) per leggibilità logo.
-  const bottom = ctx.createLinearGradient(0, height * 0.45, 0, height);
+  // Velo scuro a sinistra per leggibilità logo, immagine pulita a destra.
+  const bottom = ctx.createLinearGradient(0, height * 0.55, 0, height);
   bottom.addColorStop(0, "rgba(0,0,0,0)");
-  bottom.addColorStop(1, "rgba(0,0,0,0.78)");
+  bottom.addColorStop(1, "rgba(0,0,0,0.45)");
   ctx.fillStyle = bottom;
   ctx.fillRect(0, 0, width, height);
-  const left = ctx.createLinearGradient(0, 0, width * 0.65, 0);
-  left.addColorStop(0, "rgba(0,0,0,0.45)");
+  const left = ctx.createLinearGradient(0, 0, width * 0.68, 0);
+  left.addColorStop(0, "rgba(0,0,0,0.55)");
   left.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = left;
   ctx.fillRect(0, 0, width, height);
@@ -178,7 +180,7 @@ export function badgedCoverUrl(coverUrl, portrait = true, stacked = false) {
 
 export function compositeArtworkUrl(backdropUrl, logoUrl) {
   if (!backdropUrl || !logoUrl || typeof document === "undefined") return Promise.resolve(null);
-  const key = `${backdropUrl}|${logoUrl}`;
+  const key = `${backdropUrl}|${logoUrl}|logo-left-v2`;
   if (!cache.has(key)) {
     if (cache.size >= CACHE_LIMIT) {
       const oldest = cache.keys().next().value;

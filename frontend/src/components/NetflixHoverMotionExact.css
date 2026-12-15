@@ -21,7 +21,7 @@
   max-height: var(--sc-hover-height) !important;
   margin-left: 0 !important;
   overflow: hidden !important;
-  border-radius: calc(5px * var(--sc-hover-scale)) !important;
+  border-radius: calc(10px * var(--sc-hover-scale)) !important;
   background: #09090c !important;
 }
 

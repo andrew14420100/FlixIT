@@ -4,21 +4,20 @@
 .t10__title { margin: 0 0 .6em; padding: 0 var(--t10-gutter); color: #e8e8e8; font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
   font-size: var(--sc-row-title, clamp(18px, 1.4vw, 24px)); font-weight: 700; letter-spacing: -.014em; line-height: 1.12; }
 .t10__rail { position: relative; }
-.t10__track { display: flex; gap: clamp(14px, 1.4vw, 26px); margin: 0; padding: 38px var(--t10-gutter) 10px calc(var(--t10-gutter) + 8px); list-style: none;
+.t10__track { display: flex; gap: clamp(22px, 2.2vw, 44px); margin: 0; padding: 14px var(--t10-gutter) 42px calc(var(--t10-gutter) + 8px); list-style: none;
   overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 var(--t10-gutter);
   overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .t10__track::-webkit-scrollbar { display: none; }
 .t10__item { position: relative; flex: none; display: flex; align-items: flex-end; scroll-snap-align: start; }
-/* v2.38: numeri cicciottelli stile Netflix — extra-bold, contorno spesso e
-   chiaro, riempimento scuro, staccati dalla copertina (solo leggero overlap). */
-.t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.1); margin-bottom: 0;
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-weight: 900;
-  font-size: calc(var(--t10-poster) * 1.78); line-height: .76; letter-spacing: -.05em;
-  color: #15151a; -webkit-text-stroke: max(3px, calc(var(--t10-poster) * .032)) #9a9aa3; paint-order: stroke fill;
-  text-shadow: 0 10px 28px rgba(0, 0, 0, .55);
-  transform: scaleX(1.12); transform-origin: left bottom;
+/* Numeri come foto di riferimento Andrea: enormi, alti quasi quanto il
+   poster, riempimento nero pieno, contorno bianco netto e spesso, font
+   geometrico bold; il poster copre la parte destra del numero. */
+.t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.30); margin-bottom: calc(var(--t10-poster) * -.015);
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-weight: 900;
+  font-size: calc(var(--t10-poster) * 2.02); line-height: .74; letter-spacing: -.04em;
+  color: #000; -webkit-text-stroke: max(3.5px, calc(var(--t10-poster) * .038)) #fff; paint-order: stroke fill;
   user-select: none; pointer-events: none; }
-.t10__item.is-ten .t10__num { letter-spacing: -.16em; margin-right: calc(var(--t10-poster) * -.02); }
+.t10__item.is-ten .t10__num { letter-spacing: -.13em; margin-right: calc(var(--t10-poster) * -.20); }
 .t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }
 
 html body .t10__poster .netflix-standard-card-root,
@@ -48,21 +47,20 @@ html body .t10__poster .netflix-standard-card-image { width: 100% !important; he
 @media (max-width: 899px) {
   .t10 { margin: 0 0 22px; --t10-gutter: var(--dgm-gutter, 16px); --t10-poster: min(38vw, 168px); }
   .t10__title { font-family: "Inter", "Helvetica Neue", sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 10px; color: #fff; }
-  .t10__track { gap: 16px; padding-top: 34px; padding-bottom: 8px; padding-left: calc(var(--t10-gutter) + 6px); }
+  .t10__track { gap: 20px; padding-top: 10px; padding-bottom: 38px; padding-left: calc(var(--t10-gutter) + 6px); }
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-link,
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-frame,
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-image-wrap { border-radius: 10px !important; }
   html body .t10__poster .netflix-standard-card-blur { display: none !important; }
 }
 
-/* Rispetto a ieri: chip pieno e cicciottello nella fascia libera sopra numero
-   e copertina (padding-top della traccia), così non copre badge né poster. */
-.t10 .t10__trend { position: absolute; top: -34px; left: 0; z-index: 4; display: inline-flex; align-items: center; gap: 5px;
-  height: 28px; min-width: 28px; padding: 0 10px; border-radius: 999px; box-sizing: border-box;
-  font: 900 13px/1 Inter, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums;
+/* Trend discreto SOTTO numero e poster: non copre mai numero né copertina. */
+.t10 .t10__trend { position: absolute; bottom: -34px; left: 2px; z-index: 4; display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; min-width: 24px; padding: 0 8px; border-radius: 999px; box-sizing: border-box;
+  font: 800 11.5px/1 Inter, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums;
   color: #fff; background: rgba(13, 13, 18, .94); border: 1.5px solid rgba(255, 255, 255, .34);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 16px rgba(0, 0, 0, .5); pointer-events: auto; }
-.t10 .t10__trend svg { flex: none; width: 15px; height: 15px; fill: currentColor; stroke: none;
+.t10 .t10__trend svg { flex: none; width: 13px; height: 13px; fill: currentColor; stroke: none;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 .t10 .t10__trend-value { transform: translateY(.5px); }
 .t10 .t10__trend.is-up { color: #35e065; border-color: rgba(53, 224, 101, .72); background: rgba(7, 42, 20, .94); }
@@ -70,8 +68,8 @@ html body .t10__poster .netflix-standard-card-image { width: 100% !important; he
 .t10 .t10__trend.is-same { color: #d7d7de; border-color: rgba(255, 255, 255, .3); }
 .t10 .t10__trend.is-new { color: #fff; background: #e50914; border-color: #ff4d57; letter-spacing: .04em; text-transform: uppercase; }
 @media (max-width: 899px) {
-  .t10 .t10__trend { top: -30px; height: 25px; min-width: 25px; padding: 0 8px; gap: 4px; font-size: 11.5px; }
-  .t10 .t10__trend svg { width: 13.5px; height: 13.5px; }
+  .t10 .t10__trend { bottom: -31px; height: 22px; min-width: 22px; padding: 0 7px; gap: 3px; font-size: 10.5px; }
+  .t10 .t10__trend svg { width: 12px; height: 12px; }
 }
 
 /* Skeleton mentre arrivano le locandine: stessa altezza delle card vere. */
