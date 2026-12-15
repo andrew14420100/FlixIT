@@ -101,3 +101,24 @@ html body .dc-coming__tg { border: 0; background: none; padding: 2px 6px; color:
   html body .netflix-standard-card-root .dg-coming-badge img { width: 13px; height: 13px; }
   html body .netflix-standard-card-root .netflix-standard-card-title-overlay { padding-bottom: 34px; }
 }
+
+/* Area B: qualità discreta in basso a destra su tutte le larghezze, così non
+   copre titolo/logo in alto; «In arrivo» piccolo in alto a sinistra. */
+html body .netflix-standard-card-root .dg-uhd {
+  top: auto; bottom: 7px; right: 7px; height: 20px; padding: 0 7px;
+  font-size: 10px; letter-spacing: .04em;
+  background: rgba(9, 9, 12, .72); border-color: rgba(255, 255, 255, .16);
+  box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html body .netflix-standard-card-root .dg-coming-badge {
+  top: 7px; left: 7px; height: 20px; font-size: 10px; max-width: calc(100% - 14px);
+  background: rgba(9, 9, 12, .72); border-color: rgba(255, 255, 255, .16);
+  box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html body .netflix-standard-card-root .dg-coming-badge span { overflow: hidden; text-overflow: ellipsis; }
+html body .netflix-standard-card-root:has(.resume-glass) .dg-uhd { display: none; }
+@media (max-width: 899px) {
+  html body .netflix-standard-card-root .dg-uhd { bottom: 6px; right: 6px; height: 18px; font-size: 9px; padding: 0 6px; }
+  html body .netflix-standard-card-root .dg-coming-badge { top: 6px; left: 6px; height: 18px; font-size: 9px; }
+  html body .netflix-standard-card-root .dg-coming-badge img { width: 12px; height: 12px; }
+}

@@ -14,7 +14,8 @@ import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
 import PlaceRoundedIcon from "@mui/icons-material/PlaceRounded";
 import BookmarkRoundedIcon from "@mui/icons-material/BookmarkRounded";
 import NotificationsActiveRoundedIcon from "@mui/icons-material/NotificationsActiveRounded";
-import { DgGlassIcon, WordmarkText } from "src/components/Logo";
+import { Wordmark } from "src/components/Logo";
+import { TELEGRAM_CHAT } from "src/components/telegram/telegramLinks";
 import { authErrorMessage, needsOtp } from "src/utils/authErrors";
 import { deviceHeaders } from "src/utils/device";
 import "./auth-page.css";
@@ -83,6 +84,7 @@ export function Component() {
   const [otp, setOtp] = useState("");
   const [askOtp, setAskOtp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState(null);
   const firstField = useRef(null);
@@ -167,8 +169,7 @@ export function Component() {
           <span>Torna al sito</span>
         </Link>
         <Link to="/" className="ap__brand" aria-label="doveguardarlo, home">
-          <DgGlassIcon size={38} />
-          <WordmarkText size={20} />
+          <Wordmark height={38} testId="auth-logo" />
         </Link>
       </header>
 
@@ -247,11 +248,37 @@ export function Component() {
             </button>
           </form>
 
-          {isRegister ? (
-            <p className="ap__legal">
-              Creando l'account accetti che i tuoi dati siano trattati come descritto nell'<Link to="/privacy">informativa privacy</Link>.
-            </p>
+          {!isRegister ? (
+            <div className="ap__forgot">
+              <button
+                type="button"
+                className="ap__forgot-toggle"
+                aria-expanded={showForgot}
+                aria-controls="ap-forgot-panel"
+                onClick={() => setShowForgot((value) => !value)}
+                data-testid="auth-forgot-toggle"
+              >
+                Password dimenticata?
+              </button>
+              {showForgot ? (
+                <div className="ap__forgot-panel" id="ap-forgot-panel" data-testid="auth-forgot-panel">
+                  <p>
+                    Il recupero automatico via email <strong>non è ancora attivo</strong>: non ti mandiamo
+                    nessun link di reset. Se sei già dentro su un altro dispositivo, cambia la password da
+                    Account → Sicurezza. Altrimenti scrivici nella{" "}
+                    <a href={TELEGRAM_CHAT} target="_blank" rel="noopener noreferrer">chat Telegram</a>{" "}
+                    indicando l'email dell'account: ti aiutiamo a rientrare.
+                  </p>
+                </div>
+              ) : null}
+            </div>
           ) : null}
+
+          <p className="ap__legal">
+            {isRegister ? "Creando l'account accetti i " : "Accedendo accetti i "}
+            <Link to="/termini">Termini di utilizzo</Link>
+            {" e l'"}<Link to="/privacy">informativa privacy</Link>.
+          </p>
 
           <p className="ap__switch">
             {isRegister ? "Hai già un account?" : "Non hai un account?"}{" "}
@@ -259,6 +286,14 @@ export function Component() {
           </p>
         </section>
       </div>
+
+      <footer className="ap__foot">
+        <Link to="/termini">Termini</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/privacy">Privacy e cookie</Link>
+        <span aria-hidden="true">·</span>
+        <span>doveguardarlo © {new Date().getFullYear()}</span>
+      </footer>
     </main>
   );
 }

@@ -45,9 +45,9 @@ html body .t10__poster .netflix-standard-card-image { width: 100% !important; he
 .t10__arrow--next { right: 10px; }
 
 @media (max-width: 899px) {
-  .t10 { margin: 0 0 22px; --t10-gutter: var(--dgm-gutter, 16px); --t10-poster: min(38vw, 168px); }
+  .t10 { margin: 0 0 22px; --t10-gutter: var(--dgm-gutter, 16px); --t10-poster: min(43vw, 192px); }
   .t10__title { font-family: "Inter", "Helvetica Neue", sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 10px; color: #fff; }
-  .t10__track { gap: 20px; padding-top: 10px; padding-bottom: 38px; padding-left: calc(var(--t10-gutter) + 6px); }
+  .t10__track { gap: 16px; padding-top: 10px; padding-bottom: 38px; padding-left: calc(var(--t10-gutter) + 6px); }
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-link,
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-frame,
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-image-wrap { border-radius: 10px !important; }

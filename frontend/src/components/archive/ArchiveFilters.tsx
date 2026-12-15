@@ -12,6 +12,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import FilterDropdown, { ratingOption } from "./FilterDropdown";
 import "./archive-filters.css";
+import { genreNameById, translateGenreName } from "src/utils/genres";
 
 export const FILTER_KEYS = ["q", "type", "genre", "provider", "offer", "quality", "year", "rating", "runtime", "lang", "country", "age", "status", "views"];
 
@@ -32,7 +33,7 @@ const GROUPS = [
 ];
 
 function optionsFor(group, options) {
-  if (group.id === "genre") return (options?.genres || []).map((g) => ({ key: g.id, label: g.name }));
+  if (group.id === "genre") return (options?.genres || []).map((g) => ({ key: g.id, label: genreNameById(g.id) || genreNameById(g.id, "tv") || translateGenreName(g.name) }));
   if (group.id === "provider" && options?.mine) return [{ key: "mine", label: "Le mie piattaforme" }, ...(options?.providers || [])];
   return options?.[group.source] || [];
 }
@@ -56,8 +57,8 @@ export default function ArchiveFilters({ options, filters, onChange, onReset, so
 
   const search = (
     <label className="af-search">
-      <SearchIcon className="af-search__icon" />
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Cerca un film o una serie" data-testid="archive-search-input" />
+      <SearchIcon className="af-search__icon" aria-hidden="true" />
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Cerca un film o una serie" aria-label="Cerca un film o una serie" enterKeyHint="search" autoComplete="off" data-testid="archive-search-input" />
       {text ? (
         <button type="button" onClick={() => setText("")} aria-label="Cancella ricerca" data-testid="archive-search-clear"><CloseIcon sx={{ fontSize: 18 }} /></button>
       ) : null}

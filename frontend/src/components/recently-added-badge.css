@@ -50,3 +50,19 @@ html body .dg-recent-badge__dot {
   html body .dg-recent-badge.is-stacked { top: 31px; }
   html body .dg-recent-badge__dot { width: 5px; height: 5px; }
 }
+
+/* Area B: badge discreto, senza glow/pulsazione vistosa (resta dentro la
+   copertina composita; questo è solo il fallback HTML). */
+html body .dg-recent-badge {
+  top: 7px; left: 7px; height: 20px; padding: 0 8px; gap: 5px;
+  font-size: 10px; font-weight: 750;
+  background: rgba(196, 10, 22, .92);
+  border-color: rgba(255, 255, 255, .22);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .32);
+}
+html body .dg-recent-badge.is-stacked { top: 32px; }
+html body .dg-recent-badge__dot { width: 5px; height: 5px; animation: none; box-shadow: none; }
+@media (max-width: 899px) {
+  html body .dg-recent-badge { top: 6px; left: 6px; height: 18px; padding: 0 7px; font-size: 9px; }
+  html body .dg-recent-badge.is-stacked { top: 28px; }
+}

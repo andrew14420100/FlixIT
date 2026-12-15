@@ -3,8 +3,8 @@
  * Footer globale: lo stesso su home, catalogo/archivio, scheda dettaglio,
  * piattaforme e ricerca. Lo monta MainLayout (non la Premium /premium, che
  * ha già il suo footer in PricingPage, né il player).
- * Solo link esistenti nel codice: non c'è una pagina Termini, quindi nessun
- * link inventato; i contatti sono l'Assistenza dell'account e Telegram.
+ * Solo link esistenti nel codice (Termini e Privacy hanno la loro pagina);
+ * i contatti sono l'Assistenza dell'account e Telegram.
  */
 import { Link, useLocation } from "react-router-dom";
 import { Wordmark } from "../Logo";
@@ -21,6 +21,7 @@ const EXPLORE_LINKS = [
 ];
 
 const HELP_LINKS = [
+  { label: "Termini", to: "/termini" },
   { label: "Privacy e cookie", to: "/privacy" },
   { label: "Contatti / Assistenza", to: "/account?section=support" },
   { label: "La mia lista", to: "/my-list" },

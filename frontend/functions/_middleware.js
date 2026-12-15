@@ -14,6 +14,7 @@ const STATIC_PAGES = {
   "/serie-tv": { title: "Serie TV in streaming in Italia: dove guardarle | doveguardarlo", description: "Le serie TV disponibili in streaming in Italia e su quale piattaforma guardarle." },
   "/premium": { title: "Premium: piani, vantaggi e prezzi | doveguardarlo", description: "Scopri doveguardarlo Premium: sezioni esclusive Prime Visioni e Cinema d'Autore, qualità fino a 1080p, piani Base, Pro e Unlimited senza rinnovo automatico." },
   "/privacy": { title: "Privacy e cookie | doveguardarlo", description: "Quali dati raccoglie doveguardarlo, perché e per quanto tempo: niente cookie di profilazione, solo conteggi anonimi delle visite." },
+  "/termini": { title: "Termini di utilizzo | doveguardarlo", description: "Le regole semplici per usare doveguardarlo: account personale, Premium a pagamento una tantum senza rinnovo automatico e uso corretto del servizio." },
 };
 
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -46,7 +47,7 @@ const KNOWN_ROUTES = [
   "", "browse", "browse/genre/(movie|tv)", "browse/(latest|trending)", `browse/${SEG}/${SEG}`,
   "my-list", "film", "serie-tv", "serie", "cinema", "archivio", "archivio-locale",
   "piattaforme", `piattaforma/${SEG}`, `p/${SEG}`, "premium", "premium/(success|paypal-return|cancel)",
-  "richiedi-un-titolo", "privacy", `genre/${SEG}`, "watch", `watch/${SEG}/${SEG}`, "account",
+  "richiedi-un-titolo", "privacy", "termini", "termini-e-condizioni", `genre/${SEG}`, "watch", `watch/${SEG}/${SEG}`, "account",
   "accedi", "registrati", `invito/${SEG}`, "admin", `admin/${SEG}(/.*)?`,
 ].map((p) => new RegExp(`^/${p}$`));
 

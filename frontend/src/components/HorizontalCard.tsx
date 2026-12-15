@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { italianGenreNames } from "src/utils/genres";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -122,7 +123,7 @@ export default function HorizontalCard({ content, index, totalCards }: Horizonta
 
   const year = content.release_date?.substring(0, 4);
   const rating = content.vote_average?.toFixed(1);
-  const genreText = content.genres?.slice(0, 2).map(g => g.name).join(' • ');
+  const genreText = italianGenreNames(content.genres, content.type).slice(0, 2).join(' • ');
   const seasonText = content.type === "tv" && content.number_of_seasons 
     ? `${content.number_of_seasons} stagion${content.number_of_seasons > 1 ? 'i' : 'e'}`
     : null;

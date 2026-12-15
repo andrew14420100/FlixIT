@@ -62,8 +62,8 @@ export function MyPlatformsHost() {
             const on = draft.includes(p.name);
             return (
               <button key={p.id} type="button" className={"mp__opt" + (on ? " is-on" : "")} onClick={() => toggle(p.name)} aria-pressed={on}>
-                {p.logo ? <img src={LOGO(p.logo)} alt="" /> : <span className="mp__ph">{p.name[0]}</span>}
-                <span>{p.name}</span>
+                {p.logo ? <span className="mp__logo"><img src={LOGO(p.logo)} alt="" /></span> : <span className="mp__ph">{p.name[0]}</span>}
+                <span className="mp__name">{p.name}</span>
                 <span className="mp__check" aria-hidden="true">{on ? "✓" : ""}</span>
               </button>
             );

@@ -199,7 +199,12 @@ export function useHoverExpand(ref: React.RefObject<HTMLElement>) {
 
       const rankedRoot = eventElement.closest?.(".netflix-ranked-card-root") as HTMLElement | null;
       const isRanked = !!rankedRoot;
-      const geometryElement = isRanked ? rankedRoot : eventElement;
+      // Con la didascalia sotto il poster l'ancora è la cornice del poster,
+      // non tutta la card: l'anteprima resta centrata sulla copertina.
+      const posterFrame = !isRanked
+        ? (eventElement.querySelector?.(".netflix-standard-card-frame") as HTMLElement | null)
+        : null;
+      const geometryElement = isRanked ? rankedRoot : (posterFrame || eventElement);
       const rect = geometryElement.getBoundingClientRect();
 
       const width = rect.width || geometryElement.clientWidth;
@@ -343,7 +348,8 @@ export function ExpandOverlay({
     const player = node.querySelector(".previewModal--player_container") as HTMLElement | null;
     let playerHeight = player?.getBoundingClientRect().height || position.height * 1.5;
     let modalHeight = modalRect.height || node.offsetHeight || playerHeight;
-    let modalWidth = position.modalWidth;
+    // Mai più larga dello schermo (con margine): bordi sempre dentro.
+    let modalWidth = Math.min(position.modalWidth, Math.max(280, window.innerWidth - 24));
 
     const sourceLeft = position.offsetX + window.scrollX;
     const sourceRight = sourceLeft + position.width;
@@ -368,10 +374,22 @@ export function ExpandOverlay({
 
     const startTranslateY = INITIAL_SCALE * Math.max(0, modalHeight - playerHeight) / 2;
 
+    // Clamp orizzontale definitivo dentro il viewport.
+    const minLeft = window.scrollX + 12;
+    const maxLeft = window.scrollX + window.innerWidth - modalWidth - 12;
+    left = Math.max(minLeft, Math.min(left, Math.max(minLeft, maxLeft)));
+
     const scaledTopInset = ((1 - INITIAL_SCALE) * modalHeight) / 2;
-    const top = position.portrait
+    let top = position.portrait
       ? position.posterTop + (position.posterHeight - modalHeight) / 2
       : position.offsetY - scaledTopInset - startTranslateY;
+    // Clamp verticale: mai sotto l'header fisso, mai fuori dal basso schermo
+    // (se l'anteprima è più alta dello spazio utile, vince il bordo header).
+    const header = document.querySelector('[data-testid="main-header"]') as HTMLElement | null;
+    const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    const minTop = window.scrollY + headerBottom + 8;
+    const maxTop = window.scrollY + window.innerHeight - modalHeight - 12;
+    top = Math.max(minTop, Math.min(top, Math.max(minTop, maxTop)));
 
     setGeometry({
       top,
@@ -492,7 +510,7 @@ export function ExpandOverlay({
 
   if (!position || typeof document === "undefined" || typeof window === "undefined") return null;
 
-  const modalWidth = position.modalWidth || position.width * 1.5;
+  const modalWidth = Math.min(position.modalWidth || position.width * 1.5, Math.max(280, window.innerWidth - 24));
   const playerHeight = modalWidth * 0.563925; // anteprima sempre 16:9, anche partendo da una card poster
   const infoHeight = playerHeight * REFERENCE_INFO_TO_PLAYER_RATIO;
   const modalHeight = playerHeight + infoHeight;

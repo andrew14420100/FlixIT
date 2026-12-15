@@ -12,9 +12,15 @@ export default function DetailSimilar({ items, loading }) {
     return (
       <div data-testid="detail-similar">
         <h2 className="dp-section-title">Titoli simili</h2>
-        <div className="dp-card dp-empty dp-similar-empty" data-testid="detail-similar-empty">
-          {loading ? "Caricamento titoli simili…" : "Nessun titolo simile disponibile."}
-        </div>
+        {loading ? (
+          <div className="dc-similar-skeleton" role="status" aria-label="Caricamento titoli simili" data-testid="detail-similar-loading">
+            {Array.from({ length: 6 }).map((_, index) => <i key={index} aria-hidden="true" />)}
+          </div>
+        ) : (
+          <div className="dp-card dp-empty dp-similar-empty" data-testid="detail-similar-empty">
+            Nessun titolo simile disponibile.
+          </div>
+        )}
       </div>
     );
   }

@@ -13,9 +13,9 @@ test("logo grande a sinistra centrato in verticale, come foto riferimento", () =
 
 test("badge in alto a sinistra, sotto In arrivo se stacked", () => {
   const normal = badgePlacement(500, 750, false);
-  expect(normal.x).toBe(20);
-  expect(normal.y).toBe(20);
-  expect(normal.height).toBeGreaterThan(40);
+  expect(normal.x).toBe(18);
+  expect(normal.y).toBe(18);
+  expect(normal.height).toBe(41);
   const stacked = badgePlacement(500, 750, true);
   expect(stacked.y).toBeGreaterThan(normal.y + normal.height);
   const landscape = badgePlacement(640, 360, false);

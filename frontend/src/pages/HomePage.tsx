@@ -7,6 +7,7 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 
 import HeroSection from "src/components/HeroSection";
+import MainLoadingScreen from "src/components/MainLoadingScreen";
 import TelegramBanner from "src/components/telegram/TelegramBanner";
 import { MyPlatformsBar } from "src/components/myPlatforms/MyPlatforms";
 import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
@@ -378,7 +379,7 @@ export function Component() {
     const sections = (bootstrap?.rows || [])
       .filter(row => !HIDDEN_SECTION_TYPES.has(String(row?.section_type || "")))
       .map(row => ({...row, items: (row.items || []).filter(catalog.includes)}));
-    const result = normalizeRows(sections, filterMediaType, continueKeys);
+    const result = normalizeRows(sections, filterMediaType, new Set(Array.from(continueKeys).concat(Array.from(latestKeys))));
     const used = new Set([...continueKeys, ...latestKeys, ...result.flatMap(row => row.items.map(itemKey))]);
     const extra = available.filter(item => !used.has(itemKey(item)));
     for (let i = 0; i < extra.length; i += 20) {
@@ -464,9 +465,16 @@ export function Component() {
           e HeroSection fa preload+dissolvenza, senza buco nero da rimontaggio. */}
       {hasHero ? (
         <HeroSection mediaType={currentMediaType} initialHero={hero} />
+      ) : catalog.isPending ? (
+        <MainLoadingScreen inline />
       ) : (
-        <Box role="status" sx={{pt:18, px:"5%", color:"white"}}>
-          {catalog.isPending ? "Caricamento catalogo…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Nessun titolo disponibile."}
+        <Box role="status" sx={{pt:{xs:14,md:18}, px:"var(--dg-page-gutter)", pb:8, color:"white"}}>
+          <Box component="h2" sx={{m:0, fontSize:{xs:24,md:32}, fontWeight:800, letterSpacing:"-.02em"}}>
+            {catalog.isError ? "Catalogo temporaneamente non disponibile" : "Nessun titolo disponibile"}
+          </Box>
+          <Box component="p" sx={{mt:1.5, mb:0, color:"rgba(255,255,255,.76)", fontSize:16, lineHeight:1.55}}>
+            {catalog.isError ? "Riprova tra qualche istante." : "I nuovi film e le nuove serie compariranno qui appena saranno pubblicati."}
+          </Box>
         </Box>
       )}
 
