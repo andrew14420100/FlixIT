@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.47.1",
+    releasedAt: "2026-12-15T21:17:21Z",
+    title: "Ricerca Catalogo leggibile",
+    changes: [
+      { text: "Nel **Catalogo** la lente non copre più la scritta **“Cerca un film o una serie”**, da computer e da telefono.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.47.0",
     releasedAt: "2026-12-15T20:40:00Z",
     title: "Design rifatto in tutto il sito, card telefono più grandi",

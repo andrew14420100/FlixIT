@@ -29,7 +29,9 @@ footer [data-testid="footer-text"]{color:rgba(235,235,245,.36)!important;font-fa
 input[data-testid="settings-name-input"],input[data-testid="settings-password-input"],input[data-testid="settings-password-confirm"],input[data-testid^="auth-modal-"],input[data-testid^="forced-password-"],[data-testid="new-ticket-subject"],[data-testid="new-ticket-message"],[data-testid="new-ticket-category"],[data-testid="ticket-reply-input"]{background:rgba(255,255,255,.06)!important;border:1px solid var(--fx-line)!important;border-radius:16px!important;color:#fff!important;transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease!important}
 input[data-testid="settings-name-input"]:focus,input[data-testid^="settings-password"]:focus,input[data-testid^="auth-modal-"]:focus,input[data-testid^="forced-password-"]:focus,[data-testid^="new-ticket-"]:focus,[data-testid="ticket-reply-input"]:focus{outline:0!important;border-color:rgba(255,255,255,.5)!important;box-shadow:0 0 0 4px rgba(255,255,255,.08)!important;background:rgba(255,255,255,.09)!important}
 [data-testid="archive-search-input"],[data-testid^="archive-filter-"],[data-testid="archive-sort-select"]{border-radius:999px!important;background:rgba(255,255,255,.06)!important;border:1px solid var(--fx-line)!important;-webkit-backdrop-filter:var(--fx-blur);backdrop-filter:var(--fx-blur);transition:background-color .2s ease,border-color .2s ease,transform .45s var(--fx-spring)!important}
-[data-testid="archive-search-input"]{padding-left:18px!important}
+/* La lente Archivio è assoluta a sinistra: il testo deve partire dopo l'icona. */
+[data-testid="archive-search-input"]{padding-left:52px!important}
+@media (max-width:899px){[data-testid="archive-search-input"]{padding-left:50px!important}}
 [data-testid^="archive-filter-"]:hover,[data-testid="archive-sort-select"]:hover{background:rgba(255,255,255,.12)!important;border-color:var(--fx-line-hi)!important}
 [data-testid="archive-search-input"]:focus{outline:0!important;border-color:rgba(255,255,255,.5)!important;box-shadow:0 0 0 4px rgba(255,255,255,.08)!important}
 /* Schede di durata e livello nella pagina Premium */
