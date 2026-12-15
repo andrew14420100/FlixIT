@@ -32,7 +32,7 @@ code {
         --secondary: 0 0% 10%;
         --secondary-foreground: 0 0% 98%;
         --muted: 0 0% 10%;
-        --muted-foreground: 0 0% 63.9%;
+        --muted-foreground: 0 0% 74%;
         --accent: 0 0% 10%;
         --accent-foreground: 0 0% 98%;
         --destructive: 0 62.8% 50%;
@@ -76,7 +76,14 @@ code {
 @media (max-width: 600px) { .row-title { padding-left: 22px; } }
 
 /* Height of a horizontal card (16:9) per breakpoint: shared by the Top 10 row */
-:root { --page-w: 100vw; --top10-h: calc(var(--card-h) * 1.42);
+:root {
+  /* Griglia unica: header, hero, sezioni, scheda e footer condividono margine e altezze. */
+  --dg-page-gutter: clamp(18px, 3.5vw, 56px);
+  --dg-header-h: 80px;
+  --dg-bottom-nav-clearance: calc(76px + env(safe-area-inset-bottom, 0px));
+  --dg-text-soft: rgba(255,255,255,.78);
+  --dg-text-muted: rgba(255,255,255,.64);
+  --page-w: 100vw; --top10-h: calc(var(--card-h) * 1.42);
   --card-h: calc(((var(--page-w) - 80px) / 6 - 8px) * 9 / 16); }
 @media (max-width: 1535px) { :root { --card-h: calc(((var(--page-w) - 80px) / 5 - 8px) * 9 / 16); } }
 @media (max-width: 1199px) { :root { --card-h: calc(((var(--page-w) - 80px) / 4 - 8px) * 9 / 16); } }
@@ -179,3 +186,22 @@ html.is-tv a:focus, html.is-tv button:focus, html.is-tv [tabindex]:focus, html.i
 @media (prefers-reduced-motion: no-preference) {
   html.is-tv a:focus img { transform: scale(1.04); transition: transform .15s ease-out; }
 }
+
+
+/* Skeleton di rotta coerente con home/scheda: hero + righe, mai testo isolato
+   o un rettangolo nero mentre arriva il chunk. */
+.dg-route-skeleton{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;padding:calc(var(--dg-header-h) + 16px) var(--dg-page-gutter) 0;box-sizing:border-box;background:radial-gradient(90% 70% at 82% 12%,rgba(229,9,20,.28),transparent 58%),radial-gradient(70% 80% at 10% 90%,rgba(64,24,96,.42),transparent 62%),linear-gradient(135deg,#2a1218,#17131f 46%,#0c0c12)}
+.dg-route-skeleton__hero{height:min(58svh,560px);min-height:340px;border-radius:24px;border:1px solid rgba(255,255,255,.09);padding:clamp(22px,4vw,48px);box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;background:linear-gradient(100deg,rgba(255,255,255,.045) 30%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.045) 70%);background-size:220% 100%;animation:dg-skeleton-shimmer 1.6s linear infinite}
+.dg-route-skeleton__line,.dg-route-skeleton__card{display:block;border-radius:12px;background:rgba(255,255,255,.13)}
+.dg-route-skeleton__line{height:18px}.dg-route-skeleton__line--title{width:min(520px,72%);height:clamp(42px,7vw,76px);border-radius:16px}
+.dg-route-skeleton__line--meta{width:min(360px,58%)}.dg-route-skeleton__line--copy{width:min(620px,86%)}
+.dg-route-skeleton__actions{display:flex;gap:12px}.dg-route-skeleton__actions i{display:block;width:168px;max-width:42vw;height:52px;border-radius:999px;background:rgba(255,255,255,.2)}
+.dg-route-skeleton__actions i+i{background:rgba(255,255,255,.1)}
+.dg-route-skeleton__row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:34px}
+.dg-route-skeleton__card{aspect-ratio:2/3;background:linear-gradient(145deg,rgba(229,9,20,.18),rgba(255,255,255,.09) 55%,rgba(64,24,96,.24))}
+@keyframes dg-skeleton-shimmer{to{background-position:-220% 0}}
+@media(max-width:899px){:root{--dg-header-h:64px;--dg-page-gutter:18px}.dg-route-skeleton{padding-top:calc(var(--dg-header-h) + 8px)}.dg-route-skeleton__hero{height:min(62svh,540px);min-height:380px;border-radius:22px}.dg-route-skeleton__row{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.dg-route-skeleton__card:nth-child(n+4){display:none}}
+@media(prefers-reduced-motion:reduce){.dg-route-skeleton__hero{animation:none}}
+
+.dg-route-skeleton--inline{position:relative;inset:auto;min-height:min(78svh,760px);border-radius:0}
+@media(max-width:899px){.dg-route-skeleton--inline{min-height:calc(100svh - var(--dg-header-h) - var(--dg-bottom-nav-clearance))}}

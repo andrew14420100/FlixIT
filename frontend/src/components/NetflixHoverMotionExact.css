@@ -238,3 +238,15 @@
     pointer-events: auto !important;
   }
 }
+
+/* Area B: titolo/meta/generi dell'hover vanno a capo, mai tagliati ai bordi. */
+.previewModal--container[data-motion="netflix"] .sc-hover-meta-line,
+.previewModal--container[data-motion="netflix"] .sc-hover-genres {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  row-gap: 4px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.previewModal--container[data-motion="netflix"] .sc-hover-genre { white-space: normal; overflow-wrap: anywhere; }
+.previewModal--container[data-motion="netflix"] .sc-hover-panel { overflow: hidden; box-sizing: border-box; }

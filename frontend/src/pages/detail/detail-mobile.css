@@ -2,7 +2,7 @@
    Backdrop in alto a tutta larghezza, contenuto che sale sopra la dissolvenza,
    Guarda a tutta larghezza, testi leggibili. Desktop intatto. */
 @media (max-width: 899px) {
-  .dc-page { --dc-gutter: 16px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .dc-page { --dc-gutter: 18px; padding-bottom: 24px; }
 
   /* Hero: immagine vera in alto, poi contenuto */
   .dc-hero {
@@ -98,8 +98,8 @@
      alla pagina; il corpo non deve ripeterlo (mobile-dg.css gli dava
      padding-bottom 108px !important: era il grande vuoto nero tra i
      trailer e «Titoli simili», sommato al padding della sezione). */
-  .dc-page { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
-  html:root body .dc-page .dc-body { padding: 22px 16px 4px; gap: 36px; padding-bottom: 4px !important; }
+  .dc-page { padding-bottom: 24px; }
+  html:root body .dc-page .dc-body { padding: 22px var(--dg-page-gutter, 18px) 4px; gap: 36px; padding-bottom: 4px !important; }
 
   /* --- Crediti: blocco ordinato etichetta + valore, divisori sottili --- */
   .dc-page .dc-hero__grid { padding-bottom: 20px; }
@@ -130,8 +130,8 @@
          trasparenti dell'header. --- */
   .dc-tabs-sentinel { height: 1px; margin-bottom: -1px; }
   .dc-page .dc-tabs {
-    top: calc(var(--dc-header, 64px) - 1px);
-    gap: 18px; padding: 4px 16px 0;
+    top: calc(var(--dg-header-h, 64px) - 1px);
+    gap: 18px; padding: 4px var(--dg-page-gutter, 18px) 0;
     background: #09090c;
     -webkit-backdrop-filter: none; backdrop-filter: none;
     border-bottom: 1px solid rgba(255, 255, 255, .09);
@@ -139,19 +139,19 @@
   }
   .dc-page .dc-tabs.is-stuck::before {
     content: ""; position: absolute; left: 0; right: 0; bottom: 100%;
-    height: calc(var(--dc-header, 64px) + 2px);
+    height: calc(var(--dg-header-h, 64px) + 2px);
     background: #09090c; pointer-events: none;
   }
   .dc-page .dc-tabs--tv { justify-content: space-between; gap: 12px; }
   .dc-page .dc-tab {
     min-height: 48px; padding: 13px 2px 11px;
     font-size: 15.5px; font-weight: 700; white-space: nowrap;
-    color: rgba(255, 255, 255, .72);
+    color: rgba(255, 255, 255, .84);
   }
   .dc-page .dc-tab.is-active { color: #fff; }
   .dc-page .dc-tab.is-active::after { height: 3px; bottom: -1px; }
   /* Ancore: header + tab + respiro, il titolo di sezione non finisce coperto. */
-  .dc-page .dc-anchor { scroll-margin-top: calc(var(--dc-header, 64px) + 62px); }
+  .dc-page .dc-anchor { scroll-margin-top: calc(var(--dg-header-h, 64px) + 64px); }
   .dc-page .dc-coming { margin: 16px 16px 2px; }
 
   /* --- Trailer e video: la tab dice già il titolo, qui resta solo il
@@ -163,7 +163,7 @@
   }
   .dc-page .dc-section__head--videos .dc-section__count {
     font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-    color: rgba(255, 255, 255, .55);
+    color: rgba(255, 255, 255, .74);
   }
   .dc-page .dc-videos { gap: 16px; }
   .dc-page .dc-player { border-radius: 18px; }
@@ -224,9 +224,9 @@
          proporzionata e respiro sopra la bottom nav. --- */
   .dc-page .dc-similar { padding: 34px 0 20px; }
   .dc-page .dp-similar-home-rail { margin-inline: 0 !important; }
-  .dc-page .dc-similar .dgr__head { padding-inline: 18px; margin-bottom: 12px; }
+  .dc-page .dc-similar .dgr__head { padding-inline: var(--dg-page-gutter, 18px); margin-bottom: 12px; }
   .dc-page .dc-similar .dgr__title { font-size: 20px; letter-spacing: -.3px; text-transform: none; }
-  .dc-page .dc-similar .dgr__track { padding-inline: 18px; scroll-padding-inline: 18px; }
+  .dc-page .dc-similar .dgr__track { padding-inline: var(--dg-page-gutter, 18px); scroll-padding-inline: var(--dg-page-gutter, 18px); }
   /* Stato vuoto/caricamento: niente più «TITOLI SIMILI» enorme maiuscolo. */
   .dc-page .dc-similar .dp-section-title {
     padding-inline: 18px; font-size: 20px; font-weight: 800;

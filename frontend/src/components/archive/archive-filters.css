@@ -67,3 +67,18 @@
 .af-reset:disabled { opacity: .4; }
 .af-show { flex: 1; height: 50px; border-radius: 999px; border: 0; background: #fff; color: #0a0a0a; font: 800 15px/1 var(--flixit-font, Inter, system-ui, sans-serif);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+
+/* Area B mobile: ricerca a tutta larghezza senza spingere la pagina fuori
+   schermo; lente ben visibile a sinistra, testo che non la copre. */
+.af-search { width: 100%; min-width: 0; box-sizing: border-box; }
+.af-search__icon { z-index: 1; flex: none; }
+.af-search input { min-width: 0; width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+@media (max-width: 899px) {
+  .af, .af--phone { width: 100%; min-width: 0; box-sizing: border-box; }
+  .af--phone .af-search { height: 50px; }
+  .af--phone .af-search__icon { left: 16px; font-size: 23px !important; }
+  .af--phone .af-search input { padding: 0 48px 0 50px; font-size: 16px; }
+  .af--phone .af-active { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+  .af-bar { min-width: 0; }
+  .af-open { flex: none; }
+}

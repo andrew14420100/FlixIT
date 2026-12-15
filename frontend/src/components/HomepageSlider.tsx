@@ -10,6 +10,8 @@ import NetflixNavigationLink from "src/components/NetflixNavigationLink";
 import { ARROW_MAX_WIDTH } from "src/constant";
 import { MEDIA_TYPE } from "src/types/Common";
 import useArtworkBatch from "src/hooks/useArtworkBatch";
+import { genreNamesFromIds, italianGenreNames } from "src/utils/genres";
+import "./homepage-slider-sparse.css";
 
 const TARGET_ROW_ITEMS = 50;
 
@@ -340,6 +342,51 @@ export default function HomepageSlider({
       );
     }
     return null;
+  }
+
+  // Pochi titoli: la sezione resta (anche con 1 card, regola Andrea) ma si
+  // presenta bene — 1 titolo editoriale largo, 2-3 card grandi in fila rada.
+  // Niente duplicati di riempimento.
+  if (!waitingForFirstCards && readyItems.length >= 1 && readyItems.length <= 3 && visibleItems.length <= 3) {
+    const testId = `homepage-slider-${title.toLowerCase().replace(/\s+/g, "-")}`;
+    const mediaOf = (item) => (item?.type === "tv" || item?.media_type === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie);
+    if (readyItems.length === 1) {
+      const item = readyItems[0];
+      const type = item?.type === "tv" || item?.media_type === "tv" ? "tv" : "movie";
+      const year = String(item?.year || item?.release_date || item?.first_air_date || "").slice(0, 4);
+      const genres = (italianGenreNames(item?.genres || item?.genre_names, type).length
+        ? italianGenreNames(item?.genres || item?.genre_names, type)
+        : genreNamesFromIds(item?.genre_ids, type)).slice(0, 3);
+      const meta = [/^\d{4}$/.test(year) ? year : "", type === "tv" ? "Serie TV" : "Film", ...genres].filter(Boolean).join(" · ");
+      return (
+        <section ref={rowRef as any} id={rowId} className="dg-sparse" data-testid={testId} aria-label={title}>
+          <div className="dg-sparse__head"><h2 className="dg-sparse__title">{title}</h2></div>
+          <div className="dg-editorial" data-testid="sparse-editorial-card">
+            <div className="dg-editorial__poster">
+              <VideoItemWithHover video={item} mediaType={mediaOf(item)} watch={item?.watch} suppressHover={isMobile} caption={false} />
+            </div>
+            <div className="dg-editorial__body">
+              <h3 className="dg-editorial__name">{item?.title || item?.name || ""}</h3>
+              {meta ? <p className="dg-editorial__meta">{meta}</p> : null}
+              {item?.overview ? <p className="dg-editorial__overview">{item.overview}</p> : null}
+              <a className="dg-editorial__cta" href={`/browse/${type}/${item?.tmdbId || item?.tmdb_id || item?.id}`}>Scopri di più</a>
+            </div>
+          </div>
+        </section>
+      );
+    }
+    return (
+      <section ref={rowRef as any} id={rowId} className="dg-sparse" data-testid={testId} aria-label={title}>
+        <div className="dg-sparse__head"><h2 className="dg-sparse__title">{title}</h2></div>
+        <div className="dg-sparse__track" role="list">
+          {readyItems.map((item, index) => (
+            <div className="dg-sparse__item" role="listitem" key={itemKey(item) || `item-${index}`}>
+              <VideoItemWithHover video={item} mediaType={mediaOf(item)} watch={item?.watch} suppressHover={isMobile} />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
   }
 
   // Telefono: fila semplice a scorrimento nativo (niente carosello), titolo chiaro

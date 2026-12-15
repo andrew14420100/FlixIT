@@ -2,6 +2,7 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Breadcrumbs, { BreadcrumbsProps } from "@mui/material/Breadcrumbs";
+import { italianGenreNames } from "src/utils/genres";
 
 const Separator = (
   <Box
@@ -25,7 +26,7 @@ export default function GenreBreadcrumbs({
 }: GenreBreadcrumbsProps) {
   return (
     <Breadcrumbs separator={Separator} {...others}>
-      {genres.map((genre, idx) => (
+      {italianGenreNames(genres).map((genre, idx) => (
         <Typography key={idx} sx={{ color: "text.primary" }}>
           {genre}
         </Typography>

@@ -57,8 +57,25 @@ export function Component() {
   const { mediaType, id } = useParams();
   const catalog = useHlsCatalog();
   const item = catalog.get(mediaType, parseMediaId(id));
-  if (!item) return <div className="dp-state" role="status">{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Titolo non disponibile."} <Link to="/">Home</Link></div>;
+  if (!item) {
+    if (catalog.isPending) return <DetailSkeleton />;
+    return <div className="dp-state" role="status">{catalog.isError ? "Catalogo temporaneamente non disponibile." : "Titolo non disponibile."} <Link to="/">Home</Link></div>;
+  }
   return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} qualityHeight={item.height} addedAt={item.added_at} />;
+}
+
+/** Skeleton scheda: stessa sagoma della hero (titolo, meta, CTA), mai testo isolato. */
+function DetailSkeleton() {
+  return (
+    <Box className="dc-page" data-testid="detail-loading" role="status" aria-label="Caricamento della scheda" aria-busy="true" sx={{ pt: { xs: "64px", md: "80px" } }}>
+      <div className="dc-hero dc-hero--skeleton" aria-hidden="true">
+        <span className="dc-skeleton-line dc-skeleton-line--title" />
+        <span className="dc-skeleton-line dc-skeleton-line--meta" />
+        <span className="dc-skeleton-line dc-skeleton-line--copy" />
+        <span className="dc-skeleton-actions"><i /><i /></span>
+      </div>
+    </Box>
+  );
 }
 
 function TitleDetail({ episodes, qualityHeight, addedAt }) {
@@ -209,11 +226,7 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
         </div>
       );
     }
-    return (
-      <Box className="dc-page" data-testid="detail-loading" aria-busy="true" sx={{ pt: { xs: "64px", md: "80px" } }}>
-        <div className="dc-hero dc-hero--skeleton" />
-      </Box>
-    );
+    return <DetailSkeleton />;
   }
 
   return (

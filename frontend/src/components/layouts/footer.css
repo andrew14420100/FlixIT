@@ -10,14 +10,14 @@ html:root body footer.dg-footer {
   background-image:
     radial-gradient(900px 340px at 50% 0%, rgba(229, 9, 20, .14), transparent 65%),
     linear-gradient(180deg, #0c0c10, #060608);
-  color: rgba(255, 255, 255, .72);
+  color: rgba(255, 255, 255, .82);
   font-family: var(--flixit-font, "Inter", system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
 }
 .dg-footer__inner {
-  max-width: 1280px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 48px clamp(20px, 4vw, 48px) 36px;
+  padding: 48px var(--dg-page-gutter, clamp(18px, 3.5vw, 56px)) 36px;
   display: grid;
   grid-template-columns: minmax(240px, 1.4fr) repeat(2, minmax(160px, .7fr));
   gap: 36px 48px;
@@ -30,7 +30,7 @@ html:root body footer.dg-footer {
 }
 .dg-footer__tagline {
   margin: 16px 0 0; max-width: 340px;
-  font-size: 14.5px; line-height: 1.55; color: rgba(255, 255, 255, .6);
+  font-size: 14.5px; line-height: 1.55; color: rgba(255, 255, 255, .76);
 }
 .dg-footer__telegram { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .dg-footer__tg {
@@ -50,12 +50,12 @@ html:root body footer.dg-footer {
 .dg-footer__tg--main:hover { background: linear-gradient(135deg, #ff3a45, #c10713); }
 .dg-footer__col h2 {
   margin: 4px 0 14px; font-size: 12.5px; font-weight: 800;
-  letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .45);
+  letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .7);
 }
 .dg-footer__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .dg-footer__col a {
   display: inline-flex; align-items: center; min-height: 34px;
-  color: rgba(255, 255, 255, .78); font-size: 15px; font-weight: 600;
+  color: rgba(255, 255, 255, .86); font-size: 15px; font-weight: 600;
   text-decoration: none; border-radius: 8px;
   transition: color .2s ease;
 }
@@ -65,28 +65,27 @@ html:root body footer.dg-footer {
   border-top: 1px solid rgba(255, 255, 255, .07);
 }
 .dg-footer__bar-inner {
-  max-width: 1280px; margin: 0 auto; box-sizing: border-box;
-  padding: 18px clamp(20px, 4vw, 48px) 22px;
+  max-width: 1600px; margin: 0 auto; box-sizing: border-box;
+  padding: 18px var(--dg-page-gutter, clamp(18px, 3.5vw, 56px)) 22px;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
 }
-.dg-footer__copy { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .42); }
-.dg-footer__note { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .42); }
+.dg-footer__copy { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .66); }
+.dg-footer__note { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .66); }
 
 @media (max-width: 899px) {
   /* Sopra la barra in basso: spazio sicuro per pillola (52px) + margine +
      safe-area, così l'ultimo link e il copyright non restano coperti. */
-  html:root body footer.dg-footer {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  }
+  /* Clearance bottom-nav: una sola volta, globale, in mobile-dg.css. */
+  html:root body footer.dg-footer { padding-bottom: 0; }
   .dg-footer__inner {
     grid-template-columns: 1fr 1fr;
-    padding: 40px 20px 30px;
+    padding: 40px var(--dg-page-gutter, 18px) 30px;
     gap: 32px 24px;
   }
   .dg-footer__brand { grid-column: 1 / -1; }
   .dg-footer__tagline { max-width: none; }
   .dg-footer__col a { min-height: 40px; }
-  .dg-footer__bar-inner { padding-inline: 20px; }
+  .dg-footer__bar-inner { padding-inline: var(--dg-page-gutter, 18px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dg-footer__tg { transition: none; }

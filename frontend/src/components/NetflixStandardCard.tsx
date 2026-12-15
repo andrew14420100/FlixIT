@@ -29,6 +29,9 @@ interface Props {
   addedAt?: string | null;
   heightLabel?: number;
   mark?: any;
+  /** Didascalia sotto il poster: anno · tipo · piattaforma (il titolo è già la prop title). */
+  captionMeta?: string | null;
+  showCaption?: boolean;
 }
 
 function uniqueCandidates(values: Array<string | null | undefined>) {
@@ -44,8 +47,8 @@ function uniqueCandidates(values: Array<string | null | undefined>) {
 // per lo schermo) e una versione minuscola (w92) usata come anteprima sfocata.
 const TMDB_SIZED = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(w\d+|original)(\/.+)$/i;
 const POSTER_WIDTHS = ["w185", "w342", "w500", "w780"];
-// Telefono: le locandine delle file sono larghe al massimo 176 px (styles/mobile-dg.css, .dgr__item).
-const POSTER_SIZES = "(max-width: 899px) 190px, (min-width: 1400px) 18vw, (min-width: 1100px) 22vw, (min-width: 900px) 26vw, (min-width: 600px) 32vw, 44vw";
+// Telefono: locandine grandi, ~42vw fino a 212 px (styles/mobile-dg.css, .dgr__item).
+const POSTER_SIZES = "(max-width: 899px) 230px, (min-width: 1400px) 18vw, (min-width: 1100px) 22vw, (min-width: 900px) 26vw, (min-width: 600px) 32vw, 44vw";
 
 function tmdbSized(url: any, size: string) {
   const match = TMDB_SIZED.exec(String(url || ""));
@@ -74,6 +77,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     addedAt = null,
     heightLabel,
     mark = null,
+    captionMeta = null,
+    showCaption = true,
   },
   ref
 ) {
@@ -189,7 +194,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
   return (
     <div
       ref={setRootRef}
-      className={"netflix-standard-card-root flixit-mobile-poster" + (portrait ? " is-portrait" : "")}
+      className={"netflix-standard-card-root flixit-mobile-poster" + (portrait ? " is-portrait" : "") + (showCaption && title ? " has-caption" : "")}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onFocus={onFocus}
@@ -272,6 +277,12 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
             )}
           </div>
         </div>
+        {showCaption && title ? (
+          <span className="dg-card-caption" data-testid="card-caption">
+            <span className="dg-card-caption__title">{title}</span>
+            {captionMeta ? <span className="dg-card-caption__meta">{captionMeta}</span> : null}
+          </span>
+        ) : null}
       </a>
     </div>
   );

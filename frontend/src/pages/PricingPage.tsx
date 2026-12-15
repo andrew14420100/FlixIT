@@ -26,6 +26,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CardGiftcardRoundedIcon from "@mui/icons-material/CardGiftcardRounded";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel } from "src/hooks/useCurrentUser";
+import { Wordmark } from "src/components/Logo";
 import "./pricing-page.css";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
@@ -192,15 +193,15 @@ function Snowfall({ reducedMotion }) {
       height = window.innerHeight;
       canvas.width = width;
       canvas.height = height;
-      const count = Math.min(140, Math.max(45, Math.round(width / 11)));
+      const count = Math.min(90, Math.max(32, Math.round(width / 16)));
       flakes = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 0.8 + Math.random() * 2.4,
+        r: 0.7 + Math.random() * 1.8,
         speed: 0.35 + Math.random() * 0.95,
         drift: Math.random() * Math.PI * 2,
         driftSpeed: 0.004 + Math.random() * 0.012,
-        alpha: 0.35 + Math.random() * 0.6,
+        alpha: 0.14 + Math.random() * 0.34,
       }));
     };
     const tick = () => {
@@ -246,7 +247,7 @@ function Garland({ count = 28 }) {
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
-          className={`pr-bulb is-${["red", "gold", "green", "blue"][i % 4]}`}
+          className={`pr-bulb is-${["red", "gold"][i % 2]}`}
           style={{ animationDelay: `${(i % 7) * 0.22}s` }}
         />
       ))}
@@ -299,9 +300,9 @@ function useCatalogArtwork() {
         if (!response.ok) return;
         const data = await response.json();
         const items = Array.isArray(data?.items) ? data.items : [];
-        const posters = items
+        const posters = [...new Set(items
           .map((item) => tmdbImage(item?.poster_path, "w342"))
-          .filter(Boolean)
+          .filter(Boolean))]
           .slice(0, 24);
         const backdropItem = items.find((item) => item?.backdrop_path);
         if (!cancelled && posters.length) {
@@ -509,12 +510,12 @@ export function Component() {
         </div>
         <div className="pr-hero__marquees">
           <PosterMarquee posters={marqueeA} />
-          <PosterMarquee posters={marqueeB} reverse />
+          <PosterMarquee posters={marqueeB} />
         </div>
       </section>
 
       {/* ---------- Piattaforme ---------- */}
-      <section className="pr-band pr-band--green" aria-labelledby="pr-platforms-title">
+      <section className="pr-band pr-band--alt" aria-labelledby="pr-platforms-title">
         <div className="pr-inner" data-reveal>
           <h2 id="pr-platforms-title" className="pr-section-title pr-section-title--center">
             Tutte le piattaforme che ami, un unico catalogo
@@ -693,7 +694,7 @@ export function Component() {
       </section>
 
       {/* ---------- Catalogo / come funziona ---------- */}
-      <section className="pr-band pr-band--green" aria-labelledby="pr-catalog-title">
+      <section className="pr-band pr-band--alt" aria-labelledby="pr-catalog-title">
         <div className="pr-inner">
           <div data-reveal>
             <h2 id="pr-catalog-title" className="pr-section-title pr-section-title--center">
@@ -742,11 +743,16 @@ export function Component() {
       <footer className="pr-footer">
         <Garland count={36} />
         <div className="pr-inner">
-          <p>doveguardarlo Premium · Pagamento una tantum, nessun rinnovo automatico. Buon Natale!</p>
+          <Link to="/" className="pr-footer__logo" aria-label="doveguardarlo – Home">
+            <Wordmark height={36} testId="premium-footer-logo" />
+          </Link>
+          <p className="pr-footer__tagline">Film e serie TV in streaming in Italia: scopri subito su quale piattaforma guardarli, anche in 4K.</p>
+          <p className="pr-footer__premium">doveguardarlo Premium · Pagamento una tantum, nessun rinnovo automatico. Buon Natale!</p>
           <nav aria-label="Collegamenti utili">
             <Link to="/">Home</Link>
             <Link to="/archivio">Catalogo</Link>
             <Link to="/piattaforme">Piattaforme</Link>
+            <Link to="/termini">Termini</Link>
             <Link to="/privacy">Privacy e cookie</Link>
           </nav>
           <p className="pr-footer__copy">doveguardarlo © {new Date().getFullYear()}</p>

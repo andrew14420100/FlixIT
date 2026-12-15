@@ -110,7 +110,7 @@ export default function MainLayout() {
   }, []);
 
   return (
-    <Box className="fx-layout" sx={{ width: "100%", minHeight: "100vh", bgcolor: "transparent", margin: 0, padding: 0, overflowX: "hidden" }}>
+    <Box className="fx-layout" sx={{ width: "100%", minHeight: "100dvh", bgcolor: "transparent", margin: 0, padding: 0, overflowX: "hidden" }}>
       <GlobalPlayGlyphNormalizer />
       {!isWatch ? <MainHeader /> : null}
       {isHome ? <HomeHeroRuntimeFixes /> : null}

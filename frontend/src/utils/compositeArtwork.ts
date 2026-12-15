@@ -89,11 +89,12 @@ async function buildComposite(backdropUrl, logoUrl) {
   return blob ? URL.createObjectURL(blob) : null;
 }
 
-const BADGE_VERSION = "appena-aggiunto-v1";
+const BADGE_VERSION = "appena-aggiunto-v2-discreto";
 
 export function badgePlacement(canvasWidth, canvasHeight, stacked = false) {
-  const margin = Math.round(canvasWidth * 0.04);
-  const height = Math.round(canvasWidth * (canvasHeight > canvasWidth ? 0.105 : 0.075));
+  // Discreto nell'angolo: circa l'8% della larghezza poster, niente alone.
+  const margin = Math.round(canvasWidth * 0.035);
+  const height = Math.round(canvasWidth * (canvasHeight > canvasWidth ? 0.082 : 0.06));
   return { x: margin, y: stacked ? margin + height + Math.round(canvasWidth * 0.03) : margin, height };
 }
 
@@ -129,19 +130,19 @@ async function buildBadgedCover(coverUrl, portrait, stacked) {
   }
   const badgeWidth = Math.min(maxBadgeWidth, Math.round(padding * 2 + dot + gap + textWidth));
   const gradient = ctx.createLinearGradient(x, y, x + badgeWidth, y + badgeHeight);
-  gradient.addColorStop(0, "#ff3d4f");
+  gradient.addColorStop(0, "#e8262f");
   gradient.addColorStop(0.55, "#e50914");
   gradient.addColorStop(1, "#b00610");
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.40)";
-  ctx.shadowBlur = Math.round(badgeHeight * 0.35);
+  ctx.shadowColor = "rgba(0,0,0,0.28)";
+  ctx.shadowBlur = Math.round(badgeHeight * 0.16);
   ctx.shadowOffsetY = Math.round(badgeHeight * 0.12);
   ctx.fillStyle = gradient;
   ctx.beginPath();
   ctx.roundRect(x, y, badgeWidth, badgeHeight, badgeHeight / 2);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
   ctx.lineWidth = Math.max(1, badgeHeight * 0.04);
   ctx.beginPath();
   ctx.roundRect(x, y, badgeWidth, badgeHeight, badgeHeight / 2);

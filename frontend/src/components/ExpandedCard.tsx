@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { compositeArtworkUrl } from "src/utils/compositeArtwork";
 import { comingOf, comingSentence, platformLogoUrl } from "src/utils/coming";
+import { genreNamesFromIds, italianGenreNames } from "src/utils/genres";
 import { useUserFeatures, keyOf as alertKey } from "src/store/userFeatures";
 import "./coming.css";
 import { MEDIA_TYPE } from "src/types/Common";
@@ -77,52 +78,6 @@ function normalizeTextList(...values: any[]) {
   return [];
 }
 
-const MOVIE_GENRES: Record<number, string> = {
-  28: "Azione",
-  12: "Avventura",
-  16: "Animazione",
-  35: "Commedia",
-  80: "Crime",
-  99: "Documentario",
-  18: "Dramma",
-  10751: "Famiglia",
-  14: "Fantasy",
-  36: "Storia",
-  27: "Horror",
-  10402: "Musica",
-  9648: "Mistero",
-  10749: "Romantico",
-  878: "Fantascienza",
-  10770: "Film TV",
-  53: "Thriller",
-  10752: "Guerra",
-  37: "Western",
-};
-
-const TV_GENRES: Record<number, string> = {
-  10759: "Azione e avventura",
-  16: "Animazione",
-  35: "Commedia",
-  80: "Crime",
-  99: "Documentario",
-  18: "Dramma",
-  10751: "Famiglia",
-  10762: "Kids",
-  9648: "Mistero",
-  10763: "News",
-  10764: "Reality",
-  10765: "Sci-Fi e Fantasy",
-  10766: "Soap",
-  10767: "Talk",
-  10768: "Guerra e politica",
-  37: "Western",
-};
-
-function genreNamesFromIds(ids: any, type: string) {
-  if (!Array.isArray(ids)) return [];
-  const table = type === "tv" ? TV_GENRES : MOVIE_GENRES;
-  return ids.map((id) => table[Number(id)]).filter(Boolean);
-}
 
 function releaseYear(item: any) {
   const direct = firstValue(item?.year, item?.release_year, item?.releaseYear);
@@ -325,7 +280,7 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
       item?.tags
     );
     const fallback = genreNamesFromIds(item?.genre_ids || item?.genreIds, type);
-    return (explicit.length ? explicit : fallback).slice(0, 2);
+    return (explicit.length ? italianGenreNames(explicit, type) : fallback).slice(0, 3);
   }, [item, type]);
 
   const coming = comingOf(item);
@@ -395,7 +350,7 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
       <div className="previewModal--info sc-hover-info">
         <div className="sc-hover-panel" data-uia="previewModal--info-container">
           {showTitle && title ? (
-          <div className="sc-hover-title" title={title} style={{ color: "#fff", fontWeight: 700, fontSize: 15, lineHeight: 1.25, margin: "0 0 10px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div className="sc-hover-title" title={title} style={{ color: "#fff", fontWeight: 700, fontSize: 15, lineHeight: 1.25, margin: "0 0 10px", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>
             {title}
           </div>
         ) : null}

@@ -43,6 +43,9 @@ describe("activeNavIndex", () => {
   it("route fuori menu: nessuna voce attiva, mai due", () => {
     expect(activeId("/account")).toBeNull();
     expect(activeId("/privacy")).toBeNull();
+    expect(activeId("/termini")).toBeNull();
+    expect(activeId("/premium/paypal-return")).toBe("premium");
+    expect(activeId("/premium/cancel")).toBe("premium");
     expect(activeId("/my-list")).toBeNull();
     expect(activeId("/archivioo")).toBeNull();
     const duplicated = [...MENU, { id: "home-bis", path: "/" }];

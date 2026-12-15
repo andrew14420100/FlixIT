@@ -41,11 +41,11 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
   }, [autoLoad, isFetching, onMore, items.length]);
 
   return (
-    <Box>
+    <Box sx={{ width: "100%", minWidth: 0, boxSizing: "border-box" }}>
       <ResultsHeader total={total} loaded={items.length} sort={sort} sorts={sorts} onSort={onSort} isFetching={isFetching && !isPending} />
 
       {isPending ? (
-        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(3,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, gap: 1 }}>
+        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(5,minmax(0,1fr))", lg: "repeat(7,minmax(0,1fr))", xl: "repeat(8,minmax(0,1fr))" }, columnGap: { xs: 1.5, sm: 2 }, rowGap: 3, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
           {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "6px", bgcolor: "#09090c", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
         </Box>
       ) : items.length === 0 ? (
@@ -54,15 +54,16 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
           <Typography sx={{ color: "rgba(255,255,255,0.55)" }}>Prova ad allargare i filtri o a cambiare la ricerca.</Typography>
         </Box>
       ) : (
-        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(3,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, columnGap: 1.5, rowGap: 2.5 }}>
+        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(5,minmax(0,1fr))", lg: "repeat(7,minmax(0,1fr))", xl: "repeat(8,minmax(0,1fr))" }, columnGap: { xs: 1.5, sm: 2 }, rowGap: { xs: 3, sm: 3.5 }, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
           {items.filter((i) => i.backdrop_path || i.poster_path).map((item, idx) => (
             <Box
               key={`${item.type}-${item.tmdbId}-${idx}`}
               sx={{
                 position: "relative",
                 zIndex: 1,
+                minWidth: 0,
                 contentVisibility: "auto",
-                containIntrinsicSize: "220px 330px",
+                containIntrinsicSize: "220px 390px",
                 "&:hover": { zIndex: 30 },
               }}
               data-testid={`archive-card-${item.tmdbId}`}

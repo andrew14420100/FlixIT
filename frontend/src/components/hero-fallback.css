@@ -7,9 +7,9 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(90% 80% at 82% 18%, rgba(229, 9, 20, .34) 0%, rgba(229, 9, 20, 0) 58%),
+    radial-gradient(90% 80% at 82% 18%, rgba(229, 9, 20, .42) 0%, rgba(229, 9, 20, 0) 58%),
     radial-gradient(70% 90% at 12% 88%, rgba(64, 24, 96, .5) 0%, rgba(64, 24, 96, 0) 62%),
-    linear-gradient(135deg, #2a1218 0%, #17131f 46%, #0c0c12 100%);
+    linear-gradient(135deg, #3a1720 0%, #211a2e 46%, #12121a 100%);
 }
 .dg-hero-placeholder::after {
   content: attr(data-letter);
@@ -19,7 +19,7 @@
   transform: translateY(-50%);
   font: 800 clamp(160px, 34vw, 420px)/1 Inter, "Helvetica Neue", Arial, sans-serif;
   letter-spacing: -.04em;
-  color: rgba(255, 255, 255, .07);
+  color: rgba(255, 255, 255, .1);
   user-select: none;
 }
 /* Dissolvenza del nuovo backdrop sopra il precedente (rotazione hero senza buchi neri). */
@@ -49,3 +49,46 @@
 .dc-hero__media .dc-hero__glow,
 .dc-hero__media .dc-hero__shade { z-index: 3; }
 .dc-hero__title-wait { visibility: visible !important; }
+
+
+/* Hero leggibili senza spegnere l'immagine: schiarita leggermente, velo
+   concentrato solo dove sta il testo, titolo/meta con contrasto locale. */
+.netflix-home-billboard .netflix-home-backdrop,
+.dc-page .dc-hero__backdrop,
+.dgh__image { filter: brightness(1.14) saturate(1.06); }
+html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-shade {
+  background:
+    linear-gradient(90deg, rgba(9,9,12,.72) 0%, rgba(9,9,12,.48) 30%, rgba(9,9,12,.14) 55%, rgba(9,9,12,0) 74%),
+    linear-gradient(0deg, rgba(9,9,12,.72) 0%, rgba(9,9,12,.34) 24%, rgba(9,9,12,0) 52%),
+    linear-gradient(180deg, rgba(9,9,12,.28) 0%, rgba(9,9,12,0) 24%) !important;
+}
+.netflix-home-title-fallback,
+.dc-page .dc-hero__title,
+.dgh__title {
+  overflow-wrap: anywhere; text-wrap: balance;
+  text-shadow: 0 2px 10px rgba(0,0,0,.72), 0 10px 34px rgba(0,0,0,.55);
+}
+.netflix-home-title-fallback {
+  display: -webkit-box !important; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3; overflow: hidden; padding-bottom: .08em;
+}
+.netflix-home-attributes { flex-wrap: wrap !important; overflow: visible !important; row-gap: 6px !important; }
+.netflix-home-age, .dc-page .dc-chip, .dgh__age, .dgh__badge {
+  flex: none; white-space: nowrap; max-width: 100%;
+}
+.netflix-home-callouts { min-width: 0; max-width: min(46vw, 560px); }
+.netflix-home-callout { max-width: 100%; overflow: hidden; }
+.netflix-home-callout > span:last-child {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dc-page .dc-hero__meta { color: #fff; }
+.dc-page .dc-hero__overview { color: rgba(255,255,255,.96); }
+@media (max-width: 899px) {
+  .dgh__shade {
+    background:
+      linear-gradient(180deg, rgba(9,9,12,.28) 0%, rgba(9,9,12,0) 24%),
+      linear-gradient(0deg, rgba(9,9,12,.94) 0%, rgba(9,9,12,.72) 30%, rgba(9,9,12,.16) 58%, rgba(9,9,12,0) 76%);
+  }
+  .dgh__badge { background: rgba(9,9,12,.72); }
+  .dgh__meta { color: rgba(255,255,255,.94); text-shadow: 0 1px 10px rgba(0,0,0,.75); }
+}

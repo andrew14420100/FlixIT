@@ -177,7 +177,7 @@ export default function Top10Row({ title, items }) {
                 <span className="t10__num" aria-hidden="true">{rank}</span>
                 <Trend trend={item?.trend} />
                 <div className="t10__poster">
-                  <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover={phone || scrolling} />
+                  <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover={phone || scrolling} caption={false} />
                 </div>
               </li>
             );
