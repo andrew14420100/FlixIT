@@ -53,7 +53,9 @@ const HLS_CONFIG = {
   maxBufferSize: 60 * 1000 * 1000,
   startFragPrefetch: true,
   capLevelToPlayerSize: false,
-  abrEwmaDefaultEstimate: 2_000_000,
+  // Stima iniziale alta: si parte dal massimo del piano (startLevel nel
+  // bootstrap qualità) senza salita lenta; l'ABR scende se la rete cala.
+  abrEwmaDefaultEstimate: 20_000_000,
   abrBandWidthUpFactor: 0.8,
   manifestLoadingTimeOut: 15000, manifestLoadingMaxRetry: 2, manifestLoadingRetryDelay: 800,
   levelLoadingTimeOut: 15000, levelLoadingMaxRetry: 3, levelLoadingRetryDelay: 800,
@@ -140,6 +142,23 @@ function getSelectableQualityLevels(levels = []) {
   );
 }
 
+// Tetto qualità del piano pubblicato da useCurrentUser/bootstrap qualità:
+// free 720p, Base 1080p, Pro/Unlimited 4K UHD, admin senza limite (0).
+function readQualityPlan() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("flixit_quality_plan") || "null");
+    if (parsed && Number.isFinite(Number(parsed.maxHeight))) {
+      return { tier: parsed.tier || "free", planLabel: parsed.planLabel || "",
+        maxHeight: Number(parsed.maxHeight), maxLabel: parsed.maxLabel || "720p" };
+    }
+  } catch {}
+  const cap = Number(localStorage.getItem("flixit_max_quality_height"));
+  if (cap === 1080) return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
+  if (cap === 2160) return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+  if (cap === 0) return { tier: "admin", planLabel: "Admin", maxHeight: 0, maxLabel: "4K UHD" };
+  return { tier: "free", planLabel: "gratuito", maxHeight: 720, maxLabel: "720p" };
+}
+
 const ctrlBtnSx = {
   color: "#fff", width: { xs: 31, sm: 44 }, height: { xs: 36, sm: 44 },
   flexShrink: 0, p: { xs: 0.25, sm: 1 },
@@ -212,7 +231,15 @@ export default function CustomVideoPlayer({
   };
   const closeMenu = () => setMenu((current) => current?.open ? { ...current, open: false } : current);
   const [qualityLevels, setQualityLevels] = useState([]);
-  const [selectedQuality, setSelectedQuality] = useState("auto");
+  // Nessuna "Automatica": di default è selezionato il massimo del piano
+  // (null = default del piano); un numero è la scelta manuale dell'utente.
+  const [selectedQuality, setSelectedQuality] = useState(null);
+  const [qualityPlan, setQualityPlan] = useState(readQualityPlan);
+  useEffect(() => {
+    const update = () => setQualityPlan(readQualityPlan());
+    window.addEventListener("flixit-quality-cap-changed", update);
+    return () => window.removeEventListener("flixit-quality-cap-changed", update);
+  }, []);
   const [fatalError, setFatalError] = useState(null);
   const [videoQuality, setVideoQuality] = useState(null);
 
@@ -240,7 +267,7 @@ export default function CustomVideoPlayer({
     setSubtitleId(-1);
     setSubtitleTracks([]);
     setQualityLevels([]);
-    setSelectedQuality("auto");
+    setSelectedQuality(null);
     setVideoQuality(null);
 
     const useHls = type === "hls" || /\.m3u8(\?|$)/i.test(src) || /\/proxy\/hls/i.test(src);
@@ -338,11 +365,44 @@ export default function CustomVideoPlayer({
       hls.loadSource(src);
       hls.attachMedia(video);
     } else {
-      video.src = src;
-      if (autoPlay) {
-        if (video.readyState >= 2) startAutoplay();
-        else video.addEventListener("canplay", startAutoplay, { once: true });
+      // Safari/HLS nativo: il browser sceglie da solo i livelli e non può
+      // mandare l'Authorization, quindi per le sorgenti Bunny si chiede al
+      // backend la master playlist già filtrata al tetto del piano (token
+      // qualità firmato dal server). Se qualcosa fallisce, sorgente
+      // originale: la visione non si blocca mai.
+      let cancelled = false;
+      const playNative = (url) => {
+        if (cancelled) return;
+        video.src = url;
+        if (autoPlay) {
+          if (video.readyState >= 2) startAutoplay();
+          else video.addEventListener("canplay", startAutoplay, { once: true });
+        }
+      };
+      const plan = readQualityPlan();
+      let bunnyHls = false;
+      try { bunnyHls = useHls && /^[a-z0-9-]+\.b-cdn\.net$/i.test(new URL(src).hostname); } catch {}
+      if (bunnyHls && plan.maxHeight > 0) {
+        const token = localStorage.getItem("user_token");
+        fetch("/api/public/ads/playback-policy", {
+          cache: "no-store",
+          headers: token ? { Accept: "application/json", Authorization: `Bearer ${token}` } : { Accept: "application/json" },
+        }).then((res) => (res.ok ? res.json() : null)).then((policy) => {
+          if (policy?.quality_token) {
+            playNative(`/api/public/playback/manifest?src=${encodeURIComponent(src)}&qt=${encodeURIComponent(policy.quality_token)}`);
+          } else playNative(src);
+        }).catch(() => playNative(src));
+      } else {
+        playNative(src);
       }
+      return () => {
+        cancelled = true;
+        clearTimeout(recoveryTimer);
+        clearTimeout(fatalErrorTimerRef.current);
+        video.removeEventListener("canplay", startAutoplay);
+        video.removeAttribute("src");
+        video.load();
+      };
     }
 
     return () => {
@@ -567,19 +627,13 @@ export default function CustomVideoPlayer({
   const selectQuality = useCallback((value) => {
     const hls = hlsRef.current;
     if (!hls) return;
-
-    if (value === "auto") {
-      hls.currentLevel = -1;
-      hls.nextLevel = -1;
-      setSelectedQuality("auto");
-    } else {
-      const levelIndex = Number(value);
-      if (!Number.isInteger(levelIndex) || !hls.levels?.[levelIndex]) return;
-      hls.currentLevel = levelIndex;
-      hls.nextLevel = levelIndex;
-      setSelectedQuality(levelIndex);
-    }
-
+    // Niente "Automatica": si seleziona un livello esplicito. Il bootstrap
+    // qualità impedisce comunque di superare il tetto del piano.
+    const levelIndex = Number(value);
+    if (!Number.isInteger(levelIndex) || !hls.levels?.[levelIndex]) return;
+    hls.currentLevel = levelIndex;
+    hls.nextLevel = levelIndex;
+    setSelectedQuality(levelIndex);
     setControlsVisible(true);
   }, []);
 
@@ -716,7 +770,27 @@ export default function CustomVideoPlayer({
       {label}{active && <span className="watch-menu-check" aria-hidden="true">✓</span>}
     </MenuItem>
   );
-  const chosenLevel = qualityLevels.find((level) => level.index === selectedQuality);
+  // Livelli mostrati: solo quelli entro il tetto del piano; se la sorgente
+  // non ha ancora rendition basse, resta la più bassa disponibile.
+  const allowedLevels = (() => {
+    if (!qualityPlan.maxHeight) return qualityLevels;
+    const within = qualityLevels.filter((level) => level.height <= qualityPlan.maxHeight);
+    if (within.length) return within;
+    return qualityLevels.length ? [qualityLevels[qualityLevels.length - 1]] : [];
+  })();
+  const defaultLevel = allowedLevels[0] || null;
+  const chosenLevel = allowedLevels.find((level) => level.index === selectedQuality) || defaultLevel;
+  // Etichetta esplicita del piano (4K UHD / 1080p / 720p), mai "Auto":
+  // resta quella anche se la rete fa scendere temporaneamente il livello.
+  const qualityButtonLabel = selectedQuality === null || !chosenLevel
+    ? qualityPlan.maxLabel
+    : chosenLevel.label;
+  const qualityNote = qualityPlan.tier === "free"
+    ? `Fino a ${qualityPlan.maxLabel} col piano gratuito`
+    : qualityPlan.planLabel
+      ? `Fino a ${qualityPlan.maxLabel} col piano ${qualityPlan.planLabel}`
+      : `Fino a ${qualityPlan.maxLabel}`;
+  const showQualityButton = allowedLevels.length > 0 || qualityPlan.maxHeight > 0;
 
   return (
     <Box
@@ -872,12 +946,12 @@ export default function CustomVideoPlayer({
               </Tooltip>
             )}
 
-            {qualityLevels.length > 0 && (
+            {showQualityButton && (
               <Box component="button" type="button" onClick={openMenu("quality")} sx={{
                 ...qualityBtnSx, minWidth: { xs: 42, sm: 48 }, px: { xs: .25, sm: 1 }, display: "inline-flex", alignItems: "center", gap: .25,
                 backdropFilter: "blur(10px)", whiteSpace: "nowrap",
               }} aria-label="Qualità video" aria-haspopup="menu" aria-expanded={menuOpen && menu.kind === "quality"} data-testid="quality-menu">
-                {chosenLevel?.label || "Auto"}<KeyboardArrowUpRoundedIcon sx={{ fontSize: 16 }} />
+                {qualityButtonLabel}<KeyboardArrowUpRoundedIcon sx={{ fontSize: 16 }} />
               </Box>
             )}
             <Tooltip title="Riproduci dall’inizio">
@@ -905,9 +979,16 @@ export default function CustomVideoPlayer({
                 borderRadius: 2, border: "1px solid rgba(255,255,255,.14)",
               } }}>
               {menu?.kind === "quality" ? [
-                row("quality-option-auto", "Automatica", selectedQuality === "auto", () => { selectQuality("auto"); closeMenu(); }),
-                ...qualityLevels.map((q) => row(`quality-option-${q.height}`, q.label, selectedQuality === q.index,
+                ...allowedLevels.map((q) => row(`quality-option-${q.height}`, q.label,
+                  chosenLevel?.index === q.index,
                   () => { selectQuality(q.index); closeMenu(); })),
+                <MenuItem key="quality-plan-note" className="watch-menu-row" data-testid="quality-plan-note"
+                  {...((qualityPlan.tier === "free" || qualityPlan.tier === "base")
+                    ? { component: "a", href: "/premium" } : {})}
+                  sx={{ fontSize: 12, opacity: .75, whiteSpace: "normal", lineHeight: 1.35 }}>
+                  {qualityNote}
+                  {(qualityPlan.tier === "free" || qualityPlan.tier === "base") ? " · Passa a Premium ›" : ""}
+                </MenuItem>,
               ] : menu?.kind === "audio" ? [
                 row("settings-back", "‹ Impostazioni", false, () => setMenu({ ...menu, kind: "settings" })),
                 ...audioTracks.map((t) => row(`audio-option-${t.id}`, t.name, t.id === audioTrackId, () => selectAudioTrack(t.id))),

@@ -242,6 +242,15 @@ def attach_status(user: dict) -> dict:
     user["premium"] = premium_status(user)
     user["is_premium"] = is_premium(user)
     user["is_admin"] = user["role"] in ADMIN_ROLES
+    # Tetto qualità effettivo del piano, calcolato server-side: il player
+    # lo applica ai livelli HLS (free 720p, Base 1080p, Pro/Unlimited 4K,
+    # admin/co-admin senza limite).
+    try:
+        from services import devices as _device_rules
+        plans = ctx["db"]["premium_plans"] if ctx.get("db") is not None else None
+        user["playback_quality"] = _device_rules.playback_quality(user, plans)
+    except Exception:
+        user["playback_quality"] = None
     return user
 
 

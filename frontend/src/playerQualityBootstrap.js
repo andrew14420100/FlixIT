@@ -1,9 +1,9 @@
-// Dove Guardarlo plan-aware HLS quality enforcement.
-// Free/anonimi: max 720p. Premium (Base, Pro, Unlimited) e admin/co-admin:
-// nessuna limitazione, qualità sorgente fino a 4K. Andrea per ora carica
-// solo contenuti 4K e ha chiesto di lasciare la qualità normale: il cap
-// Base fino a 1080p dichiarato nella pagina Premium va attivato qui (e in
-// hooks/useCurrentUser.ts) solo quando Andrea lo chiede esplicitamente.
+// Dove Guardarlo plan-aware HLS quality enforcement (attivo dal 15 dic 2026).
+// Free/anonimi: max 720p. Base: max 1080p. Pro/Unlimited: max 4K.
+// Admin/co-admin: nessuna limitazione. I contenuti sono solo 4K su Bunny,
+// che crea le rendition più basse: qui si scelgono i livelli HLS.
+// La riproduzione parte già dal livello massimo consentito dal piano
+// (startLevel), restando adattiva in discesa se la rete cala.
 // The cap is applied to ABR and manual level changes, not only to the UI.
 import Hls from "hls.js";
 
@@ -58,7 +58,14 @@ function bestAllowedIndex(hls, requestedIndex = null) {
     const candidatePixels = (Number(candidate.width) || 0) * (Number(candidate.height) || 0);
     if (candidatePixels > currentPixels || (candidatePixels === currentPixels && (Number(candidate.bitrate) || 0) > (Number(current.bitrate) || 0))) best = i;
   }
-  return best;
+  if (best >= 0) return best;
+  // Nessuna rendition entro il tetto (Bunny non ha ancora creato quelle
+  // basse): si riproduce la più bassa disponibile, mai bloccati.
+  let lowest = 0;
+  for (let i = 1; i < levels.length; i += 1) {
+    if ((levelHeight(levels[i]) || Number.MAX_SAFE_INTEGER) < (levelHeight(levels[lowest]) || Number.MAX_SAFE_INTEGER)) lowest = i;
+  }
+  return lowest;
 }
 
 function applyCap(hls) {
@@ -104,20 +111,44 @@ function setUiVisibility() {
   });
 }
 
+function qualityFromUser(user) {
+  if (user?.role === "admin" || user?.role === "superadmin") {
+    return { tier: user.role, planLabel: "Admin", maxHeight: 0, maxLabel: "4K UHD" };
+  }
+  const server = user?.playback_quality;
+  if (server && (server.max_height === null || Number(server.max_height) > 0)) {
+    return { tier: server.tier || "free", planLabel: server.plan_label || "",
+      maxHeight: server.max_height === null ? 0 : Number(server.max_height),
+      maxLabel: server.max_label || "4K UHD" };
+  }
+  if (user?.is_premium) {
+    const name = ` ${String(user?.premium?.plan_name || "").toLowerCase().replace(/[^a-z]+/g, " ")} `;
+    if (name.includes(" unlimited ") || name.includes(" illimitato ")) {
+      return { tier: "unlimited", planLabel: "Unlimited", maxHeight: 2160, maxLabel: "4K UHD" };
+    }
+    if (name.includes(" pro ") || name.includes(" standard ")) {
+      return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+    }
+    if (name.includes(" base ") || name.includes(" basic ") || name.includes(" mensile ") || name.includes(" annuale ")) {
+      return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
+    }
+    return { tier: "unlimited", planLabel: "Premium", maxHeight: 2160, maxLabel: "4K UHD" };
+  }
+  return { tier: "free", planLabel: "gratuito", maxHeight: 720, maxLabel: "720p" };
+}
+
 async function refreshPolicyFromSession() {
-  let cap = 720;
+  let quality = qualityFromUser(null);
   try {
     const token = localStorage.getItem("user_token");
     if (token) {
       const base = process.env.REACT_APP_BACKEND_URL || "";
       const response = await fetch(`${base}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-      if (response.ok) {
-        const user = await response.json();
-        // Premium (qualsiasi piano) e admin/co-admin: nessun cap, vedi nota in testa al file.
-        if (user?.role === "admin" || user?.role === "superadmin" || user?.is_premium) cap = 0;
-      }
+      if (response.ok) quality = qualityFromUser(await response.json());
     }
-    localStorage.setItem(QUALITY_CAP_KEY, String(cap));
+    localStorage.setItem(QUALITY_CAP_KEY, String(quality.maxHeight));
+    localStorage.setItem("flixit_quality_plan", JSON.stringify(quality));
+    window.dispatchEvent(new CustomEvent("flixit-quality-cap-changed", { detail: quality }));
   } catch {}
   INSTANCES.forEach(applyCap);
   setUiVisibility();
@@ -133,6 +164,20 @@ if (!Hls.prototype[PATCH_FLAG]) {
     if (this.__dgTrailer) return originalLoadSource.call(this, url);
     this[SOURCE_FLAG] = false;
     INSTANCES.add(this);
+    if (!this.__flixitPlanManifestHook && typeof this.on === "function") {
+      this.__flixitPlanManifestHook = true;
+      // Partenza già al massimo consentito dal piano: niente salita lenta
+      // da qualità bassa. L'ABR resta libero di scendere se la rete cala.
+      this.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (this.__dgTrailer) return;
+        applyCap(this);
+        const best = bestAllowedIndex(this);
+        if (best >= 0) {
+          try { this.startLevel = best; } catch {}
+          this[SOURCE_FLAG] = true;
+        }
+      });
+    }
     return originalLoadSource.call(this, url);
   };
 
