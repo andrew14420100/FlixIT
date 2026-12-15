@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.42.0",
+    releasedAt: "2026-12-15T15:12:04Z",
+    title: "Top 10 e card come nelle foto",
+    changes: [
+      { text: "I **numeri della Top 10** sono enormi come nelle grandi piattaforme: neri con **contorno bianco**, alti quasi quanto la locandina.", kind: "major" },
+      { text: "Passando il mouse sulle **card**, il **logo del titolo** è grande a sinistra dentro l'immagine pulita, senza scritte sopra.", kind: "improve" },
+      { text: "Nel player, **Passa a Premium** nel menu qualità è ora una card dorata ben visibile, con il prezzo in chiaro.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.41.0",
     releasedAt: "2026-12-15T14:15:55Z",
     title: "Qualità del tuo piano, subito al massimo",
