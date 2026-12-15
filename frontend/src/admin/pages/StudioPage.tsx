@@ -5,6 +5,7 @@ import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import { Link } from "react-router-dom";
 import TorrentSourcesPanel from "./TorrentSourcesPanel";
 import BunnyUrlImportPanel from "./BunnyUrlImportPanel";
+import EpisodeMarkersPanel from "./EpisodeMarkersPanel";
 
 const API = "/api/admin/studio/v1";
 async function api(path, init = {}) {
@@ -217,6 +218,7 @@ export default function StudioPage() {
       {p.error && <Alert severity="error" sx={{ mt: 1 }}>{p.error}</Alert>}
     </Paper>; })}
       <BunnyUrlImportPanel notify={(message: string, severity: "success" | "error") => setTorrentNotice({ message, severity })} />
+      <EpisodeMarkersPanel notify={(message: string, severity: "success" | "error") => setTorrentNotice({ message, severity })} />
       <TorrentSourcesPanel notify={(message: string, severity: "success" | "error") => setTorrentNotice({ message, severity })} />
       {torrentNotice && <Alert severity={torrentNotice.severity} onClose={() => setTorrentNotice(null)}>{torrentNotice.message}</Alert>}
     <Typography variant="h6">Coda e archivio</Typography>

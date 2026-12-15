@@ -6,6 +6,7 @@
  */
 import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { firstAvailableEpisode } from "src/utils/firstEpisode";
+import { nextAvailableEpisode } from "src/utils/episodeFlow";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, IconButton, Typography, CircularProgress, Button } from "@mui/material";
@@ -52,7 +53,10 @@ export function Component() {
   useState(ensureWatchAssets);
   const { mediaType, id } = useParams();
   const [searchParams] = useSearchParams();
-  const playerKey = [mediaType, id, searchParams.get("s") || "1", searchParams.get("e") || "1"].join("-");
+  // La chiave NON include stagione/episodio: cambiando episodio la pagina e
+  // il contenitore del player restano montati, così lo schermo intero (che
+  // vive sul contenitore) non si chiude mai durante il passaggio.
+  const playerKey = [mediaType, id].join("-");
   const catalog = useHlsCatalog();
   const item = catalog.get(mediaType, id);
   const season = Number(searchParams.get("s") || 1);
@@ -66,10 +70,10 @@ export function Component() {
   if (!item || (mediaType === "tv" && !item.episodes[season]?.includes(episode))) {
     return <div role="status" style={{padding:"20vh 6%",color:"white"}}>{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Contenuto non disponibile."} <a href="/">Home</a></div>;
   }
-  return <WatchPlayer key={playerKey} allowedNext={!!item.episodes[season]?.includes(episode + 1)} />;
+  return <WatchPlayer key={playerKey} nextEpisode={mediaType === "tv" ? nextAvailableEpisode(item.episodes, season, episode) : null} />;
 }
 
-function WatchPlayer({ allowedNext }) {
+function WatchPlayer({ nextEpisode }) {
   const navigate = useNavigate();
   const { mediaType, id } = useParams<{ mediaType: string; id: string }>();
   const [searchParams] = useSearchParams();
@@ -99,7 +103,14 @@ function WatchPlayer({ allowedNext }) {
   // WebTorrent (sorgenti P2P autorizzate): stato del caricamento e stream attivo.
   const [title, setTitle] = useState("");
   const [backdrop, setBackdrop] = useState("");
-  const [episodeInfo, setEpisodeInfo] = useState({ name: "", hasNext: false });
+  const [episodeInfo, setEpisodeInfo] = useState({ name: "" });
+  const [nextInfo, setNextInfo] = useState(null);
+  const [markers, setMarkers] = useState(null);
+  // Una volta montato, il player non si smonta più tra un episodio e l'altro:
+  // durante la risoluzione della nuova sorgente resta a schermo (in
+  // fullscreen se c'era) con lo spinner, invece di distruggere l'elemento
+  // fullscreen e far uscire l'utente.
+  const [playerMounted, setPlayerMounted] = useState(false);
 
   const metaRef = useRef({
     title: "",
@@ -112,8 +123,32 @@ function WatchPlayer({ allowedNext }) {
     duration: 0,
     hasEvents: false,
     lastSaved: 0,
+    // Episodio a cui appartengono currentTime/duration: il salvataggio deve
+    // scrivere su questo, non sull'episodio già cambiato in URL.
+    ownerKey: storageKey,
+    ownerSeason: Number(season),
+    ownerEpisode: Number(episode),
   });
   const mountedAtRef = useRef(Date.now());
+  const episodeKeyRef = useRef(storageKey);
+  const persistRef = useRef(null);
+
+  // Cambio episodio senza rimontare: azzera lo stato del vecchio episodio.
+  // Dichiarato prima degli altri effetti così resume/stream ripartono puliti.
+  useEffect(() => {
+    if (episodeKeyRef.current === storageKey) return;
+    persistRef.current?.();
+    episodeKeyRef.current = storageKey;
+    playbackRef.current = {
+      currentTime: 0, duration: 0, hasEvents: false, lastSaved: 0,
+      ownerKey: storageKey, ownerSeason: Number(season), ownerEpisode: Number(episode),
+    };
+    mountedAtRef.current = Date.now();
+    setStartAt(startTimeParam !== null ? Math.max(0, parseInt(startTimeParam, 10) || 0) : null);
+    setEpisodeInfo({ name: "" });
+    setNextInfo(null);
+    setMarkers(null);
+  }, [storageKey, season, episode, startTimeParam]);
 
   const matchesEpisode = useCallback(
     (saved) =>
@@ -222,17 +257,26 @@ function WatchPlayer({ allowedNext }) {
   useEffect(() => {
     if (!isValidTmdbId || !isTv) return;
     const controller = new AbortController();
-    fetch(`/api/public/tv/${tmdbId}/season/${season}`, { signal: controller.signal })
+    const loadSeason = (number) => fetch(`/api/public/tv/${tmdbId}/season/${number}`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null)).catch(() => null);
+    loadSeason(season).then((data) => {
+      const current = (data?.episodes || []).find((item) => item.episode_number === Number(episode));
+      setEpisodeInfo({ name: current?.name || "" });
+      if (!nextEpisode) { setNextInfo(null); return; }
+      const describe = (episodes) => {
+        const next = (episodes || []).find((item) => item.episode_number === nextEpisode.episode);
+        setNextInfo({ ...nextEpisode, name: next?.name || "",
+          still: next?.still_path ? `https://image.tmdb.org/t/p/w500${next.still_path}` : "" });
+      };
+      if (nextEpisode.season === Number(season)) describe(data?.episodes);
+      else loadSeason(nextEpisode.season).then((nextData) => describe(nextData?.episodes));
+    });
+    fetch(`/api/public/tv/${tmdbId}/${season}/${episode}/markers`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        const episodes = data?.episodes || [];
-        const current = episodes.find((item) => item.episode_number === Number(episode));
-        const hasNext = allowedNext && episodes.some((item) => item.episode_number === Number(episode) + 1);
-        setEpisodeInfo({ name: current?.name || "", hasNext });
-      })
+      .then((data) => setMarkers(data || null))
       .catch(() => {});
     return () => controller.abort();
-  }, [tmdbId, isTv, season, episode, isValidTmdbId, allowedNext]);
+  }, [tmdbId, isTv, season, episode, isValidTmdbId, nextEpisode]);
 
   const persist = useCallback(() => {
     if (!isValidTmdbId) return;
@@ -254,16 +298,21 @@ function WatchPlayer({ allowedNext }) {
       title: metaRef.current.title || `${isTv ? "Serie TV" : "Film"} ${tmdbId}`,
       backdrop_path: metaRef.current.backdrop_path,
       poster_path: metaRef.current.poster_path,
-      ...(isTv && { season: Number(season), episode: Number(episode) }),
+      ...(isTv && { season: playback.ownerSeason, episode: playback.ownerEpisode }),
     });
-  }, [tmdbId, isTv, season, episode, saveProgress, isValidTmdbId]);
+  }, [tmdbId, isTv, saveProgress, isValidTmdbId]);
+
+  persistRef.current = persist;
 
   const handlePlayerProgress = useCallback((currentTime, duration) => {
     const playback = playbackRef.current;
     playback.currentTime = currentTime;
     if (duration > 0) playback.duration = duration;
     playback.hasEvents = true;
-  }, []);
+    playback.ownerKey = storageKey;
+    playback.ownerSeason = Number(season);
+    playback.ownerEpisode = Number(episode);
+  }, [storageKey, season, episode]);
 
   useEffect(() => {
     const interval = window.setInterval(persist, SAVE_INTERVAL_MS);
@@ -287,20 +336,24 @@ function WatchPlayer({ allowedNext }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType }),
     }).catch(() => {});
-  }, [tmdbId, mediaType, isValidTmdbId]);
+  }, [tmdbId, mediaType, isValidTmdbId, season, episode]);
+
+  useEffect(() => {
+    if (streamState.status === "ready") setPlayerMounted(true);
+  }, [streamState.status]);
 
   const goToNextEpisode = useCallback(() => {
+    if (!nextEpisode) return;
     persist();
     navigate(
-      `/${MAIN_PATH.watch}/tv/${tmdbId}?s=${season}&e=${Number(episode) + 1}`,
+      `/${MAIN_PATH.watch}/tv/${tmdbId}?s=${nextEpisode.season}&e=${nextEpisode.episode}`,
       { replace: true }
     );
-  }, [persist, navigate, tmdbId, season, episode]);
+  }, [persist, navigate, tmdbId, nextEpisode]);
 
-  const handleEnded = useCallback(() => {
-    persist();
-    if (isTv && episodeInfo.hasNext) goToNextEpisode();
-  }, [persist, isTv, episodeInfo.hasNext, goToNextEpisode]);
+  // Il passaggio automatico lo gestisce il player con countdown annullabile
+  // di 3 secondi; qui si salva solo il progresso.
+  const handleEnded = useCallback(() => { persist(); }, [persist]);
 
   const handleGoBack = useCallback(() => {
     persist();
@@ -400,7 +453,7 @@ function WatchPlayer({ allowedNext }) {
         zIndex: 9999,
       }}
     >
-      {streamState.status === "resolving" && (
+      {streamState.status === "resolving" && !playerMounted && (
         <Box
           data-testid="watch-loading"
           sx={{
@@ -459,10 +512,11 @@ function WatchPlayer({ allowedNext }) {
         </Box>
       )}
 
-      {playerReady && (
+      {(playerReady || playerMounted) && (
         <CustomVideoPlayer
-          key={`${storageKey}-${streamState.stream}`}
-          src={streamState.stream}
+          src={playerReady ? streamState.stream : null}
+          loadError={!playerReady && streamState.status !== "resolving" ? problem : null}
+          onRetryLoad={problem.retry ? () => setRetryAttempt((n) => n + 1) : null}
           type={streamState.type}
           storageKey={storageKey}
           startAt={effectiveStartAt}
@@ -476,7 +530,9 @@ function WatchPlayer({ allowedNext }) {
                 : `https://image.tmdb.org/t/p/original${metaRef.current.backdrop_path}`
               : undefined
           }
-          hasNext={isTv && episodeInfo.hasNext}
+          hasNext={isTv && !!nextEpisode}
+          nextInfo={nextInfo}
+          markers={markers}
           onNext={goToNextEpisode}
           onBack={handleGoBack}
           onProgress={handlePlayerProgress}
@@ -485,7 +541,7 @@ function WatchPlayer({ allowedNext }) {
         />
       )}
 
-      {(streamState.status === "unavailable" || streamState.status === "error") && (
+      {(streamState.status === "unavailable" || streamState.status === "error") && !playerMounted && (
         <Box
           data-testid="stream-unavailable"
           data-kind={problem.kind}

@@ -11,7 +11,9 @@
 const NATIVE_VIDEO_SELECTOR = '[data-testid="native-video"]';
 const PLAYER_SELECTOR = '[data-testid="custom-video-player"]';
 const POLICY_URL = '/api/public/ads/playback-policy';
-const attached = new WeakSet<HTMLVideoElement>();
+// Il player resta montato tra un episodio e l'altro (fullscreen continuo):
+// le pubblicità vanno riarmate a ogni contenuto, non una volta per elemento.
+const attached = new WeakMap<HTMLVideoElement, { key: string; cleanup: () => void }>();
 
 function contentKey() {
   return `${window.location.pathname}${window.location.search}`;
@@ -238,8 +240,13 @@ function playAd(player: HTMLElement, contentVideo: HTMLVideoElement, campaign: a
 }
 
 async function attachAds(contentVideo: HTMLVideoElement) {
-  if (attached.has(contentVideo)) return;
-  attached.add(contentVideo);
+  const key = contentKey();
+  const previous = attached.get(contentVideo);
+  if (previous?.key === key) return;
+  previous?.cleanup();
+  const state = { key, cleanup: () => {} };
+  attached.set(contentVideo, state);
+  const isCurrent = () => attached.get(contentVideo) === state && contentKey() === key;
   const player = contentVideo.closest(PLAYER_SELECTOR) as HTMLElement | null;
   if (!player) return;
 
@@ -253,9 +260,8 @@ async function attachAds(contentVideo: HTMLVideoElement) {
     if (response.ok) policy = await response.json();
   } catch {}
 
-  if (!contentVideo.isConnected || !player.isConnected) return;
+  if (!contentVideo.isConnected || !player.isConnected || !isCurrent()) return;
   const count = Math.max(0, Math.min(2, Number(policy?.ad_count || 0)));
-  const key = contentKey();
   if (!count) {
     contentVideo.play().catch(() => {});
     return;
@@ -284,6 +290,7 @@ async function attachAds(contentVideo: HTMLVideoElement) {
     playAd(player, contentVideo, second, 1, 2, () => {});
   };
   contentVideo.addEventListener('timeupdate', onTimeUpdate);
+  state.cleanup = () => contentVideo.removeEventListener('timeupdate', onTimeUpdate);
 }
 
 function scan() {
