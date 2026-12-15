@@ -5,6 +5,26 @@
 @tailwind components;
 @tailwind utilities;
 
+
+/* Pagina statica e centrata (richiesta Andrea): niente zoom automatico,
+   niente scorrimento laterale, container principali centrati. */
+html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { position: relative; }
+*, *::before, *::after { box-sizing: border-box; }
+img, video, canvas, svg { max-width: 100%; }
+.fx-layout, .flixit-route-stage { width: 100%; max-width: 100%; margin-inline: auto; overflow-x: clip; }
+[data-testid="archive-page"] > *,
+[data-testid="account-page"] > *,
+[data-testid="my-list-page"] > *,
+[data-testid="platform-page"] > *,
+[data-testid="privacy-page"] > *,
+[data-testid="terms-page"] > * { width: 100%; max-width: 1600px; margin-inline: auto; }
+[data-testid="archive-grid"], [data-testid="archive-loading"] { justify-content: center; justify-items: stretch; margin-inline: auto; }
+@media (max-width: 899px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
 body {
     margin: 0;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif;

@@ -310,7 +310,7 @@ export function Component() {
   const resume = (it) => navigate(`/${MAIN_PATH.watch}/${it.media_type}/${it.tmdb_id}${it.season ? `?season=${it.season}&episode=${it.episode}` : ""}`);
 
   return (
-    <Box data-testid="account-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: 11, md: 14 }, pb: 10, px: { xs: 2, sm: 4, md: 8 }, position: "relative", overflow: "hidden" }}>
+    <Box data-testid="account-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: 11, md: 14 }, pb: 10, px: { xs: "18px", sm: "var(--dg-page-gutter)" }, position: "relative", overflow: "hidden" }}>
       <Box sx={{ position: "absolute", top: -120, right: "-5%", width: 500, height: 500, borderRadius: "50%", bgcolor: "rgba(229,9,20,0.12)", filter: "blur(120px)", pointerEvents: "none" }} />
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: "320px 1fr" }, alignItems: "start", position: "relative" }}>
         <Box sx={{ ...cardSx, p: 1.5, position: { md: "sticky" }, top: { md: 96 } }} data-testid="account-sidebar">

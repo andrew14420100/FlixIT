@@ -13,12 +13,13 @@
 export const RELEASES = [
   {
     version: "2.47.0",
-    releasedAt: "2026-12-15T20:36:01Z",
+    releasedAt: "2026-12-15T20:40:00Z",
     title: "Design rifatto in tutto il sito, card telefono più grandi",
     changes: [
       { text: "Da telefono le **locandine sono molto più grandi** in home, Catalogo, Top 10 e Titoli simili: si leggono meglio e niente più tagli a destra.", kind: "major" },
       { text: "Hero più luminose e leggibili, barra inferiore che non copre più pulsanti e card, header e tab con fondo pieno e caricamenti con sagome ordinate invece di schermate nere.", kind: "major" },
       { text: "Card con **titolo, anno e piattaforma** sotto la locandina, badge più discreti, generi in italiano e sezioni con pochi titoli presentate con card larghe eleganti.", kind: "major" },
+      { text: "La pagina resta **statica**, senza ingrandirsi o rimpicciolirsi da sola, e Catalogo e tutte le pagine principali sono **ben centrate**.", kind: "major" },
       { text: "Premium in nero/rosso con accento oro e neve dietro i testi, pagine piattaforma più ricche, login più pulito e nuova pagina **Termini**.", kind: "major" },
     ],
   },
