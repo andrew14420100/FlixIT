@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.35.1",
+    releasedAt: "2026-12-15T00:18:38Z",
+    title: "Ritocchi alla scheda titolo",
+    changes: [
+      { text: "Il badge **qualità** nella scheda (4K UHD, 1440p) ora si legge bene e le card delle **stagioni** sono allineate.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.35.0",
     releasedAt: "2026-12-14T23:51:42Z",
     title: "Scheda titolo come al cinema",
