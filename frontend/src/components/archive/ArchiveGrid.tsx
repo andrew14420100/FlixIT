@@ -45,7 +45,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
       <ResultsHeader total={total} loaded={items.length} sort={sort} sorts={sorts} onSort={onSort} isFetching={isFetching && !isPending} />
 
       {isPending ? (
-        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3,1fr)", sm: "repeat(4,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, gap: 1 }}>
+        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(3,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, gap: 1 }}>
           {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "6px", bgcolor: "#09090c", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
         </Box>
       ) : items.length === 0 ? (
@@ -54,7 +54,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
           <Typography sx={{ color: "rgba(255,255,255,0.55)" }}>Prova ad allargare i filtri o a cambiare la ricerca.</Typography>
         </Box>
       ) : (
-        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3,1fr)", sm: "repeat(4,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, columnGap: 1, rowGap: 2 }}>
+        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,1fr)", sm: "repeat(3,1fr)", md: "repeat(5,1fr)", lg: "repeat(7,1fr)", xl: "repeat(8,1fr)" }, columnGap: 1.5, rowGap: 2.5 }}>
           {items.filter((i) => i.backdrop_path || i.poster_path).map((item, idx) => (
             <Box
               key={`${item.type}-${item.tmdbId}-${idx}`}

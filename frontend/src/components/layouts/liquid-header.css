@@ -156,11 +156,6 @@ html .lh .lh-avatar img{width:100%!important;height:100%!important;border-radius
 .rank-controls button:disabled {opacity:.32;cursor:default}
 .rank-controls button:enabled:hover,.saved-tabs button[aria-pressed=false]:hover {background:#ffffff24}
 .rank-controls button:enabled:active,.saved-tabs button:active {transform:scale(.88)}
-.t10 .t10__trend {height:26px;padding:0 9px;border-radius:20px;gap:4px;font:750 12px/1 system-ui;font-variant-numeric:tabular-nums;background:#101118ed;border:1px solid #ffffff36;box-shadow:inset 0 1px #ffffff18,0 4px 12px #0005}
-.t10 .t10__trend svg {width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.t10 .t10__trend.is-up {color:#81ffd1}
-.t10 .t10__trend.is-down {color:#ff929d}
-.t10 .t10__trend.is-new {color:#ffe0ad}
 html body .netflix-standard-card-root :is(.mpm,.dg-uhd,.resume-glass) {
   position:absolute;display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 14px);
   color:white;background:rgba(9,10,15,.88);border:1px solid #ffffff42;box-shadow:0 3px 12px #0006,inset 0 1px #ffffff12;

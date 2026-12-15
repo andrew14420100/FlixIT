@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.38.0",
+    releasedAt: "2026-12-15T11:16:21Z",
+    title: "Copertine grandi e Top 10 da cinema",
+    changes: [
+      { text: "Da **telefono** le **copertine** sono più **grandi** in home e catalogo, con le informazioni piccole agli angoli: **Appena aggiunto**, **qualità** e **logo piattaforma** senza coprire l'immagine.", kind: "improve" },
+      { text: "I **numeri della Top 10** sono più **grandi e cicciottelli**, stile cinema, ben staccati dalle copertine su telefono e computer.", kind: "improve" },
+      { text: "Le **freccette della Top 10** si leggono a colpo d'occhio: **verde** per chi sale, **rossa** per chi scende, neutra per chi resta e badge **Nuovo** per i nuovi ingressi.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.37.0",
     releasedAt: "2026-12-15T10:44:58Z",
     title: "Episodi eleganti e loghi puliti",
