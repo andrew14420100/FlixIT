@@ -6,6 +6,7 @@ import { API_ENDPOINT_URL } from "src/constant";
 import Play from "@mui/icons-material/PlayArrowRounded";
 import Check from "@mui/icons-material/CheckRounded";
 import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
+import Close from "@mui/icons-material/CloseRounded";
 import "./episodes.css";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
@@ -148,8 +149,18 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
               <ExpandMore aria-hidden="true" className={pickerOpen ? "is-up" : ""} />
             </button>
             {pickerOpen ? (
-              <div className="dce__picker-panel" role="listbox" aria-label="Scegli stagione"
-                data-testid="detail-season-panel" onKeyDown={onPickerKeyDown}>
+              <div className="dce__picker-panel" data-testid="detail-season-panel">
+                <div className="dce__picker-head">
+                  <span className="dce__picker-head-text">
+                    <strong>Scegli stagione</strong>
+                    <small>{seasons.length} {seasons.length === 1 ? "stagione disponibile" : "stagioni disponibili"}</small>
+                  </span>
+                  <button type="button" className="dce__picker-close" aria-label="Chiudi scelta stagione"
+                    onClick={() => { setPickerOpen(false); pickerButtonRef.current?.focus({ preventScroll: true }); }}>
+                    <Close aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="dce__picker-grid" role="listbox" aria-label="Scegli stagione" onKeyDown={onPickerKeyDown}>
                 {seasons.map((season) => {
                   const n = Number(season.season_number);
                   const active = n === selected;
@@ -178,6 +189,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                     </button>
                   );
                 })}
+                </div>
               </div>
             ) : null}
           </div>
@@ -232,7 +244,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       <img
                         src={still}
                         srcSet={stillSet}
-                        sizes="(max-width: 700px) 92vw, 240px"
+                        sizes="(max-width: 700px) 160px, 240px"
                         alt=""
                         loading="lazy"
                         decoding="async"
