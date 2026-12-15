@@ -18,7 +18,7 @@ function keyOf(item) {
   return (item?.type === "tv" || item?.media_type === "tv" ? "tv" : "movie") + "-" + id;
 }
 
-/** Rispetto a ieri: ▲ salito, ▼ sceso, = stessa posizione, «Nuovo» se ieri non c'era. */
+/** Rispetto a ieri: freccia piena su/giù, barre per stabile, «Nuovo» se ieri non c'era. */
 function Trend({ trend }) {
   if (!trend?.dir) return null;
   const label = {
@@ -29,10 +29,27 @@ function Trend({ trend }) {
   }[trend.dir];
   return (
     <span className={"t10__trend is-" + trend.dir} title={label} aria-label={label}>
-      {trend.dir === "up" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2 5.5l4-4 4 4" /></svg>{trend.by}</> : null}
-      {trend.dir === "down" ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v9.5M2 6.5l4 4 4-4" /></svg>{trend.by}</> : null}
-      {trend.dir === "same" ? "=" : null}
-      {trend.dir === "new" ? "Nuovo" : null}
+      {trend.dir === "up" ? (
+        <>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.4 14.2 8h-3.7v6.6h-5V8H1.8Z" /></svg>
+          <span className="t10__trend-value">{trend.by}</span>
+        </>
+      ) : null}
+      {trend.dir === "down" ? (
+        <>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 14.6-6.2-6.6h3.7V1.4h5V8h3.7Z" /></svg>
+          <span className="t10__trend-value">{trend.by}</span>
+        </>
+      ) : null}
+      {trend.dir === "same" ? (
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.6" width="12" height="2.8" rx="1.4" /><rect x="2" y="8.6" width="12" height="2.8" rx="1.4" /></svg>
+      ) : null}
+      {trend.dir === "new" ? (
+        <>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2 9.6 6.4 14.8 8 9.6 9.6 8 14.8 6.4 9.6 1.2 8 6.4 6.4Z" /></svg>
+          <span className="t10__trend-value">Nuovo</span>
+        </>
+      ) : null}
     </span>
   );
 }

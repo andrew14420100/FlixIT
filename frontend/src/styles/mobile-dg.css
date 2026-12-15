@@ -10,7 +10,7 @@
     --dgm-header: 60px;
     --dgm-nav: 88px;
     --dgm-bg: #09090c;
-    --dgm-card: 28.5vw;
+    --dgm-card: 36vw; /* v2.38: copertine piu grandi, ~2,5 per schermata */
   }
 
   html body {
@@ -403,7 +403,7 @@
      visibili si disegnano come prima. */
   [data-testid="home-rows"] > .dgr {
     content-visibility: auto;
-    contain-intrinsic-size: auto 270px;
+    contain-intrinsic-size: auto 330px;
   }
 
   .dgr__head {
@@ -445,7 +445,7 @@
 
   .dgr__track {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 2px var(--dgm-gutter) 6px;
@@ -460,8 +460,8 @@
 
   .dgr__item {
     flex: 0 0 var(--dgm-card);
-    max-width: 150px;
-    min-width: 104px;
+    max-width: 176px;
+    min-width: 128px;
   }
 
   .dgr__item--ghost {
