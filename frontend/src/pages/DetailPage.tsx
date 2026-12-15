@@ -137,6 +137,21 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
 
   // I film non hanno la tab Episodi: si parte da Trailer, mai nessuna attiva.
   const [activeTab, setActiveTab] = useState(typeSlug === "tv" ? "episodi" : "trailer");
+  // Tab agganciate sotto l'header: la barra diventa opaca anche nella fascia
+  // dell'header (isole trasparenti), così episodi e testi non scorrono dietro.
+  const [tabsStuck, setTabsStuck] = useState(false);
+  const tabsSentinelRef = useRef(null);
+  const detailReady = !!data.detail;
+  useEffect(() => {
+    const sentinel = tabsSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setTabsStuck(!entry.isIntersecting && entry.boundingClientRect.top < 65),
+      { rootMargin: "-65px 0px 0px 0px", threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [detailReady]);
   const goToSection = useCallback((tabId, elementId) => {
     setActiveTab(tabId);
     document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -225,7 +240,8 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
         onTrailer={() => goToSection("trailer", "dc-section-trailer")}
       />
 
-      <nav className="dc-tabs" aria-label="Sezioni della scheda" data-testid="detail-tabs">
+      <div ref={tabsSentinelRef} className="dc-tabs-sentinel" aria-hidden="true" />
+      <nav className={"dc-tabs" + (data.isTV ? " dc-tabs--tv" : "") + (tabsStuck ? " is-stuck" : "")} aria-label="Sezioni della scheda" data-testid="detail-tabs">
         {data.isTV ? (
           <button type="button" className={"dc-tab" + (activeTab === "episodi" ? " is-active" : "")}
             aria-current={activeTab === "episodi" ? "true" : undefined}

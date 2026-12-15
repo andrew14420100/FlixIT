@@ -85,3 +85,171 @@
   .dc-body { padding-left: 12px; padding-right: 12px; }
   .dc-hero__media { min-height: 290px; }
 }
+
+/* ==========================================================================
+   Redesign mobile sotto-hero (foto 15 dic 2026): crediti compatti, tab
+   opache agganciate sotto l'header, trailer a card intere, niente vuoti
+   neri enormi, titoli simili proporzionati sopra la bottom nav.
+   Selettori con prefisso .dc-page: vincono su detail-hero-v2.css, importato
+   dopo questo foglio. Desktop invariato.
+   ========================================================================== */
+@media (max-width: 899px) {
+  /* Fine pagina: lo spazio per la bottom nav sta una volta sola in fondo
+     alla pagina; il corpo non deve ripeterlo (mobile-dg.css gli dava
+     padding-bottom 108px !important: era il grande vuoto nero tra i
+     trailer e «Titoli simili», sommato al padding della sezione). */
+  .dc-page { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  html:root body .dc-page .dc-body { padding: 22px 16px 4px; gap: 36px; padding-bottom: 4px !important; }
+
+  /* --- Crediti: blocco ordinato etichetta + valore, divisori sottili --- */
+  .dc-page .dc-hero__grid { padding-bottom: 20px; }
+  .dc-page .dc-hero__main { gap: 16px; }
+  .dc-page .dc-hero__credits {
+    gap: 0; margin: 2px 0 0; padding: 6px 16px;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 16px;
+    font-size: 13.5px; line-height: 1.5; text-shadow: none;
+  }
+  .dc-page .dc-hero__credits > div {
+    display: grid; grid-template-columns: 102px minmax(0, 1fr);
+    gap: 12px; align-items: baseline;
+    padding: 8px 0; white-space: normal; overflow: visible;
+  }
+  .dc-page .dc-hero__credits > div + div { border-top: 1px solid rgba(255, 255, 255, .06); }
+  .dc-page .dc-hero__credits dt {
+    display: block; padding-top: 2px;
+    font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    color: rgba(255, 255, 255, .5);
+  }
+  .dc-page .dc-hero__credits dd { display: block; margin: 0; font-weight: 600; color: rgba(255, 255, 255, .95); overflow-wrap: break-word; }
+
+  /* --- Tab di sezione: sticky subito sotto l'header mobile (64px, non
+         gli 80px desktop che lasciavano una fascia con i testi dietro),
+         fondo pieno e, da agganciate, fascia opaca anche dietro le isole
+         trasparenti dell'header. --- */
+  .dc-tabs-sentinel { height: 1px; margin-bottom: -1px; }
+  .dc-page .dc-tabs {
+    top: calc(var(--dc-header, 64px) - 1px);
+    gap: 18px; padding: 4px 16px 0;
+    background: #09090c;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-bottom: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, .45);
+  }
+  .dc-page .dc-tabs.is-stuck::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 100%;
+    height: calc(var(--dc-header, 64px) + 2px);
+    background: #09090c; pointer-events: none;
+  }
+  .dc-page .dc-tabs--tv { justify-content: space-between; gap: 12px; }
+  .dc-page .dc-tab {
+    min-height: 48px; padding: 13px 2px 11px;
+    font-size: 15.5px; font-weight: 700; white-space: nowrap;
+    color: rgba(255, 255, 255, .72);
+  }
+  .dc-page .dc-tab.is-active { color: #fff; }
+  .dc-page .dc-tab.is-active::after { height: 3px; bottom: -1px; }
+  /* Ancore: header + tab + respiro, il titolo di sezione non finisce coperto. */
+  .dc-page .dc-anchor { scroll-margin-top: calc(var(--dc-header, 64px) + 62px); }
+  .dc-page .dc-coming { margin: 16px 16px 2px; }
+
+  /* --- Trailer e video: la tab dice già il titolo, qui resta solo il
+         conteggio discreto (h2 resta per lettori di schermo). --- */
+  .dc-page .dc-section__head--videos { margin-bottom: 12px; align-items: center; }
+  .dc-page .dc-section__head--videos .dc-h2 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .dc-page .dc-section__head--videos .dc-section__count {
+    font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    color: rgba(255, 255, 255, .55);
+  }
+  .dc-page .dc-videos { gap: 16px; }
+  .dc-page .dc-player { border-radius: 18px; }
+  .dc-page .dc-player__caption { left: 16px; right: 16px; bottom: 14px; gap: 8px; }
+  .dc-page .dc-player__caption strong { font-size: 18px; line-height: 1.3; overflow-wrap: break-word; }
+  .dc-page .dc-player__play { width: 58px; height: 58px; }
+
+  /* Playlist: fila a scorrimento con snap, prima card intera e solo un
+     piccolo peek della successiva; padding destro a fine fila. */
+  .dc-page .dc-queue { margin-inline: -16px; }
+  .dc-page .dc-queue__head { padding: 2px 16px 10px; }
+  .dc-page .dc-queue__label { font-size: 15px; }
+  .dc-page .dc-queue__count {
+    padding: 3px 9px; border-radius: 999px;
+    background: rgba(255, 255, 255, .07); color: rgba(255, 255, 255, .75);
+    font-size: 12.5px;
+  }
+  .dc-page .dc-queue__list {
+    gap: 12px; padding: 2px 16px 12px;
+    scroll-padding-inline: 16px; scroll-snap-type: x mandatory;
+    scrollbar-width: none; align-items: stretch;
+  }
+  .dc-page .dc-queue__list::-webkit-scrollbar { display: none; }
+  .dc-page .dc-queue__list li {
+    flex: 0 0 min(340px, calc(100vw - 56px));
+    display: flex; scroll-snap-align: start;
+  }
+  .dc-page .dc-qitem {
+    flex: 1; display: flex; flex-direction: column; align-items: stretch;
+    gap: 10px; padding: 10px; border-radius: 18px;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .dc-page .dc-qitem.is-active {
+    background: rgba(255, 255, 255, .08);
+    border-color: rgba(229, 9, 20, .55);
+  }
+  .dc-page .dc-qitem.is-active::before { left: 14px; right: 14px; bottom: 0; height: 3px; }
+  .dc-page .dc-qitem__thumb { width: 100%; border-radius: 12px; }
+  .dc-page .dc-qitem__text { flex: 1; gap: 8px; padding: 0 2px 2px; }
+  .dc-page .dc-qitem__title {
+    font-size: 15px; line-height: 1.35; min-height: 2.7em;
+    -webkit-line-clamp: 3; overflow-wrap: break-word;
+  }
+  .dc-page .dc-qitem__meta { margin-top: auto; gap: 6px; }
+  .dc-page .dc-qitem__meta .dc-tag { height: 22px; padding: 0 8px; font-size: 10.5px; }
+
+  /* Altri video ufficiali: titoli interi, niente ellissi a metà parola. */
+  .dc-page .dc-links { margin-top: 20px; }
+  .dc-page .dc-links__list { grid-template-columns: minmax(0, 1fr); }
+  .dc-page .dc-link__title {
+    white-space: normal; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    line-height: 1.35; overflow-wrap: break-word;
+  }
+
+  /* --- Titoli simili: titolo normale con padding laterale, sezione
+         proporzionata e respiro sopra la bottom nav. --- */
+  .dc-page .dc-similar { padding: 34px 0 20px; }
+  .dc-page .dp-similar-home-rail { margin-inline: 0 !important; }
+  .dc-page .dc-similar .dgr__head { padding-inline: 18px; margin-bottom: 12px; }
+  .dc-page .dc-similar .dgr__title { font-size: 20px; letter-spacing: -.3px; text-transform: none; }
+  .dc-page .dc-similar .dgr__track { padding-inline: 18px; scroll-padding-inline: 18px; }
+  /* Stato vuoto/caricamento: niente più «TITOLI SIMILI» enorme maiuscolo. */
+  .dc-page .dc-similar .dp-section-title {
+    padding-inline: 18px; font-size: 20px; font-weight: 800;
+    letter-spacing: -.3px; text-transform: none;
+  }
+  .dc-page .dc-similar .dp-similar-empty {
+    margin: 12px 18px 0; padding: 18px; border-radius: 16px;
+    font-size: 14.5px; color: rgba(255, 255, 255, .7);
+  }
+}
+
+@media (max-width: 400px) {
+  .dc-page .dc-hero__credits { padding-inline: 14px; }
+  .dc-page .dc-hero__credits > div { grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
+  .dc-page .dc-tabs { padding-inline: 14px; gap: 14px; }
+  .dc-page .dc-tab { font-size: 14.5px; }
+  html:root body .dc-page .dc-body { padding-inline: 14px; }
+  .dc-page .dc-queue { margin-inline: -14px; }
+  .dc-page .dc-queue__head { padding-inline: 14px; }
+  .dc-page .dc-queue__list { padding-inline: 14px; scroll-padding-inline: 14px; }
+  .dc-page .dc-queue__list li { flex-basis: min(340px, calc(100vw - 50px)); }
+  .dc-page .dc-similar .dgr__head,
+  .dc-page .dc-similar .dp-section-title { padding-inline: 16px; }
+  .dc-page .dc-similar .dgr__track { padding-inline: 16px; scroll-padding-inline: 16px; }
+  .dc-page .dc-similar .dp-similar-empty { margin-inline: 16px; }
+}
