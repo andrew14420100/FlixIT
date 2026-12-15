@@ -249,3 +249,69 @@
   .dce__skeleton-thumb, .dce__skeleton-lines i { animation: none; }
   .dce__pills { scroll-behavior: auto; }
 }
+
+/* Selettore stagioni a pannello: scala fino a 20-25 stagioni */
+.dce__picker { position: relative; flex: none; }
+.dce__picker-button {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 16px 0 20px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(20,20,24,.72); color: #fff; font: inherit;
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+  transition: background-color .25s, border-color .25s, transform .3s var(--dce-ease);
+}
+.dce__picker-button:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+.dce__picker-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.dce__picker-label { font-size: 15.5px; font-weight: 800; white-space: nowrap; }
+.dce__picker-count {
+  padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+  background: var(--dce-accent); color: #fff; white-space: nowrap;
+}
+.dce__picker-button svg { transition: transform .3s var(--dce-ease); }
+.dce__picker-button svg.is-up { transform: rotate(180deg); }
+.dce__picker-panel {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
+  width: min(560px, calc(100vw - 32px)); max-height: min(62vh, 560px); overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px;
+  padding: 12px; border-radius: 20px;
+  background: rgba(16,16,20,.94); border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 34px 80px rgba(0,0,0,.65);
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent;
+  animation: dce-picker-in .28s var(--dce-ease) both;
+}
+@keyframes dce-picker-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+.dce__picker-panel::-webkit-scrollbar { width: 6px; }
+.dce__picker-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 6px; }
+.dce__season-option {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 12px 14px; border-radius: 14px; cursor: pointer; color: #fff; font: inherit;
+  border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04);
+  transition: background-color .2s, border-color .2s, transform .25s var(--dce-ease);
+}
+.dce__season-option:hover { background: rgba(255,255,255,.11); transform: translateY(-1px); }
+.dce__season-option:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dce__season-option.is-active {
+  background: #fff; color: #0a0a0d; border-color: #fff;
+  box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 6px 22px rgba(229,9,20,.3);
+}
+.dce__season-num { font-size: 26px; font-weight: 800; line-height: 1; min-width: 34px; text-align: center; }
+.dce__season-option.is-active .dce__season-num { color: var(--dce-accent); }
+.dce__season-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14.5px; font-weight: 700; }
+.dce__season-meta { font-size: 12.5px; font-weight: 600; opacity: .62; }
+.dce__season-check { margin-left: auto; color: var(--dce-accent); flex: none; }
+
+@media (max-width: 700px) {
+  .dce__picker { width: 100%; }
+  .dce__picker-button { width: 100%; justify-content: space-between; min-height: 52px; }
+  .dce__picker-panel {
+    position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom));
+    width: auto; max-height: 58svh; z-index: 1300;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    border-radius: 22px; animation: dce-sheet-in .32s var(--dce-ease) both;
+  }
+  @keyframes dce-sheet-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dce__picker-panel, .dce__season-option, .dce__picker-button { animation: none; transition: none; }
+}

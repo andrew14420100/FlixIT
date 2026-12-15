@@ -8,6 +8,8 @@ import ThumbUpOffAltRoundedIcon from "@mui/icons-material/ThumbUpOffAltRounded";
 import VolumeOffRoundedIcon from "@mui/icons-material/VolumeOffRounded";
 import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
+import { isRecentlyAdded } from "src/utils/recentlyAdded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { youTubeKey } from "src/components/YouTubeTrailer";
@@ -39,7 +41,7 @@ const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
 const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
 const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
 
-export default function CinematicHero({ data, extras, inList, liked, onWatch, onToggleList, onToggleLike, paused }) {
+export default function CinematicHero({ data, extras, inList, liked, onWatch, onToggleList, onToggleLike, paused, qualityHeight, addedAt, episodesCount, playback, onTrailer }) {
   const {
     isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
     logoUrl, backdropUrls, trailerUrl, youtubeTrailerKey,
@@ -131,11 +133,12 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
     if (year) parts.push(String(year));
     const length = isTV ? seasonsLabel(seasonsCount) : runtimeLabel(runtimeMinutes);
     if (length) parts.push(length);
-    if (genres?.length) parts.push(genres.slice(0, 3).join(", "));
+    if (isTV && episodesCount) parts.push(episodesCount === 1 ? "1 episodio" : episodesCount + " episodi");
     return parts;
-  }, [year, isTV, seasonsCount, runtimeMinutes, genres]);
+  }, [year, isTV, seasonsCount, runtimeMinutes, episodesCount]);
 
   const credits = [
+    genres?.length ? { label: "Generi", value: genres.slice(0, 4).join(", ") } : null,
     extras.cast.length ? { label: "Cast", value: extras.cast.join(", ") } : null,
     extras.directors.length ? { label: isTV ? "Ideata da" : "Regia", value: extras.directors.join(", ") } : null,
     extras.novel.length ? { label: "Dal romanzo di", value: extras.novel.join(", ") } : null,
@@ -144,6 +147,13 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
   ].filter(Boolean);
 
   const showLogo = !!logo && !logoFailed;
+  const quality = Number(qualityHeight || 0) >= 2160 ? "4K UHD" : Number(qualityHeight || 0) > 0 ? qualityHeight + "p" : "";
+  const recentlyAdded = isRecentlyAdded(addedAt);
+  const resume = !!playback?.resumeValid;
+  const playSubtitle = isTV
+    ? "Stagione " + (playback?.season || 1) + " · E" + (playback?.episode || 1) +
+      (resume && data.episodeTitle ? " — " + data.episodeTitle : "")
+    : [runtimeLabel(runtimeMinutes), quality].filter(Boolean).join(" · ");
 
   return (
     <section className="dc-hero" aria-label={title} data-testid="detail-hero">
@@ -237,6 +247,8 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
               </span>
             ))}
             {certification ? <span className="dc-glass dc-chip">{certification}</span> : null}
+            {quality ? <span className="dc-chip dc-chip--quality">{quality}</span> : null}
+            {recentlyAdded ? <span className="dc-chip dc-chip--new">● Appena aggiunto</span> : null}
           </div>
 
           {overview ? (
@@ -267,34 +279,46 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
 
           <div className="dc-up dc-hero__actions" style={{ animationDelay: ".28s" }}>
             {onWatch ? (
-              <button type="button" className="dc-play" onClick={onWatch} data-testid="detail-watch">
-                <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" fill="currentColor" /></svg>
-                Guarda
+              <button type="button" className="dc-play dc-play--big" onClick={onWatch} data-testid="detail-watch"
+                aria-label={(resume ? "Riprendi " : "Riproduci ") + title + (playSubtitle ? ", " + playSubtitle : "")}>
+                <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" fill="currentColor" /></svg>
+                <span className="dc-play__text">
+                  <span className="dc-play__label">{resume ? "Riprendi" : "Riproduci"}</span>
+                  {playSubtitle ? <span className="dc-play__sub">{playSubtitle}</span> : null}
+                </span>
+                {resume && data.progressPercent > 0 ? (
+                  <span className="dc-play__bar" aria-hidden="true" style={{ width: Math.min(100, data.progressPercent) + "%" }} />
+                ) : null}
               </button>
             ) : null}
             <button
               type="button"
-              className={"dc-glass dc-pill" + (inList ? " is-on" : "")}
+              className={"dc-list-btn" + (inList ? " is-on" : "")}
               aria-pressed={inList}
               onClick={onToggleList}
               data-testid="detail-list"
             >
-              {inList ? <CheckIcon /> : <PlusIcon />}La mia lista
+              {inList ? <CheckIcon /> : <PlusIcon />}{inList ? "In lista" : "La mia lista"}
             </button>
-            <button
-              type="button"
-              className={"dc-glass dc-round" + (liked ? " is-on" : "")}
-              aria-label={liked ? "Ti piace" : "Mi piace"}
-              aria-pressed={liked}
-              onClick={onToggleLike}
-              data-testid="detail-like"
-            >
-              <LikeIcon filled={liked} />
-            </button>
+            <div className="dc-hero__icon-actions">
+              <button
+                type="button"
+                className={"dc-icon-action" + (liked ? " is-on" : "")}
+                aria-label={liked ? "Ti piace" : "Mi piace"}
+                aria-pressed={liked}
+                onClick={onToggleLike}
+                data-testid="detail-like"
+              >
+                <LikeIcon filled={liked} /><span>Mi piace</span>
+              </button>
+              {onTrailer ? (
+                <button type="button" className="dc-icon-action" onClick={onTrailer} data-testid="detail-trailer-action">
+                  <MovieRoundedIcon sx={{ fontSize: 23 }} /><span>Trailer</span>
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
-
-        {credits.length ? (
+          {credits.length ? (
           <dl className="dc-up dc-hero__credits" style={{ animationDelay: ".34s" }} data-testid="detail-credits">
             {credits.map((row) => (
               <div key={row.label}>
@@ -303,6 +327,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
             ))}
           </dl>
         ) : null}
+        </div>
       </div>
     </section>
   );

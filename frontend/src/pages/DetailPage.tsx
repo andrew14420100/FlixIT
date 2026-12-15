@@ -25,6 +25,7 @@ import DetailComing from "./detail/DetailComing";
 import "./detail/detail-page.css";
 import "./detail/detail-cinematic.css";
 import "./detail/detail-mobile.css";
+import "./detail/detail-hero-v2.css";
 
 export async function loader() {
   return null;
@@ -57,10 +58,10 @@ export function Component() {
   const catalog = useHlsCatalog();
   const item = catalog.get(mediaType, parseMediaId(id));
   if (!item) return <div className="dp-state" role="status">{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Titolo non disponibile."} <Link to="/">Home</Link></div>;
-  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} qualityHeight={item.height} />;
+  return <TitleDetail key={mediaType + ":" + id} episodes={item.episodes} qualityHeight={item.height} addedAt={item.added_at} />;
 }
 
-function TitleDetail({ episodes, qualityHeight }) {
+function TitleDetail({ episodes, qualityHeight, addedAt }) {
   const { mediaType, id } = useParams();
   const navigate = useNavigate();
   const mediaId = parseMediaId(id);
@@ -134,6 +135,16 @@ function TitleDetail({ episodes, qualityHeight }) {
     navigate("/" + MAIN_PATH.watch + "/tv/" + mediaId + "?s=" + season + "&e=" + episode);
   }, [episodes, mediaId, navigate]);
 
+  const [activeTab, setActiveTab] = useState("episodi");
+  const goToSection = useCallback((tabId, elementId) => {
+    setActiveTab(tabId);
+    document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  const episodesCount = useMemo(
+    () => Object.values(episodes || {}).reduce((sum, list) => sum + (list?.length || 0), 0),
+    [episodes]
+  );
+
   if (!mediaId || !validType) {
     return (
       <div className="dp-state" data-testid="detail-invalid">
@@ -180,12 +191,32 @@ function TitleDetail({ episodes, qualityHeight }) {
         onToggleList={userState.toggleList}
         onToggleLike={userState.toggleLike}
         paused={videoActive}
+        qualityHeight={qualityHeight}
+        addedAt={addedAt}
+        episodesCount={episodesCount}
+        playback={playbackTarget}
+        onTrailer={() => goToSection("trailer", "dc-section-trailer")}
       />
+
+      <nav className="dc-tabs" aria-label="Sezioni della scheda" data-testid="detail-tabs">
+        {data.isTV ? (
+          <button type="button" className={"dc-tab" + (activeTab === "episodi" ? " is-active" : "")}
+            aria-current={activeTab === "episodi" ? "true" : undefined}
+            onClick={() => goToSection("episodi", "dc-section-episodi")}>Episodi</button>
+        ) : null}
+        <button type="button" className={"dc-tab" + (activeTab === "trailer" ? " is-active" : "")}
+          aria-current={activeTab === "trailer" ? "true" : undefined}
+          onClick={() => goToSection("trailer", "dc-section-trailer")}>Trailer e video</button>
+        <button type="button" className={"dc-tab" + (activeTab === "consigliati" ? " is-active" : "")}
+          aria-current={activeTab === "consigliati" ? "true" : undefined}
+          onClick={() => goToSection("consigliati", "dc-section-consigliati")}>Consigliati</button>
+      </nav>
 
       <DetailComing typeSlug={typeSlug} mediaId={mediaId} title={data.title} />
 
       <div className="dc-body">
         {data.isTV ? (
+          <div id="dc-section-episodi" className="dc-anchor">
           <CinematicEpisodes
             mediaId={mediaId}
             detail={data.detail}
@@ -196,8 +227,10 @@ function TitleDetail({ episodes, qualityHeight }) {
             qualityHeight={qualityHeight}
             onPlayEpisode={playEpisode}
           />
+          </div>
         ) : null}
 
+        <div id="dc-section-trailer" className="dc-anchor">
         <CinematicVideos
           mediaType={typeSlug}
           mediaId={mediaId}
@@ -206,10 +239,11 @@ function TitleDetail({ episodes, qualityHeight }) {
           backdropUrl={data.backdropUrl}
           onActiveChange={setVideoActive}
         />
+        </div>
       </div>
 
       {similar.items?.length || similar.loading ? (
-        <section className="dc-similar dc-reveal" data-testid="detail-similar">
+        <section id="dc-section-consigliati" className="dc-similar dc-reveal dc-anchor" data-testid="detail-similar">
           <DetailSimilar items={(similar.items || []).filter(isAllowed)} loading={similar.loading} isTV={data.isTV} />
         </section>
       ) : null}

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { API_ENDPOINT_URL } from "src/constant";
 import Play from "@mui/icons-material/PlayArrowRounded";
 import Check from "@mui/icons-material/CheckRounded";
+import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
 import "./episodes.css";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
@@ -45,12 +46,28 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
   const [brokenStills, setBrokenStills] = useState(() => new Set());
   useEffect(() => setSelected(wanted), [mediaId, wanted]);
 
-  const pillsRef = useRef(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef(null);
+  const pickerButtonRef = useRef(null);
+  useEffect(() => { setPickerOpen(false); }, [mediaId]);
   useEffect(() => {
-    pillsRef.current
-      ?.querySelector('[aria-pressed="true"]')
-      ?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [selected, seasons.length]);
+    if (!pickerOpen) return undefined;
+    const onPointer = (event) => {
+      if (!pickerRef.current?.contains(event.target)) setPickerOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") { setPickerOpen(false); pickerButtonRef.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    // La stagione attiva è già in vista all'apertura, anche con 25 stagioni.
+    pickerRef.current?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: "center" });
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [pickerOpen]);
 
   const query = useQuery({
     queryKey: ["dc-tv-season-v1", mediaId, selected],
@@ -88,15 +105,16 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
     ? Math.max(1, Math.round((Number(progressItem.duration) - Number(progressItem.progress || 0)) / 60))
     : 0;
 
-  const onPillKeyDown = (event) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const pills = Array.from(pillsRef.current?.querySelectorAll("button") || []);
-    const index = pills.indexOf(event.currentTarget);
-    const next = pills[index + (event.key === "ArrowRight" ? 1 : -1)];
-    if (next) {
-      event.preventDefault();
-      next.focus();
-    }
+  const onPickerKeyDown = (event) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const options = Array.from(pickerRef.current?.querySelectorAll('[role="option"]') || []);
+    if (!options.length) return;
+    event.preventDefault();
+    const index = options.indexOf(document.activeElement);
+    const next = event.key === "Home" ? options[0]
+      : event.key === "End" ? options[options.length - 1]
+      : options[Math.min(options.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)))];
+    next?.focus();
   };
 
   return (
@@ -112,27 +130,51 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
           </p>
         </div>
         {seasons.length > 1 ? (
-          <div className="dce__pills" ref={pillsRef} role="group" aria-label="Scegli stagione">
-            {seasons.map((season) => {
-              const n = Number(season.season_number);
-              const active = n === selected;
-              const count = availableEpisodes?.[n]?.length || 0;
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  className={"dce__pill" + (active ? " is-active" : "")}
-                  data-testid="detail-season-pill"
-                  aria-pressed={active}
-                  aria-label={`Stagione ${n}, ${count} episodi disponibili`}
-                  onClick={() => setSelected(n)}
-                  onKeyDown={onPillKeyDown}
-                >
-                  <span>Stagione {n}</span>
-                  <span className="dce__pill-count" aria-hidden="true">{count}</span>
-                </button>
-              );
-            })}
+          <div className="dce__picker" ref={pickerRef}>
+            <button
+              type="button"
+              ref={pickerButtonRef}
+              className="dce__picker-button"
+              data-testid="detail-season-picker"
+              aria-haspopup="listbox"
+              aria-expanded={pickerOpen}
+              aria-label={`Stagione ${selected}, ${availableCount} episodi disponibili. Cambia stagione`}
+              onClick={() => setPickerOpen((value) => !value)}
+            >
+              <span className="dce__picker-label">Stagione {selected}</span>
+              <span className="dce__picker-count">{availableCount} episodi</span>
+              <ExpandMore aria-hidden="true" className={pickerOpen ? "is-up" : ""} />
+            </button>
+            {pickerOpen ? (
+              <div className="dce__picker-panel" role="listbox" aria-label="Scegli stagione"
+                data-testid="detail-season-panel" onKeyDown={onPickerKeyDown}>
+                {seasons.map((season) => {
+                  const n = Number(season.season_number);
+                  const active = n === selected;
+                  const count = availableEpisodes?.[n]?.length || 0;
+                  const year = String(season.air_date || "").slice(0, 4);
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={"dce__season-option" + (active ? " is-active" : "")}
+                      data-testid="detail-season-option"
+                      aria-label={`Stagione ${n}, ${count} episodi disponibili${year ? ", " + year : ""}`}
+                      onClick={() => { setSelected(n); setPickerOpen(false); pickerButtonRef.current?.focus(); }}
+                    >
+                      <span className="dce__season-num">{n}</span>
+                      <span className="dce__season-text">
+                        <span>Stagione {n}</span>
+                        <span className="dce__season-meta">{count} episodi{year ? " · " + year : ""}</span>
+                      </span>
+                      {active ? <Check aria-hidden="true" className="dce__season-check" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         ) : (
           <span className="dce__single">{selectedSeason?.name || "Stagione " + selected}</span>

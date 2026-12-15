@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.35.0",
+    releasedAt: "2026-12-14T23:51:42Z",
+    title: "Scheda titolo come al cinema",
+    changes: [
+      { text: "La **scheda di film e serie** è ridisegnata: immagine a **tutto schermo**, logo grande, informazioni compatte con voto, qualità e **Appena aggiunto**, pulsante **Riproduci** con l'episodio da cui parti.", kind: "major" },
+      { text: "Sotto la scheda trovi le sezioni **Episodi**, **Trailer e video** e **Consigliati**.", kind: "improve" },
+      { text: "Il **selettore stagioni** ora è un pannello comodo anche per serie con **20-25 stagioni**: numero, episodi disponibili e anno a colpo d'occhio.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.34.1",
     releasedAt: "2026-12-14T15:05:05Z",
     title: "Nomi file riconosciuti meglio",
