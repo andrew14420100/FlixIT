@@ -35,6 +35,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
+import { activeSkip } from "src/utils/episodeFlow";
 
 const CONTROLS_HIDE_MS = 3000;
 const SKIP_SECONDS = 10;
@@ -194,7 +195,7 @@ const qualityBtnSx = {
 
 export default function CustomVideoPlayer({
   src, type = "hls", storageKey, startAt = 0, title = "", subtitle = "", poster,
-  hasNext = false, onNext, onBack, onProgress, onEnded, onError, autoPlay = false, captions, captionLabel = "Italiano",
+  hasNext = false, nextInfo = null, markers = null, onNext, onBack, onProgress, onEnded, onError, autoPlay = false, captions, captionLabel = "Italiano",
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
@@ -243,6 +244,8 @@ export default function CustomVideoPlayer({
     return () => window.removeEventListener("flixit-quality-cap-changed", update);
   }, []);
   const [fatalError, setFatalError] = useState(null);
+  // Countdown prossimo episodio: null = inattivo, 3..1 = secondi rimasti.
+  const [nextCountdown, setNextCountdown] = useState(null);
   const [videoQuality, setVideoQuality] = useState(null);
 
   const resumeTarget = useMemo(() => Math.max(Number(startAt) || 0, readSavedTime(storageKey)), [startAt, storageKey]);
@@ -271,6 +274,7 @@ export default function CustomVideoPlayer({
     setQualityLevels([]);
     setSelectedQuality(null);
     setVideoQuality(null);
+    setNextCountdown(null);
 
     const useHls = type === "hls" || /\.m3u8(\?|$)/i.test(src) || /\/proxy\/hls/i.test(src);
     let hls = null;
@@ -493,6 +497,7 @@ export default function CustomVideoPlayer({
       writeSavedTime(storageKey, video.duration || 0, video.duration || 0);
       onProgress?.(video.duration || 0, video.duration || 0);
       onEnded?.();
+      if (hasNext && onNext) setNextCountdown(3);
     };
     const onVolume = () => { setMuted(video.muted); setVolume(video.volume); };
     const onErr = () => {
@@ -538,7 +543,7 @@ export default function CustomVideoPlayer({
       video.removeEventListener("volumechange", onVolume);
       video.removeEventListener("error", onErr);
     };
-  }, [storageKey, resumeTarget, onProgress, onEnded, reportFatal, src, fatalError]);
+  }, [storageKey, resumeTarget, onProgress, onEnded, reportFatal, src, fatalError, hasNext, onNext]);
 
   useEffect(() => {
     const flush = () => { const v = videoRef.current; if (v && v.currentTime > 0) writeSavedTime(storageKey, v.currentTime, v.duration || 0); };
@@ -596,6 +601,16 @@ export default function CustomVideoPlayer({
     v.currentTime = Math.min(Math.max(0, v.currentTime + delta), d);
     setCurrentTime(v.currentTime);
   }, []);
+
+  const skipSegment = activeSkip(markers, currentTime);
+  const doSkip = useCallback(() => {
+    const v = videoRef.current;
+    const active = activeSkip(markers, v?.currentTime || 0);
+    if (!v || !active) return;
+    v.currentTime = active.end;
+    setCurrentTime(active.end);
+    setControlsVisible(true);
+  }, [markers]);
 
   const changeVolume = useCallback((value) => {
     const v = videoRef.current; if (!v) return;
@@ -657,6 +672,13 @@ export default function CustomVideoPlayer({
   useEffect(() => { wakeControls(); return () => clearTimeout(hideTimerRef.current); }, [wakeControls, playing]);
 
   useEffect(() => {
+    if (nextCountdown === null) return undefined;
+    if (nextCountdown <= 0) { setNextCountdown(null); onNext?.(); return undefined; }
+    const timer = window.setTimeout(() => setNextCountdown((value) => (value === null ? null : value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [nextCountdown, onNext]);
+
+  useEffect(() => {
     const onKey = (e) => {
       const tag = (e.target?.tagName || "").toLowerCase();
       if (menuOpen || e.target?.closest?.("button, [role='menuitem']") && (e.key === " " || e.key === "Enter")
@@ -665,6 +687,7 @@ export default function CustomVideoPlayer({
         case " ": case "k": case "K": e.preventDefault(); togglePlay(); break;
         case "f": case "F": e.preventDefault(); toggleFullscreen(); break;
         case "m": case "M": e.preventDefault(); toggleMute(); break;
+        case "s": case "S": e.preventDefault(); doSkip(); break;
         case "ArrowLeft": e.preventDefault(); skip(-SKIP_SECONDS); break;
         case "ArrowRight": e.preventDefault(); skip(SKIP_SECONDS); break;
         case "ArrowUp": e.preventDefault(); changeVolume((videoRef.current?.volume ?? volume) + 0.1); break;
@@ -675,7 +698,7 @@ export default function CustomVideoPlayer({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, toggleFullscreen, toggleMute, skip, changeVolume, wakeControls, volume, menuOpen]);
+  }, [togglePlay, toggleFullscreen, toggleMute, skip, changeVolume, wakeControls, volume, menuOpen, doSkip]);
 
   const onSeekChange = (_e, value) => { seekingRef.current = true; setCurrentTime(Number(value)); };
   const onSeekCommit = (_e, value) => {
@@ -903,6 +926,57 @@ export default function CustomVideoPlayer({
           {subtitle && <Typography data-testid="player-episode" noWrap sx={{ color: "rgba(255,255,255,0.8)", fontSize: { xs: 13, md: 15 }, textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>{subtitle}</Typography>}
         </Box>
       </Box>
+
+      {skipSegment && !fatalError && nextCountdown === null && (
+        <Box component="button" type="button" onClick={doSkip} data-testid={skipSegment.kind === "recap" ? "skip-recap-button" : "skip-intro-button"}
+          aria-label={`${skipSegment.label} (tasto S)`}
+          sx={{ position: "absolute", right: { xs: 16, md: 40 }, bottom: { xs: 104, md: 128 }, zIndex: 15,
+            px: 2.5, py: 1.25, borderRadius: 1.5, border: "1px solid rgba(255,255,255,.65)",
+            bgcolor: "rgba(10,10,12,.72)", backdropFilter: "blur(12px)", color: "#fff",
+            fontFamily: "inherit", fontSize: { xs: 14, md: 16 }, fontWeight: 800, cursor: "pointer",
+            boxShadow: "0 10px 30px rgba(0,0,0,.45)", transition: "background-color .16s ease, transform .16s ease",
+            "&:hover, &:focus-visible": { bgcolor: "#e50914", borderColor: "transparent", transform: "translateY(-1px)" },
+            "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 2 } }}>
+          {skipSegment.label} ›
+        </Box>
+      )}
+
+      {nextCountdown !== null && hasNext && !fatalError && (
+        <Box data-testid="next-episode-countdown" role="status" aria-live="polite"
+          sx={{ position: "absolute", right: { xs: 16, md: 40 }, bottom: { xs: 104, md: 128 }, zIndex: 16,
+            width: { xs: "min(320px, calc(100vw - 32px))", md: 360 }, borderRadius: 3, overflow: "hidden",
+            bgcolor: "rgba(12,12,16,.92)", backdropFilter: "blur(18px) saturate(150%)",
+            border: "1px solid rgba(255,255,255,.16)", boxShadow: "0 24px 60px rgba(0,0,0,.6)", color: "#fff" }}>
+          {nextInfo?.still && <Box component="img" src={nextInfo.still} alt="" sx={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />}
+          <Box sx={{ p: 2 }}>
+            <Typography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: "#ff6b72", textTransform: "uppercase" }}>
+              Prossimo episodio tra {nextCountdown}…
+            </Typography>
+            <Typography sx={{ mt: .5, fontSize: 17, fontWeight: 800, lineHeight: 1.25 }}>
+              {nextInfo ? `S${nextInfo.season}:E${nextInfo.episode}${nextInfo.name ? ` · ${nextInfo.name}` : ""}` : "Episodio successivo"}
+            </Typography>
+            <Box sx={{ mt: 1.5, height: 4, borderRadius: 99, bgcolor: "rgba(255,255,255,.18)", overflow: "hidden" }} aria-hidden="true">
+              <Box sx={{ height: "100%", width: `${(nextCountdown / 3) * 100}%`, bgcolor: "#e50914", transition: "width 1s linear" }} />
+            </Box>
+            <Stack direction="row" spacing={1.25} sx={{ mt: 2 }}>
+              <Box component="button" type="button" autoFocus data-testid="next-episode-now"
+                onClick={() => { setNextCountdown(null); onNext?.(); }}
+                sx={{ flex: 1, border: 0, borderRadius: 1.5, px: 2, py: 1.25, bgcolor: "#fff", color: "#000",
+                  fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer",
+                  "&:hover": { bgcolor: "rgba(255,255,255,.85)" }, "&:focus-visible": { outline: "2px solid #e50914", outlineOffset: 2 } }}>
+                Guarda ora
+              </Box>
+              <Box component="button" type="button" data-testid="next-episode-cancel"
+                onClick={() => setNextCountdown(null)}
+                sx={{ flex: 1, borderRadius: 1.5, px: 2, py: 1.25, bgcolor: "rgba(109,109,110,.55)", color: "#fff",
+                  border: "1px solid rgba(255,255,255,.25)", fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer",
+                  "&:hover": { bgcolor: "rgba(109,109,110,.8)" }, "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 2 } }}>
+                Annulla
+              </Box>
+            </Stack>
+          </Box>
+        </Box>
+      )}
 
       <Box data-testid="player-controls" sx={{ position: "absolute", left: 0, right: 0, bottom: 0, px: { xs: 1, md: 4 }, pb: { xs: 1.5, md: 2.5 }, pt: 8,
         background: "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 100%)",

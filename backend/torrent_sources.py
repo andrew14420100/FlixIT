@@ -695,4 +695,7 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=404, detail="Sorgente non trovata")
         return {"deleted": True}
 
+    from services.episode_markers import register_episode_markers
+    register_episode_markers(router, db, get_current_admin)
+
     app.include_router(router)

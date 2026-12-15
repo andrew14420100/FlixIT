@@ -6,6 +6,7 @@
  */
 import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { firstAvailableEpisode } from "src/utils/firstEpisode";
+import { nextAvailableEpisode } from "src/utils/episodeFlow";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, IconButton, Typography, CircularProgress, Button } from "@mui/material";
@@ -66,10 +67,10 @@ export function Component() {
   if (!item || (mediaType === "tv" && !item.episodes[season]?.includes(episode))) {
     return <div role="status" style={{padding:"20vh 6%",color:"white"}}>{catalog.isPending ? "Caricamento…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Contenuto non disponibile."} <a href="/">Home</a></div>;
   }
-  return <WatchPlayer key={playerKey} allowedNext={!!item.episodes[season]?.includes(episode + 1)} />;
+  return <WatchPlayer key={playerKey} nextEpisode={mediaType === "tv" ? nextAvailableEpisode(item.episodes, season, episode) : null} />;
 }
 
-function WatchPlayer({ allowedNext }) {
+function WatchPlayer({ nextEpisode }) {
   const navigate = useNavigate();
   const { mediaType, id } = useParams<{ mediaType: string; id: string }>();
   const [searchParams] = useSearchParams();
@@ -99,7 +100,9 @@ function WatchPlayer({ allowedNext }) {
   // WebTorrent (sorgenti P2P autorizzate): stato del caricamento e stream attivo.
   const [title, setTitle] = useState("");
   const [backdrop, setBackdrop] = useState("");
-  const [episodeInfo, setEpisodeInfo] = useState({ name: "", hasNext: false });
+  const [episodeInfo, setEpisodeInfo] = useState({ name: "" });
+  const [nextInfo, setNextInfo] = useState(null);
+  const [markers, setMarkers] = useState(null);
 
   const metaRef = useRef({
     title: "",
@@ -222,17 +225,26 @@ function WatchPlayer({ allowedNext }) {
   useEffect(() => {
     if (!isValidTmdbId || !isTv) return;
     const controller = new AbortController();
-    fetch(`/api/public/tv/${tmdbId}/season/${season}`, { signal: controller.signal })
+    const loadSeason = (number) => fetch(`/api/public/tv/${tmdbId}/season/${number}`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null)).catch(() => null);
+    loadSeason(season).then((data) => {
+      const current = (data?.episodes || []).find((item) => item.episode_number === Number(episode));
+      setEpisodeInfo({ name: current?.name || "" });
+      if (!nextEpisode) { setNextInfo(null); return; }
+      const describe = (episodes) => {
+        const next = (episodes || []).find((item) => item.episode_number === nextEpisode.episode);
+        setNextInfo({ ...nextEpisode, name: next?.name || "",
+          still: next?.still_path ? `https://image.tmdb.org/t/p/w500${next.still_path}` : "" });
+      };
+      if (nextEpisode.season === Number(season)) describe(data?.episodes);
+      else loadSeason(nextEpisode.season).then((nextData) => describe(nextData?.episodes));
+    });
+    fetch(`/api/public/tv/${tmdbId}/${season}/${episode}/markers`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        const episodes = data?.episodes || [];
-        const current = episodes.find((item) => item.episode_number === Number(episode));
-        const hasNext = allowedNext && episodes.some((item) => item.episode_number === Number(episode) + 1);
-        setEpisodeInfo({ name: current?.name || "", hasNext });
-      })
+      .then((data) => setMarkers(data || null))
       .catch(() => {});
     return () => controller.abort();
-  }, [tmdbId, isTv, season, episode, isValidTmdbId, allowedNext]);
+  }, [tmdbId, isTv, season, episode, isValidTmdbId, nextEpisode]);
 
   const persist = useCallback(() => {
     if (!isValidTmdbId) return;
@@ -290,17 +302,17 @@ function WatchPlayer({ allowedNext }) {
   }, [tmdbId, mediaType, isValidTmdbId]);
 
   const goToNextEpisode = useCallback(() => {
+    if (!nextEpisode) return;
     persist();
     navigate(
-      `/${MAIN_PATH.watch}/tv/${tmdbId}?s=${season}&e=${Number(episode) + 1}`,
+      `/${MAIN_PATH.watch}/tv/${tmdbId}?s=${nextEpisode.season}&e=${nextEpisode.episode}`,
       { replace: true }
     );
-  }, [persist, navigate, tmdbId, season, episode]);
+  }, [persist, navigate, tmdbId, nextEpisode]);
 
-  const handleEnded = useCallback(() => {
-    persist();
-    if (isTv && episodeInfo.hasNext) goToNextEpisode();
-  }, [persist, isTv, episodeInfo.hasNext, goToNextEpisode]);
+  // Il passaggio automatico lo gestisce il player con countdown annullabile
+  // di 3 secondi; qui si salva solo il progresso.
+  const handleEnded = useCallback(() => { persist(); }, [persist]);
 
   const handleGoBack = useCallback(() => {
     persist();
@@ -476,7 +488,9 @@ function WatchPlayer({ allowedNext }) {
                 : `https://image.tmdb.org/t/p/original${metaRef.current.backdrop_path}`
               : undefined
           }
-          hasNext={isTv && episodeInfo.hasNext}
+          hasNext={isTv && !!nextEpisode}
+          nextInfo={nextInfo}
+          markers={markers}
           onNext={goToNextEpisode}
           onBack={handleGoBack}
           onProgress={handlePlayerProgress}
