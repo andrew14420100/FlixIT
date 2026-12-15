@@ -35,7 +35,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
-import { activeSkip } from "src/utils/episodeFlow";
+import { activeSkip, shouldStartNextCountdown } from "src/utils/episodeFlow";
 
 const CONTROLS_HIDE_MS = 3000;
 const SKIP_SECONDS = 10;
@@ -252,7 +252,21 @@ export default function CustomVideoPlayer({
   }, []);
   const [fatalError, setFatalError] = useState(null);
   // Countdown prossimo episodio: null = inattivo, 3..1 = secondi rimasti.
+  // Parte ai titoli di coda (credits_start o stima), una sola volta per
+  // episodio/sorgente: started/cancelled vivono in un ref chiave
+  // storageKey+src, così "Annulla" non viene riproposto nemmeno a fine file
+  // e il cambio episodio azzera tutto. metadataKeyRef evita di valutare la
+  // posizione residua del vecchio episodio prima che i metadati del nuovo
+  // siano arrivati.
   const [nextCountdown, setNextCountdown] = useState(null);
+  const nextFlowRef = useRef({ key: "", started: false, cancelled: false });
+  const metadataKeyRef = useRef("");
+  const episodeFlowKey = `${storageKey || ""}|${src || ""}`;
+  useEffect(() => {
+    nextFlowRef.current = { key: episodeFlowKey, started: false, cancelled: false };
+    metadataKeyRef.current = "";
+    setNextCountdown(null);
+  }, [episodeFlowKey]);
   const [videoQuality, setVideoQuality] = useState(null);
 
   const resumeTarget = useMemo(() => Math.max(Number(startAt) || 0, readSavedTime(storageKey)), [startAt, storageKey]);
@@ -512,8 +526,15 @@ export default function CustomVideoPlayer({
         try { video.currentTime = resumeTarget; } catch { /* not seekable yet */ }
       }
     };
-    const onLoadedMeta = () => { setDuration(video.duration || 0); applyResume(); updateVideoQuality(); };
-    const onDuration = () => setDuration(video.duration || 0);
+    const onLoadedMeta = () => {
+      setDuration(video.duration || 0);
+      if (video.duration > 0) metadataKeyRef.current = episodeFlowKey;
+      applyResume(); updateVideoQuality();
+    };
+    const onDuration = () => {
+      setDuration(video.duration || 0);
+      if (video.duration > 0) metadataKeyRef.current = episodeFlowKey;
+    };
     const onTime = () => {
       if (seekingRef.current) return;
       const t = video.currentTime || 0;
@@ -557,7 +578,13 @@ export default function CustomVideoPlayer({
       writeSavedTime(storageKey, video.duration || 0, video.duration || 0);
       onProgress?.(video.duration || 0, video.duration || 0);
       onEnded?.();
-      if (hasNext && onNext) setNextCountdown(3);
+      // Fallback a fine file solo se il countdown ai crediti non è mai
+      // partito e l'utente non l'ha annullato per questo episodio.
+      const flow = nextFlowRef.current;
+      if (hasNext && onNext && flow.key === episodeFlowKey && !flow.started && !flow.cancelled) {
+        flow.started = true;
+        setNextCountdown(3);
+      }
     };
     const onVolume = () => { setMuted(video.muted); setVolume(video.volume); };
     const onErr = () => {
@@ -603,7 +630,7 @@ export default function CustomVideoPlayer({
       video.removeEventListener("volumechange", onVolume);
       video.removeEventListener("error", onErr);
     };
-  }, [storageKey, resumeTarget, onProgress, onEnded, reportFatal, src, fatalError, hasNext, onNext, restoreFullscreenIfNeeded]);
+  }, [storageKey, resumeTarget, onProgress, onEnded, reportFatal, src, fatalError, hasNext, onNext, restoreFullscreenIfNeeded, episodeFlowKey]);
 
   useEffect(() => {
     const flush = () => { const v = videoRef.current; if (v && v.currentTime > 0) writeSavedTime(storageKey, v.currentTime, v.duration || 0); };
@@ -732,12 +759,32 @@ export default function CustomVideoPlayer({
 
   useEffect(() => { wakeControls(); return () => clearTimeout(hideTimerRef.current); }, [wakeControls, playing]);
 
+  // Countdown ai titoli di coda: appena la posizione in riproduzione
+  // raggiunge credits_start (o la stima) parte la card, senza aspettare la
+  // fine del file. I marker possono arrivare in ritardo dal rilevamento
+  // automatico (polling in WatchPage): l'effetto si rivaluta e parte anche
+  // se si è già oltre i crediti, purché in play.
+  useEffect(() => {
+    const flow = nextFlowRef.current;
+    if (fatalError || seekingRef.current || flow.key !== episodeFlowKey || metadataKeyRef.current !== episodeFlowKey) return;
+    if (shouldStartNextCountdown({
+      markers, duration, currentTime, playing, hasNext,
+      alreadyStarted: flow.started, cancelled: flow.cancelled,
+    })) {
+      flow.started = true;
+      setNextCountdown(3);
+    }
+  }, [markers, duration, currentTime, playing, hasNext, fatalError, episodeFlowKey]);
+
   useEffect(() => {
     if (nextCountdown === null) return undefined;
     if (nextCountdown <= 0) { setNextCountdown(null); onNext?.(); return undefined; }
+    // In pausa ai crediti il conto si ferma (l'utente sta guardando la
+    // scena); a file finito invece deve continuare fino al prossimo.
+    if (!playing && !videoRef.current?.ended) return undefined;
     const timer = window.setTimeout(() => setNextCountdown((value) => (value === null ? null : value - 1)), 1000);
     return () => window.clearTimeout(timer);
-  }, [nextCountdown, onNext]);
+  }, [nextCountdown, onNext, playing]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -1068,14 +1115,14 @@ export default function CustomVideoPlayer({
             </Box>
             <Stack direction="row" spacing={1.25} sx={{ mt: 2 }}>
               <Box component="button" type="button" autoFocus data-testid="next-episode-now"
-                onClick={() => { setNextCountdown(null); onNext?.(); }}
+                onClick={() => { nextFlowRef.current.cancelled = true; setNextCountdown(null); onNext?.(); }}
                 sx={{ flex: 1, border: 0, borderRadius: 1.5, px: 2, py: 1.25, bgcolor: "#fff", color: "#000",
                   fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer",
                   "&:hover": { bgcolor: "rgba(255,255,255,.85)" }, "&:focus-visible": { outline: "2px solid #e50914", outlineOffset: 2 } }}>
                 Guarda ora
               </Box>
               <Box component="button" type="button" data-testid="next-episode-cancel"
-                onClick={() => setNextCountdown(null)}
+                onClick={() => { nextFlowRef.current.cancelled = true; setNextCountdown(null); }}
                 sx={{ flex: 1, borderRadius: 1.5, px: 2, py: 1.25, bgcolor: "rgba(109,109,110,.55)", color: "#fff",
                   border: "1px solid rgba(255,255,255,.25)", fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer",
                   "&:hover": { bgcolor: "rgba(109,109,110,.8)" }, "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 2 } }}>

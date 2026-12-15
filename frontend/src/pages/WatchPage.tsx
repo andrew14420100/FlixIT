@@ -6,7 +6,7 @@
  */
 import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { firstAvailableEpisode } from "src/utils/firstEpisode";
-import { nextAvailableEpisode } from "src/utils/episodeFlow";
+import { markersComplete, nextAvailableEpisode } from "src/utils/episodeFlow";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, IconButton, Typography, CircularProgress, Button } from "@mui/material";
@@ -27,6 +27,12 @@ const SAVE_INTERVAL_MS = 15000;
 const RESUME_RESOLVE_TIMEOUT_MS = 500;
 const RESUME_REWIND_SECONDS = 10;
 const STREAM_TIMEOUT_MS = 30000;
+// Marker intro/crediti: la prima GET avvia il rilevamento automatico sul
+// backend; finché manca intro o crediti si ricontrolla ogni ~13s, al
+// massimo per ~4 minuti dall'apertura dell'episodio, così "Salta intro"
+// compare appena il rilevamento finisce senza ricaricare la pagina.
+const MARKERS_POLL_MS = 13000;
+const MARKERS_POLL_MAX_MS = 4 * 60 * 1000;
 
 
 function readLocalProgress(tmdbId) {
@@ -271,12 +277,32 @@ function WatchPlayer({ nextEpisode }) {
       if (nextEpisode.season === Number(season)) describe(data?.episodes);
       else loadSeason(nextEpisode.season).then((nextData) => describe(nextData?.episodes));
     });
-    fetch(`/api/public/tv/${tmdbId}/${season}/${episode}/markers`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => setMarkers(data || null))
-      .catch(() => {});
     return () => controller.abort();
   }, [tmdbId, isTv, season, episode, isValidTmdbId, nextEpisode]);
+
+  // Polling limitato dei marker (vedi MARKERS_POLL_*): si ferma appena intro
+  // e crediti ci sono, al cambio episodio o dopo ~4 minuti. Mai infinito:
+  // se il rilevamento non trova niente, il player usa la stima crediti e
+  // nessun pulsante Salta intro.
+  useEffect(() => {
+    if (!isValidTmdbId || !isTv) return undefined;
+    let cancelled = false;
+    let timer = null;
+    const openedAt = Date.now();
+    const load = async () => {
+      let data = null;
+      try {
+        const response = await fetch(`/api/public/tv/${tmdbId}/${season}/${episode}/markers`, { cache: "no-store" });
+        data = response.ok ? await response.json() : null;
+      } catch { data = null; }
+      if (cancelled) return;
+      if (data) setMarkers(data);
+      if (markersComplete(data)) return;
+      if (Date.now() - openedAt < MARKERS_POLL_MAX_MS) timer = window.setTimeout(load, MARKERS_POLL_MS);
+    };
+    load();
+    return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
+  }, [tmdbId, isTv, season, episode, isValidTmdbId]);
 
   const persist = useCallback(() => {
     if (!isValidTmdbId) return;
