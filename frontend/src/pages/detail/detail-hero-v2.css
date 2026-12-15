@@ -294,3 +294,16 @@
   .dc-page .dc-play--big { min-height: 56px; }
   .dc-page .dc-list-btn, .dc-page .dc-icon-action { min-height: 50px; }
 }
+
+/* Accesso anticipato Unlimited: badge oro e Guarda bloccato con upsell. */
+.dc-page .dc-chip.dc-chip--early {
+  color: #1a1200; font-weight: 850;
+  background: linear-gradient(145deg, #ffe08a, #f5b301 58%, #c47f02);
+  border: 1px solid rgba(255, 224, 138, .8);
+  box-shadow: 0 4px 16px rgba(245, 179, 1, .35);
+}
+.dc-play--early {
+  background: linear-gradient(120deg, #f5b301, #c47f02) !important;
+  color: #1a1200 !important;
+}
+.dc-play--early .dc-play__sub { color: rgba(26, 18, 0, .78) !important; }

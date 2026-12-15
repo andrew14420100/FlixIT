@@ -13,7 +13,7 @@ import TicketThread from 'src/components/support/TicketThread';
 import { StatusChip, STATUS_META, fmtDate } from 'src/components/support/ticketUi';
 
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('admin_token')}`, 'Content-Type': 'application/json' });
-const cardSx = { bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 3 };
+const cardSx = { background: 'linear-gradient(160deg, rgba(255,255,255,.045), transparent 46%), #141418', border: '1px solid rgba(255,255,255,.1)', borderRadius: '24px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.09), 0 24px 60px rgba(0,0,0,.45)' };
 const FILTERS = [{ key: 'all', label: 'Tutti' }, { key: 'open', label: 'Aperti' }, { key: 'in_progress', label: 'In lavorazione' }, { key: 'closed', label: 'Chiusi' }];
 
 const TicketsPage: React.FC = () => {

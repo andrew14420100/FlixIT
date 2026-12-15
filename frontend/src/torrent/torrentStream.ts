@@ -28,12 +28,20 @@ export function torrentSupported() {
     && window.isSecureContext;
 }
 
-/** Sorgenti torrent autorizzate per un titolo (vuoto se la funzione è spenta). */
+/** Sorgenti autorizzate per un titolo (vuoto se la funzione è spenta).
+ *  Il token serve all'accesso anticipato: nelle prime 24 ore il backend
+ *  dà le sorgenti solo a Unlimited/admin e agli altri risponde con
+ *  early_access.locked (scheda visibile, Guarda bloccato con upsell). */
 export async function fetchTorrentSources(mediaType, tmdbId, season, episode, signal) {
   const url = mediaType === "tv"
     ? `${API_URL}/api/public/torrent/tv/${tmdbId}/${season || 1}/${episode || 1}`
     : `${API_URL}/api/public/torrent/movie/${tmdbId}`;
-  const res = await fetch(url, { signal, cache: "no-store", headers: { Accept: "application/json" } });
+  let token = null;
+  try { token = localStorage.getItem("user_token"); } catch {}
+  const res = await fetch(url, {
+    signal, cache: "no-store",
+    headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
   if (res.status === 404) return { enabled: false, sources: [] };
   if (!res.ok) {
     // Errore del servizio: chi chiama deve poterlo distinguere da «nessuna sorgente».
@@ -42,7 +50,11 @@ export async function fetchTorrentSources(mediaType, tmdbId, season, episode, si
     throw error;
   }
   const data = await res.json().catch(() => null);
-  return { enabled: !!data?.enabled, sources: Array.isArray(data?.sources) ? data.sources : [] };
+  return {
+    enabled: !!data?.enabled,
+    sources: Array.isArray(data?.sources) ? data.sources : [],
+    earlyAccess: data?.early_access || null,
+  };
 }
 
 function controlledByOurWorker() {

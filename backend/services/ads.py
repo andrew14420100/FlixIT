@@ -3,7 +3,8 @@
 Policy:
 - free / unauthenticated viewers: 2 ads per content (pre-roll + mid-roll)
 - Base: 1 ad per content (pre-roll), chosen at random
-- Pro / Unlimited: no ads
+- Pro / Unlimited: no ads (Pro fino a 1080p + download 1080p;
+  Unlimited fino a 4K + download 4K + accesso anticipato 24 ore)
 - admin / co-admin: no ads, ever
 
 When no campaign is configured, house ads promoting Premium are served so the
@@ -51,10 +52,10 @@ YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", 
 # promuovono l'upgrade e rendono vera la regola "1 pubblicità a contenuto".
 HOUSE_ADS = [
     {"id": "house-pro", "kind": "house", "name": "Passa a Pro: niente pubblicità",
-     "text": "Con Pro guardi tutto in 4K, su 2 dispositivi e senza interruzioni.",
+     "text": "Con Pro guardi fino a 1080p su 2 dispositivi, senza interruzioni e con download 1080p.",
      "click_url": "/premium", "duration_seconds": 10},
-    {"id": "house-unlimited", "kind": "house", "name": "Unlimited: tutti i tuoi dispositivi",
-     "text": "Telefono, TV e computer insieme, qualità fino a 4K e zero pubblicità.",
+    {"id": "house-unlimited", "kind": "house", "name": "Unlimited: 4K e accesso anticipato",
+     "text": "Qualità e download fino a 4K, dispositivi illimitati, zero pubblicità e novità 24 ore prima.",
      "click_url": "/premium", "duration_seconds": 10},
     {"id": "house-premium", "kind": "house", "name": "Il cinema è più bello senza pause",
      "text": "Scopri i piani Premium: da 4,99 € al mese, disdici quando vuoi.",
@@ -371,6 +372,7 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
             "quality": quality,
             "max_quality_height": quality["max_height"],
             "quality_token": sign_quality_token(quality),
+            "entitlements": device_rules.plan_entitlements(user, plans),
         }
 
     @router.get("/api/public/playback/manifest")
@@ -386,6 +388,26 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
         token = verify_quality_token(qt)
         if token is None:
             raise HTTPException(status_code=403, detail="Token qualità non valido o scaduto")
+        # Accesso anticipato: la playlist di un titolo nelle prime 24 ore
+        # va solo a Unlimited (tier nel token firmato) e admin (cap None).
+        if token.get("tier") != "unlimited" and token.get("cap") is not None:
+            try:
+                from services import entitlements as _ent
+                rows = list(db["torrent_sources"].find(
+                    {"hls_url": str(src or "").split("?")[0], "enabled": True},
+                    {"_id": 0, "created_at": 1}).limit(20))
+                window = _ent.early_window(
+                    _ent.earliest_added_at(rows),
+                    since=_ent.resolve_early_since(db))
+                if window and window["active"]:
+                    raise HTTPException(status_code=403, detail={
+                        "code": "early_access",
+                        "message": "Accesso anticipato Unlimited",
+                        "available_at": window["available_at"]})
+            except HTTPException:
+                raise
+            except Exception:
+                pass
         parsed = urlparse(str(src or ""))
         host = str(parsed.hostname or "").lower()
         if (parsed.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+\.b-cdn\.net", host)

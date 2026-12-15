@@ -28,9 +28,11 @@ import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import SmartDisplayRoundedIcon from '@mui/icons-material/SmartDisplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import { api } from '../pages/shared';
 import SecurityPage from '../pages/SecurityPage';
 import './admin-v2.css';
+import './admin-design.css';
 
 export const ADMIN_SECTIONS = [
   {
@@ -47,8 +49,9 @@ export const ADMIN_SECTIONS = [
     label: 'Persone',
     items: [
       { text: 'Utenti', short: 'Utenti', icon: PeopleAltRoundedIcon, path: 'users', hint: 'Account, inviti e accessi', perm: 'users_view' },
-      { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: '__superadmin__' },
+      { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: 'users_view' },
       { text: 'Assistenza', short: 'Ticket', icon: SupportAgentRoundedIcon, path: 'tickets', hint: 'Richieste e messaggi degli utenti', perm: 'tickets_view' },
+      { text: 'Richieste titoli', short: 'Richieste', icon: PlaylistAddRoundedIcon, path: 'richieste-titoli', hint: 'Film e serie chiesti dagli utenti', perm: 'tickets_view', badge: 'titleRequestsPending' },
       { text: 'Telegram', short: 'Telegram', icon: SendRoundedIcon, path: 'telegram', hint: 'Canale automatico delle novità', perm: 'telegram_view' },
     ],
   },
@@ -56,8 +59,8 @@ export const ADMIN_SECTIONS = [
     label: 'Altro',
     items: [
       { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani (la pagina pubblica è ancora chiusa)', perm: 'plans_view' },
-      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video YouTube collegati al pulsante «Guarda»', perm: '__superadmin__' },
-      { text: 'Studio', short: 'Studio', icon: SmartDisplayRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: '__superadmin__' },
+      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video YouTube collegati al pulsante «Guarda»', perm: 'catalog_view' },
+      { text: 'Studio', short: 'Studio', icon: SmartDisplayRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: 'catalog_view' },
       { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
       { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro' },
     ],
@@ -71,13 +74,13 @@ const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { adminSession } = useParams();
-  const { email, logout } = useAuth();
+  const { email, logout, user } = useAuth();
   const isPhone = useMediaQuery('(max-width:1023px)');
   const [sheetOpen, setSheetOpen] = useState(false);
   const basePath = adminSessionBase(adminSession);
-  // Permessi del ruolo: il menu mostra solo le sezioni utilizzabili. Il server resta l'unico
-  // a decidere davvero (ogni rotta è controllata), qui si evita solo di offrire pagine vuote.
-  const [access, setAccess] = useState({ role: null, permissions: null, mfaMissing: false });
+  // Admin nominato = tutte le sezioni e funzioni come il superadmin, Team inclusa:
+  // nessuna sezione nascosta per ruolo. Il server protegge solo l'account proprietario.
+  const [access, setAccess] = useState({ role: user?.role || null, permissions: null, mfaMissing: false });
   useEffect(() => {
     const refresh = () => {
       api('/api/admin/permissions/me').then((d) => setAccess((a) => ({ ...a, role: d.role, permissions: d.permissions || {} }))).catch(() => {});
@@ -87,7 +90,23 @@ const AdminLayout: React.FC = () => {
     window.addEventListener('flixit-auth-changed', refresh);
     return () => window.removeEventListener('flixit-auth-changed', refresh);
   }, []);
-  const allowed = (item) => !item.perm || access.role === 'superadmin' || (item.perm !== '__superadmin__' && Boolean(access.permissions?.[item.perm]));
+  // Badge «Richieste titoli»: quante sono in attesa (pending). Si aggiorna
+  // all'apertura, ogni minuto e subito dopo una modifica nella sezione.
+  const [titleRequestsPending, setTitleRequestsPending] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      api('/api/admin/title-requests?status=pending')
+        .then((d) => { if (!cancelled) setTitleRequestsPending(Number(d?.counts?.pending ?? d?.items?.length ?? 0) || 0); })
+        .catch(() => {});
+    };
+    refresh();
+    const id = window.setInterval(refresh, 60000);
+    window.addEventListener('flixit-title-requests-changed', refresh);
+    return () => { cancelled = true; window.clearInterval(id); window.removeEventListener('flixit-title-requests-changed', refresh); };
+  }, []);
+  const badgeValue = (item) => (item.badge === 'titleRequestsPending' ? titleRequestsPending : 0);
+  const allowed = () => true;
   const sections = ADMIN_SECTIONS.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter((group) => group.items.length);
   const TABS = TAB_CANDIDATES.filter((path) => allowed(ALL.find((item) => item.path === path))).slice(0, 4);
 
@@ -99,6 +118,12 @@ const AdminLayout: React.FC = () => {
   const current = useMemo(() => ALL.find((item) => item.path && isActive(item.path)) || ALL[0], [location.pathname, basePath]);
 
   useEffect(() => setSheetOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!sheetOpen) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setSheetOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen]);
   useEffect(() => {
     document.documentElement.classList.add('ax-html');
     return () => document.documentElement.classList.remove('ax-html');
@@ -128,6 +153,7 @@ const AdminLayout: React.FC = () => {
                 key={item.text}
                 className={'ax-nav__item' + (active ? ' is-active' : '')}
                 onClick={() => go(item.path)}
+                aria-current={active ? 'page' : undefined}
                 data-testid={`nav-${item.path || 'dashboard'}`}
               >
                 <Icon />
@@ -135,6 +161,11 @@ const AdminLayout: React.FC = () => {
                   <strong>{item.text}</strong>
                   {isPhone ? <small>{item.hint}</small> : null}
                 </span>
+                {badgeValue(item) > 0 ? (
+                  <span className="ax-nav__badge" data-testid={`nav-badge-${item.path}`} aria-label={`${badgeValue(item)} in attesa`}>
+                    {badgeValue(item) > 99 ? '99+' : badgeValue(item)}
+                  </span>
+                ) : null}
                 {isPhone ? <ChevronRightRoundedIcon className="ax-nav__chev" /> : null}
               </button>
             );
@@ -179,6 +210,11 @@ const AdminLayout: React.FC = () => {
             <span>{current.hint}</span>
           </div>
           {isPhone ? <span className="ax-badge">Admin</span> : null}
+          {!isPhone && access.role ? (
+            <span className={'ax-top__role' + (access.role === 'superadmin' ? ' is-super' : '')}>
+              {access.role === 'superadmin' ? 'Superadmin' : access.role}
+            </span>
+          ) : null}
         </header>
 
         <main className="ax-main">
@@ -200,6 +236,11 @@ const AdminLayout: React.FC = () => {
               })}
               <button type="button" className={sheetOpen || !TABS.some((p) => isActive(p)) ? 'is-active' : ''} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">
                 Altro
+                {titleRequestsPending > 0 && !isActive('richieste-titoli') ? (
+                  <span className="ax-tabs__badge" data-testid="nav-badge-altro" aria-label={`${titleRequestsPending} richieste titoli in attesa`}>
+                    {titleRequestsPending > 99 ? '99+' : titleRequestsPending}
+                  </span>
+                ) : null}
               </button>
             </div>
           </nav>

@@ -7,8 +7,9 @@
  * interno fino a ~1600px), piattaforme, piani con durate subito sopra le
  * card, confronto, riepilogo con un solo totale, come funziona, FAQ e footer.
  * I prezzi arrivano sempre da /api/public/plans: qui nessuna cifra scritta a
- * mano, solo le caratteristiche fisse di ogni livello (Base fino a 1080p,
- * Pro e Unlimited fino a 4K), uguali per tutte le durate.
+ * mano, solo le caratteristiche fisse di ogni livello (Base fino a 720p,
+ * Pro fino a 1080p con download, Unlimited fino a 4K con download 4K e
+ * accesso anticipato di 24 ore), uguali per tutte le durate.
  * Effetti solo CSS/canvas leggero, tutti spenti con prefers-reduced-motion.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -43,20 +44,23 @@ const PLAN_SPECS = [
   {
     key: "base", name: "Base",
     subtitle: "L'essenziale per guardare tutto il catalogo doveguardarlo.",
-    quality: "Fino a 1080p", devices: "1 dispositivo",
-    ads: "1 pubblicità a contenuto", priority: "Livello 3",
+    quality: "Fino a 720p", devices: "1 dispositivo",
+    ads: "1 pubblicità a contenuto", download: "Senza download",
+    early: "Novità dopo 24 ore", priority: "Livello 3",
   },
   {
     key: "pro", name: "Pro", featured: true,
-    subtitle: "Qualità fino a 4K e nessuna interruzione pubblicitaria.",
-    quality: "Fino a 4K", devices: "2 dispositivi",
-    ads: "Senza pubblicità", priority: "Livello 2",
+    subtitle: "Qualità fino a 1080p, download e nessuna pubblicità.",
+    quality: "Fino a 1080p", devices: "2 dispositivi",
+    ads: "Senza pubblicità", download: "Download fino a 1080p",
+    early: "Novità dopo 24 ore", priority: "Livello 2",
   },
   {
     key: "unlimited", name: "Unlimited",
-    subtitle: "La massima libertà di visione in 4K su tutti i tuoi dispositivi.",
+    subtitle: "4K, download 4K, dispositivi illimitati e accesso anticipato.",
     quality: "Fino a 4K", devices: "Dispositivi illimitati",
-    ads: "Senza pubblicità", priority: "Livello 1",
+    ads: "Senza pubblicità", download: "Download fino a 4K",
+    early: "Accesso anticipato 24 ore", priority: "Livello 1",
   },
 ];
 
@@ -136,15 +140,15 @@ const FAQS = [
   },
   {
     question: "Che differenza c'è tra Base, Pro e Unlimited?",
-    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Base guarda fino a 1080p su 1 dispositivo, con 1 pubblicità a contenuto. Pro sale fino a 4K su 2 dispositivi e toglie la pubblicità. Unlimited è come Pro, ma senza limite di dispositivi.",
+    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Base (4,99 €/mese) guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto e senza download. Pro (7,99 €/mese) sale fino a 1080p su 2 dispositivi, toglie la pubblicità e aggiunge il download fino a 1080p. Unlimited (11,99 €/mese) arriva fino a 4K su dispositivi illimitati, senza pubblicità, con download fino a 4K e accesso anticipato di 24 ore ai nuovi contenuti.",
   },
   {
     question: "La qualità 4K è sempre disponibile?",
-    answer: "Con Pro e Unlimited guardi fino a 4K quando il titolo lo prevede e la connessione lo permette; se un contenuto è disponibile solo in qualità inferiore, viene riprodotto alla migliore qualità possibile.",
+    answer: "Con Unlimited guardi fino a 4K quando il titolo lo prevede e la connessione lo permette; Pro arriva fino a 1080p e Base fino a 720p. Se un contenuto è disponibile solo in qualità inferiore, viene riprodotto alla migliore qualità possibile per il tuo piano.",
   },
   {
     question: "Posso cambiare piano o durata?",
-    answer: "Sì: acquista il nuovo piano quando vuoi, il periodo si somma a quello rimasto e da subito valgono qualità, dispositivi e pubblicità del piano più recente.",
+    answer: "Sì: acquista il nuovo piano quando vuoi, il periodo si somma a quello rimasto e da subito valgono qualità, dispositivi, pubblicità, download e accesso anticipato del piano più recente.",
   },
   {
     question: "Devo avere un account?",
@@ -156,7 +160,7 @@ const FAQS = [
   },
   {
     question: "Cosa succede alla scadenza?",
-    answer: "Torni al piano gratuito: continui a guardare il catalogo, ma perdi qualità fino a 4K e gli altri vantaggi Premium. Puoi riattivarlo in qualsiasi momento da questa pagina.",
+    answer: "Torni al piano gratuito: continui a guardare il catalogo fino a 720p con 2 pubblicità a contenuto, ma perdi qualità superiore, download, accesso anticipato e gli altri vantaggi Premium. Puoi riattivarlo in qualsiasi momento da questa pagina.",
   },
 ];
 
@@ -371,6 +375,8 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
         <li><CheckRoundedIcon aria-hidden="true" /> Qualità {slot.quality.toLowerCase()}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.devices}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.ads}</li>
+        <li><CheckRoundedIcon aria-hidden="true" /> {slot.download}</li>
+        <li><CheckRoundedIcon aria-hidden="true" /> {slot.early}</li>
       </ul>
 
       <button
@@ -495,8 +501,9 @@ export function Component() {
           <p className="pr-hero__text">
             Fatti un regalo: i grandi titoli di <strong>Netflix, Prime Video, HBO Max</strong> e
             delle altre piattaforme più amate, in un unico catalogo <strong>vastissimo e in
-            continua crescita</strong>, con qualità <strong>fino a 4K</strong> e fino a dispositivi
-            illimitati. Paghi solo il periodo che scegli: <strong>nessun rinnovo automatico</strong>.
+            continua crescita</strong>, con qualità <strong>fino a 4K</strong>, download fino a 4K,
+            dispositivi illimitati e <strong>accesso anticipato di 24 ore</strong> ai nuovi contenuti
+            con Unlimited. Paghi solo il periodo che scegli: <strong>nessun rinnovo automatico</strong>.
           </p>
           <div className="pr-hero__actions">
             <button type="button" className="pr-btn pr-btn--primary pr-btn--shimmer" onClick={scrollToPlans}>
@@ -533,9 +540,9 @@ export function Component() {
             ))}
           </ul>
           <div className="pr-perks pr-perks--center">
-            <span><HdOutlinedIcon aria-hidden="true" /> Fino a 4K con Pro e Unlimited</span>
+            <span><HdOutlinedIcon aria-hidden="true" /> 720p Base · 1080p Pro · 4K Unlimited</span>
             <span><DevicesOutlinedIcon aria-hidden="true" /> Fino a dispositivi illimitati</span>
-            <span><BlockOutlinedIcon aria-hidden="true" /> Senza pubblicità con Pro e Unlimited</span>
+            <span><BlockOutlinedIcon aria-hidden="true" /> Senza pubblicità e con download da Pro</span>
             <span><CalendarMonthOutlinedIcon aria-hidden="true" /> 1, 3, 6 o 12 mesi, senza rinnovo automatico</span>
           </div>
           <p className="pr-platforms__note">
@@ -684,12 +691,14 @@ export function Component() {
                 <tr><th scope="row">Qualità video</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.quality}</td>)}</tr>
                 <tr><th scope="row">Dispositivi</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.devices}</td>)}</tr>
                 <tr><th scope="row">Pubblicità</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.ads}</td>)}</tr>
+                <tr><th scope="row">Download</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.download}</td>)}</tr>
+                <tr><th scope="row">Nuovi contenuti</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.early}</td>)}</tr>
                 <tr><th scope="row">Priorità</th>{PLAN_SPECS.map((s) => <td key={s.key}>{s.priority}</td>)}</tr>
                 <tr><th scope="row">Rinnovo automatico</th><td>No</td><td>No</td><td>No</td></tr>
               </tbody>
             </table>
           </div>
-          <p className="pr-compare__note">Priorità: il livello 1 è il più alto. La qualità effettiva, fino a 4K, dipende anche dal titolo e dalla connessione.</p>
+          <p className="pr-compare__note">Priorità: il livello 1 è il più alto. La qualità effettiva dipende anche dal titolo e dalla connessione; i nuovi contenuti sono in accesso anticipato Unlimited per le prime 24 ore, poi aperti a tutti i piani.</p>
         </div>
       </section>
 

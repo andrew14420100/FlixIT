@@ -320,8 +320,16 @@ def _admin_row(row: dict) -> dict:
     return out
 
 
-def hls_catalog(db):
-    """Solo riferimenti pubblici. Nessun URL o token nelle risposte del catalogo."""
+def hls_catalog(db, now=None, early_since=None):
+    """Solo riferimenti pubblici. Nessun URL o token nelle risposte del catalogo.
+
+    ``early_until``/``early_episodes`` dicono fin quando un titolo/episodio è
+    in accesso anticipato (prime 24 ore, solo Unlimited/admin): la scheda
+    resta visibile a tutti, riproduzione e download sono bloccati lato
+    server per gli altri piani. Senza ``early_since`` (attivazione) nessun
+    titolo viene segnalato: i vecchi contenuti non si bloccano a posteriori.
+    """
+    from services import entitlements as _ent
     titles = {}
     fields = dict.fromkeys(("tmdb_id", "media_type", "season", "episode", "title", "quality", "hls_url",
                             "created_at", "updated_at"), 1)
@@ -342,6 +350,8 @@ def hls_catalog(db):
         item = titles.setdefault((kind, identifier), {
             "id": identifier, "tmdbId": identifier, "type": kind, "media_type": kind,
             "title": row.get("title") or "", "episodes": {}, "height": 0, "added_at": "",
+            "early_until": None, "early_episodes": {},
+            "_early_first": {},  # chiave episodio/film -> prima data di aggiunta
         })
         # Data di aggiunta del titolo: la più recente tra le sue sorgenti
         # (per le serie un nuovo episodio rimette la serie in cima).
@@ -355,6 +365,15 @@ def hls_catalog(db):
             quality = "2160p"
         if re.fullmatch(r"[1-9]\d{2,3}p", quality):
             item["height"] = max(item["height"], int(quality[:-1]))
+        # Accesso anticipato dalla prima aggiunta di quel film/episodio
+        # (created_at, mai updated_at: ritocchi e riattivazioni di titoli
+        # vecchi non devono ribloccarli).
+        created = _ent.parse_dt(row.get("created_at"))
+        if created:
+            key = f"{season}:{number}" if kind == "tv" else "movie"
+            previous = item["_early_first"].get(key)
+            if previous is None or created < previous:
+                item["_early_first"][key] = created
         if kind == "tv":
             item["episodes"].setdefault(str(season), set()).add(number)
             if season == number == 1 and row.get("title"):
@@ -366,6 +385,13 @@ def hls_catalog(db):
         if item["type"] == "tv" and not any(item["episodes"].values()):
             continue
         item["episodes"] = {key: sorted(values) for key, values in item["episodes"].items()}
+        for key, added in item.pop("_early_first").items():
+            window = _ent.early_window(added, now=now, since=early_since)
+            if window and window["active"]:
+                if key != "movie":
+                    item["early_episodes"][key] = window["available_at"]
+                if not item["early_until"] or window["available_at"] > item["early_until"]:
+                    item["early_until"] = window["available_at"]
         result.append(item)
     # Dal più recente al più vecchio; senza data in coda, ordine stabile.
     result.sort(key=lambda item: item["added_at"], reverse=True)
@@ -375,6 +401,11 @@ def hls_catalog(db):
 def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=None):
     global _get_setting, _set_setting
     _get_setting, _set_setting = get_setting, set_setting
+    # Accesso anticipato: l'istante di attivazione si fissa al primo avvio
+    # con questo codice, così i titoli già in catalogo non si bloccano.
+    from services import entitlements as _ent_boot
+    if _ent_boot.early_hours() > 0:
+        _ent_boot.resolve_early_since(db, create=True)
     PROVIDERS.clear()
     PROVIDERS.append(StaticCatalogProvider(CATALOG_FILE))
     PROVIDERS.append(MongoProvider(db))
@@ -398,9 +429,29 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
             raise HTTPException(status_code=404)
         return {"magnet": source.magnet, "fileHint": source.file_hint, "quality": source.quality}
 
+    def _source_rows(media_type, tmdb_id, season=None, episode=None):
+        query = {"media_type": media_type, "tmdb_id": int(tmdb_id), "enabled": True,
+                 "bunny_state": {"$nin": ["pending", "removed"]}}
+        if media_type == "tv":
+            query.update({"season": int(season or 0), "episode": int(episode or 0)})
+        return list(db["torrent_sources"].find(query, {"_id": 0}).limit(20))
+
+    def _early_state(request, media_type, tmdb_id, season=None, episode=None):
+        """Accesso anticipato reale: senza Unlimited/admin niente sorgenti."""
+        from services import entitlements as _ent
+        rows = _source_rows(media_type, tmdb_id, season, episode)
+        if not rows:
+            return None, rows
+        user = _ent.optional_user(db, request)
+        state = _ent.early_state_for_rows(
+            rows, user, db["premium_plans"],
+            since=_ent.resolve_early_since(db))
+        return state, rows
+
     @router.get("/api/public/torrent/catalog")
     def public_hls_catalog():
-        return {"items": hls_catalog(db)}
+        from services import entitlements as _ent
+        return {"items": hls_catalog(db, early_since=_ent.resolve_early_since(db))}
 
     @router.get("/api/public/torrent/qualities")
     def public_qualities():
@@ -425,16 +476,125 @@ def register(app, db, get_current_admin, get_setting, set_setting, fetch_tmdb=No
         return {"enabled": is_enabled()}
 
     @router.get("/api/public/torrent/movie/{tmdb_id}")
-    async def torrent_movie(tmdb_id: int):
+    async def torrent_movie(tmdb_id: int, request: Request):
+        early, _rows = _early_state(request, "movie", tmdb_id)
+        if early and early["locked"]:
+            return {"enabled": True, "sources": [], "early_access": early}
         torrent_enabled = is_enabled()
         sources = await find_sources("movie", tmdb_id, include_torrents=torrent_enabled)
-        return {"enabled": torrent_enabled or bool(sources), "sources": sources}
+        return {"enabled": torrent_enabled or bool(sources), "sources": sources,
+                **({"early_access": early} if early else {})}
 
     @router.get("/api/public/torrent/tv/{tmdb_id}/{season}/{episode}")
-    async def torrent_tv(tmdb_id: int, season: int, episode: int):
+    async def torrent_tv(tmdb_id: int, season: int, episode: int, request: Request):
+        early, _rows = _early_state(request, "tv", tmdb_id, season, episode)
+        if early and early["locked"]:
+            return {"enabled": True, "sources": [], "early_access": early}
         torrent_enabled = is_enabled()
         sources = await find_sources("tv", tmdb_id, season, episode, include_torrents=torrent_enabled)
-        return {"enabled": torrent_enabled or bool(sources), "sources": sources}
+        return {"enabled": torrent_enabled or bool(sources), "sources": sources,
+                **({"early_access": early} if early else {})}
+
+    class DownloadIn(BaseModel):
+        season: Optional[int] = None
+        episode: Optional[int] = None
+
+    @router.post("/api/premium/download/{media_type}/{tmdb_id}")
+    async def premium_download(media_type: str, tmdb_id: int, data: DownloadIn,
+                               request: Request):
+        """Download MP4 Bunny secondo piano (Pro 1080p, Unlimited/admin 4K).
+
+        Autorizzazione, tetto qualità e accesso anticipato sono verificati
+        qui, mai solo in UI. La chiave API Bunny non lascia il server: si
+        restituisce solo l'URL del file (firmato se la pull zone usa la
+        token authentication), dopo aver verificato che esista davvero.
+        """
+        import asyncio as _asyncio
+        from datetime import datetime as _dt, timezone as _tz
+        from services import devices as _rules
+        from services import entitlements as _ent
+
+        if media_type not in ("movie", "tv"):
+            raise HTTPException(status_code=404, detail="Titolo non trovato")
+        user = _ent.optional_user(db, request)
+        if not user:
+            raise HTTPException(status_code=401, detail={
+                "code": "login_required",
+                "message": "Accedi per scaricare: il download è incluso in Pro e Unlimited.",
+                "upsell_url": "/premium"})
+        plans = db["premium_plans"]
+        if not _rules.download_allowed(user, plans):
+            raise HTTPException(status_code=403, detail={
+                "code": "download_plan_required",
+                "message": "Il download è incluso in Pro (fino a 1080p) e Unlimited (fino a 4K).",
+                "required_plan": "pro", "upsell_url": "/premium"})
+        season = data.season if media_type == "tv" else None
+        episode = data.episode if media_type == "tv" else None
+        if media_type == "tv" and (not season or not episode):
+            raise HTTPException(status_code=422, detail="Indica stagione ed episodio")
+        rows = [r for r in _source_rows(media_type, tmdb_id, season, episode)
+                if _ent.bunny_video_ref(r.get("hls_url") or "")]
+        if not rows:
+            raise HTTPException(status_code=404, detail={
+                "code": "download_unavailable",
+                "message": "Download non disponibile per questo titolo."})
+        early = _ent.early_state_for_rows(
+            rows, user, plans, since=_ent.resolve_early_since(db))
+        if early and early["locked"]:
+            raise HTTPException(status_code=403, detail={
+                "code": "early_access",
+                "message": "Accesso anticipato Unlimited: per il tuo piano sarà "
+                           "disponibile tra 24 ore dall'aggiunta.",
+                "available_at": early["available_at"],
+                "required_plan": "unlimited", "upsell_url": "/premium"})
+        cap = _rules.download_cap(user, plans)  # None = admin esente
+        candidates = _ent.download_candidates(rows[0]["hls_url"], cap)
+        site_origin = os.environ.get(
+            "FLIXIT_SITE_ORIGIN", "https://doveguardarlo.eu").rstrip("/")
+
+        async def probe(candidate):
+            url, expires = _ent.maybe_sign_bunny_url(candidate["url"])
+            try:
+                async with _client().stream(
+                        "GET", url,
+                        headers={"Range": "bytes=0-0",
+                                 "Referer": site_origin + "/"},
+                        timeout=10) as response:
+                    return candidate, url, expires, response.status_code, \
+                        str(response.headers.get("content-type") or "")
+            except Exception:
+                return candidate, url, expires, 0, ""
+
+        results = await _asyncio.gather(*(probe(c) for c in candidates))
+        for candidate, url, expires, status, content_type in results:
+            if status in (200, 206):
+                extension = "mp4"
+                if candidate["kind"] == "original":
+                    if "matroska" in content_type:
+                        extension = "mkv"
+                    elif "quicktime" in content_type:
+                        extension = "mov"
+                    elif "webm" in content_type:
+                        extension = "webm"
+                return {
+                    "url": url,
+                    "filename": _ent.download_filename(
+                        rows[0].get("title"), season, episode,
+                        candidate["label"], extension),
+                    "quality_label": candidate["label"],
+                    "height": candidate["height"],
+                    "kind": candidate["kind"],
+                    "expires_at": (_dt.fromtimestamp(expires, _tz.utc).isoformat()
+                                   if expires else None),
+                }
+        logger.warning(
+            "download Bunny non pronto tmdb=%s %s S%sE%s stati=%s",
+            tmdb_id, media_type, season, episode,
+            [(c["label"], st) for c, _u, _e, st, _ct in results])
+        raise HTTPException(status_code=503, detail={
+            "code": "download_not_ready",
+            "message": "Il file da scaricare non è ancora pronto per questo "
+                       "titolo. Riprova più tardi."})
 
     @router.get("/api/admin/torrent/settings")
     async def admin_torrent_settings(_admin=Depends(get_current_admin)):

@@ -40,7 +40,7 @@ export function Component() {
         <ul>
           <li><strong>Pagamento una tantum.</strong> Paghi una sola volta il periodo scelto (1, 3, 6 o 12 mesi): non c'è rinnovo automatico e alla scadenza Premium termina da solo.</li>
           <li><strong>Attivazione.</strong> Premium si attiva appena il pagamento viene confermato; se sei già Premium, il nuovo periodo si aggiunge a quello rimasto.</li>
-          <li><strong>Piani.</strong> Base guarda fino a 1080p su 1 dispositivo con 1 pubblicità a contenuto; Pro fino a 4K su 2 dispositivi senza pubblicità; Unlimited come Pro, senza limite di dispositivi. La qualità effettiva dipende anche dal titolo e dalla connessione.</li>
+          <li><strong>Piani.</strong> Base (4,99 €/mese) guarda fino a 720p su 1 dispositivo con 1 pubblicità a contenuto e senza download; Pro (7,99 €/mese) fino a 1080p su 2 dispositivi, senza pubblicità e con download fino a 1080p; Unlimited (11,99 €/mese) fino a 4K su dispositivi illimitati, senza pubblicità, con download fino a 4K e accesso anticipato di 24 ore ai nuovi contenuti. La qualità effettiva dipende anche dal titolo e dalla connessione.</li>
           <li><strong>Pagamenti.</strong> Carta sulle pagine protette di Stripe, oppure PayPal quando è attivo: i dati della carta non passano dai nostri server.</li>
           <li><strong>Problemi con un pagamento.</strong> Se hai pagato e Premium non si è attivato, scrivici dall'Assistenza del tuo account indicando data e importo: verifichiamo e sistemiamo.</li>
         </ul>

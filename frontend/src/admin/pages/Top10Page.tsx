@@ -396,9 +396,9 @@ const Top10Page: React.FC = () => {
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
                         {content.type === 'movie' ? (
-                          <MovieIcon sx={{ fontSize: 12, color: '#3b82f6' }} />
+                          <MovieIcon sx={{ fontSize: 12, color: '#ff5a63' }} />
                         ) : (
-                          <TvIcon sx={{ fontSize: 12, color: '#8b5cf6' }} />
+                          <TvIcon sx={{ fontSize: 12, color: '#e9e9ee' }} />
                         )}
                         <Typography sx={{ color: 'grey.400', fontSize: 10 }}>
                           {content.type === 'movie' ? 'Film' : 'Serie TV'}
@@ -458,11 +458,11 @@ const Top10Page: React.FC = () => {
           severity="info"
           icon={<InfoOutlinedIcon />}
           sx={{
-            bgcolor: 'rgba(59, 130, 246, 0.08)',
+            bgcolor: 'rgba(229, 9, 20, 0.08)',
             color: 'grey.300',
-            border: '1px solid rgba(59, 130, 246, 0.15)',
+            border: '1px solid rgba(229, 9, 20, 0.15)',
             borderRadius: 2,
-            '& .MuiAlert-icon': { color: '#3b82f6' },
+            '& .MuiAlert-icon': { color: '#ff5a63' },
           }}
         >
           <Typography sx={{ fontWeight: 600, mb: 0.5 }}>
@@ -583,9 +583,9 @@ const Top10Page: React.FC = () => {
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                       {item.type === 'movie' ? (
-                        <MovieIcon sx={{ fontSize: 14, color: '#3b82f6' }} />
+                        <MovieIcon sx={{ fontSize: 14, color: '#ff5a63' }} />
                       ) : (
-                        <TvIcon sx={{ fontSize: 14, color: '#8b5cf6' }} />
+                        <TvIcon sx={{ fontSize: 14, color: '#e9e9ee' }} />
                       )}
                       <Typography sx={{ color: 'grey.400', fontSize: 12 }}>
                         {item.type === 'movie' ? 'Film' : 'Serie TV'}

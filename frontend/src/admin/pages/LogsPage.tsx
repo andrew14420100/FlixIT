@@ -33,12 +33,12 @@ interface ActionConfig {
 
 const actionConfig: Record<string, ActionConfig> = {
   LOGIN: { label: 'Login', color: '#22c55e', icon: <LoginIcon fontSize="small" /> },
-  CREATE_CONTENT: { label: 'Nuovo Contenuto', color: '#3b82f6', icon: <AddCircleIcon fontSize="small" /> },
+  CREATE_CONTENT: { label: 'Nuovo Contenuto', color: '#ff5a63', icon: <AddCircleIcon fontSize="small" /> },
   UPDATE_CONTENT: { label: 'Modifica Contenuto', color: '#f59e0b', icon: <EditIcon fontSize="small" /> },
   DELETE_CONTENT: { label: 'Eliminazione', color: '#ef4444', icon: <DeleteIcon fontSize="small" /> },
-  UPDATE_HERO: { label: 'Modifica Hero', color: '#8b5cf6', icon: <ViewCarouselIcon fontSize="small" /> },
-  UPDATE_SECTION: { label: 'Modifica Sezione', color: '#06b6d4', icon: <ReorderIcon fontSize="small" /> },
-  REORDER_SECTIONS: { label: 'Riordino Sezioni', color: '#06b6d4', icon: <ReorderIcon fontSize="small" /> },
+  UPDATE_HERO: { label: 'Modifica Hero', color: '#e9e9ee', icon: <ViewCarouselIcon fontSize="small" /> },
+  UPDATE_SECTION: { label: 'Modifica Sezione', color: '#ff8a93', icon: <ReorderIcon fontSize="small" /> },
+  REORDER_SECTIONS: { label: 'Riordino Sezioni', color: '#ff8a93', icon: <ReorderIcon fontSize="small" /> },
 };
 
 const LogsPage: React.FC = () => {

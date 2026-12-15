@@ -6,6 +6,7 @@ import "./coming.css";
 import RecentlyAddedBadge from "./RecentlyAddedBadge";
 import { isRecentlyAdded, parseAddedAt, RECENTLY_ADDED_DAYS } from "src/utils/recentlyAdded";
 import { badgedCoverUrl } from "src/utils/compositeArtwork";
+import { isEarlyAccessActive } from "src/utils/premiumAccess";
 
 interface Props {
   imageUrl?: string | null;
@@ -27,6 +28,8 @@ interface Props {
   comingLogo?: string | null;
   /** Data di ingresso nel catalogo: entro 14 giorni mostra «Appena aggiunto». */
   addedAt?: string | null;
+  /** Fine accesso anticipato Unlimited (ISO): badge oro finché è attivo. */
+  earlyUntil?: string | null;
   heightLabel?: number;
   mark?: any;
   /** Didascalia sotto il poster: anno · tipo · piattaforma (il titolo è già la prop title). */
@@ -75,6 +78,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     comingBadge = null,
     comingLogo = null,
     addedAt = null,
+    earlyUntil = null,
     heightLabel,
     mark = null,
     captionMeta = null,
@@ -203,7 +207,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     >
       <a
         href={href}
-        aria-label={title + (recent ? ", appena aggiunto" : "")}
+        aria-label={title + (recent ? ", appena aggiunto" : "")
+          + (isEarlyAccessActive(earlyUntil) ? ", accesso anticipato Unlimited" : "")}
         data-uia="standard-card"
         className="netflix-standard-card-link"
         onClick={onClick}
@@ -259,6 +264,15 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
 
             {recent && badgeFailed ? (
               <RecentlyAddedBadge addedAt={addedAt} stacked={!!comingBadge} />
+            ) : null}
+
+            {isEarlyAccessActive(earlyUntil) ? (
+              <span
+                className={"dg-early-badge" + (recent || comingBadge ? " is-stacked" : "")}
+                data-testid="early-access-badge"
+              >
+                Accesso anticipato
+              </span>
             ) : null}
 
             {mark}

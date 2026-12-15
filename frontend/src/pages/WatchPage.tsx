@@ -17,6 +17,7 @@ import { MAIN_PATH } from "src/constant";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
 import { fetchTorrentSources } from "src/torrent/torrentStream";
+import { formatAvailableAt } from "src/utils/premiumAccess";
 
 import { describeProblem, problemFromError, problemFromStatus } from "src/utils/playbackErrors";
 import type { PlaybackProblem } from "src/utils/playbackErrors";
@@ -223,6 +224,10 @@ function WatchPlayer({ nextEpisode }) {
     fetchTorrentSources(mediaType, tmdbId, season, episode, controller.signal)
       .then(info => {
         if (cancelled) return;
+        if (info.earlyAccess?.locked) {
+          setStreamState({status:"early", earlyAccess: info.earlyAccess});
+          return;
+        }
         const direct = info.sources.find(source => source.hls_url);
         setStreamState(direct ? {status:"ready", stream:direct.hls_url, type:"hls", source:"direct-hls"}
           : {status:"unavailable", kind:"not_available"});
@@ -569,6 +574,7 @@ function WatchPlayer({ nextEpisode }) {
           hasNext={isTv && !!nextEpisode}
           nextInfo={nextInfo}
           markers={markers}
+          download={{ mediaType, tmdbId, season: Number(season), episode: Number(episode) }}
           onNext={goToNextEpisode}
           onBack={handleGoBack}
           onProgress={handlePlayerProgress}
@@ -577,7 +583,7 @@ function WatchPlayer({ nextEpisode }) {
         />
       )}
 
-      {(streamState.status === "unavailable" || streamState.status === "error") && !playerMounted && (
+      {(streamState.status === "unavailable" || streamState.status === "error" || streamState.status === "early") && !playerMounted && (
         <Box
           data-testid="stream-unavailable"
           data-kind={problem.kind}
@@ -602,7 +608,7 @@ function WatchPlayer({ nextEpisode }) {
             data-testid="stream-problem-title"
             sx={{ color: "#fff", fontWeight: 700, mb: 1.5, textAlign: "center" }}
           >
-            {problem.title}
+            {streamState.status === "early" ? "Accesso anticipato Unlimited" : problem.title}
           </Typography>
           <Typography
             variant="body1"
@@ -613,7 +619,9 @@ function WatchPlayer({ nextEpisode }) {
               maxWidth: 520,
             }}
           >
-            {problem.message}
+            {streamState.status === "early"
+              ? `Questo contenuto è appena stato aggiunto: per le prime 24 ore lo guardano solo Unlimited e gli amministratori. Per il tuo piano sarà disponibile ${formatAvailableAt(streamState.earlyAccess?.available_at)}.`
+              : problem.message}
           </Typography>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", justifyContent: "center" }}>
           {problem.retry && (
@@ -628,7 +636,18 @@ function WatchPlayer({ nextEpisode }) {
               Riprova
             </Button>
           )}
-          {problem.kind === "auth" && (
+          {streamState.status === "early" && (
+            <Button
+              variant="contained"
+              onClick={() => navigate("/premium")}
+              data-testid="watch-early-upsell"
+              sx={{ bgcolor: "#f5b301", color: "#1a1200", px: 4, py: 1.5, fontWeight: 800,
+                    "&:hover": { bgcolor: "#ffc440" } }}
+            >
+              Guarda ora con Unlimited
+            </Button>
+          )}
+          {problem.kind === "auth" && streamState.status !== "early" && (
             <Button
               variant="outlined"
               onClick={() => navigate(`/accedi?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)}

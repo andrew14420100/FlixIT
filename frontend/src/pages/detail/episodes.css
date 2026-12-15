@@ -508,3 +508,20 @@
   .dce__meta { font-size: 13px; }
   .dce__desc { font-size: 13.5px; line-height: 1.58; }
 }
+
+/* Accesso anticipato + download per episodio. */
+.dce__row { position: relative; }
+.dce__episode { padding-right: 76px; }
+.dce__chip--early {
+  background: linear-gradient(145deg, #ffe08a, #f5b301 58%, #c47f02);
+  color: #1a1200; border: 1px solid rgba(255, 224, 138, .8);
+}
+.dce__episode.is-early-locked .dce__play {
+  opacity: .95; transform: translate(-50%, -50%) scale(1);
+  background: linear-gradient(145deg, #ffe08a, #f5b301); color: #1a1200;
+}
+.dce__cta { display: inline-flex; align-items: center; gap: 6px; }
+.dce__cta svg { width: 18px; height: 18px; }
+@media (max-width: 700px) {
+  .dce__episode { padding-right: 62px; }
+}

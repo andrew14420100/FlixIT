@@ -10,7 +10,7 @@ import EpisodeMarkersPanel from "./EpisodeMarkersPanel";
 const API = "/api/admin/studio/v1";
 async function api(path, init = {}) {
   const token = localStorage.getItem("admin_token");
-  if (!token) throw new Error("Accedere come superadmin");
+  if (!token) throw new Error("Accedere come amministratore");
   const result = await fetch(API + path, {
     ...init, cache: "no-store", headers: { ...init.headers, Authorization: "Bearer " + token },
   });

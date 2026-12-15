@@ -64,16 +64,21 @@ DEFAULT_MENU = [
 # (4,99/mese, 19,99 per 6 mesi, 39,99 per 12): 3 mesi circa -15%, 6 e 12 mesi
 # circa -33%, totali arrotondati a ,99.
 PLAN_CATALOG = [
-    # chiave, nome, descrizione, badge, ordine, qualità, dispositivi, pubblicità, priorità,
-    # prezzi totali per durata (1, 3, 6, 12 mesi)
+    # chiave, nome, descrizione, badge, ordine, qualità, dispositivi, pubblicità,
+    # download, accesso anticipato, priorità,
+    # prezzi totali per durata (1, 3, 6, 12 mesi) — mensili approvati da
+    # Andrea il 15 dicembre 2026: Base 4,99 €, Pro 7,99 €, Unlimited 11,99 €.
     ("base", "Base", "L'essenziale per guardare tutto il catalogo doveguardarlo.", "", 10,
-     "Fino a 1080p", "1 dispositivo", "1 pubblicità a contenuto", "Priorità livello 3",
+     "Fino a 720p", "1 dispositivo", "1 pubblicità a contenuto",
+     "Senza download", "", "Priorità livello 3",
      (499, 1299, 1999, 3999)),
-    ("pro", "Pro", "Più qualità e meno limiti per una visione più completa.", "Più scelto", 20,
-     "Fino a 4K", "2 dispositivi", "Senza pubblicità", "Priorità livello 2",
+    ("pro", "Pro", "Qualità fino a 1080p, download e nessuna pubblicità.", "Più scelto", 20,
+     "Fino a 1080p", "2 dispositivi", "Senza pubblicità",
+     "Download fino a 1080p", "", "Priorità livello 2",
      (799, 1999, 3199, 6399)),
-    ("unlimited", "Unlimited", "La massima libertà di visione su tutti i tuoi dispositivi.", "", 30,
-     "Fino a 4K", "Dispositivi illimitati", "Senza pubblicità", "Priorità livello 1",
+    ("unlimited", "Unlimited", "La massima libertà: 4K, download 4K e accesso anticipato.", "", 30,
+     "Fino a 4K", "Dispositivi illimitati", "Senza pubblicità",
+     "Download fino a 4K", "Accesso anticipato 24 ore ai nuovi contenuti", "Priorità livello 1",
      (1199, 3099, 4799, 9599)),
 ]
 PLAN_DURATIONS = [
@@ -118,7 +123,7 @@ def _plan_duration_key(plan: dict):
 
 def catalog_plan_docs(ts: str) -> list:
     docs = []
-    for key, label, description, badge, order, quality, devices, ads, priority, prices in PLAN_CATALOG:
+    for key, label, description, badge, order, quality, devices, ads, download, early, priority, prices in PLAN_CATALOG:
         for index, (duration_key, duration_label, days, interval, months) in enumerate(PLAN_DURATIONS):
             total = prices[index]
             docs.append({
@@ -133,7 +138,9 @@ def catalog_plan_docs(ts: str) -> list:
                 "features": [
                     "Tutto il catalogo Film e Serie TV",
                     "I grandi titoli delle piattaforme più amate",
-                    quality, devices, ads, priority,
+                    quality, devices, ads, download,
+                    *([early] if early else []),
+                    priority,
                     f"{MONTHLY_META_PREFIX}{round(total / months)}",
                 ],
                 "active": True,
@@ -147,42 +154,80 @@ def catalog_plan_docs(ts: str) -> list:
 _QUALITY_FEATURE = ("fino a 720p", "fino a 1080p", "fino a 4k", "fino a 2160p")
 _LEGACY_SECTIONS_FEATURE = "Prime Visioni e Cinema d'Autore"
 _PLATFORMS_FEATURE = "I grandi titoli delle piattaforme più amate"
+# Righe di specifica riconosciute (vecchie e nuove): nei soli piani seedati
+# vengono riallineate ai valori approvati. Ogni altra riga (testi liberi
+# dell'admin, meta prezzo mensile) resta intatta, così come prezzo, nome,
+# durata e stato attivo: le configurazioni dell'admin non si sovrascrivono.
+_SPEC_PATTERNS = (
+    ("quality", lambda f: f.lower() in _QUALITY_FEATURE),
+    ("devices", lambda f: f.lower() in ("1 dispositivo", "2 dispositivi", "dispositivi illimitati")),
+    ("ads", lambda f: f.lower() in ("1 pubblicità a contenuto", "senza pubblicità", "nessuna pubblicità")),
+    ("download", lambda f: f.lower().startswith(("download", "senza download", "nessun download"))),
+    ("early", lambda f: "accesso anticipato" in f.lower()),
+    ("priority", lambda f: f.lower().startswith("priorità livello")),
+)
+
+
+def _spec_key(feature: str):
+    for key, matches in _SPEC_PATTERNS:
+        if matches(str(feature)):
+            return key
+    return None
 
 
 def refresh_seeded_plan_features(plans, ts: str) -> int:
-    """Allinea le righe descrittive dei soli piani seedati (id deterministici).
+    """Allinea le specifiche dei soli piani seedati (id deterministici).
 
-    I piani creati dal seeding con specifiche vecchie (es. qualità 720p/1080p
-    prima del passaggio a 1080p/4K) ricevono la riga qualità corrente e la
-    riga piattaforme al posto delle vecchie sezioni. Prezzi, nome, durata,
-    stato attivo e ogni altra feature restano intatti; i piani creati
-    dall'admin (id diversi) non vengono mai toccati. Idempotente.
+    Qualità/dispositivi/pubblicità/download/accesso anticipato/priorità dei
+    piani creati dal seeding vengono portati ai valori approvati da Andrea
+    (Base 720p senza download, Pro 1080p con download 1080p, Unlimited 4K
+    con download 4K e accesso anticipato), aggiungendo le righe mancanti.
+    Prezzi, nome, durata, stato attivo, meta mensile e righe libere restano
+    intatti; i piani creati dall'admin (id diversi) non vengono mai toccati.
+    Idempotente e sicuro a ogni avvio.
     """
     updated = 0
     for doc in catalog_plan_docs(ts):
-        quality = next((f for f in doc["features"] if f.lower() in _QUALITY_FEATURE), None)
         existing = plans.find_one({"id": doc["id"]}) if hasattr(plans, "find_one") else None
         if not existing:
             continue
+        approved = {}
+        for feature in doc["features"]:
+            key = _spec_key(feature)
+            if key:
+                approved[key] = feature
         features = [str(f) for f in (existing.get("features") or [])]
         new_features = []
+        seen = set()
         for feature in features:
-            if feature.lower() in _QUALITY_FEATURE and quality:
-                new_features.append(quality)
-            elif feature == _LEGACY_SECTIONS_FEATURE:
-                new_features.append(_PLATFORMS_FEATURE)
+            if feature == _LEGACY_SECTIONS_FEATURE:
+                feature = _PLATFORMS_FEATURE
+            key = _spec_key(feature)
+            if key and key in approved:
+                if key in seen:
+                    continue  # niente doppioni della stessa specifica
+                seen.add(key)
+                new_features.append(approved[key])
+            elif key:
+                # Specifica non prevista per questo piano (es. accesso
+                # anticipato su Base/Pro): via, non è un valore approvato.
+                continue
             else:
                 new_features.append(feature)
-        if quality and not any(f.lower() in _QUALITY_FEATURE for f in new_features):
-            new_features.append(quality)
+        # Righe approvate mancanti: prima della meta prezzo mensile.
+        missing = [approved[key] for key, _ in _SPEC_PATTERNS
+                   if key in approved and key not in seen]
+        if missing:
+            meta_at = next((i for i, f in enumerate(new_features)
+                            if f.startswith(MONTHLY_META_PREFIX)), len(new_features))
+            new_features[meta_at:meta_at] = missing
         if new_features != features:
             plans.update_one({"id": doc["id"]},
                              {"$set": {"features": new_features, "updatedAt": ts}})
             updated += 1
     if updated:
-        logger.info(f"premium plans refresh: {updated} piani seedati aggiornati (qualità/piattaforme)")
+        logger.info(f"premium plans refresh: {updated} piani seedati aggiornati (specifiche approvate)")
     return updated
-
 
 def seed_premium_plans(plans, ts: str) -> int:
     """Crea i piani del catalogo mancanti, senza mai toccare quelli esistenti.
@@ -234,7 +279,8 @@ def premium_status(user: dict) -> dict:
 
 
 def is_premium(user: dict) -> bool:
-    return user.get("role") == "superadmin" or premium_status(user)["active"]
+    # Admin e superadmin sono uguali: Premium illimitato senza restrizioni.
+    return user.get("role") in ADMIN_ROLES or premium_status(user)["active"]
 
 
 def attach_status(user: dict) -> dict:
@@ -242,15 +288,19 @@ def attach_status(user: dict) -> dict:
     user["premium"] = premium_status(user)
     user["is_premium"] = is_premium(user)
     user["is_admin"] = user["role"] in ADMIN_ROLES
-    # Tetto qualità effettivo del piano, calcolato server-side: il player
-    # lo applica ai livelli HLS (free 720p, Base 1080p, Pro/Unlimited 4K,
-    # admin/co-admin senza limite).
+    # Diritti effettivi del piano, calcolati server-side: il player applica
+    # il tetto qualità ai livelli HLS (free/Base 720p, Pro 1080p, Unlimited
+    # 4K, admin/co-admin senza limite); download e accesso anticipato
+    # seguono le stesse regole (Pro download 1080p, Unlimited download 4K
+    # + prime 24 ore).
     try:
         from services import devices as _device_rules
         plans = ctx["db"]["premium_plans"] if ctx.get("db") is not None else None
         user["playback_quality"] = _device_rules.playback_quality(user, plans)
+        user["entitlements"] = _device_rules.plan_entitlements(user, plans)
     except Exception:
         user["playback_quality"] = None
+        user["entitlements"] = None
     return user
 
 
@@ -439,11 +489,6 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     pages.create_index("slug", unique=True)
     r = APIRouter()
 
-    def require_superadmin(admin=Depends(get_current_admin)):
-        if admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo il superadmin può eseguire questa azione")
-        return admin
-
     def get_plan(plan_id: str) -> dict:
         p = plans.find_one({"id": plan_id, "active": True})
         if not p:
@@ -476,7 +521,9 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     @r.get("/api/premium/me")
     def my_premium(user=Depends(get_current_user)):
         u = attach_status(dict(user))
-        return {"role": u["role"], "premium": u["premium"], "is_premium": u["is_premium"]}
+        return {"role": u["role"], "premium": u["premium"], "is_premium": u["is_premium"],
+                "playback_quality": u.get("playback_quality"),
+                "entitlements": u.get("entitlements")}
 
     @r.get("/api/premium/payments")
     def my_payments(user=Depends(get_current_user)):

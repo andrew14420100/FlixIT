@@ -7,6 +7,7 @@ const MENU = [
   { id: "serie", path: "/serie-tv" },
   { id: "premium", path: "/premium" },
   { id: "catalogo", path: "/archivio" },
+  { id: "richiedi", path: "/richiedi-un-titolo" },
 ];
 const activeId = (pathname, menu = MENU) => menu[activeNavIndex(menu, pathname)]?.id ?? null;
 
@@ -22,6 +23,7 @@ describe("activeNavIndex", () => {
     expect(activeId("/premium")).toBe("premium");
     expect(activeId("/archivio")).toBe("catalogo");
     expect(activeId("/archivio/")).toBe("catalogo");
+    expect(activeId("/richiedi-un-titolo")).toBe("richiedi");
   });
 
   it("schede dettaglio e sottopagine appartengono alla loro sezione", () => {

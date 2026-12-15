@@ -9,6 +9,10 @@ type Title = {
   /** Data di ingresso nel catalogo (ISO, a volte senza fuso = UTC). */
   added_at?: string;
   height?: number;
+  /** Fine accesso anticipato Unlimited (ISO) se attivo, altrimenti null. */
+  early_until?: string | null;
+  /** Fine accesso anticipato per episodio: chiave "stagione:episodio". */
+  early_episodes?: Record<string, string>;
 };
 const empty: Title[] = [];
 async function load({ signal }: { signal: AbortSignal }): Promise<Title[]> {
