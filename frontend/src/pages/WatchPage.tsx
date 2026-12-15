@@ -53,7 +53,10 @@ export function Component() {
   useState(ensureWatchAssets);
   const { mediaType, id } = useParams();
   const [searchParams] = useSearchParams();
-  const playerKey = [mediaType, id, searchParams.get("s") || "1", searchParams.get("e") || "1"].join("-");
+  // La chiave NON include stagione/episodio: cambiando episodio la pagina e
+  // il contenitore del player restano montati, così lo schermo intero (che
+  // vive sul contenitore) non si chiude mai durante il passaggio.
+  const playerKey = [mediaType, id].join("-");
   const catalog = useHlsCatalog();
   const item = catalog.get(mediaType, id);
   const season = Number(searchParams.get("s") || 1);
@@ -103,6 +106,11 @@ function WatchPlayer({ nextEpisode }) {
   const [episodeInfo, setEpisodeInfo] = useState({ name: "" });
   const [nextInfo, setNextInfo] = useState(null);
   const [markers, setMarkers] = useState(null);
+  // Una volta montato, il player non si smonta più tra un episodio e l'altro:
+  // durante la risoluzione della nuova sorgente resta a schermo (in
+  // fullscreen se c'era) con lo spinner, invece di distruggere l'elemento
+  // fullscreen e far uscire l'utente.
+  const [playerMounted, setPlayerMounted] = useState(false);
 
   const metaRef = useRef({
     title: "",
@@ -115,8 +123,32 @@ function WatchPlayer({ nextEpisode }) {
     duration: 0,
     hasEvents: false,
     lastSaved: 0,
+    // Episodio a cui appartengono currentTime/duration: il salvataggio deve
+    // scrivere su questo, non sull'episodio già cambiato in URL.
+    ownerKey: storageKey,
+    ownerSeason: Number(season),
+    ownerEpisode: Number(episode),
   });
   const mountedAtRef = useRef(Date.now());
+  const episodeKeyRef = useRef(storageKey);
+  const persistRef = useRef(null);
+
+  // Cambio episodio senza rimontare: azzera lo stato del vecchio episodio.
+  // Dichiarato prima degli altri effetti così resume/stream ripartono puliti.
+  useEffect(() => {
+    if (episodeKeyRef.current === storageKey) return;
+    persistRef.current?.();
+    episodeKeyRef.current = storageKey;
+    playbackRef.current = {
+      currentTime: 0, duration: 0, hasEvents: false, lastSaved: 0,
+      ownerKey: storageKey, ownerSeason: Number(season), ownerEpisode: Number(episode),
+    };
+    mountedAtRef.current = Date.now();
+    setStartAt(startTimeParam !== null ? Math.max(0, parseInt(startTimeParam, 10) || 0) : null);
+    setEpisodeInfo({ name: "" });
+    setNextInfo(null);
+    setMarkers(null);
+  }, [storageKey, season, episode, startTimeParam]);
 
   const matchesEpisode = useCallback(
     (saved) =>
@@ -266,16 +298,21 @@ function WatchPlayer({ nextEpisode }) {
       title: metaRef.current.title || `${isTv ? "Serie TV" : "Film"} ${tmdbId}`,
       backdrop_path: metaRef.current.backdrop_path,
       poster_path: metaRef.current.poster_path,
-      ...(isTv && { season: Number(season), episode: Number(episode) }),
+      ...(isTv && { season: playback.ownerSeason, episode: playback.ownerEpisode }),
     });
-  }, [tmdbId, isTv, season, episode, saveProgress, isValidTmdbId]);
+  }, [tmdbId, isTv, saveProgress, isValidTmdbId]);
+
+  persistRef.current = persist;
 
   const handlePlayerProgress = useCallback((currentTime, duration) => {
     const playback = playbackRef.current;
     playback.currentTime = currentTime;
     if (duration > 0) playback.duration = duration;
     playback.hasEvents = true;
-  }, []);
+    playback.ownerKey = storageKey;
+    playback.ownerSeason = Number(season);
+    playback.ownerEpisode = Number(episode);
+  }, [storageKey, season, episode]);
 
   useEffect(() => {
     const interval = window.setInterval(persist, SAVE_INTERVAL_MS);
@@ -299,7 +336,11 @@ function WatchPlayer({ nextEpisode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType }),
     }).catch(() => {});
-  }, [tmdbId, mediaType, isValidTmdbId]);
+  }, [tmdbId, mediaType, isValidTmdbId, season, episode]);
+
+  useEffect(() => {
+    if (streamState.status === "ready") setPlayerMounted(true);
+  }, [streamState.status]);
 
   const goToNextEpisode = useCallback(() => {
     if (!nextEpisode) return;
@@ -412,7 +453,7 @@ function WatchPlayer({ nextEpisode }) {
         zIndex: 9999,
       }}
     >
-      {streamState.status === "resolving" && (
+      {streamState.status === "resolving" && !playerMounted && (
         <Box
           data-testid="watch-loading"
           sx={{
@@ -471,10 +512,11 @@ function WatchPlayer({ nextEpisode }) {
         </Box>
       )}
 
-      {playerReady && (
+      {(playerReady || playerMounted) && (
         <CustomVideoPlayer
-          key={`${storageKey}-${streamState.stream}`}
-          src={streamState.stream}
+          src={playerReady ? streamState.stream : null}
+          loadError={!playerReady && streamState.status !== "resolving" ? problem : null}
+          onRetryLoad={problem.retry ? () => setRetryAttempt((n) => n + 1) : null}
           type={streamState.type}
           storageKey={storageKey}
           startAt={effectiveStartAt}
@@ -499,7 +541,7 @@ function WatchPlayer({ nextEpisode }) {
         />
       )}
 
-      {(streamState.status === "unavailable" || streamState.status === "error") && (
+      {(streamState.status === "unavailable" || streamState.status === "error") && !playerMounted && (
         <Box
           data-testid="stream-unavailable"
           data-kind={problem.kind}

@@ -196,6 +196,7 @@ const qualityBtnSx = {
 export default function CustomVideoPlayer({
   src, type = "hls", storageKey, startAt = 0, title = "", subtitle = "", poster,
   hasNext = false, nextInfo = null, markers = null, onNext, onBack, onProgress, onEnded, onError, autoPlay = false, captions, captionLabel = "Italiano",
+  loadError = null, onRetryLoad = null,
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
@@ -206,6 +207,12 @@ export default function CustomVideoPlayer({
   const seekingRef = useRef(false);
   const userRequestedPlayRef = useRef(false);
   const fatalErrorTimerRef = useRef(null);
+  // Cambio episodio: il contenitore resta lo stesso, quindi lo schermo
+  // intero standard non si chiude. Se però il browser (iOS Safari col
+  // fullscreen nativo del <video>) lo chiude cambiando sorgente, ricordiamo
+  // che era attivo e proviamo a rientrare appena il nuovo episodio è pronto.
+  const restoreFullscreenRef = useRef(false);
+  const prevSrcRef = useRef(src);
 
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -260,13 +267,64 @@ export default function CustomVideoPlayer({
     try { onError?.(new Error(text)); } catch {}
   }, [onError]);
 
+  const enterFullscreen = useCallback(() => {
+    const el = containerRef.current; const v = videoRef.current;
+    if (!el) return;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else if (v?.webkitEnterFullscreen) { try { v.webkitEnterFullscreen(); } catch {} }
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const v = videoRef.current;
+    restoreFullscreenRef.current = false;
+    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+    if (v?.webkitDisplayingFullscreen) { v.webkitExitFullscreen?.(); return; }
+    enterFullscreen();
+  }, [enterFullscreen]);
+
+  // Rientro dopo cambio episodio se il browser ha chiuso il fullscreen
+  // cambiando sorgente (iOS nativo). Senza gesto dell'utente alcuni browser
+  // rifiutano: è il miglior sforzo possibile, il contenitore persistente
+  // evita comunque l'uscita su desktop/Android.
+  const restoreFullscreenIfNeeded = useCallback(() => {
+    if (!restoreFullscreenRef.current) return;
+    const v = videoRef.current;
+    if (document.fullscreenElement === containerRef.current || v?.webkitDisplayingFullscreen) {
+      restoreFullscreenRef.current = false;
+      return;
+    }
+    restoreFullscreenRef.current = false;
+    enterFullscreen();
+  }, [enterFullscreen]);
+
+
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !src) return undefined;
+    if (!video) return undefined;
+    if (prevSrcRef.current && prevSrcRef.current !== src
+      && (document.fullscreenElement === containerRef.current || video.webkitDisplayingFullscreen)) {
+      restoreFullscreenRef.current = true;
+    }
+    prevSrcRef.current = src;
+    if (!src) {
+      // Episodio in preparazione: player e contenitore restano montati
+      // (fullscreen incluso), si mostra solo lo spinner.
+      setPlaying(false);
+      setBuffering(true);
+      setNextCountdown(null);
+      setCurrentTime(0);
+      setDuration(0);
+      return undefined;
+    }
     resumeAppliedRef.current = false;
     userRequestedPlayRef.current = false;
     setFatalError(null);
     setBuffering(true);
+    setPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setMenu((current) => current?.open ? { ...current, open: false } : current);
     setAudioTracks([]);
     setAudioTrackId(-1);
     setSubtitleId(-1);
@@ -406,8 +464,9 @@ export default function CustomVideoPlayer({
         clearTimeout(recoveryTimer);
         clearTimeout(fatalErrorTimerRef.current);
         video.removeEventListener("canplay", startAutoplay);
-        video.removeAttribute("src");
-        video.load();
+        // Niente removeAttribute/load: su iOS Safari svuotare il <video>
+        // chiude il fullscreen nativo. La nuova sorgente sostituisce la
+        // vecchia sullo stesso elemento; allo smontaggio ci pensa il DOM.
       };
     }
 
@@ -488,8 +547,9 @@ export default function CustomVideoPlayer({
       setFatalError(null);
       setBuffering(false);
       updateVideoQuality();
+      restoreFullscreenIfNeeded();
     };
-    const onCanPlay = () => { clearFatalTimer(); setBuffering(false); updateVideoQuality(); };
+    const onCanPlay = () => { clearFatalTimer(); setBuffering(false); updateVideoQuality(); restoreFullscreenIfNeeded(); };
     const onEnd = () => {
       clearFatalTimer();
       setPlaying(false);
@@ -543,7 +603,7 @@ export default function CustomVideoPlayer({
       video.removeEventListener("volumechange", onVolume);
       video.removeEventListener("error", onErr);
     };
-  }, [storageKey, resumeTarget, onProgress, onEnded, reportFatal, src, fatalError, hasNext, onNext]);
+  }, [storageKey, resumeTarget, onProgress, onEnded, reportFatal, src, fatalError, hasNext, onNext, restoreFullscreenIfNeeded]);
 
   useEffect(() => {
     const flush = () => { const v = videoRef.current; if (v && v.currentTime > 0) writeSavedTime(storageKey, v.currentTime, v.duration || 0); };
@@ -626,15 +686,6 @@ export default function CustomVideoPlayer({
     else { v.muted = true; setMuted(true); }
   }, []);
 
-  const toggleFullscreen = useCallback(() => {
-    const el = containerRef.current; const v = videoRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-    else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
-  }, []);
-
   const selectAudioTrack = useCallback((id) => {
     if (hlsRef.current) hlsRef.current.audioTrack = id;
     setAudioTrackId(id);
@@ -655,9 +706,19 @@ export default function CustomVideoPlayer({
   }, []);
 
   useEffect(() => {
-    const onFs = () => setIsFullscreen(!!document.fullscreenElement);
+    const video = videoRef.current;
+    const onFs = () => setIsFullscreen(
+      !!document.fullscreenElement || !!videoRef.current?.webkitDisplayingFullscreen);
     document.addEventListener("fullscreenchange", onFs);
-    return () => document.removeEventListener("fullscreenchange", onFs);
+    document.addEventListener("webkitfullscreenchange", onFs);
+    video?.addEventListener("webkitbeginfullscreen", onFs);
+    video?.addEventListener("webkitendfullscreen", onFs);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFs);
+      document.removeEventListener("webkitfullscreenchange", onFs);
+      video?.removeEventListener("webkitbeginfullscreen", onFs);
+      video?.removeEventListener("webkitendfullscreen", onFs);
+    };
   }, []);
 
   const wakeControls = useCallback(() => {
@@ -709,7 +770,7 @@ export default function CustomVideoPlayer({
   };
 
   const VolumeIcon = muted || volume === 0 ? VolumeOffRoundedIcon : volume < 0.5 ? VolumeDownRoundedIcon : VolumeUpRoundedIcon;
-  const showOverlay = controlsVisible || !playing || !!fatalError || menuOpen;
+  const showOverlay = !!src && (controlsVisible || !playing || !!fatalError || menuOpen);
   const pickSubtitle = (id) => {
     const hls = hlsRef.current;
     const video = videoRef.current;
@@ -848,9 +909,45 @@ export default function CustomVideoPlayer({
       {feedback && <Box role="status" onClick={() => setFeedback("")}
         sx={{ position: "absolute", bottom: 124, right: 24, p: 1.5, borderRadius: 2, bgcolor: "rgba(0,0,0,.8)", zIndex: 5 }}>{feedback}</Box>}
 
-      {buffering && !fatalError && (
+      {buffering && !fatalError && !loadError && (
         <Box data-testid="player-buffering" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-          <CircularProgress size={64} thickness={3} sx={{ color: "#e50914" }} />
+          <Box sx={{ display: "grid", placeItems: "center", gap: 2 }}>
+            <CircularProgress size={64} thickness={3} sx={{ color: "#e50914" }} />
+            {!src && (
+              <Typography sx={{ color: "rgba(255,255,255,.85)", fontSize: 15, fontWeight: 700 }}>
+                Preparazione episodio…
+              </Typography>
+            )}
+          </Box>
+        </Box>
+      )}
+
+      {!src && loadError && !fatalError && (
+        <Box data-testid="player-load-error" sx={{ position: "absolute", inset: 0, zIndex: 20,
+          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          gap: 2, px: 3, textAlign: "center", bgcolor: "rgba(0,0,0,.88)" }}>
+          <Typography sx={{ color: "#fff", fontSize: { xs: 21, md: 28 }, fontWeight: 800 }}>
+            {loadError.title}
+          </Typography>
+          <Typography sx={{ color: "rgba(255,255,255,.68)", fontSize: { xs: 14, md: 16 }, maxWidth: 560 }}>
+            {loadError.message}
+          </Typography>
+          <Stack direction="row" spacing={1.5} sx={{ mt: 1 }}>
+            {onRetryLoad && (
+              <Box component="button" type="button" onClick={onRetryLoad} data-testid="player-load-retry"
+                sx={{ border: 0, borderRadius: 1, px: 3, py: 1.25, bgcolor: "#fff", color: "#000",
+                  fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
+                Riprova
+              </Box>
+            )}
+            {onBack && (
+              <Box component="button" type="button" onClick={onBack} data-testid="player-load-back"
+                sx={{ border: 0, borderRadius: 1, px: 3, py: 1.25, bgcolor: "rgba(109,109,110,.7)",
+                  color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
+                Indietro
+              </Box>
+            )}
+          </Stack>
         </Box>
       )}
 
@@ -912,18 +1009,29 @@ export default function CustomVideoPlayer({
         </Box>
       )}
 
-      <Box sx={{ position: "absolute", top: 0, left: 0, right: 0, p: { xs: 2, md: 3 }, display: "flex", alignItems: "center", gap: 2,
-        background: "linear-gradient(to bottom, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 100%)",
-        opacity: fatalError ? 0 : showOverlay ? 1 : 0, transform: showOverlay ? "translateY(0)" : "translateY(-12px)", transition: "opacity 280ms ease, transform 280ms ease", pointerEvents: !fatalError && showOverlay ? "auto" : "none" }}>
+      <Box sx={{ position: "absolute", top: 0, left: 0, right: 0, px: { xs: 2, md: 3.5 },
+        pt: { xs: 2, md: 3 }, pb: { xs: 5, md: 7 }, display: "flex", alignItems: "center", gap: { xs: 1.5, md: 2 },
+        background: "linear-gradient(to bottom, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0) 100%)",
+        opacity: fatalError ? 0 : (!src || showOverlay) ? 1 : 0,
+        transform: (!src || showOverlay) ? "translateY(0)" : "translateY(-12px)",
+        transition: "opacity 280ms ease, transform 280ms ease",
+        pointerEvents: !fatalError && (!src || showOverlay) ? "auto" : "none" }}>
         {onBack && (
           <IconButton onClick={onBack} data-testid="back-button" aria-label="Indietro"
-            sx={{ ...ctrlBtnSx, width: 48, height: 48, bgcolor: "rgba(0,0,0,0.5)", border: "1px solid rgba(255,255,255,0.2)", "&:hover": { bgcolor: "#e50914", borderColor: "transparent", transform: "scale(1.08)" } }}>
-            <ArrowBackIcon />
+            sx={{ ...ctrlBtnSx, width: { xs: 48, md: 54 }, height: { xs: 48, md: 54 }, flexShrink: 0,
+              bgcolor: "rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.28)",
+              boxShadow: "0 4px 18px rgba(0,0,0,0.55)",
+              "&:hover": { bgcolor: "#e50914", borderColor: "transparent", transform: "scale(1.08)" } }}>
+            <ArrowBackIcon sx={{ fontSize: { xs: 26, md: 30 } }} />
           </IconButton>
         )}
         <Box sx={{ minWidth: 0 }}>
-          <Typography data-testid="player-title" noWrap sx={{ color: "#fff", fontWeight: 700, fontSize: { xs: 16, md: 22 }, textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>{title}</Typography>
-          {subtitle && <Typography data-testid="player-episode" noWrap sx={{ color: "rgba(255,255,255,0.8)", fontSize: { xs: 13, md: 15 }, textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>{subtitle}</Typography>}
+          <Typography data-testid="player-title" noWrap sx={{ color: "#fff", fontWeight: 850,
+            fontSize: { xs: 20, sm: 24, md: 30 }, lineHeight: 1.15, letterSpacing: 0.1,
+            textShadow: "0 2px 4px rgba(0,0,0,0.9), 0 4px 18px rgba(0,0,0,0.85)" }}>{title}</Typography>
+          {subtitle && <Typography data-testid="player-episode" noWrap sx={{ mt: 0.25,
+            color: "rgba(255,255,255,0.94)", fontWeight: 650, fontSize: { xs: 14.5, md: 17 }, lineHeight: 1.3,
+            textShadow: "0 2px 4px rgba(0,0,0,0.9), 0 3px 14px rgba(0,0,0,0.85)" }}>{subtitle}</Typography>}
         </Box>
       </Box>
 
