@@ -90,6 +90,7 @@ ROUTES = [
     ("/api/admin/coming-streaming", "catalog_view", "catalog_edit"),
     ("/api/admin/top10", "catalog_view", "catalog_edit"),
     ("/api/admin/studio", "catalog_view", "catalog_edit"),
+    ("/api/admin/tv", "catalog_view", "catalog_edit"),  # marker intro/recap episodi (Studio)
     ("/api/admin/tmdb", "catalog_view", "catalog_view"),
     ("/api/admin/hero", "home_view", "home_edit"),
     ("/api/admin/sections", "home_view", "home_edit"),

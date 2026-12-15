@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.43.0",
+    releasedAt: "2026-12-15T16:25:31Z",
+    title: "Prossimo episodio, salta intro e recap",
+    changes: [
+      { text: "A fine episodio parte il **conto alla rovescia di 3 secondi** per il **prossimo episodio**, anche della stagione dopo: puoi guardare subito o annullare.", kind: "major" },
+      { text: "Quando sono impostati i tempi, nel player compaiono **Salta** per il recap e **Salta intro** per andare dritto alla storia.", kind: "major" },
+      { text: "Cambiando episodio il player resta a **schermo intero**, e il **titolo** in alto vicino alla freccia è più grande e leggibile.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.42.0",
     releasedAt: "2026-12-15T15:12:04Z",
     title: "Top 10 e card come nelle foto",
