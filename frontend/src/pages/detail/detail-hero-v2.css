@@ -101,21 +101,29 @@
    Backdrop/trailer a tutto schermo, sfumatura forte in basso, contenuto
    ancorato in basso sopra la bottom nav, azioni grandi e leggibili. */
 @media (max-width: 899px) {
+  /* Niente animazioni di ingresso su mobile: dc-up/dc-reveal con transform e
+     animation-timeline tenevano contenuti trasparenti e spostavano i fixed. */
+  .dc-page .dc-up, .dc-page .dc-reveal { animation: none; opacity: 1; transform: none; }
   .dc-hero {
-    display: flex; align-items: flex-end;
-    min-height: 100svh;
+    display: flex; align-items: flex-end; overflow: hidden; isolation: isolate;
+    /* Lascia spazio a tab + bottom nav nel primo viewport. */
+    min-height: calc(100svh - 140px - env(safe-area-inset-bottom));
     margin-top: calc(-1 * var(--dc-header, 64px));
+    background: #09090c;
   }
   .dc-hero__media {
-    position: absolute; inset: 0; height: auto; min-height: 0;
-    -webkit-mask-image: none; mask-image: none;
+    position: absolute; inset: 0; z-index: 0; height: auto; min-height: 0;
+    -webkit-mask-image: none; mask-image: none; pointer-events: none;
   }
-  .dc-hero__backdrop { object-position: center 16%; }
+  /* Backdrop sempre visibile: niente attesa is-ready, niente glow rosso sopra. */
+  .dc-hero__backdrop { opacity: 1; object-position: center 16%; }
+  .dc-hero__trailer { pointer-events: none; }
+  .dc-hero__glow { display: none; }
   .dc-hero__shade {
+    pointer-events: none;
     background:
-      linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.94) 24%, rgba(9,9,12,.62) 46%, rgba(9,9,12,.12) 68%, rgba(9,9,12,0) 82%),
-      linear-gradient(90deg, rgba(9,9,12,.72) 0%, rgba(9,9,12,.28) 55%, rgba(9,9,12,0) 85%),
-      linear-gradient(180deg, rgba(9,9,12,.62) 0%, rgba(9,9,12,0) 22%);
+      linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.92) 22%, rgba(9,9,12,.45) 48%, rgba(9,9,12,.05) 72%, rgba(9,9,12,0) 85%),
+      linear-gradient(180deg, rgba(9,9,12,.55) 0%, rgba(9,9,12,0) 20%);
   }
   .dc-hero__mute {
     top: calc(var(--dc-header, 64px) + 10px); right: 16px;
@@ -124,43 +132,43 @@
   .dc-hero__grid {
     position: relative; z-index: 2; width: 100%;
     margin-top: 0;
-    padding: calc(var(--dc-header, 64px) + 72px) 20px calc(104px + env(safe-area-inset-bottom));
+    padding: calc(var(--dc-header, 64px) + 56px) 20px 18px;
     grid-template-columns: minmax(0, 1fr); gap: 0;
   }
-  .dc-hero__main { gap: 13px; }
+  .dc-hero__main { gap: 11px; }
   .dc-kind { font-size: 12.5px; letter-spacing: 2px; }
-  .dc-hero__logo { max-width: min(84vw, 400px); max-height: 118px; }
-  .dc-page .dc-hero__title { font-size: clamp(34px, 10vw, 48px); }
+  .dc-hero__logo { max-width: min(80vw, 380px); max-height: 92px; }
+  .dc-page .dc-hero__title { font-size: clamp(34px, 10vw, 48px); min-height: 0; }
   .dc-hero__meta { font-size: 15px; gap: 8px 10px; line-height: 1.5; }
   .dc-hero__overview {
-    font-size: 15.5px; line-height: 1.58; -webkit-line-clamp: 3;
+    font-size: 15.5px; line-height: 1.55; -webkit-line-clamp: 2;
     color: rgba(255,255,255,.96); text-shadow: 0 1px 12px rgba(0,0,0,.7);
   }
   .dc-hero__overview.is-expanded { -webkit-line-clamp: unset; }
-  .dc-more { min-height: 44px; font-size: 15px; }
-  .dc-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .dc-more { min-height: 40px; font-size: 15px; }
+  .dc-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
   .dc-play--big {
     flex: 1 1 100%; justify-content: center;
-    min-height: 64px; height: auto; padding: 10px 20px; border-radius: 16px;
+    min-height: 62px; height: auto; padding: 10px 20px; border-radius: 16px;
     box-shadow: 0 16px 38px rgba(0,0,0,.5);
   }
   .dc-play__label { font-size: 19px; }
   .dc-play__sub { font-size: 13.5px; max-width: 72vw; }
-  .dc-list-btn { flex: 1 1 auto; justify-content: center; min-height: 56px; border-radius: 14px; font-size: 16px; }
+  .dc-list-btn { flex: 1 1 auto; justify-content: center; min-height: 54px; border-radius: 14px; font-size: 16px; }
   .dc-hero__icon-actions { flex: none; gap: 2px; }
   .dc-icon-action {
-    min-width: 60px; min-height: 56px; justify-content: center;
-    background: rgba(10,10,13,.45); border: 1px solid rgba(255,255,255,.16);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    min-width: 60px; min-height: 54px; justify-content: center;
+    background: rgba(10,10,13,.55); border: 1px solid rgba(255,255,255,.16);
     font-size: 12.5px;
   }
   .dc-hero__credits {
-    gap: 5px; padding-top: 14px; margin: 0;
+    gap: 3px; padding-top: 10px; margin: 0;
     border-top: 1px solid rgba(255,255,255,.14);
-    font-size: 13.5px; line-height: 1.5; color: rgba(255,255,255,.9);
+    font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.9);
   }
+  .dc-hero__credits > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dc-hero__credits dt { color: rgba(255,255,255,.58); }
-  .dc-tabs { padding: 2px 16px 0; gap: 22px; }
+  .dc-tabs { position: relative; z-index: 2; background: #09090c; padding: 2px 16px 0; gap: 22px; }
   .dc-tab { font-size: 15.5px; padding: 14px 2px 12px; min-height: 48px; }
   .dc-anchor { scroll-margin-top: 70px; }
 }
