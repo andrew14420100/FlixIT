@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.40.0",
+    releasedAt: "2026-12-15T13:56:12Z",
+    title: "Scheda telefono ariosa, sezioni di nuovo tutte",
+    changes: [
+      { text: "La **scheda da telefono** respira: immagine grande in alto, titolo e informazioni con spazio, pulsanti grandi separati e testi leggibili. Niente più tutto ammassato in una schermata.", kind: "major" },
+      { text: "In **home** tornano **tutte le sezioni**, anche con pochi titoli: man mano che arrivano nuovi contenuti si riempiono da sole.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.39.0",
     releasedAt: "2026-12-15T12:40:48Z",
     title: "Niente più schermate nere",

@@ -182,3 +182,50 @@
 @media (prefers-reduced-motion: reduce) {
   .dc-list-btn, .dc-icon-action { transition: none; }
 }
+
+/* v2.40.0 — Scheda telefono ariosa: backdrop in alto, contenuto che scorre
+   sotto con respiro. Niente più tutto compresso in una schermata. */
+@media (max-width: 899px) {
+  .dc-hero { display: block; min-height: 0; overflow: visible; }
+  .dc-hero__media {
+    position: absolute; top: 0; left: 0; right: 0; bottom: auto;
+    height: 62svh; min-height: 420px;
+  }
+  .dc-hero__backdrop { object-position: center 18%; }
+  .dc-hero__shade {
+    background:
+      linear-gradient(0deg, #09090c 0%, rgba(9,9,12,.88) 16%, rgba(9,9,12,.35) 42%, rgba(9,9,12,0) 68%),
+      linear-gradient(180deg, rgba(9,9,12,.55) 0%, rgba(9,9,12,0) 22%);
+  }
+  .dc-hero__grid {
+    padding: calc(62svh - 120px) 22px 36px;
+  }
+  .dc-hero__main { gap: 20px; }
+  .dc-kind { font-size: 13px; letter-spacing: 2.4px; }
+  .dc-hero__logo { max-width: min(86vw, 420px); max-height: 118px; }
+  .dc-page .dc-hero__title { font-size: clamp(38px, 11vw, 54px); line-height: 1.05; }
+  .dc-hero__meta { font-size: 16px; gap: 10px 12px; line-height: 1.6; }
+  .dc-hero__overview { font-size: 16.5px; line-height: 1.68; -webkit-line-clamp: 3; }
+  .dc-more { min-height: 46px; font-size: 15.5px; }
+  .dc-hero__actions { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 6px; }
+  .dc-play--big { flex: none; min-height: 68px; border-radius: 18px; }
+  .dc-play__label { font-size: 20px; }
+  .dc-play__sub { font-size: 14px; max-width: 78vw; }
+  .dc-list-btn { flex: none; min-height: 58px; border-radius: 16px; font-size: 17px; }
+  .dc-hero__icon-actions { display: flex; gap: 12px; width: 100%; }
+  .dc-icon-action {
+    flex: 1 1 0; min-height: 58px; border-radius: 16px; font-size: 14px;
+    flex-direction: row; gap: 8px; justify-content: center;
+  }
+  .dc-hero__credits {
+    gap: 10px; padding-top: 18px; margin-top: 4px;
+    font-size: 14px; line-height: 1.6;
+  }
+  .dc-hero__credits > div { white-space: normal; overflow: visible; text-overflow: clip; }
+  .dc-tabs { padding: 10px 18px 0; gap: 26px; }
+  .dc-tab { font-size: 17px; min-height: 56px; padding: 16px 2px 14px; }
+}
+@media (max-width: 400px) {
+  .dc-hero__grid { padding-left: 18px; padding-right: 18px; }
+  .dc-icon-action { min-width: 0; }
+}
