@@ -331,3 +331,62 @@
 @media (prefers-reduced-motion: reduce) {
   .dce__picker-panel, .dce__season-option, .dce__picker-button { animation: none; transition: none; }
 }
+
+/* CTA episodio: solo mobile, su desktop basta il play sulla miniatura */
+.dce__cta { display: none; }
+
+/* Episodi mobile rifatti chiari (v2.36.0): card verticali, miniatura grande
+   16:9 in alto, numero E evidente, titolo/meta/sinossi leggibili, CTA chiara. */
+@media (max-width: 700px) {
+  .dce { padding: 20px 14px; border-radius: 22px; }
+  .dce__head { gap: 16px; margin-bottom: 18px; }
+  .dce__title { font-size: 27px; }
+  .dce__subtitle { font-size: 15px; color: rgba(255,255,255,.82); line-height: 1.45; }
+  .dce__picker-button { min-height: 58px; padding: 0 18px; border-radius: 16px; }
+  .dce__picker-label { font-size: 17px; }
+  .dce__picker-count { font-size: 13.5px; padding: 5px 11px; }
+  .dce__single { display: block; text-align: center; padding: 14px 16px; font-size: 15.5px; border-radius: 16px; }
+
+  .dce__list { gap: 16px; }
+  .dce__episode {
+    grid-template-columns: minmax(0, 1fr); gap: 0;
+    padding: 0; border-radius: 20px; overflow: hidden;
+    border-color: rgba(255,255,255,.12);
+    background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+  }
+  .dce__episode:hover { transform: none; }
+  .dce__thumb { border-radius: 0; aspect-ratio: 16 / 9; }
+  .dce__thumb-num {
+    display: block; left: 12px; top: 12px;
+    padding: 6px 12px; border-radius: 10px;
+    background: var(--dce-accent); font-size: 16px; letter-spacing: .4px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.45);
+  }
+  .dce__quality { right: 12px; top: 12px; padding: 5px 10px; font-size: 12.5px; }
+  .dce__play {
+    width: 62px; height: 62px; opacity: 1;
+    background: rgba(255,255,255,.96); color: #0a0a0d;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .dce__play svg { width: 34px; height: 34px; }
+  .dce__bar { height: 6px; }
+  .dce__text { gap: 8px; padding: 16px 16px 18px; }
+  .dce__top { gap: 10px; }
+  .dce__episode-title { font-size: 18px; line-height: 1.35; }
+  .dce__chip { font-size: 13px; padding: 6px 12px; }
+  .dce__meta { font-size: 14px; color: rgba(255,255,255,.85); gap: 6px 8px; line-height: 1.5; }
+  .dce__desc { font-size: 14.5px; line-height: 1.6; color: rgba(255,255,255,.88); -webkit-line-clamp: 3; }
+  .dce__cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 50px; margin-top: 6px; padding: 0 20px; border-radius: 14px;
+    background: #fff; color: #0a0a0d; font-size: 16px; font-weight: 800;
+  }
+  .dce__cta svg { width: 24px; height: 24px; }
+  .dce__episode.is-current .dce__cta { background: var(--dce-accent); color: #fff; }
+  .dce__skeleton { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-left: 0; padding: 0 0 18px; }
+}
+@media (max-width: 400px) {
+  .dce__episode { grid-template-columns: minmax(0, 1fr); }
+  .dce__skeleton { grid-template-columns: minmax(0, 1fr); }
+  .dce__text { padding: 14px 14px 16px; }
+}

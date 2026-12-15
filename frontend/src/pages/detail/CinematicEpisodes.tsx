@@ -230,7 +230,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       <img
                         src={still}
                         srcSet={stillSet}
-                        sizes="(max-width: 700px) 132px, 240px"
+                        sizes="(max-width: 700px) 92vw, 240px"
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -244,7 +244,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                     )}
                     <span className="dce__thumb-shade" aria-hidden="true" />
                     <span className="dce__play" aria-hidden="true"><Play /></span>
-                    <span className="dce__thumb-num" aria-hidden="true">{number}</span>
+                    <span className="dce__thumb-num" aria-hidden="true">E{number}</span>
                     {quality ? <span className="dce__quality" aria-hidden="true">{quality}</span> : null}
                     {current ? (
                       <span className="dce__bar" aria-hidden="true">
@@ -269,6 +269,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       {vote > 0 ? <span className="dce__vote">★ {vote.toFixed(1).replace(".", ",")}</span> : null}
                     </span>
                     {episode.overview ? <span className="dce__desc">{episode.overview}</span> : null}
+                    <span className="dce__cta" aria-hidden="true"><Play />{current ? "Riprendi episodio" : "Guarda episodio"}</span>
                   </span>
                 </button>
               </li>
