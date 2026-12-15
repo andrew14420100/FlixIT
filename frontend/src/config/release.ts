@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.37.0",
+    releasedAt: "2026-12-15T10:44:58Z",
+    title: "Episodi eleganti e loghi puliti",
+    changes: [
+      { text: "Gli **episodi** da telefono sono più **compatti ed eleganti**: miniatura a sinistra, numero e titolo chiari, durata e sinossi breve, senza schede enormi.", kind: "improve" },
+      { text: "Il **selettore stagioni** è più curato su telefono e computer: titolo «Scegli stagione», griglia pulita, stagione attiva evidente e chiusura chiara.", kind: "improve" },
+      { text: "Da telefono sulle copertine resta **solo il logo** della tua piattaforma, senza la scritta sopra le immagini.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.36.1",
     releasedAt: "2026-12-15T01:46:45Z",
     title: "Scheda da telefono riparata",

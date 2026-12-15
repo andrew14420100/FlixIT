@@ -67,3 +67,9 @@ html body .mpm { position: absolute; left: 8px; bottom: 8px; z-index: 3; display
 html body .mpm img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex: none; }
 html body .mpm span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 899px) { html body .mpm { left: 6px; bottom: 6px; height: 21px; font-size: 9.5px; } html body .mpm img { width: 15px; height: 15px; } }
+/* v2.37.0 — Mobile: sulle copertine solo il logo della piattaforma, niente scritta */
+@media (max-width: 899px) {
+  html body .mpm { height: 30px; padding: 3px; gap: 0; border-radius: 50%; }
+  html body .mpm img { width: 24px; height: 24px; }
+  html body .mpm span { display: none; }
+}
