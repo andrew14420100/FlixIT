@@ -497,3 +497,14 @@
   .dce__skeleton { grid-template-columns: 126px minmax(0, 1fr); }
   .dce__desc { -webkit-line-clamp: 2; }
 }
+
+/* v2.40.0 — Episodi mobile con più aria, stessa chiarezza compatta. */
+@media (max-width: 700px) {
+  .dce { padding: 24px 16px 28px; }
+  .dce__head { gap: 18px; margin-bottom: 20px; }
+  .dce__episode { padding: 16px 4px; gap: 15px; }
+  .dce__text { gap: 6px; }
+  .dce__episode-title { font-size: 16.5px; line-height: 1.38; }
+  .dce__meta { font-size: 13px; }
+  .dce__desc { font-size: 13.5px; line-height: 1.58; }
+}
