@@ -107,6 +107,8 @@ const router = createBrowserRouter([
       { path: MAIN_PATH.watch, lazy: () => import("src/pages/WatchPage") },
       { path: "account", lazy: () => import("src/pages/AccountPage") },
       { path: "privacy", lazy: () => import("src/pages/PrivacyPage") },
+      { path: "termini", lazy: () => import("src/pages/TermsPage") },
+      { path: "termini-e-condizioni", element: <Navigate to="/termini" replace /> },
     ],
   },
   // Accesso e registrazione: pagine vere, a schermo intero.

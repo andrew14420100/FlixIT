@@ -704,7 +704,7 @@ const handlePlay = () => {
             {heroLogoSrc && heroLogoLoaded ? (
               <img className="dgh__logo dg-hero-layer-in" src={heroLogoSrc} alt={displayTitle} />
             ) : (
-              <h1 className="dgh__title">{displayTitle}</h1>
+              <h1 className="dgh__title">{displayTitle || "In evidenza"}</h1>
             )}
             {heroLogoSrc && !heroLogoLoaded ? (
               <img
@@ -875,14 +875,14 @@ const handlePlay = () => {
               loading="eager"
               decoding="async"
             />
-          ) : displayTitle ? (
+          ) : (
             <Box
               className="netflix-home-title-fallback"
               data-testid="hero-title-fallback"
             >
-              {displayTitle}
+              {displayTitle || "In evidenza"}
             </Box>
-          ) : null}
+          )}
           {heroLogoSrc && !heroLogoLoaded ? (
             <img
               src={heroLogoSrc}

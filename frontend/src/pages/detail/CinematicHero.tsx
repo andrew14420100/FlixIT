@@ -10,6 +10,7 @@ import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
 import { isRecentlyAdded } from "src/utils/recentlyAdded";
+import { italianGenreNames } from "src/utils/genres";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import TrailerPlayer from "src/components/TrailerPlayer";
 import { youTubeKey } from "src/components/YouTubeTrailer";
@@ -130,7 +131,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
   }, [year, isTV, seasonsCount, runtimeMinutes, episodesCount]);
 
   const credits = [
-    genres?.length ? { label: "Generi", value: genres.slice(0, 4).join(", ") } : null,
+    italianGenreNames(genres, isTV ? "tv" : "movie").length ? { label: "Generi", value: italianGenreNames(genres, isTV ? "tv" : "movie").slice(0, 4).join(", ") } : null,
     extras.cast.length ? { label: "Cast", value: extras.cast.join(", ") } : null,
     extras.directors.length ? { label: isTV ? "Ideata da" : "Regia", value: extras.directors.join(", ") } : null,
     extras.novel.length ? { label: "Dal romanzo di", value: extras.novel.join(", ") } : null,

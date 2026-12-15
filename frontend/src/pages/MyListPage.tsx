@@ -90,7 +90,7 @@ export function Component() {
 
   if (isMobile) {
     return (
-      <Box data-testid="my-list-page" sx={{ minHeight:"100vh", bgcolor:"#09090c", pt:"94px", pb:"80px", px:"14px", color:"#fff" }}>
+      <Box data-testid="my-list-page" sx={{ minHeight:"100vh", bgcolor:"#09090c", pt:"94px", pb:"80px", px:{xs:"18px",sm:"var(--dg-page-gutter)"}, color:"#fff" }}>
         <Typography sx={{ fontSize:24, fontWeight:800, mb:1.8 }}>La mia lista</Typography>
       {switcher}
         <Box sx={{ display:"flex", gap:2.5, borderBottom:"1px solid rgba(255,255,255,.08)", mb:1 }}>

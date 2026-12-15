@@ -14,6 +14,7 @@ import { comingBadge, comingOf, platformLogoUrl } from "src/utils/coming";
 import useSourceHeight from "src/hooks/useUhdTitles";
 import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { MyPlatformMark } from "src/components/myPlatforms/MyPlatforms";
+import { providersOf, requestProviders, onProviders, keyOf as providerKey } from "src/store/userFeatures";
 import NetflixStandardCard from "./NetflixStandardCard";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
 
@@ -23,6 +24,8 @@ interface Props {
   watch?: any;
   suppressHover?: boolean;
   artworkContext?: string;
+  /** Didascalia titolo/meta sotto il poster (off in Top 10, dove c'è il numero). */
+  caption?: boolean;
 }
 
 const TRAILER_HOVER_DELAY_MS = 2000;
@@ -78,7 +81,7 @@ function unique(values: Array<string | null | undefined>) {
   });
 }
 
-export default function VideoItemWithHover({ video, mediaType, watch, suppressHover = false }: Props) {
+export default function VideoItemWithHover({ video, mediaType, watch, suppressHover = false, caption = true }: Props) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:899px)");
   // Le card sono sempre poster verticali (TMDB, titolo stampato), anche su desktop.
@@ -220,6 +223,19 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     ? "https://image.tmdb.org/t/p/w500" + overlayLogoRaw
     : firstUsableArtwork(overlayLogoRaw);
   const title = automaticAssets?.title || video?.title || video?.name || "";
+  // Piattaforma per la didascalia: chiesta in blocco solo per le card vicine
+  // allo schermo; se non arriva, la meta resta anno · tipo.
+  const [, providersTick] = useState(0);
+  useEffect(() => {
+    if (!caption || !(nearViewport || intent || open) || !id) return undefined;
+    requestProviders([providerKey(typeSlug, id)]);
+    return onProviders(() => providersTick((n) => n + 1));
+  }, [caption, nearViewport, intent, open, typeSlug, id]);
+  const captionYear = String(video?.year || video?.release_date || video?.first_air_date || "").slice(0, 4);
+  const captionPlatform = video?.coming?.platform || video?.platform || video?.provider
+    || (providersOf(providerKey(typeSlug, id)) || [])[0] || "";
+  const captionMeta = [/^\d{4}$/.test(captionYear) ? captionYear : "", typeSlug === "tv" ? "Serie TV" : "Film", captionPlatform]
+    .filter(Boolean).join(" · ");
   const detailHref = `/${MAIN_PATH.browse}/${typeSlug}/${id}`;
 
   const goPlay = useCallback((event?: any) => {
@@ -369,6 +385,8 @@ onBlur={handleBlur}
         heightLabel={height}
         mark={video?.coming ? null : <MyPlatformMark type={video?.type || video?.media_type || mediaType} id={id} />}
         comingLogo={platformLogoUrl(comingOf(video))}
+        showCaption={caption}
+        captionMeta={captionMeta}
       />
 
       {open && !suppressHover && !isMobile ? (
