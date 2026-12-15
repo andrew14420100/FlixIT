@@ -104,17 +104,36 @@ function requestItem(entry: NormalizedEntry) {
   };
 }
 
+const ARTWORK_TIMEOUT_MS = 9000;
+
 async function fetchBatch(entries: NormalizedEntry[], signal?: AbortSignal) {
   if (!entries.length) return { items: [], catalog_count: 0 };
-  const response = await fetch(`${API_URL}/api/public/artwork/batch`, {
+  // Timeout duro: senza, una richiesta appesa (backend lento/riavvio) lasciava
+  // gli skeleton delle file in eterno (>20 s sul telefono). Con il timeout la
+  // query fallisce, React Query riprova una volta e la fila mostra lo stato
+  // di errore con «Riprova» invece dello skeleton infinito.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ARTWORK_TIMEOUT_MS);
+  const onOuterAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onOuterAbort, { once: true });
+  }
+  let response;
+  try {
+    response = await fetch(`${API_URL}/api/public/artwork/batch`, {
     method: "POST",
-    signal,
+    signal: controller.signal,
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ items: entries.map(requestItem) }),
-  });
+    });
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onOuterAbort);
+  }
   if (!response.ok) throw new Error(`Artwork batch ${response.status}`);
 
   const payload = await response.json();
@@ -184,6 +203,7 @@ export default function useArtworkBatch(items: any[] = [], enabled = true) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: 1,
+    retryDelay: 800,
   });
 
   const primarySettled =
@@ -199,6 +219,7 @@ export default function useArtworkBatch(items: any[] = [], enabled = true) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: 1,
+    retryDelay: 800,
   });
 
   const data = useMemo(() => {
@@ -294,5 +315,9 @@ export default function useArtworkBatch(items: any[] = [], enabled = true) {
     primaryPending: primaryMissing.length > 0 && primaryQuery.isPending,
     backgroundPending: backgroundFetching,
     error: primaryQuery.error || backgroundQuery.error,
+    refetch: () => {
+      if (primaryMissing.length) primaryQuery.refetch();
+      if (backgroundMissing.length) backgroundQuery.refetch();
+    },
   };
 }

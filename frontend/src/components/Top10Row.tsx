@@ -78,7 +78,16 @@ export default function Top10Row({ title, items }) {
     () => ranked.filter(({ item }) => artwork.isReady(item, "poster")),
     [ranked, artwork]
   );
-  const waitingForCards = list.length === 0 && artwork.isFetching;
+  // Scadenza skeleton (10 s): poi errore compatto con riprova, mai eterno.
+  const [skeletonExpired, setSkeletonExpired] = useState(false);
+  useEffect(() => { setSkeletonExpired(false); }, [title, ranked.length]);
+  const waitingRaw = list.length < 3 && artwork.isFetching;
+  useEffect(() => {
+    if (!waitingRaw || skeletonExpired) return undefined;
+    const timer = window.setTimeout(() => setSkeletonExpired(true), 10000);
+    return () => window.clearTimeout(timer);
+  }, [waitingRaw, skeletonExpired]);
+  const waitingForCards = waitingRaw && !skeletonExpired;
 
   const measure = useCallback(() => {
     const el = trackRef.current;
@@ -106,7 +115,29 @@ export default function Top10Row({ title, items }) {
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
 
-  if (!list.length && !waitingForCards) return null;
+  // Top 10 con meno di 3 titoli reali: sezione nascosta, niente vuoto enorme.
+  // Con 3-9 titoli si mostrano quelli reali, senza riempitivi.
+  if (ranked.length < 3) return null;
+  if (list.length < 3 && !waitingForCards) {
+    if (!list.length && (artwork.error || skeletonExpired)) {
+      return (
+        <section className="t10" data-testid="top10-error" aria-label={title}>
+          <div className="rank-head"><h2 className="t10__title">{title}</h2></div>
+          <p style={{ margin: "0 4% 18px", color: "rgba(255,255,255,.65)", fontSize: 14 }}>
+            Non riusciamo a caricare la classifica.{" "}
+            <button
+              type="button"
+              onClick={() => { setSkeletonExpired(false); artwork.refetch?.(); }}
+              style={{ background: "rgba(255,255,255,.1)", color: "#fff", border: "1px solid rgba(255,255,255,.25)", borderRadius: 999, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}
+            >
+              Riprova
+            </button>
+          </p>
+        </section>
+      );
+    }
+    return null;
+  }
   if (waitingForCards) {
     return (
       <section className="t10" data-testid="top10-slider" aria-label={title} aria-busy="true">

@@ -1,8 +1,6 @@
 function MainLoadingScreen() {
-  // Route chunks are prefetched aggressively; while React waits for the last few
-  // bytes, keep the exact app background instead of flashing a spinner overlay.
-  // This makes cached/fast navigations visually continuous and removes an
-  // unnecessary animation from the main thread during startup.
+  // Mentre il chunk della rotta arriva si mostra il placeholder brand (stesso
+  // gradiente degli hero), mai un viewport nero pieno ne' uno spinner centrale.
   return (
     <div
       aria-hidden="true"
@@ -10,9 +8,12 @@ function MainLoadingScreen() {
       style={{
         position: "fixed",
         inset: 0,
-        background: "#09090c",
         pointerEvents: "none",
         zIndex: 0,
+        background:
+          "radial-gradient(90% 80% at 82% 18%, rgba(229,9,20,.30) 0%, rgba(229,9,20,0) 58%)," +
+          "radial-gradient(70% 90% at 12% 88%, rgba(64,24,96,.45) 0%, rgba(64,24,96,0) 62%)," +
+          "linear-gradient(135deg, #2a1218 0%, #17131f 46%, #0c0c12 100%)",
       }}
     />
   );

@@ -25,6 +25,7 @@ import Popover from "@mui/material/Popover";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import { logoutEverywhere } from "src/utils/device";
+import { activeNavIndex, isHeroRoute } from "./navActive";
 import "./liquid-header.css";
 
 const API_URL = "";
@@ -240,16 +241,17 @@ const MainHeader = () => {
   const openAuthModal = useAuthModal((s) => s.openModal);
   const notifications = useNotifications();
   const visibleMenuItems = menuItems.filter(i => i.active !== false && i.visible !== false);
-  const isActive = (path) => {
-    if (path === "/" || path === "/browse") return location.pathname === "/" || location.pathname === "/browse";
-    if (path === "/film") return location.pathname === "/film" || location.pathname === "/cinema";
-    if (path === "/serie-tv") return location.pathname === "/serie-tv" || location.pathname === "/serie";
-    return location.pathname.startsWith(path);
-  };
   const avatarImage = avatarSrc(isLoggedIn ? userInfo?.profileImage : null);
   const locked = (item) => isPremiumPath(item.path) && !(userInfo?.is_premium);
-  const activeItem = visibleMenuItems.find((item) => isActive(item.path || item.link || "/"));
+  // Una sola voce attiva su ogni route (schede, piattaforme e /p/... incluse):
+  // stessa regola della barra in basso mobile, vedi navActive.ts.
+  const activeIndex = activeNavIndex(visibleMenuItems, location.pathname);
+  const activeItem = activeIndex >= 0 ? visibleMenuItems[activeIndex] : null;
   const activeId = activeItem ? activeItem.id : null;
+  // Trasparente solo in cima a una hero: allo scroll (o sulle pagine senza
+  // hero) l'header prende un fondo scuro sfocato a tutta larghezza, così
+  // locandine e badge non gli scorrono sotto in trasparenza.
+  const isSolid = isOffset || !isHeroRoute(location.pathname);
 
   // Pillola bianca che scivola sotto la voce attiva (stile segmented control iOS).
   const measure = React.useCallback(() => {
@@ -295,7 +297,7 @@ const MainHeader = () => {
   };
 
   return (
-    <header data-testid="main-header" className={"lh" + (isOffset ? " is-compact" : "")} style={{ height: APP_BAR_HEIGHT }}>
+    <header data-testid="main-header" data-solid={isSolid ? "true" : "false"} className={"lh" + (isOffset ? " is-compact" : "") + (isSolid ? " is-solid" : "")} style={{ height: APP_BAR_HEIGHT }}>
       <div className="lh-fade" aria-hidden="true" />
 
       <div className="lh-left">
@@ -326,7 +328,7 @@ const MainHeader = () => {
         PaperProps={{ className: "lh-pop lh-navpop", "data-testid": "header-nav-menu" }}
       >
         {visibleMenuItems.map((item, index) => {
-          const active = isActive(item.path || item.link || "/");
+          const active = index === activeIndex;
           return (
             <a
               key={item.id}
@@ -349,8 +351,8 @@ const MainHeader = () => {
           style={{ transform: "translateX(" + ind.x + "px)", width: ind.w }}
           aria-hidden="true"
         />
-        {visibleMenuItems.map((item) => {
-          const active = isActive(item.path || item.link || "/");
+        {visibleMenuItems.map((item, index) => {
+          const active = index === activeIndex;
           const href = item.path || item.link || "/";
           return (
             <a

@@ -26,6 +26,7 @@ import { youTubeKey } from "./YouTubeTrailer";
 import { autoplayAllowed } from "src/utils/videoBudget";
 import { heroBackdropSize, resizeTmdb } from "src/utils/heroImage";
 import "./NetflixHeroExact.css";
+import "./hero-fallback.css";
 
 const DEFAULT_FEATURED_ID = 202208;
 const DEFAULT_FEATURED_TYPE = MEDIA_TYPE.Tv;
@@ -357,9 +358,11 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   // Con «Riduci movimento» o risparmio dati il trailer non parte da solo: si avvia con il pulsante.
   const [autoTrailer] = useState(() => autoplayAllowed());
   const [trailerRequested, setTrailerRequested] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
+  // Livelli backdrop per la dissolvenza: il precedente resta visibile finche'
+  // il nuovo non e' davvero caricato (rotazione hero senza buchi neri).
+  const [heroLayers, setHeroLayers] = useState<{ current: string | null; previous: string | null }>({ current: null, previous: null });
+  const [heroLogoLoaded, setHeroLogoLoaded] = useState(false);
   const [infoTarget, setInfoTarget] = useState(false);
-  const [heroImageSrc, setHeroImageSrc] = useState<string | null>(null);
   const [heroLogoSrc, setHeroLogoSrc] = useState<string | null>(
     () => initialHeroLogo(initialHero)
   );
@@ -415,14 +418,62 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     [assets?.fallback_backdrop_path]
   );
 
+  // Catena di riserva completa: backdrop -> backdrop alternativo -> poster ->
+  // placeholder brand (sempre presente nel markup). Mai hero nero.
+  const posterUrl = tmdbImageUrl(
+    heroSettings?.hero_poster_path || assets?.poster_path || detailData?.poster_path,
+    isPhone ? "w500" : "w780"
+  );
+  const heroCandidates = useMemo(() => {
+    const ordered = isPhone
+      ? [posterUrl, backdropUrl, fallbackBackdropUrl]
+      : [backdropUrl, fallbackBackdropUrl, posterUrl];
+    return [...new Set(ordered.filter(Boolean))];
+  }, [isPhone, posterUrl, backdropUrl, fallbackBackdropUrl]);
+  const heroCandidatesKey = heroCandidates.join("|");
+
+  // Precarica il primo candidato che carica davvero e solo allora lo mostra,
+  // in dissolvenza sopra il precedente. Se nessuno carica, resta il precedente
+  // (o il placeholder brand): niente viewport nero, niente spinner.
   useEffect(() => {
-    setHeroImageSrc(backdropUrl);
-    setImageLoaded(false);
-  }, [backdropUrl]);
+    if (!heroCandidates.length) return undefined;
+    let cancelled = false;
+    const tryCandidate = (index: number) => {
+      if (cancelled || index >= heroCandidates.length) return;
+      const src = heroCandidates[index];
+      const probe = new Image();
+      probe.decoding = "async";
+      (probe as any).fetchPriority = "high";
+      probe.onload = () => {
+        if (cancelled) return;
+        setHeroLayers((layers) =>
+          layers.current === src
+            ? layers
+            : { current: src, previous: layers.current }
+        );
+      };
+      probe.onerror = () => tryCandidate(index + 1);
+      probe.src = src;
+    };
+    tryCandidate(0);
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroCandidatesKey]);
+
+  // A dissolvenza finita il livello precedente si toglie.
+  useEffect(() => {
+    if (!heroLayers.previous) return undefined;
+    const timer = window.setTimeout(
+      () => setHeroLayers((layers) => ({ ...layers, previous: null })),
+      520
+    );
+    return () => window.clearTimeout(timer);
+  }, [heroLayers.previous, heroLayers.current]);
 
   useEffect(() => {
     setHeroLogoSrc(logoPath || fallbackLogoPath || null);
     setHeroLogoFailed(false);
+    setHeroLogoLoaded(false);
   }, [logoPath, fallbackLogoPath, featuredId]);
 
   const displayTitle =
@@ -621,19 +672,24 @@ const handlePlay = () => {
 
   // Telefono: copertina verticale ordinata, titolo e pulsanti ben leggibili.
   if (isPhone) {
-    const posterSrc = tmdbImageUrl(
-      heroSettings?.hero_poster_path || assets?.poster_path || detailData?.poster_path,
-      "w500"
-    );
-    const mobileImage = posterSrc || heroImageSrc || backdropUrl;
+    const posterSrc = posterUrl;
+    // Solo un'immagine gia' caricata (catena poster->backdrop): se manca o sta
+    // caricando si vede il placeholder brand, mai il nero ne' l'icona rotta.
+    const mobileImage = heroLayers.current;
+    const mobileIsPoster = !!mobileImage && mobileImage === posterSrc;
     const chips = attributes.filter((attribute: any) => !attribute.age).slice(0, 4);
     const age = attributes.find((attribute: any) => attribute.age);
     return (
       <section className="dgh" data-testid="mobile-hero" aria-label={`In evidenza: ${displayTitle}`}>
         <div className="dgh__card">
+          <div className="dg-hero-placeholder" aria-hidden="true" data-letter={(displayTitle || "D").trim().charAt(0).toUpperCase()} />
+          {heroLayers.previous ? (
+            <img className="dgh__image" src={heroLayers.previous} alt="" aria-hidden="true" decoding="async" />
+          ) : null}
           {mobileImage ? (
             <img
-              className={"dgh__image" + (posterSrc ? " is-poster" : "")}
+              key={mobileImage}
+              className={"dgh__image dg-hero-layer-in" + (mobileIsPoster ? " is-poster" : "")}
               src={mobileImage}
               alt=""
               aria-hidden="true"
@@ -645,11 +701,18 @@ const handlePlay = () => {
           <div className="dgh__shade" aria-hidden="true" />
           <span className="dgh__badge">In evidenza</span>
           <div className="dgh__body">
-            {heroLogoSrc ? (
+            {heroLogoSrc && heroLogoLoaded ? (
+              <img className="dgh__logo dg-hero-layer-in" src={heroLogoSrc} alt={displayTitle} />
+            ) : (
+              <h1 className="dgh__title">{displayTitle}</h1>
+            )}
+            {heroLogoSrc && !heroLogoLoaded ? (
               <img
-                className="dgh__logo"
                 src={heroLogoSrc}
-                alt={displayTitle}
+                alt=""
+                aria-hidden="true"
+                style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
+                onLoad={() => setHeroLogoLoaded(true)}
                 onError={() => {
                   if (fallbackLogoPath && heroLogoSrc !== fallbackLogoPath) setHeroLogoSrc(fallbackLogoPath);
                   else {
@@ -658,9 +721,7 @@ const handlePlay = () => {
                   }
                 }}
               />
-            ) : (
-              <h1 className="dgh__title">{displayTitle}</h1>
-            )}
+            ) : null}
             {chips.length || age ? (
               <p className="dgh__meta">
                 {chips.map((attribute: any, index: number) => (
@@ -696,36 +757,33 @@ const handlePlay = () => {
       data-compact={infoTarget ? "true" : "false"}
       className="netflix-home-billboard"
     >
-      {heroImageSrc ? (
+      <div className="dg-hero-placeholder" aria-hidden="true" data-letter={(displayTitle || "D").trim().charAt(0).toUpperCase()} />
+      {heroLayers.previous ? (
         <Box
           component="img"
-          src={heroImageSrc}
+          src={heroLayers.previous}
+          alt=""
+          aria-hidden="true"
+          className="netflix-home-backdrop"
+          decoding="async"
+          sx={{ opacity: videoActive ? 0 : 1, transition: "opacity 420ms ease-in-out" }}
+        />
+      ) : null}
+      {heroLayers.current ? (
+        <Box
+          key={heroLayers.current}
+          component="img"
+          src={heroLayers.current}
           alt=""
           aria-hidden="true"
           data-uia="billboard-background-media+image"
           data-testid="hero-backdrop"
-          className="netflix-home-backdrop"
-          onLoad={() => setImageLoaded(true)}
-          onError={() => {
-            if (
-              fallbackBackdropUrl &&
-              heroImageSrc !== fallbackBackdropUrl
-            ) {
-              setHeroImageSrc(fallbackBackdropUrl);
-              setImageLoaded(false);
-            } else {
-              setHeroImageSrc(null);
-            }
-          }}
+          className="netflix-home-backdrop dg-hero-layer-in"
           fetchPriority="high"
           loading="eager"
           decoding="async"
           sx={{
-            opacity: imageLoaded
-              ? videoActive
-                ? 0
-                : 1
-              : 0,
+            opacity: videoActive ? 0 : 1,
             transition: "opacity 420ms ease-in-out",
           }}
         />
@@ -805,17 +863,34 @@ const handlePlay = () => {
           className="netflix-home-title-block"
           data-uia="billboard-title"
         >
-          {heroLogoSrc ? (
+          {heroLogoSrc && heroLogoLoaded ? (
             <Box
               component="img"
               src={heroLogoSrc}
               alt={displayTitle}
               data-uia="billboard-logo"
               data-testid="hero-logo"
-              className="netflix-home-logo"
+              className="netflix-home-logo dg-hero-layer-in"
               fetchPriority="high"
               loading="eager"
               decoding="async"
+            />
+          ) : displayTitle ? (
+            <Box
+              className="netflix-home-title-fallback"
+              data-testid="hero-title-fallback"
+            >
+              {displayTitle}
+            </Box>
+          ) : null}
+          {heroLogoSrc && !heroLogoLoaded ? (
+            <img
+              src={heroLogoSrc}
+              alt=""
+              aria-hidden="true"
+              fetchPriority="high"
+              style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
+              onLoad={() => setHeroLogoLoaded(true)}
               onError={() => {
                 if (
                   fallbackLogoPath &&
@@ -828,13 +903,6 @@ const handlePlay = () => {
                 }
               }}
             />
-          ) : heroLogoFailed || displayTitle ? (
-            <Box
-              className="netflix-home-title-fallback"
-              data-testid="hero-title-fallback"
-            >
-              {displayTitle}
-            </Box>
           ) : null}
 
           {attributes.length ? (

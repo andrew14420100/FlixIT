@@ -117,6 +117,11 @@ function normalizeRows(rows = [], filterMediaType, initialClaimed = new Set()) {
 
       const limit = type === "top10" ? 10 : 50;
       const visible = items.slice(0, limit);
+      // Sotto soglia la sezione sparisce SENZA reclamare i titoli: restano
+      // disponibili per le file successive / «Da guardare».
+      if (visible.length < (type === "top10" ? 3 : 4)) {
+        return { ...row, key: row?.key || `${type || "row"}-${rowIndex}`, items: [] };
+      }
       if (!filteredPage) visible.forEach((item) => claimed.add(itemKey(item)));
       return {
         ...row,
@@ -124,15 +129,32 @@ function normalizeRows(rows = [], filterMediaType, initialClaimed = new Set()) {
         items: visible,
       };
     })
-    .filter((row) => row.items.length > 0 && (!filteredPage || row.section_type !== "top10"));
+    // Niente sezioni quasi vuote: Top 10 sotto i 3 titoli e file generiche
+    // sotto le 4 card non si mostrano (vuoti neri con 1 card).
+    .filter((row) => row.items.length >= (row.section_type === "top10" ? 3 : 4)
+      && (!filteredPage || row.section_type !== "top10"));
 }
 
 async function fetchBootstrapUrl(url: string, signal?: AbortSignal) {
-  const response = await fetch(url, {
-    signal,
-    cache: "no-store",
-    headers: { Accept: "application/json" },
-  });
+  // Timeout duro (12 s): una richiesta appesa non deve bloccare home/hero.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  const onOuterAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onOuterAbort, { once: true });
+  }
+  let response;
+  try {
+    response = await fetch(url, {
+      signal: controller.signal,
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onOuterAbort);
+  }
   if (!response.ok) throw new Error(`Home bootstrap ${response.status}`);
   const data = await response.json();
   if (!Array.isArray(data?.rows)) throw new Error("Home bootstrap non valido");
@@ -360,7 +382,13 @@ export function Component() {
     const used = new Set([...continueKeys, ...latestKeys, ...result.flatMap(row => row.items.map(itemKey))]);
     const extra = available.filter(item => !used.has(itemKey(item)));
     for (let i = 0; i < extra.length; i += 20) {
-      result.push({key: "studio-" + i, name: i ? "Altri titoli" : "Da guardare", items:extra.slice(i, i + 20)});
+      const chunk = extra.slice(i, i + 20);
+      // Coda corta (<4): si accoda alla fila precedente invece di una sezione quasi vuota.
+      if (chunk.length < 4 && result.length && String(result[result.length - 1].key).startsWith("studio-")) {
+        result[result.length - 1] = { ...result[result.length - 1], items: [...result[result.length - 1].items, ...chunk] };
+      } else if (chunk.length >= 4 || !result.length) {
+        if (chunk.length) result.push({key: "studio-" + i, name: i ? "Altri titoli" : "Da guardare", items: chunk});
+      }
     }
     return result;
   }, [catalog, available, bootstrap?.rows, filterMediaType, continueKeys, latestKeys]);
@@ -396,7 +424,7 @@ export function Component() {
         return !!names && names.some((name) => myPlatforms.includes(name));
       }),
     }))
-    .filter((row) => row.items.length >= (row.section_type === "top10" ? 1 : 4));
+    .filter((row) => row.items.length >= (row.section_type === "top10" ? 3 : 4));
 
   // File disegnate a scaglioni: subito le prime quattro e quelle che il telefono mette in alto
   // (mobile-home-reference.css le riordina con `order`), le altre a gruppi di quattro quando il
@@ -409,13 +437,12 @@ export function Component() {
   );
   useEffect(() => {
     if (rowBudget >= allShownRows.length) return undefined;
-    const idle = (window as any).requestIdleCallback;
-    const grow = () => setRowBudget((value) => value + 4);
-    if (idle) {
-      const id = idle(grow, { timeout: 1200 });
-      return () => (window as any).cancelIdleCallback?.(id);
-    }
-    const id = window.setTimeout(grow, 300);
+    // Timer deterministico, non requestIdleCallback: sul telefono carico
+    // l'idle veniva rimandato/cancellato a ogni cambio di lunghezza delle
+    // file e le sezioni oltre le prime non comparivano mai (niente righe
+    // piattaforme/footer raggiungibili). Qui tutte le file montano in ~1 s;
+    // a limitare il lavoro restano artwork lazy e mobileNear per fila.
+    const id = window.setTimeout(() => setRowBudget((value) => value + 6), 350);
     return () => window.clearTimeout(id);
   }, [rowBudget, allShownRows.length]);
 
@@ -437,8 +464,10 @@ export function Component() {
       <h1 style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap", margin: 0 }}>
         Dove guardare film e serie TV in Italia
       </h1>
+      {/* Niente key sul titolo: alla rotazione hero il componente resta montato
+          e HeroSection fa preload+dissolvenza, senza buco nero da rimontaggio. */}
       {hasHero ? (
-        <HeroSection key={hero.mediaType + hero.contentId} mediaType={currentMediaType} initialHero={hero} />
+        <HeroSection mediaType={currentMediaType} initialHero={hero} />
       ) : (
         <Box role="status" sx={{pt:18, px:"5%", color:"white"}}>
           {catalog.isPending ? "Caricamento catalogo…" : catalog.isError ? "Catalogo temporaneamente non disponibile." : "Nessun titolo disponibile."}
@@ -468,7 +497,7 @@ export function Component() {
           ) : null}
 
           {shownLatestItems.length > 0 ? (
-            <HomepageSlider rowId="appena-aggiunti" title="Appena aggiunti" items={shownLatestItems} />
+            <HomepageSlider rowId="appena-aggiunti" title="Appena aggiunti" items={shownLatestItems} minItems={1} />
           ) : null}
 
           {!filteredPage && <TelegramBanner />}
@@ -481,7 +510,7 @@ export function Component() {
             row.section_type === "top10" ? (
               <Top10Row key={row.key} title={row.name} items={row.items} />
             ) : (
-              <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} />
+              <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} minItems={4} />
             )
           )}
         </Stack>

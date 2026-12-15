@@ -24,20 +24,39 @@ export function MyPlatformsHost() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    const onOpen = () => { setDraft(useUserFeatures.getState().platforms); setOpen(true); };
+    const onOpen = () => {
+      setDraft(useUserFeatures.getState().platforms);
+      setOpen(true);
+      // Se il catalogo non e' mai arrivato, riprova all'apertura.
+      if (!useUserFeatures.getState().catalog.length) load(true);
+    };
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
-  }, []);
+  }, [load]);
 
   const toggle = (name) => setDraft((list) => (list.includes(name) ? list.filter((n) => n !== name) : [...list, name]));
   const save = async () => { await savePlatforms(draft); setOpen(false); };
 
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} PaperProps={{ className: "mp-paper" }} aria-labelledby="mp-title">
+    <Dialog
+      open={open}
+      onClose={() => setOpen(false)}
+      PaperProps={{ className: "mp-paper" }}
+      aria-labelledby="mp-title"
+      data-testid="my-platforms-dialog"
+      sx={{ zIndex: 30000 }}
+      slotProps={{ backdrop: { sx: { backgroundColor: "rgba(4,4,8,.72)" } } }}
+    >
       <div className="mp">
         <button type="button" className="mp__x" aria-label="Chiudi" onClick={() => setOpen(false)}><CloseRoundedIcon /></button>
         <h2 id="mp-title" className="mp__title">Le mie piattaforme</h2>
         <p className="mp__sub">Scegli gli abbonamenti che hai: li evidenziamo in tutto il sito e puoi vedere solo i titoli che sono lì.</p>
+        {!catalog?.length ? (
+          <p className="mp__sub" role="status">
+            Caricamento piattaforme…{" "}
+            <button type="button" className="mp__ghost" onClick={() => load(true)}>Riprova</button>
+          </p>
+        ) : null}
         <div className="mp__grid">
           {(catalog || []).map((p) => {
             const on = draft.includes(p.name);

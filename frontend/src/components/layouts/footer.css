@@ -1,0 +1,94 @@
+/* Footer globale doveguardarlo: identico su home, catalogo, scheda dettaglio,
+   piattaforme e ricerca (la Premium /premium ha il suo, vedi MainLayout).
+   Nero con alone rosso, coerente col resto del sito. */
+html:root body footer.dg-footer {
+  position: relative;
+  z-index: 1;
+  margin-top: 0;
+  border-top: 1px solid rgba(255, 255, 255, .09);
+  /* background-image, non -color: flixit-ui.css forza footer trasparente. */
+  background-image:
+    radial-gradient(900px 340px at 50% 0%, rgba(229, 9, 20, .14), transparent 65%),
+    linear-gradient(180deg, #0c0c10, #060608);
+  color: rgba(255, 255, 255, .72);
+  font-family: var(--flixit-font, "Inter", system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+.dg-footer__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px clamp(20px, 4vw, 48px) 36px;
+  display: grid;
+  grid-template-columns: minmax(240px, 1.4fr) repeat(2, minmax(160px, .7fr));
+  gap: 36px 48px;
+  box-sizing: border-box;
+}
+.dg-footer__brand { min-width: 0; }
+.dg-footer__logo { display: inline-flex; text-decoration: none; border-radius: 10px; }
+.dg-footer__logo:focus-visible, .dg-footer a:focus-visible {
+  outline: 2px solid #fff; outline-offset: 3px;
+}
+.dg-footer__tagline {
+  margin: 16px 0 0; max-width: 340px;
+  font-size: 14.5px; line-height: 1.55; color: rgba(255, 255, 255, .6);
+}
+.dg-footer__telegram { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.dg-footer__tg {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06);
+  color: #fff; font-size: 14px; font-weight: 700; text-decoration: none;
+  transition: background-color .25s ease, transform .25s ease;
+}
+.dg-footer__tg:hover { background: rgba(255, 255, 255, .13); transform: translateY(-1px); }
+.dg-footer__tg--main {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ff2a36, #b0060f);
+  box-shadow: 0 10px 26px rgba(229, 9, 20, .32);
+}
+.dg-footer__tg--main:hover { background: linear-gradient(135deg, #ff3a45, #c10713); }
+.dg-footer__col h2 {
+  margin: 4px 0 14px; font-size: 12.5px; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .45);
+}
+.dg-footer__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dg-footer__col a {
+  display: inline-flex; align-items: center; min-height: 34px;
+  color: rgba(255, 255, 255, .78); font-size: 15px; font-weight: 600;
+  text-decoration: none; border-radius: 8px;
+  transition: color .2s ease;
+}
+.dg-footer__col a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.dg-footer__col a[aria-current="page"] { color: #ff5a63; }
+.dg-footer__bar {
+  border-top: 1px solid rgba(255, 255, 255, .07);
+}
+.dg-footer__bar-inner {
+  max-width: 1280px; margin: 0 auto; box-sizing: border-box;
+  padding: 18px clamp(20px, 4vw, 48px) 22px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
+}
+.dg-footer__copy { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .42); }
+.dg-footer__note { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .42); }
+
+@media (max-width: 899px) {
+  /* Sopra la barra in basso: spazio sicuro per pillola (52px) + margine +
+     safe-area, così l'ultimo link e il copyright non restano coperti. */
+  html:root body footer.dg-footer {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .dg-footer__inner {
+    grid-template-columns: 1fr 1fr;
+    padding: 40px 20px 30px;
+    gap: 32px 24px;
+  }
+  .dg-footer__brand { grid-column: 1 / -1; }
+  .dg-footer__tagline { max-width: none; }
+  .dg-footer__col a { min-height: 40px; }
+  .dg-footer__bar-inner { padding-inline: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-footer__tg { transition: none; }
+  .dg-footer__tg:hover { transform: none; }
+}

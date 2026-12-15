@@ -1,0 +1,97 @@
+// @ts-nocheck
+/**
+ * Voce di navigazione attiva per una route: UNA sola, sempre.
+ * Usato da header desktop, menu burger e barra in basso mobile, così le tre
+ * superfici non possono mostrare due stati attivi diversi (o nessuno sulle
+ * route principali: scheda dettaglio, piattaforme, pagine Premium /p/...).
+ *
+ * Priorità: corrispondenza esatta > alias noto della sezione > prefisso
+ * più lungo. Gli alias valgono solo se il menu non ha già una voce propria
+ * per quella destinazione (es. una voce «Piattaforme» vince su Catalogo).
+ */
+
+export function normalizeNavPath(path) {
+  const raw = String(path || "/").split(/[?#]/)[0].trim().toLowerCase();
+  if (!raw || raw === "/") return "/";
+  return raw.length > 1 ? raw.replace(/\/+$/, "") : raw;
+}
+
+/** Route che appartengono a una sezione anche se l'URL non inizia col suo path. */
+const SECTION_ALIASES = {
+  "/": ["/browse", "/browse/genre/movie", "/browse/genre/tv", "/browse/latest", "/browse/trending"],
+  "/film": ["/cinema"],
+  "/serie-tv": ["/serie"],
+  "/premium": [],
+  "/archivio": ["/archivio-locale", "/piattaforme"],
+  "/piattaforme": [],
+};
+
+/** Prefissi di route che appartengono a una sezione (schede, sottopagine). */
+const SECTION_PREFIXES = {
+  "/film": ["/browse/movie/"],
+  "/serie-tv": ["/browse/tv/"],
+  "/premium": ["/p/"],
+  "/archivio": ["/piattaforma/"],
+  "/piattaforme": ["/piattaforma/"],
+};
+
+function itemPath(item) {
+  return normalizeNavPath(item?.path || item?.link || "/");
+}
+
+/**
+ * Indice della voce attiva in `items` per `pathname`, oppure -1 se la route
+ * non appartiene a nessuna sezione del menu (account, privacy, lista...).
+ */
+export function activeNavIndex(items, pathname) {
+  const list = Array.isArray(items) ? items : [];
+  const path = normalizeNavPath(pathname);
+  const paths = list.map(itemPath);
+
+  // 1) Esatta (la prima, se il menu API contenesse duplicati).
+  const exact = paths.indexOf(path);
+  if (exact >= 0) return exact;
+
+  // 2) Alias noti della sezione.
+  for (let i = 0; i < list.length; i += 1) {
+    if ((SECTION_ALIASES[paths[i]] || []).includes(path)) return i;
+  }
+
+  // 3) Prefissi noti: vince la sezione più specifica (una voce Piattaforme
+  //    batte Catalogo su /piattaforma/... anche se sta dopo nel menu).
+  let prefixBest = -1;
+  paths.forEach((target, i) => {
+    const hit = (SECTION_PREFIXES[target] || []).some((prefix) => path.startsWith(prefix));
+    if (hit && (prefixBest < 0 || target.length > paths[prefixBest].length)) prefixBest = i;
+  });
+  if (prefixBest >= 0) return prefixBest;
+
+  // 4) Sottopagina generica: prefisso più lungo, con confine di segmento
+  //    (/archivio-locale non è sottopagina di /archivio per semplice prefisso
+  //    testuale, /premium/success lo è di /premium).
+  let best = -1;
+  let bestLength = 0;
+  paths.forEach((target, i) => {
+    if (target !== "/" && path.startsWith(target + "/") && target.length > bestLength) {
+      best = i;
+      bestLength = target.length;
+    }
+  });
+  return best;
+}
+
+/** Route con hero a tutto schermo sotto l'header: lì in cima resta trasparente. */
+export function isHeroRoute(pathname) {
+  const path = normalizeNavPath(pathname);
+  return (
+    path === "/" ||
+    path === "/film" ||
+    path === "/serie-tv" ||
+    path === "/serie" ||
+    path === "/cinema" ||
+    path === "/premium" ||
+    path.startsWith("/browse") ||
+    path.startsWith("/p/") ||
+    path.startsWith("/genre/")
+  );
+}
