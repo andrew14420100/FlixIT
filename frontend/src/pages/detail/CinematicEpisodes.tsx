@@ -166,8 +166,11 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                     >
                       <span className="dce__season-num">{n}</span>
                       <span className="dce__season-text">
-                        <span>Stagione {n}</span>
-                        <span className="dce__season-meta">{count} episodi{year ? " · " + year : ""}</span>
+                        <span className="dce__season-title">Stagione {n}</span>
+                        <span className="dce__season-meta">
+                          <span>{count} episodi</span>
+                          {year ? <span className="dce__season-year">· {year}</span> : null}
+                        </span>
                       </span>
                       {active ? <Check aria-hidden="true" className="dce__season-check" /> : null}
                     </button>

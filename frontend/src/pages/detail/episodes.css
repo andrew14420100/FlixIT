@@ -271,8 +271,8 @@
 .dce__picker-button svg.is-up { transform: rotate(180deg); }
 .dce__picker-panel {
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
-  width: min(560px, calc(100vw - 32px)); max-height: min(62vh, 560px); overflow-y: auto;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px;
+  width: min(720px, calc(100vw - 32px)); max-height: min(62vh, 560px); overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 8px;
   padding: 12px; border-radius: 20px;
   background: rgba(16,16,20,.94); border: 1px solid rgba(255,255,255,.14);
   backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
@@ -284,8 +284,8 @@
 .dce__picker-panel::-webkit-scrollbar { width: 6px; }
 .dce__picker-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 6px; }
 .dce__season-option {
-  display: flex; align-items: center; gap: 12px; text-align: left;
-  min-height: 68px; height: 100%;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  min-height: 68px; height: 100%; min-width: 0;
   padding: 12px 14px; border-radius: 14px; cursor: pointer; color: #fff; font: inherit;
   border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04);
   transition: background-color .2s, border-color .2s, transform .25s var(--dce-ease);
@@ -296,23 +296,37 @@
   background: #fff; color: #0a0a0d; border-color: #fff;
   box-shadow: 0 10px 26px rgba(0,0,0,.4), 0 6px 22px rgba(229,9,20,.3);
 }
-.dce__season-num { font-size: 26px; font-weight: 800; line-height: 1; min-width: 34px; text-align: center; }
+.dce__season-num { flex: none; font-size: 26px; font-weight: 800; line-height: 1; min-width: 36px; text-align: center; }
 .dce__season-option.is-active .dce__season-num { color: var(--dce-accent); }
 .dce__season-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; font-size: 14.5px; font-weight: 700; }
-.dce__season-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dce__season-meta { font-size: 12.5px; font-weight: 600; opacity: .62; }
+.dce__season-title { white-space: nowrap; overflow: visible; }
+.dce__season-meta {
+  display: flex; flex-wrap: wrap; column-gap: 4px; row-gap: 0;
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; opacity: .62;
+}
+.dce__season-meta > span { white-space: nowrap; }
 .dce__season-check { margin-left: auto; color: var(--dce-accent); flex: none; width: 20px; height: 20px; }
 
 @media (max-width: 700px) {
   .dce__picker { width: 100%; }
   .dce__picker-button { width: 100%; justify-content: space-between; min-height: 52px; }
   .dce__picker-panel {
-    position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom));
+    position: fixed; left: 10px; right: 10px; top: auto; bottom: calc(84px + env(safe-area-inset-bottom));
     width: auto; max-height: 58svh; z-index: 1300;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px;
     border-radius: 22px; animation: dce-sheet-in .32s var(--dce-ease) both;
   }
+  .dce__season-option { gap: 8px; min-height: 64px; padding: 11px 10px; }
+  .dce__season-num { min-width: 30px; font-size: 23px; }
+  .dce__season-text { font-size: 13.5px; }
+  .dce__season-meta { font-size: 11.5px; }
+  .dce__season-check { width: 16px; height: 16px; }
   @keyframes dce-sheet-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 380px) {
+  /* Il numero grande duplica il titolo: via, così il testo resta intero in 2 colonne. */
+  .dce__season-num { display: none; }
+  .dce__season-option { padding: 11px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dce__picker-panel, .dce__season-option, .dce__picker-button { animation: none; transition: none; }
