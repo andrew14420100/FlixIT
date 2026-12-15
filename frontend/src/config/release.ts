@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.35.2",
+    releasedAt: "2026-12-15T00:58:06Z",
+    title: "Stagioni leggibili per intero",
+    changes: [
+      { text: "Nel pannello delle **stagioni** i testi non sono più tagliati: **Stagione**, numero di episodi e anno si leggono per intero, anche con **25 stagioni** e da telefono.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.35.1",
     releasedAt: "2026-12-15T00:18:38Z",
     title: "Ritocchi alla scheda titolo",
