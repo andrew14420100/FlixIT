@@ -1,5 +1,6 @@
 // @ts-nocheck
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { compositeArtworkUrl } from "src/utils/compositeArtwork";
 import { comingOf, comingSentence, platformLogoUrl } from "src/utils/coming";
 import { useUserFeatures, keyOf as alertKey } from "src/store/userFeatures";
 import "./coming.css";
@@ -261,6 +262,20 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
   );
 
   const logo = mediaUrl(firstValue(item?.logo_path, item?.logo, item?.title_logo_path), "original");
+
+  // Hover: immagine composita con logo già dentro (canvas, cache), non
+  // overlay HTML. Finché non è pronta (o se fallisce) resta il backdrop.
+  const [composite, setComposite] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    setComposite(null);
+    if (cover && logo) {
+      compositeArtworkUrl(cover, logo).then((url) => {
+        if (!cancelled && url) setComposite(url);
+      });
+    }
+    return () => { cancelled = true; };
+  }, [cover, logo]);
   const previewVideo = firstValue(
     item?.preview_video_url,
     item?.previewVideoUrl,
@@ -359,15 +374,22 @@ const playable = isAvailable(type, item?.id || item?.tmdbId || item?.tmdb_id);
               style={{ opacity: previewVideo ? 0 : 1 }}
             />
           ) : null}
+          {composite ? (
+            <img
+              alt=""
+              src={composite}
+              className="previewModal--boxart"
+              aria-hidden="true"
+              decoding="async"
+              data-testid="hover-composite-artwork"
+              style={{
+                position: "absolute", inset: 0, width: "100%", height: "100%",
+                objectFit: "cover", opacity: previewVideo ? 0 : 1,
+                transition: "opacity 320ms ease",
+              }}
+            />
+          ) : null}
         </div>
-
-        {logo ? (
-          <div aria-hidden="true" className="previewModal--player-titleTreatmentWrapper" style={{ pointerEvents: "none", opacity: previewVideo ? 0 : 1 }}>
-            <div className="previewModal--player-titleTreatment previewModal--player-titleTreatment-left has-smaller-buttons mini-modal">
-              <img className="previewModal--player-titleTreatment-logo" src={logo} alt="" decoding="async" style={{ opacity: previewVideo ? 0 : 1 }} />
-            </div>
-          </div>
-        ) : null}
       </div>
 
       <div className="previewModal--info sc-hover-info">
