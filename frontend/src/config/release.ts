@@ -12,6 +12,18 @@
 
 export const RELEASES = [
   {
+    version: "2.39.0",
+    releasedAt: "2026-12-15T12:40:48Z",
+    title: "Niente più schermate nere",
+    changes: [
+      { text: "Home e schede non restano più **nere**: se un'immagine manca o tarda, vedi subito un'altra immagine del titolo o uno sfondo elegante, e il **titolo** resta sempre leggibile.", kind: "fix" },
+      { text: "La **home da telefono** carica tutte le sezioni fino in fondo, senza scheletri vuoti eterni; la scelta delle **piattaforme** si apre sempre bene.", kind: "fix" },
+      { text: "Via le **sezioni quasi vuote**: restano solo le file con abbastanza titoli, **Top 10** compresa.", kind: "improve" },
+      { text: "La barra in alto diventa **scura e sfocata** quando scorri, così copertine e badge non si sovrappongono più.", kind: "improve" },
+      { text: "Nuovo **footer** su tutte le pagine con **Piattaforme, Premium, Privacy, Contatti e Telegram**.", kind: "major" },
+    ],
+  },
+  {
     version: "2.38.0",
     releasedAt: "2026-12-15T11:16:21Z",
     title: "Copertine grandi e Top 10 da cinema",

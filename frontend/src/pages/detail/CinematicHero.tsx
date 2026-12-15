@@ -17,6 +17,7 @@ import { youTubeKey } from "src/components/YouTubeTrailer";
 import { directTrailerUrl } from "./detailUtils";
 import { hiResTmdb, tmdbLogoSrcSet, tmdbSrcSet } from "./imageQuality";
 import { autoplayAllowed } from "src/utils/videoBudget";
+import "src/components/hero-fallback.css";
 
 function runtimeLabel(minutes) {
   const value = Number(minutes || 0);
@@ -69,15 +70,6 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
   const logo = hiResTmdb(logoUrl);
   const [logoLoaded, setLogoLoaded] = useState(false);
   useEffect(() => setLogoLoaded(false), [logo]);
-  // Finche' non si sa se esiste il logo (massimo 1,5 s) il titolo scritto non si mostra:
-  // niente nome che poi si trasforma in logo.
-  const [logoWaitOver, setLogoWaitOver] = useState(false);
-  useEffect(() => {
-    setLogoWaitOver(false);
-    const timer = window.setTimeout(() => setLogoWaitOver(true), 1500);
-    return () => window.clearTimeout(timer);
-  }, [title]);
-  const logoPending = !!data.logoPending && !logoWaitOver;
   // Il voto arriva gia' con i dati del titolo: compare subito, senza spostare il resto.
   const voteAverage = Number(data.detail?.vote_average || 0);
   const voteCount = Number(data.detail?.vote_count || 0);
@@ -158,6 +150,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
   return (
     <section className="dc-hero" aria-label={title} data-testid="detail-hero">
       <div className="dc-hero__media" aria-hidden="true">
+        <div className="dg-hero-placeholder" data-letter={(title || "D").trim().charAt(0).toUpperCase()} />
         {backdrop ? (
           <img
             key={backdrop}
@@ -170,7 +163,9 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
             fetchPriority="high"
             onLoad={(event) => {
               const img = event.currentTarget;
-              if (img.naturalWidth && img.naturalWidth < 640) nextBackdrop();
+              // Immagine piccola: si prova la successiva solo se esiste; l'ultima
+              // candidata (spesso il poster) si accetta com'e', meglio del nero.
+              if (img.naturalWidth && img.naturalWidth < 640 && backdropIndex < backdrops.length - 1) nextBackdrop();
               else setBackdropReady(true);
             }}
             onError={nextBackdrop}
@@ -217,23 +212,33 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
           </div>
 
           <h1 className="dc-up dc-hero__title" style={{ animationDelay: ".1s" }}>
-            {showLogo ? (
+            {showLogo && logoLoaded ? (
               <img
-                className={"dc-hero__logo" + (logoLoaded ? " is-ready" : "")}
+                className="dc-hero__logo is-ready dg-hero-layer-in"
                 src={logo}
                 srcSet={tmdbLogoSrcSet(logo)}
                 sizes="(max-width: 700px) 70vw, 520px"
                 alt={title}
                 decoding="async"
                 fetchPriority="high"
+              />
+            ) : (
+              <span className="dc-hero__title-text">{title}</span>
+            )}
+            {showLogo && !logoLoaded ? (
+              <img
+                src={logo}
+                srcSet={tmdbLogoSrcSet(logo)}
+                sizes="(max-width: 700px) 70vw, 520px"
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                fetchPriority="high"
+                style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
                 onLoad={() => setLogoLoaded(true)}
                 onError={() => setLogoFailed(true)}
               />
-            ) : logoPending ? (
-              <span className="dc-hero__title-wait">{title}</span>
-            ) : (
-              title
-            )}
+            ) : null}
           </h1>
 
           <div className="dc-up dc-hero__meta" style={{ animationDelay: ".16s" }} data-testid="detail-meta">

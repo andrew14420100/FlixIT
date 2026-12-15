@@ -2,21 +2,22 @@
 import { useState, useEffect, useCallback } from "react";
 
 export default function useOffSetTop(top: number) {
-  const [offsetTop, setOffSetTop] = useState(false);
+  // Valore iniziale dalla posizione reale: con lo scorrimento ripristinato dal
+  // browser l'header nasce già solido, senza un primo disegno trasparente.
+  const [offsetTop, setOffSetTop] = useState(
+    () => typeof window !== "undefined" && window.pageYOffset > top
+  );
   const onScroll = useCallback(() => {
-    if (window.pageYOffset > top) {
-      setOffSetTop(true);
-    } else {
-      setOffSetTop(false);
-    }
+    setOffSetTop(window.pageYOffset > top);
   }, [top]);
 
   useEffect(() => {
-    window.addEventListener("scroll", onScroll);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
     };
-  }, [top]);
+  }, [onScroll]);
 
   return offsetTop;
 }

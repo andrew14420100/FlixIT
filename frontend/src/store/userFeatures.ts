@@ -25,8 +25,20 @@ export const useUserFeatures = create((set, get) => ({
 
   async load(force = false) {
     if (get().loaded && !force) return;
-    set({ loaded: true });
-    fetch(`${API_URL}/api/public/platforms`).then((r) => (r.ok ? r.json() : null)).then((d) => d && set({ catalog: d.items || [] })).catch(() => {});
+    // «loaded» solo a catalogo arrivato: prima veniva segnato subito e se la
+    // richiesta falliva/appendeva la finestra piattaforme restava vuota per
+    // sempre (modale apparentemente inerte), senza mai riprovare.
+    if (!get().catalog.length) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      fetch(`${API_URL}/api/public/platforms`, { signal: controller.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d?.items?.length) set({ catalog: d.items, loaded: true }); })
+        .catch(() => {})
+        .finally(() => clearTimeout(timer));
+    } else {
+      set({ loaded: true });
+    }
     if (!token()) return;
     try {
       const r = await fetch(`${API_URL}/api/user/alerts`, { headers: authHeaders() });

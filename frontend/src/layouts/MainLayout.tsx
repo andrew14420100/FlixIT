@@ -8,7 +8,7 @@ import LazyVideoPortalContainer from "src/components/LazyVideoPortalContainer";
 import PortalProvider from "src/providers/PortalProvider";
 import DetailModalProvider from "src/providers/DetailModalProvider";
 import { MAIN_PATH } from "src/constant";
-import { MainHeader } from "src/components/layouts";
+import { Footer, MainHeader } from "src/components/layouts";
 import SessionGuards from "src/components/auth/SessionGuards";
 import ReleaseNotesDialog from "src/components/ReleaseNotesDialog";
 import WelcomeDialog from "src/components/WelcomeDialog";
@@ -70,6 +70,10 @@ export default function MainLayout() {
   const isHome = isHomeRoute(location.pathname);
   const isDetail = isDetailRoute(location.pathname);
   const isWatch = location.pathname.startsWith(`/${MAIN_PATH.watch}`) || location.pathname.startsWith("/watch");
+  // Footer globale ovunque tranne player e Premium /premium (ha già il suo
+  // footer in PricingPage: niente doppio footer). Le pagine Premium /p/...
+  // e gli esiti di pagamento /premium/... non ne hanno uno proprio.
+  const showFooter = !isWatch && location.pathname.replace(/\/+$/, "") !== "/premium";
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -134,6 +138,7 @@ export default function MainLayout() {
           <LazyVideoPortalContainer />
         </PortalProvider>
       </DetailModalProvider>
+      {showFooter ? <Footer /> : null}
     </Box>
   );
 }

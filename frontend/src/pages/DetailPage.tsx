@@ -135,11 +135,38 @@ function TitleDetail({ episodes, qualityHeight, addedAt }) {
     navigate("/" + MAIN_PATH.watch + "/tv/" + mediaId + "?s=" + season + "&e=" + episode);
   }, [episodes, mediaId, navigate]);
 
-  const [activeTab, setActiveTab] = useState("episodi");
+  // I film non hanno la tab Episodi: si parte da Trailer, mai nessuna attiva.
+  const [activeTab, setActiveTab] = useState(typeSlug === "tv" ? "episodi" : "trailer");
   const goToSection = useCallback((tabId, elementId) => {
     setActiveTab(tabId);
     document.getElementById(elementId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
+
+  // La tab attiva segue lo scorrimento: è la sezione che sta sotto la
+  // sotto-nav sticky (header 80px + tab ~50px), non solo l'ultima toccata.
+  useEffect(() => {
+    const sections = [
+      ["episodi", "dc-section-episodi"],
+      ["trailer", "dc-section-trailer"],
+      ["consigliati", "dc-section-consigliati"],
+    ]
+      .map(([tabId, elementId]) => ({ tabId, el: document.getElementById(elementId) }))
+      .filter((section) => section.el);
+    if (!sections.length || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const hit = sections.find((section) => section.el === entry.target);
+            if (hit) setActiveTab(hit.tabId);
+          }
+        });
+      },
+      { rootMargin: "-150px 0px -55% 0px", threshold: 0 }
+    );
+    sections.forEach((section) => observer.observe(section.el));
+    return () => observer.disconnect();
+  }, [data.isTV, similar.items?.length, similar.loading]);
   const episodesCount = useMemo(
     () => Object.values(episodes || {}).reduce((sum, list) => sum + (list?.length || 0), 0),
     [episodes]

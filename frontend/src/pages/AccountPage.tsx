@@ -282,7 +282,11 @@ export function Component() {
   const [list, setList] = useState([]);
   const [section, setSection] = useState(params.get("ticket") || params.get("section") === "support" ? "support" : params.get("section") || "profile");
 
-  useEffect(() => { if (params.get("ticket")) setSection("support"); }, [params]);
+  // Anche arrivando dal footer («Contatti / Assistenza») restando su /account.
+  useEffect(() => {
+    if (params.get("ticket") || params.get("section") === "support") setSection("support");
+    else if (params.get("section")) setSection(params.get("section"));
+  }, [params]);
   useEffect(() => {
     if (!user?.id) return;
     fetchMyList().then((items) => setList(items.map((x) => ({ ...x, media_id: x.tmdbId, media_type: x.type })))).catch(() => {});

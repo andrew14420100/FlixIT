@@ -1,0 +1,63 @@
+// @ts-nocheck
+import { activeNavIndex, isHeroRoute } from "./navActive";
+
+const MENU = [
+  { id: "home", path: "/" },
+  { id: "film", path: "/film" },
+  { id: "serie", path: "/serie-tv" },
+  { id: "premium", path: "/premium" },
+  { id: "catalogo", path: "/archivio" },
+];
+const activeId = (pathname, menu = MENU) => menu[activeNavIndex(menu, pathname)]?.id ?? null;
+
+describe("activeNavIndex", () => {
+  it("route principali esatte e alias", () => {
+    expect(activeId("/")).toBe("home");
+    expect(activeId("/browse")).toBe("home");
+    expect(activeId("/browse/latest")).toBe("home");
+    expect(activeId("/film")).toBe("film");
+    expect(activeId("/cinema")).toBe("film");
+    expect(activeId("/serie-tv")).toBe("serie");
+    expect(activeId("/serie")).toBe("serie");
+    expect(activeId("/premium")).toBe("premium");
+    expect(activeId("/archivio")).toBe("catalogo");
+    expect(activeId("/archivio/")).toBe("catalogo");
+  });
+
+  it("schede dettaglio e sottopagine appartengono alla loro sezione", () => {
+    expect(activeId("/browse/movie/123")).toBe("film");
+    expect(activeId("/browse/tv/456")).toBe("serie");
+    expect(activeId("/premium/success")).toBe("premium");
+    expect(activeId("/p/netflix")).toBe("premium");
+    expect(activeId("/piattaforme")).toBe("catalogo");
+    expect(activeId("/piattaforma/netflix")).toBe("catalogo");
+    expect(activeId("/archivio-locale")).toBe("catalogo");
+  });
+
+  it("una voce Piattaforme propria vince sull'alias di Catalogo", () => {
+    const menu = [...MENU, { id: "piattaforme", path: "/piattaforme" }];
+    expect(activeId("/piattaforme", menu)).toBe("piattaforme");
+    expect(activeId("/piattaforma/netflix", menu)).toBe("piattaforme");
+  });
+
+  it("route fuori menu: nessuna voce attiva, mai due", () => {
+    expect(activeId("/account")).toBeNull();
+    expect(activeId("/privacy")).toBeNull();
+    expect(activeId("/my-list")).toBeNull();
+    expect(activeId("/archivioo")).toBeNull();
+    const duplicated = [...MENU, { id: "home-bis", path: "/" }];
+    expect(activeNavIndex(duplicated, "/")).toBe(0);
+  });
+});
+
+describe("isHeroRoute", () => {
+  it("trasparente solo sulle pagine con hero", () => {
+    expect(isHeroRoute("/")).toBe(true);
+    expect(isHeroRoute("/browse/movie/123")).toBe(true);
+    expect(isHeroRoute("/premium")).toBe(true);
+    expect(isHeroRoute("/archivio")).toBe(false);
+    expect(isHeroRoute("/piattaforme")).toBe(false);
+    expect(isHeroRoute("/privacy")).toBe(false);
+    expect(isHeroRoute("/account")).toBe(false);
+  });
+});
