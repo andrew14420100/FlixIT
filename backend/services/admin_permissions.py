@@ -43,6 +43,8 @@ PERMISSION_GROUPS = [
     {"id": "community", "label": "Assistenza e comunicazione", "items": [
         ("tickets_view", "Leggere le richieste di assistenza"),
         ("tickets_reply", "Rispondere e chiudere le richieste"),
+        ("title_requests_view", "Vedere le richieste di titoli"),
+        ("title_requests_manage", "Gestire le richieste di titoli"),
         ("notifications_send", "Inviare notifiche agli utenti"),
         ("telegram_view", "Vedere canale e bot Telegram"),
         ("telegram_manage", "Pubblicare e configurare Telegram"),
@@ -66,9 +68,9 @@ BUILTIN_ROLES = [
     {"id": "completo", "name": "Amministratore completo", "description": "Tutti i permessi: admin e superadmin hanno gli stessi poteri.",
      "permissions": {k: True for k in ALL_PERMISSIONS}},
     {"id": "redazione", "name": "Redazione contenuti", "description": "Catalogo, home, uscite, Top 10 e Telegram.",
-     "permissions": {k: True for k in ("catalog_view", "catalog_edit", "home_view", "home_edit", "telegram_view", "telegram_manage", "logs_view")}},
+     "permissions": {k: True for k in ("catalog_view", "catalog_edit", "home_view", "home_edit", "telegram_view", "telegram_manage", "logs_view", "title_requests_view", "title_requests_manage")}},
     {"id": "supporto", "name": "Assistenza utenti", "description": "Utenti, richieste di assistenza e notifiche.",
-     "permissions": {k: True for k in ("users_view", "users_create", "users_edit", "users_reset_password", "tickets_view", "tickets_reply", "notifications_send", "payments_view", "plans_view")}},
+     "permissions": {k: True for k in ("users_view", "users_create", "users_edit", "users_reset_password", "tickets_view", "tickets_reply", "title_requests_view", "title_requests_manage", "notifications_send", "payments_view", "plans_view")}},
     {"id": "lettura", "name": "Sola lettura", "description": "Vede tutto, non modifica nulla.",
      "permissions": {k: True for k in ALL_PERMISSIONS if k.endswith("_view")}},
 ]
@@ -102,6 +104,7 @@ ROUTES = [
     ("/api/admin/available-sections", "home_view", "home_edit"),
     ("/api/admin/menu", "home_view", "home_edit"),
     ("/api/admin/tickets", "tickets_view", "tickets_reply"),
+    ("/api/admin/title-requests", "title_requests_view", "title_requests_manage"),
     ("/api/admin/notifications", "notifications_send", "notifications_send"),
     ("/api/admin/telegram", "telegram_view", "telegram_manage"),
     ("/api/admin/settings", "settings_view", "settings_edit"),

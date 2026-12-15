@@ -29,7 +29,7 @@ import { activeNavIndex, isHeroRoute } from "./navActive";
 import "./liquid-header.css";
 
 const API_URL = "";
-const MENU_CACHE_KEY = "flixit_public_menu_v4_premium";
+const MENU_CACHE_KEY = "flixit_public_menu_v5_richiedi";
 const USER_CACHE_KEY = "flixit_current_user_v1";
 const MENU_CACHE_MS = 30 * 60 * 1000;
 const ME_MEMO_MS = 60 * 1000;
@@ -40,6 +40,7 @@ const NAV_ITEMS = [
   { id: "serie", name: "Serie TV", path: "/serie-tv" },
   { id: "premium", name: "Premium", path: "/premium" },
   { id: "catalogo", name: "Catalogo", path: "/archivio" },
+  { id: "richiedi", name: "Richiedi un titolo", path: "/richiedi-un-titolo" },
 ];
 const isPremiumPath = (p) => (p || "").startsWith("/p/");
 
@@ -76,6 +77,9 @@ function normalizeMenuItems(items) {
       if (id === "premium" || name === "premium" || path === "/premium") {
         return { ...item, id: "premium", name: "Premium", label: "Premium", path: "/premium", link: "/premium" };
       }
+      if (id === "richiedi" || id === "richiedi-un-titolo" || name === "richiedi un titolo" || path === "/richiedi-un-titolo") {
+        return { ...item, id: "richiedi", name: "Richiedi un titolo", label: "Richiedi un titolo", path: "/richiedi-un-titolo", link: "/richiedi-un-titolo" };
+      }
       return item;
     })
     .filter(Boolean);
@@ -86,6 +90,13 @@ function normalizeMenuItems(items) {
     const premiumItem = { id: "premium", name: "Premium", label: "Premium", path: "/premium", link: "/premium", active: true, visible: true };
     if (catalogIndex >= 0) normalized.splice(catalogIndex, 0, premiumItem);
     else normalized.push(premiumItem);
+  }
+
+  // «Richiedi un titolo» è sempre nel menu principale (desktop, burger mobile
+  // e barra in basso scorrevole), anche se il menu salvato/API non la contiene.
+  const hasRichiedi = normalized.some((item) => String(item?.path || item?.link || "").toLowerCase() === "/richiedi-un-titolo");
+  if (!hasRichiedi) {
+    normalized.push({ id: "richiedi", name: "Richiedi un titolo", label: "Richiedi un titolo", path: "/richiedi-un-titolo", link: "/richiedi-un-titolo", active: true, visible: true });
   }
 
   return normalized;

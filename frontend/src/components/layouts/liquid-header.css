@@ -125,7 +125,8 @@ html body .fx-layout.fx-layout{overflow-x:clip}
 @keyframes lh-menuout{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:scale(.82) translateY(-14px);filter:blur(6px)}}
 @keyframes lh-menuin{from{opacity:0;transform:scale(.6) translateY(-22px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
 @keyframes lh-miin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-@media (max-width:1180px){.lh-nav__link{padding:0 13px;font-size:14px}}
+@media (max-width:1320px){.lh-nav__link{padding:0 12px;font-size:14px}}
+@media (max-width:1080px){.lh-nav__link{padding:0 9px;font-size:13.5px}}
 @media (max-width:899px){
   .lh{--lh-h:44px;grid-template-columns:1fr auto;gap:8px}
   /* Telefono: niente sfocatura ricalcolata a ogni fotogramma (come le isole),

@@ -78,10 +78,18 @@ def test_serie_primo_episodio_disponibile(api, core, make_user):
         col.delete_many({"tmdb_id": 950000001})
 
 
-def test_solo_il_superadmin_gestisce_i_video(api, make_user):
+def test_video_gestiti_da_admin_e_superadmin_non_dagli_utenti(api, core, make_user):
     _, user_token = make_user(role="user")
-    _, admin_token = make_user(role="admin")
-    for token in (None, user_token, admin_token):
-        r = api.post("/api/admin/watch-videos/import", token=token, json={"csv": f"movie,1,{VID}"})
+    _, admin_token = make_user(role="admin", admin_role_id="lettura")
+    for token in (None, user_token):
+        r = api.post("/api/admin/watch-videos/import", token=token, json={"csv": f"movie,950000002,{VID}"})
         assert r.status_code in (401, 403), (token is None, r.status_code)
         assert api.get("/api/admin/watch-videos", token=token).status_code in (401, 403)
+    # Admin = superadmin: importa e legge come lui, qualunque ruolo storico.
+    col = core.db["watch_videos"]
+    try:
+        r = api.post("/api/admin/watch-videos/import", token=admin_token, json={"csv": f"movie,950000002,{VID}"})
+        assert r.status_code == 200, r.text
+        assert api.get("/api/admin/watch-videos?q=950000002", token=admin_token).json()["total"] == 1
+    finally:
+        col.delete_many({"tmdb_id": 950000002})

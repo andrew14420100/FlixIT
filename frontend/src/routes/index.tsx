@@ -5,7 +5,6 @@ import { MAIN_PATH } from "src/constant";
 import MainLayout from "src/layouts/MainLayout";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import ComingSoonPage, { PLACEHOLDER_SECTIONS } from "src/pages/ComingSoonPage";
 import { isActiveAdminSessionNonce } from "src/utils/adminSession";
 
 const adminChunk = () => import("src/admin/lazyRoutes");
@@ -100,7 +99,7 @@ const router = createBrowserRouter([
       { path: "premium/success", lazy: () => import("src/pages/PaymentResultPage") },
       { path: "premium/paypal-return", lazy: () => import("src/pages/PaymentResultPage") },
       { path: "premium/cancel", lazy: () => import("src/pages/PaymentResultPage") },
-      ...Object.keys(PLACEHOLDER_SECTIONS).map((p) => ({ path: p.slice(1), element: <ComingSoonPage /> })),
+      { path: "richiedi-un-titolo", lazy: () => import("src/pages/TitleRequestPage") },
       { path: `${MAIN_PATH.browse}/:mediaType/:id`, lazy: () => import("src/pages/DetailPage") },
       { path: MAIN_PATH.genreExplore, children: [{ path: ":genreId", lazy: () => import("src/pages/GenreExplore") }] },
       { path: `${MAIN_PATH.watch}/:mediaType/:id`, lazy: () => import("src/pages/WatchPage") },
@@ -142,6 +141,7 @@ const router = createBrowserRouter([
           { path: "team", lazy: adminPage("TeamPage") },
           { path: "security", lazy: adminPage("SecurityPage") },
           { path: "tickets", lazy: adminPage("TicketsPage") },
+          { path: "richieste-titoli", lazy: adminPage("TitleRequestsPage") },
           { path: "plans", lazy: adminPage("PlansPage") },
           { path: "ads", element: <Navigate to=".." replace relative="path" /> },
           { path: "premium-pages", lazy: adminPage("PremiumPagesPage") },

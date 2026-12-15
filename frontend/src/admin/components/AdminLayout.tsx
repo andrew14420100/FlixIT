@@ -28,6 +28,7 @@ import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import SmartDisplayRoundedIcon from '@mui/icons-material/SmartDisplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import { api } from '../pages/shared';
 import SecurityPage from '../pages/SecurityPage';
 import './admin-v2.css';
@@ -50,6 +51,7 @@ export const ADMIN_SECTIONS = [
       { text: 'Utenti', short: 'Utenti', icon: PeopleAltRoundedIcon, path: 'users', hint: 'Account, inviti e accessi', perm: 'users_view' },
       { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: 'users_view' },
       { text: 'Assistenza', short: 'Ticket', icon: SupportAgentRoundedIcon, path: 'tickets', hint: 'Richieste e messaggi degli utenti', perm: 'tickets_view' },
+      { text: 'Richieste titoli', short: 'Richieste', icon: PlaylistAddRoundedIcon, path: 'richieste-titoli', hint: 'Film e serie chiesti dagli utenti', perm: 'tickets_view', badge: 'titleRequestsPending' },
       { text: 'Telegram', short: 'Telegram', icon: SendRoundedIcon, path: 'telegram', hint: 'Canale automatico delle novità', perm: 'telegram_view' },
     ],
   },
@@ -88,6 +90,22 @@ const AdminLayout: React.FC = () => {
     window.addEventListener('flixit-auth-changed', refresh);
     return () => window.removeEventListener('flixit-auth-changed', refresh);
   }, []);
+  // Badge «Richieste titoli»: quante sono in attesa (pending). Si aggiorna
+  // all'apertura, ogni minuto e subito dopo una modifica nella sezione.
+  const [titleRequestsPending, setTitleRequestsPending] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      api('/api/admin/title-requests?status=pending')
+        .then((d) => { if (!cancelled) setTitleRequestsPending(Number(d?.counts?.pending ?? d?.items?.length ?? 0) || 0); })
+        .catch(() => {});
+    };
+    refresh();
+    const id = window.setInterval(refresh, 60000);
+    window.addEventListener('flixit-title-requests-changed', refresh);
+    return () => { cancelled = true; window.clearInterval(id); window.removeEventListener('flixit-title-requests-changed', refresh); };
+  }, []);
+  const badgeValue = (item) => (item.badge === 'titleRequestsPending' ? titleRequestsPending : 0);
   const allowed = () => true;
   const sections = ADMIN_SECTIONS.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter((group) => group.items.length);
   const TABS = TAB_CANDIDATES.filter((path) => allowed(ALL.find((item) => item.path === path))).slice(0, 4);
@@ -143,6 +161,11 @@ const AdminLayout: React.FC = () => {
                   <strong>{item.text}</strong>
                   {isPhone ? <small>{item.hint}</small> : null}
                 </span>
+                {badgeValue(item) > 0 ? (
+                  <span className="ax-nav__badge" data-testid={`nav-badge-${item.path}`} aria-label={`${badgeValue(item)} in attesa`}>
+                    {badgeValue(item) > 99 ? '99+' : badgeValue(item)}
+                  </span>
+                ) : null}
                 {isPhone ? <ChevronRightRoundedIcon className="ax-nav__chev" /> : null}
               </button>
             );
@@ -213,6 +236,11 @@ const AdminLayout: React.FC = () => {
               })}
               <button type="button" className={sheetOpen || !TABS.some((p) => isActive(p)) ? 'is-active' : ''} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">
                 Altro
+                {titleRequestsPending > 0 && !isActive('richieste-titoli') ? (
+                  <span className="ax-tabs__badge" data-testid="nav-badge-altro" aria-label={`${titleRequestsPending} richieste titoli in attesa`}>
+                    {titleRequestsPending > 99 ? '99+' : titleRequestsPending}
+                  </span>
+                ) : null}
               </button>
             </div>
           </nav>

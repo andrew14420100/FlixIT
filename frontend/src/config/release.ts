@@ -13,9 +13,10 @@
 export const RELEASES = [
   {
     version: "2.48.0",
-    releasedAt: "2026-12-15T23:14:57Z",
+    releasedAt: "2026-12-15T23:28:15Z",
     title: "Sezioni home, Hero luminosa, Premium e download",
     changes: [
+      { text: "Nuova sezione **Richiedi un titolo** nel menu: cerca il film o la serie che manca, richiedilo e segui lo stato della richiesta finché non viene aggiunto.", kind: "major" },
       { text: "In home tornano **tutte le sezioni**: Appena aggiunti, Continua a guardare, I titoli del momento, **Top 10**, generi e piattaforme.", kind: "major" },
       { text: "La **Hero** mostra prima la copertina orizzontale intera in alta risoluzione con logo già incorporato, poi dopo pochi secondi parte il trailer con **luce ambientale** che si colora come i LED dietro il monitor.", kind: "major" },
       { text: "Nuovo **Premium**: Base fino a 720p, Pro fino a 1080p con download, Unlimited fino a 4K con download e **accesso anticipato** ai nuovi contenuti.", kind: "major" },
