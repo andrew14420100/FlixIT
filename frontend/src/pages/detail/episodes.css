@@ -390,3 +390,21 @@
   .dce__skeleton { grid-template-columns: minmax(0, 1fr); }
   .dce__text { padding: 14px 14px 16px; }
 }
+
+/* Fix mobile v2.36.1: niente reveal/animazioni che nascondono le card o
+   intrappolano il pannello fixed, niente gradiente rosso sopra i contenuti. */
+@media (max-width: 700px) {
+  .dce.dc-reveal { animation: none; opacity: 1; transform: none; }
+  .dce { background: #101014; overflow: visible; }
+  .dce__list > li { animation: none; opacity: 1; transform: none; }
+  .dce__episode { position: relative; z-index: 1; background: rgba(255,255,255,.06); }
+  .dce__picker { position: relative; z-index: 6; }
+  .dce__picker-button { position: relative; z-index: 6; background: #1c1c22; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dce__picker-panel {
+    position: fixed; left: 10px; right: 10px; top: auto;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: auto; max-height: min(58svh, 520px); z-index: 1400;
+    background: #16161c; backdrop-filter: none; -webkit-backdrop-filter: none;
+    animation: none; opacity: 1; transform: none;
+  }
+}

@@ -56,13 +56,15 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
       if (!pickerRef.current?.contains(event.target)) setPickerOpen(false);
     };
     const onKey = (event) => {
-      if (event.key === "Escape") { setPickerOpen(false); pickerButtonRef.current?.focus(); }
+      if (event.key === "Escape") { setPickerOpen(false); pickerButtonRef.current?.focus({ preventScroll: true }); }
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
-    // La stagione attiva è già in vista all'apertura, anche con 25 stagioni.
-    pickerRef.current?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView?.({ block: "center" });
+    // La stagione attiva è già in vista nel pannello (scroll interno soltanto:
+    // scrollIntoView su mobile faceva saltare la pagina a fine elenco).
+    const panel = pickerRef.current?.querySelector(".dce__picker-panel");
+    const active = panel?.querySelector('[aria-selected="true"]');
+    if (panel && active) panel.scrollTop = Math.max(0, active.offsetTop - panel.clientHeight / 2);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
@@ -162,7 +164,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       className={"dce__season-option" + (active ? " is-active" : "")}
                       data-testid="detail-season-option"
                       aria-label={`Stagione ${n}, ${count} episodi disponibili${year ? ", " + year : ""}`}
-                      onClick={() => { setSelected(n); setPickerOpen(false); pickerButtonRef.current?.focus(); }}
+                      onClick={() => { setSelected(n); setPickerOpen(false); pickerButtonRef.current?.focus({ preventScroll: true }); }}
                     >
                       <span className="dce__season-num">{n}</span>
                       <span className="dce__season-text">

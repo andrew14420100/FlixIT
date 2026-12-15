@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.36.1",
+    releasedAt: "2026-12-15T01:46:45Z",
+    title: "Scheda da telefono riparata",
+    changes: [
+      { text: "Da **telefono** la scheda si vede bene: **immagine di sfondo** visibile, contenuto in basso e **tab** raggiungibili senza coprire i crediti.", kind: "fix" },
+      { text: "Gli **episodi** da telefono compaiono tutti e il **selettore stagioni** si apre in basso sopra la barra, con i testi interi.", kind: "fix" },
+      { text: "La finestra **Novità** ha lo sfondo pieno e si legge senza sovrapposizioni.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.36.0",
     releasedAt: "2026-12-15T01:18:15Z",
     title: "Scheda ed episodi chiari da telefono",
