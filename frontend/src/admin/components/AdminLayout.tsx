@@ -30,6 +30,7 @@ import SmartDisplayRoundedIcon from '@mui/icons-material/SmartDisplayRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import { api } from '../pages/shared';
+import { resolveFullAdmin } from '../access';
 import SecurityPage from '../pages/SecurityPage';
 import './admin-v2.css';
 import './admin-design.css';
@@ -81,17 +82,31 @@ const AdminLayout: React.FC = () => {
   // Superadmin e amministratore completo vedono tutto; gli altri ruoli
   // (editor/redazione inclusi) solo le sezioni dei loro permessi. Finché i
   // permessi non arrivano, le sezioni riservate restano nascoste: niente
-  // Utenti/Team che compaiono e spariscono.
+  // Utenti/Team che compaiono e spariscono. Con il backend precedente, che
+  // non dichiara is_full_admin, resolveFullAdmin ricava l'accesso completo
+  // da ruolo/ruolo amministrativo/permessi legacy.
   const [access, setAccess] = useState({ role: user?.role || null, permissions: null, isFullAdmin: false, mfaMissing: false });
   useEffect(() => {
     const refresh = () => {
-      api('/api/admin/permissions/me').then((d) => setAccess((a) => ({ ...a, role: d.role, permissions: d.permissions || {}, isFullAdmin: Boolean(d.is_full_admin) }))).catch(() => setAccess((a) => ({ ...a, permissions: {} })));
+      api('/api/admin/permissions/me')
+        .then((d) => setAccess((a) => ({
+          ...a,
+          role: d.role || user?.role || a.role,
+          permissions: d.permissions || {},
+          isFullAdmin: resolveFullAdmin(d, user?.role || a.role),
+        })))
+        .catch(() => setAccess((a) => ({
+          ...a,
+          role: user?.role || a.role,
+          permissions: {},
+          isFullAdmin: resolveFullAdmin(null, user?.role || a.role),
+        })));
       api('/api/auth/security').then((d) => setAccess((a) => ({ ...a, mfaMissing: Boolean(d.required && !d.mfa_enabled) }))).catch(() => {});
     };
     refresh();
     window.addEventListener('flixit-auth-changed', refresh);
     return () => window.removeEventListener('flixit-auth-changed', refresh);
-  }, []);
+  }, [user?.role]);
   // Badge «Richieste titoli»: quante sono in attesa (pending). Si aggiorna
   // all'apertura, ogni minuto e subito dopo una modifica nella sezione.
   const [titleRequestsPending, setTitleRequestsPending] = useState(0);

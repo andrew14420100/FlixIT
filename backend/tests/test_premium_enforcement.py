@@ -216,6 +216,42 @@ def test_filter_master_playlist_fallback_lowest_rendition():
     assert "2160p/video.m3u8" in filtered
 
 
+CROPPED_MASTER = """#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1280x534
+720p/video.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x800
+1080p/video.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=12000000,RESOLUTION=2560x1066
+1440p/video.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=28000000,RESOLUTION=3840x1600
+2160p/video.m3u8
+"""
+
+
+def test_filter_master_playlist_uses_quality_class_not_raw_height():
+    base = "https://demo.b-cdn.net/guid/playlist.m3u8"
+    # 2560x1066 è classe 1440p: non deve passare sotto il tetto Pro 1080p
+    # solo perché l'altezza grezza è 1066.
+    pro = devices.filter_master_playlist(CROPPED_MASTER, base, 1080)
+    assert "1440p/video.m3u8" not in pro and "2160p/video.m3u8" not in pro
+    assert "1080p/video.m3u8" in pro and "720p/video.m3u8" in pro
+    base_plan = devices.filter_master_playlist(CROPPED_MASTER, base, 720)
+    assert "1080p/video.m3u8" not in base_plan
+    assert "720p/video.m3u8" in base_plan
+
+
+def test_filter_master_playlist_force_top_for_native_hls():
+    base = "https://demo.b-cdn.net/guid/playlist.m3u8"
+    # Safari parte dal massimo consentito: Pro solo 1080p, admin solo la
+    # migliore rendition reale (qui 3840x1600, classe 4K).
+    pro = devices.filter_master_playlist(CROPPED_MASTER, base, 1080, force_top=True)
+    assert "1080p/video.m3u8" in pro
+    assert "720p/video.m3u8" not in pro and "1440p/video.m3u8" not in pro
+    admin = devices.filter_master_playlist(CROPPED_MASTER, base, None, force_top=True)
+    assert "2160p/video.m3u8" in admin and "1440p/video.m3u8" not in admin
+
+
 def test_house_ads_ready_when_no_campaigns():
     assert len(HOUSE_ADS) >= 2
     assert all(ad["kind"] == "house" and ad["click_url"] == "/premium" for ad in HOUSE_ADS)

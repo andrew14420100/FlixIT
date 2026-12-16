@@ -182,7 +182,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
               muted={muted}
               playing
               loop
-              zoom={1.2}
+              zoom={1}
               onPlaying={onTrailerPlaying}
               onError={onTrailerError}
               onEnded={onTrailerEnded}

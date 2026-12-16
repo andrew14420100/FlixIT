@@ -153,28 +153,55 @@ _RESOLUTION_RE = re.compile(r"RESOLUTION=(\d+)x(\d+)")
 _URI_ATTR_RE = re.compile(r'URI="([^"]+)"')
 
 
-def filter_master_playlist(text: str, base_url: str, cap: Optional[int]) -> str:
+def quality_class_height(width: int, height: int) -> int:
+    """Classe equivalente 16:9 di una rendition.
+
+    I master cinematografici sono più larghi del 16:9: 3840x1600 è 4K,
+    2560x1066 è classe 1440p e 1920x800 è classe 1080p. Usare solo
+    l'altezza grezza farebbe passare la classe 1440p sotto un tetto 1080p.
+    """
+    width = int(width or 0)
+    height = int(height or 0)
+    if not width:
+        return height
+    return max(height, round(width * 9 / 16))
+
+
+def filter_master_playlist(text: str, base_url: str, cap: Optional[int],
+                           force_top: bool = False) -> str:
     """Filtra le varianti di una master playlist HLS sopra il tetto.
 
     Per Safari/HLS nativo, dove il client non può scegliere i livelli:
-    restano solo le varianti con altezza <= cap (URI riscritti assoluti,
-    tracce audio/sottotitoli EXT-X-MEDIA conservate). Se nessuna variante
-    rientra nel tetto (Bunny non ha ancora creato le rendition basse),
-    resta la più bassa disponibile: la visione non si blocca mai.
+    restano solo le varianti con classe qualità <= cap (URI riscritti
+    assoluti, tracce audio/sottotitoli EXT-X-MEDIA conservate). Con
+    ``force_top`` resta solo la migliore rendition consentita, così Safari
+    parte davvero dal massimo del piano invece di scegliere da solo 1080p
+    o 720p per schermo/rete. Se nessuna variante rientra nel tetto (Bunny
+    non ha ancora creato quelle basse), resta la più bassa disponibile: la
+    visione non si blocca mai.
     """
     lines = str(text or "").splitlines()
-    variants = []  # (altezza, indice riga EXT-X-STREAM-INF, indice riga URI)
+    variants = []  # (classe, indice riga EXT-X-STREAM-INF, indice riga URI)
     for i, line in enumerate(lines):
         if line.startswith("#EXT-X-STREAM-INF"):
             match = _RESOLUTION_RE.search(line)
-            height = int(match.group(2)) if match else 0
+            class_height = quality_class_height(
+                int(match.group(1)), int(match.group(2))) if match else 0
             uri_index = next((j for j in range(i + 1, len(lines))
                               if lines[j].strip() and not lines[j].startswith("#")), None)
-            variants.append((height, i, uri_index))
-    if not variants or not cap:
-        keep = None  # nessuna variante o nessun tetto: tutto resta
+            variants.append((class_height, i, uri_index))
+    if not variants:
+        keep = None
+    elif force_top:
+        allowed = [v for v in variants
+                   if v[0] and (not cap or v[0] <= cap + 8)]
+        pool = allowed or [v for v in variants if v[0]] or variants
+        top = max(v[0] for v in pool) if allowed else min(v[0] for v in pool)
+        keep = {v[1] for v in pool if v[0] == top}
+    elif not cap:
+        keep = None  # nessun tetto: tutto resta
     else:
-        allowed = [v for v in variants if v[0] and v[0] <= cap]
+        allowed = [v for v in variants if v[0] and v[0] <= cap + 8]
         if allowed:
             keep = {v[1] for v in allowed}
         else:
@@ -182,7 +209,7 @@ def filter_master_playlist(text: str, base_url: str, cap: Optional[int]) -> str:
             keep = {v[1] for v in variants if v[0] == lowest} or {variants[0][1]}
     dropped = set()
     if keep is not None:
-        for _height, tag_index, uri_index in variants:
+        for _class_height, tag_index, uri_index in variants:
             if tag_index not in keep:
                 dropped.add(tag_index)
                 if uri_index is not None:
