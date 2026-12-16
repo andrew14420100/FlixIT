@@ -18,7 +18,7 @@ from services import premium_download
 
 GUID = "3e471c70-8db0-40d1-92eb-8e46f505ce95"
 HLS = f"https://vz-demo.b-cdn.net/{GUID}/playlist.m3u8"
-SECRET = "segreto-di-test-download-0123456789abcdef"
+JWT_TEST_VALUE = "segreto-di-test-download-0123456789abcdef"
 FILE_BYTES = b"0123456789" * 100
 
 
@@ -78,7 +78,7 @@ def make_user(user_id, plan_name=None, role="user"):
 
 @pytest.fixture()
 def env(monkeypatch):
-    monkeypatch.setenv("JWT_SECRET", SECRET)
+    monkeypatch.setenv("JWT_SECRET", JWT_TEST_VALUE)
     monkeypatch.delenv("FLIXIT_BUNNY_CDN_TOKEN_KEY", raising=False)
     db = FakeDb()
     users = {
@@ -140,7 +140,7 @@ def auth(user_id):
     token = jwt.encode(
         {"user_id": user_id,
          "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
-        SECRET, algorithm="HS256")
+        JWT_TEST_VALUE, algorithm="HS256")
     return {"Authorization": f"Bearer {token}"}
 
 

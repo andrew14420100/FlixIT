@@ -258,7 +258,7 @@ def download_filename(title: str, season=None, episode=None, label: str = "",
 
 # ---------- token download monouso (mai URL Bunny al browser) ----------
 
-DOWNLOAD_TOKEN_PURPOSE = "premium_download"
+DOWNLOAD_PURPOSE = "premium_download"
 DOWNLOAD_FILE_PATH_PREFIX = "/api/premium/download/file/"
 # Messaggio unico quando nessun play_*.mp4/original risponde: dice anche ad
 # Andrea cosa attivare in Bunny, invece di un generico «riprova più tardi».
@@ -308,7 +308,7 @@ def issue_download_token(jti: str, user_id: str, expires_at: datetime) -> str:
     import jwt
 
     return jwt.encode(
-        {"jti": str(jti), "sub": str(user_id), "purpose": DOWNLOAD_TOKEN_PURPOSE,
+        {"jti": str(jti), "sub": str(user_id), "purpose": DOWNLOAD_PURPOSE,
          "exp": int(expires_at.timestamp())},
         _download_signing_key(), algorithm="HS256")
 
@@ -328,7 +328,7 @@ def verify_download_token(token: str, now: Optional[datetime] = None) -> Optiona
             options={"verify_exp": False})
     except Exception:
         return None
-    if payload.get("purpose") != DOWNLOAD_TOKEN_PURPOSE or not payload.get("jti"):
+    if payload.get("purpose") != DOWNLOAD_PURPOSE or not payload.get("jti"):
         return None
     return payload
 
