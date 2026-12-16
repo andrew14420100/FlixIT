@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 20
     services:
       mongo:
-        image: mongo:7
+        image: public.ecr.aws/docker/library/mongo:7
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
@@ -124,7 +124,7 @@ jobs:
     timeout-minutes: 20
     services:
       mongo:
-        image: mongo:7
+        image: public.ecr.aws/docker/library/mongo:7
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
@@ -170,7 +170,7 @@ jobs:
     needs: [backend-tests, frontend-tests]
     services:
       mongo:
-        image: mongo:7
+        image: public.ecr.aws/docker/library/mongo:7
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
