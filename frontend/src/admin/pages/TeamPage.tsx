@@ -60,7 +60,7 @@ function RoleDialog({ role, groups, onClose, onSaved }) {
             </Box>
           );
         })}
-        <Typography sx={{ color: 'grey.500', fontSize: 12.5 }}>Admin e superadmin hanno gli stessi poteri; solo l'account del proprietario è protetto dagli admin.</Typography>
+        <Typography sx={{ color: 'grey.500', fontSize: 12.5 }}>L'amministratore completo ha gli stessi poteri del superadmin; gli altri ruoli vedono solo le sezioni dei loro permessi.</Typography>
         {error ? <Alert severity="error">{error}</Alert> : null}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
@@ -146,7 +146,7 @@ const TeamPage: React.FC = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
           <Box>
             <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>Amministratori</Typography>
-            <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>Ogni amministratore nominato ha accesso completo, come il superadmin: tutte le sezioni e le funzioni.</Typography>
+            <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>L'amministratore completo ha accesso a tutto, come il superadmin. Editor, assistenza e sola lettura vedono solo le sezioni del loro ruolo.</Typography>
           </Box>
           <Button variant="contained" onClick={() => setInviting(true)} sx={redBtn} data-testid="team-invite-admin">Invita amministratore</Button>
         </Box>

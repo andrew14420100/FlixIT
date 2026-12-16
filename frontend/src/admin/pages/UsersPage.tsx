@@ -217,7 +217,7 @@ const UsersPage: React.FC = () => {
   const navigate = useNavigate();
   const { adminSession } = useParams();
   const isSuper = me?.role === 'superadmin';
-  const can = (key) => isSuper || me?.role === 'admin' || Boolean(myPermissions?.[key]);
+  const can = (key) => Boolean(myPermissions?.[key]);
 
   const load = useCallback(() => api(`/api/admin/users?q=${encodeURIComponent(q)}&role=${roleFilter}&page=${page}`).then(setData).catch((e) => setSnack({ severity: 'error', message: e.message })), [q, roleFilter, page]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
@@ -239,7 +239,7 @@ const UsersPage: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
         <Box>
           <Typography sx={{ color: '#fff', fontSize: 22, fontWeight: 800, mb: 0.5 }}>Utenti</Typography>
-          <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>Utenti, inviti e accessi. Admin e superadmin hanno le stesse funzioni; gli amministratori si gestiscono in «Team».</Typography>
+          <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>Utenti, inviti e accessi. Gli amministratori e i loro ruoli si gestiscono in «Team».</Typography>
         </Box>
         <LockedHint allowed={can('users_create')}><Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={redBtn} data-testid="admin-users-invite">Invita utente</Button></LockedHint>
       </Box>

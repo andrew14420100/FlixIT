@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.48.1",
+    releasedAt: "2026-12-16T00:32:19Z",
+    title: "Permessi admin corretti per ogni ruolo",
+    changes: [
+      { text: "Nel pannello **Admin** ogni ruolo vede solo le sezioni che gli spettano: l'editor non vede più **Utenti** e **Team**, mentre l'amministratore completo mantiene gli stessi poteri del superadmin.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.48.0",
     releasedAt: "2026-12-15T23:28:15Z",
     title: "Sezioni home, Hero luminosa, Premium e download",
