@@ -2,15 +2,70 @@
 /** «Richiedi un titolo»: stati, etichette e regole condivise tra pagina pubblica e admin. */
 
 export const TITLE_REQUEST_STATUSES = [
-  { key: "pending", label: "In attesa", color: "#fbbf24" },
-  { key: "accepted", label: "Accettata", color: "#38bdf8" },
-  { key: "in_progress", label: "In lavorazione", color: "#c084fc" },
-  { key: "added", label: "Aggiunta", color: "#4ade80" },
-  { key: "rejected", label: "Non accolta", color: "#ff5a63" },
+  { key: "pending", label: "In attesa", color: "#fbbf24", description: "Ricevuta: la valutiamo insieme alle altre richieste." },
+  { key: "accepted", label: "Accettata", color: "#38bdf8", description: "Ok, la aggiungiamo: è in coda per la pubblicazione." },
+  { key: "in_progress", label: "In lavorazione", color: "#c084fc", description: "Stiamo preparando il titolo per il catalogo." },
+  { key: "added", label: "Aggiunta", color: "#4ade80", description: "Fatto: il titolo è già in catalogo, buona visione." },
+  { key: "rejected", label: "Non accolta", color: "#ff5a63", description: "Al momento non possiamo aggiungerla; la nota spiega perché, se presente." },
 ];
 
 export const statusMeta = (status) =>
   TITLE_REQUEST_STATUSES.find((s) => s.key === status) || TITLE_REQUEST_STATUSES[0];
+
+/** Stati ancora aperti ai sostegni (gli stessi del backend). */
+export const OPEN_TITLE_REQUEST_STATUSES = ["pending", "accepted", "in_progress"];
+export const isOpenStatus = (status) => OPEN_TITLE_REQUEST_STATUSES.includes(status);
+
+/** «1 sostegno» / «12 sostegni» / «Nessun sostegno ancora». */
+export function supportLabel(count) {
+  const n = Math.max(0, Number(count) || 0);
+  if (n === 0) return "Nessun sostegno ancora";
+  return n === 1 ? "1 sostegno" : `${n} sostegni`;
+}
+
+/**
+ * Cosa mostrare sul pulsante di una riga «già richiesti»:
+ * closed (aggiunta/non accolta), mine (è la mia), supported (già sostenuta,
+ * clic = ritira), login (ospite: accedi per sostenere), support.
+ */
+export function supportActionState(item, loggedIn) {
+  if (!item || !isOpenStatus(item.status)) return "closed";
+  if (item.is_mine) return "mine";
+  if (!loggedIn) return "login";
+  return item.supported_by_me ? "supported" : "support";
+}
+
+/** Query GET /api/title-requests per la lista pubblica (filtri lato server). */
+export function buildCommunityQuery({ q = "", status = "open", mediaType = "all", sort = "popular", page = 1, limit = 30 } = {}) {
+  const params = new URLSearchParams();
+  const cleanQ = String(q || "").trim();
+  if (cleanQ) params.set("q", cleanQ);
+  if (status && status !== "open") params.set("status", status);
+  if (mediaType === "movie" || mediaType === "tv") params.set("media_type", mediaType);
+  params.set("sort", ["popular", "recent", "oldest", "title"].includes(sort) ? sort : "popular");
+  params.set("page", String(Math.max(1, Number(page) || 1)));
+  params.set("limit", String(Math.min(100, Math.max(1, Number(limit) || 30))));
+  return params.toString();
+}
+
+/**
+ * Statistiche reali dalla risposta pubblica; null se il backend non le manda
+ * (niente numeri inventati in pagina).
+ */
+export function normalizeTitleRequestStats(data) {
+  const stats = data?.stats;
+  if (!stats || typeof stats !== "object") return null;
+  const counts = stats.counts && typeof stats.counts === "object" ? stats.counts : {};
+  const num = (value) => Math.max(0, Number(value) || 0);
+  return {
+    open: num(stats.open),
+    added: num(stats.added ?? counts.added),
+    inProgress: num(stats.in_progress ?? num(counts.accepted) + num(counts.in_progress)),
+    total: num(stats.total),
+    totalSupport: num(stats.total_support),
+    counts: Object.fromEntries(TITLE_REQUEST_STATUSES.map((s) => [s.key, num(counts[s.key])])),
+  };
+}
 
 export const mediaTypeLabel = (type) => (type === "tv" ? "Serie TV" : "Film");
 

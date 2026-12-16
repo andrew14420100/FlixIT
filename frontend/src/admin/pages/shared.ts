@@ -12,7 +12,7 @@ export const dialogPaper = { sx: {
   boxShadow: 'inset 0 1px 0 rgba(255,255,255,.18), 0 44px 110px rgba(0,0,0,.7), 0 10px 34px rgba(229,9,20,.32)',
   minWidth: { xs: 320, sm: 420 },
 } };
-export const fieldSx = { '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,.055)', borderRadius: '16px' } };
+export const fieldSx = { '& .DgOutlinedInput-root': { bgcolor: 'rgba(255,255,255,.055)', borderRadius: '16px' } };
 // Azione principale: pillola bianca come sul sito (il nome storico resta per compatibilità).
 export const redBtn = {
   background: 'linear-gradient(180deg,#fff,#e9e9ee)', color: '#09090c', textTransform: 'none',

@@ -33,6 +33,13 @@
   max-width: 320px; font-size: 13px; font-weight: 600; line-height: 1.35;
   color: #ffb3b8; text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
 }
+/* Sugli episodi l'errore è un riquadro sotto il pulsante tondo: deve
+   leggersi (es. file MP4 non pronto su Bunny), non solo nel tooltip. */
+.dg-download-error--episode {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 3;
+  width: min(320px, 78vw); padding: 10px 12px; border-radius: 12px;
+  background: rgba(16, 16, 20, .94); border: 1px solid rgba(255, 179, 184, .35);
+}
 
 @media (max-width: 700px) {
   .dg-download--hero { flex: 1 1 auto; min-height: 54px; border-radius: 14px; }

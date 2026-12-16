@@ -3,18 +3,26 @@
  * Diritti Premium lato UI (la verità è il server: entitlements in
  * /api/auth/me e enforcement su sorgenti/download).
  *
- * Piani approvati da Andrea (15 dicembre 2026):
- * - Base 4,99 €: fino a 720p, 1 dispositivo, 1 pubblicità, niente download.
- * - Pro 7,99 €: fino a 1080p, 2 dispositivi, senza pubblicità, download 1080p.
- * - Unlimited 11,99 €: fino a 4K, dispositivi illimitati, senza pubblicità,
- *   download fino a 4K e accesso anticipato di 24 ore ai nuovi contenuti.
- * - Free: fino a 720p, 2 pubblicità, niente download.
+ * Piani approvati da Andrea (15 dicembre 2026), con Sconto Natale sul solo
+ * mensile (Base 3,99 invece di 4,99 €, Pro 6,49 invece di 7,99 €,
+ * Unlimited 9,99 invece di 11,99 €; 3/6/12 mesi invariati):
+ * - Base: fino a 720p, 1 dispositivo, 1 pubblicità, niente download,
+ *   novità dopo 24 ore.
+ * - Pro: fino a 1080p, 2 dispositivi, senza pubblicità, download 1080p,
+ *   novità dopo 24 ore.
+ * - Unlimited: fino a 4K, dispositivi illimitati, senza pubblicità,
+ *   download fino a 4K e novità subito, prime 24 ore solo per te.
+ * - Free: fino a 720p, 2 pubblicità, niente download, novità dopo 24 ore.
  * - Admin/superadmin: nessuna restrizione, uguali tra loro.
  */
 import { playbackQuality, userToken } from "src/hooks/useCurrentUser";
 import { parseAddedAt } from "./recentlyAdded";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
+
+/** Diciture novità uguali ovunque (card, scheda, badge, upsell, Premium). */
+export const EARLY_LABEL_UNLIMITED = "Novità subito, prime 24 ore solo per te";
+export const EARLY_LABEL_AFTER = "Novità dopo 24 ore";
 
 export function isAdminUser(user) {
   return user?.role === "admin" || user?.role === "superadmin";
@@ -50,7 +58,7 @@ export function planEntitlements(user) {
   };
 }
 
-/** Vero se l'accesso anticipato è ancora attivo (until nel futuro). */
+/** Vero se la finestra "novità subito" Unlimited è ancora attiva. */
 export function isEarlyAccessActive(until, now = Date.now()) {
   const time = parseAddedAt(until);
   return time !== null && time > now;
@@ -85,8 +93,22 @@ export class DownloadError extends Error {
 }
 
 /**
- * Chiede al backend l'URL MP4 Bunny autorizzato e avvia il download.
- * Il piano, il tetto qualità e l'accesso anticipato li verifica il server.
+ * Unico percorso di download accettato: quello backend con token firmato
+ * monouso. URL diretti (Bunny/HLS/.m3u8) vengono rifiutati: il link del
+ * file non deve mai essere mostrato né copiato, Chrome scarica da solo
+ * grazie al Content-Disposition del backend.
+ */
+const DOWNLOAD_FILE_PATH_RE = /^\/api\/premium\/download\/file\/[A-Za-z0-9._~-]+$/;
+
+export function isSafeDownloadPath(value) {
+  return typeof value === "string" && DOWNLOAD_FILE_PATH_RE.test(value);
+}
+
+/**
+ * Chiede al backend il percorso di download autorizzato e lo avvia.
+ * Il piano, il tetto qualità e l'accesso anticipato li verifica il server;
+ * il file MP4/originale arriva in streaming dal backend (niente blob in
+ * memoria, adatto a file da diversi GB).
  */
 export async function requestDownload({ mediaType, tmdbId, season, episode }) {
   const token = userToken();
@@ -105,7 +127,7 @@ export async function requestDownload({ mediaType, tmdbId, season, episode }) {
     },
   );
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data?.url) {
+  if (!response.ok || !isSafeDownloadPath(data?.download_url)) {
     const detail = (data && typeof data.detail === "object" && data.detail) || {};
     throw new DownloadError(
       detail.message || (typeof data?.detail === "string" ? data.detail
@@ -114,12 +136,18 @@ export async function requestDownload({ mediaType, tmdbId, season, episode }) {
     );
   }
   const anchor = document.createElement("a");
-  anchor.href = data.url;
+  anchor.href = `${API_URL}${data.download_url}`;
   anchor.download = data.filename || "";
-  anchor.target = "_blank";
   anchor.rel = "noopener noreferrer";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  return data;
+  // Il percorso con token non esce da qui: niente da mostrare o copiare.
+  return {
+    filename: data.filename || "",
+    quality_label: data.quality_label || "",
+    height: data.height ?? null,
+    kind: data.kind || "",
+    size_bytes: data.size_bytes ?? null,
+  };
 }

@@ -1,0 +1,89 @@
+// @ts-nocheck
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import fs from "fs";
+import path from "path";
+
+jest.mock("@mui/material/useMediaQuery", () => () => false);
+jest.mock("react-slick", () => () => null);
+jest.mock("./slick-slider/CustomNavigation", () => () => null);
+jest.mock("src/components/NetflixNavigationLink", () => () => null);
+jest.mock("src/components/VideoItemWithHover", () => () => (
+  <div data-testid="poster-card" />
+));
+jest.mock("src/hooks/useArtworkBatch", () => () => ({
+  isReady: () => true,
+  isFetching: false,
+  error: null,
+  data: {},
+  refetch: jest.fn(),
+}));
+
+import HomepageSlider from "./HomepageSlider";
+import Top10Row from "./Top10Row";
+
+async function render(node) {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const previous = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const root = createRoot(host);
+  await act(async () => { root.render(node); });
+  return {
+    host,
+    cleanup: async () => {
+      await act(async () => { root.unmount(); });
+      host.remove();
+      globalThis.IS_REACT_ACT_ENVIRONMENT = previous;
+    },
+  };
+}
+
+test("home: sezione con 1 titolo = solo fila poster, niente blocco in evidenza", async () => {
+  const { host, cleanup } = await render(
+    <HomepageSlider
+      title="Netflix"
+      items={[{ id: 1, type: "movie", title: "Titolo in evidenza", overview: "Descrizione lunga del titolo" }]}
+      minItems={1}
+    />
+  );
+  try {
+    expect(host.querySelectorAll('[data-testid="poster-card"]')).toHaveLength(1);
+    expect(host.querySelectorAll(".dg-sparse__item")).toHaveLength(1);
+    expect(host.querySelector('[data-testid="sparse-editorial-card"]')).toBeNull();
+    expect(host.textContent).toContain("Netflix");
+    expect(host.textContent).not.toContain("Scopri di più");
+    expect(host.textContent).not.toContain("Descrizione lunga del titolo");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("home: Top 10 rende numero dietro ogni poster", async () => {
+  const items = [1, 2, 3].map((id) => ({ id, type: "movie", title: `Titolo ${id}` }));
+  const { host, cleanup } = await render(<Top10Row title="Top 10 in Italia oggi" items={items} />);
+  try {
+    expect([...host.querySelectorAll(".t10__num")].map((el) => el.textContent)).toEqual(["1", "2", "3"]);
+    expect(host.querySelectorAll(".t10__poster [data-testid='poster-card']")).toHaveLength(3);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("home: CSS senza editoriale, poster Top 10 come le altre file e numero più grande in overlap", () => {
+  const sparse = fs.readFileSync(path.join(__dirname, "homepage-slider-sparse.css"), "utf8");
+  const top10 = fs.readFileSync(path.join(__dirname, "top10-row.css"), "utf8");
+  expect(sparse).not.toContain("dg-editorial");
+  // Desktop: stesse card visibili della fila standard (5,25 / 6,3 / 7,3).
+  expect(top10).toContain("--t10-poster: calc((96vw + 3.5px) / 5.25 - 7px)");
+  expect(top10).toContain("--t10-poster: calc((96vw + 3.5px) / 6.3 - 7px)");
+  expect(top10).toContain("--t10-poster: calc((96vw + 3.5px) / 7.3 - 7px)");
+  // Telefono: stessa larghezza di .dgr__item (42vw, min 148px, max 212px).
+  expect(top10).toContain("--t10-poster: clamp(148px, var(--dgm-card, 42vw), 212px)");
+  // Numero più grande di prima (2,02×poster), dietro e in overlap negativo:
+  // non può rimpicciolire il poster, che resta flex:none a --t10-poster.
+  const factor = Number(top10.match(/\.t10__num \{[^}]*font-size: calc\(var\(--t10-poster\) \* ([\d.]+)\)/s)?.[1]);
+  expect(factor).toBeGreaterThan(2.02);
+  expect(top10).toMatch(/\.t10__num \{[^}]*margin-right: calc\(var\(--t10-poster\) \* -\./s);
+  expect(top10).toContain(".t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }");
+});

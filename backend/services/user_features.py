@@ -38,7 +38,14 @@ ALIASES = {
     "discovery": "Discovery+", "netflix": "Netflix", "hbomax": "HBO Max", "max": "HBO Max", "mubi": "MUBI",
     "crunchyroll": "Crunchyroll", "plutotv": "Pluto TV",
 }
-SUFFIXES = (" standard with ads", " with ads", " amazon channel", " apple tv channel", " basic with ads")
+# Dal più lungo al più corto e applicati in loop: con l'ordine sbagliato
+# «Netflix basic with Ads» perdeva solo « with ads» e diventava la piattaforma
+# inesistente «Netflix basic», separata dalla fila Netflix.
+SUFFIXES = (" standard with ads", " basic with ads", " amazon channel", " apple tv channel",
+            " with ads", " basic", " standard")
+# Varianti TMDB con id proprio che sono la stessa piattaforma canonica.
+PROVIDER_ID_ALIASES = {1796: "Netflix"}  # Netflix basic with Ads
+PLATFORM_BY_ID = {**{pid: name for pid, name in PLATFORMS}, **PROVIDER_ID_ALIASES}
 
 
 def _norm(text) -> str:
@@ -49,13 +56,24 @@ def _norm(text) -> str:
 
 def platform_name(provider_name: str) -> str:
     """«HBO Max Amazon Channel» → «HBO Max»; «Amazon Prime Video» → «Prime Video»."""
-    raw = str(provider_name or "").strip()
-    low = raw.casefold()
-    for suffix in SUFFIXES:
-        if low.endswith(suffix):
-            raw = raw[: -len(suffix)]
-            break
+    raw = " ".join(str(provider_name or "").split())
+    changed = True
+    while changed:
+        changed = False
+        low = raw.casefold()
+        for suffix in SUFFIXES:
+            if low.endswith(suffix) and len(raw) > len(suffix):
+                raw = raw[: -len(suffix)].strip()
+                changed = True
+                break
     return ALIASES.get(_norm(raw), raw)
+
+
+def provider_platform(prov: dict) -> str:
+    """Piattaforma canonica di un provider TMDB IT: prima l'id (inequivocabile),
+    poi il nome normalizzato per canali/varianti con id proprio."""
+    by_id = PLATFORM_BY_ID.get(prov.get("provider_id"))
+    return by_id or platform_name(prov.get("provider_name"))
 
 
 def install_user_features(app, core):
@@ -117,7 +135,9 @@ def install_user_features(app, core):
 
     async def providers_of(kind: str, tmdb_id: int) -> list:
         """Piattaforme in abbonamento/gratis in Italia per un titolo (cache di 24 ore)."""
-        key = f"{kind}:{tmdb_id}"
+        # v2: scarta le liste in cache normalizzate con la vecchia logica dei
+        # suffissi («Netflix basic» ecc.), che resterebbero sbagliate 24 ore.
+        key = f"v2:{kind}:{tmdb_id}"
         doc = provider_cache.find_one({"_id": key})
         at = (doc or {}).get("at")
         if isinstance(at, datetime) and at.tzinfo is None:
@@ -129,7 +149,7 @@ def install_user_features(app, core):
         names = []
         for group in ("flatrate", "free", "ads"):
             for prov in sorted(italy.get(group) or [], key=lambda p: p.get("display_priority") or 99):
-                name = platform_name(prov.get("provider_name"))
+                name = provider_platform(prov)
                 if name and name not in names:
                     names.append(name)
         if data:

@@ -12,6 +12,21 @@
 
 export const RELEASES = [
   {
+    version: "2.48.3",
+    releasedAt: "2026-12-16T02:29:19Z",
+    title: "Admin come la home, download vero e Sconto Natale",
+    changes: [
+      { text: "**Richiedi un titolo** è più ricca: come funziona, statistiche reali e lista dei **titoli già richiesti** con stati e sostegni.", kind: "major" },
+      { text: "L'**Admin** è ora davvero nello stesso stile della home: vetro scuro, rosso, dropdown, effetti e animazioni in tutte le sezioni.", kind: "major" },
+      { text: "Il **download** scarica il file direttamente in Chrome: niente più link da copiare e niente link HLS.", kind: "major" },
+      { text: "Player più stabile alla **massima qualità del piano**, senza cali inutili nei primi secondi.", kind: "improve" },
+      { text: "File **piattaforme** con soli titoli reali di quella piattaforma, via il blocco in evidenza con «Scopri di più» e **Top 10** con numeri più grandi e poster grandi come gli altri.", kind: "improve" },
+      { text: "**Sconto Natale solo sul mensile**: Base 3,99 €, Pro 6,49 €, Unlimited 9,99 €. Percentuali durate reali e **4K** scritto giusto.", kind: "major" },
+      { text: "Unlimited: **Novità subito, prime 24 ore solo per te**. Base e Pro: **Novità dopo 24 ore**.", kind: "improve" },
+      { text: "La **Hero** passa dalla copertina al trailer senza fotogramma nero.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.2",
     releasedAt: "2026-12-16T01:30:50Z",
     title: "Qualità reale senza effetto motion blur",
@@ -38,7 +53,7 @@ export const RELEASES = [
       { text: "Nuova sezione **Richiedi un titolo** nel menu: cerca il film o la serie che manca, richiedilo e segui lo stato della richiesta finché non viene aggiunto.", kind: "major" },
       { text: "In home tornano **tutte le sezioni**: Appena aggiunti, Continua a guardare, I titoli del momento, **Top 10**, generi e piattaforme.", kind: "major" },
       { text: "La **Hero** mostra prima la copertina orizzontale intera in alta risoluzione con logo già incorporato, poi dopo pochi secondi parte il trailer con **luce ambientale** che si colora come i LED dietro il monitor.", kind: "major" },
-      { text: "Nuovo **Premium**: Base fino a 720p, Pro fino a 1080p con download, Unlimited fino a 4K con download e **accesso anticipato** ai nuovi contenuti.", kind: "major" },
+      { text: "Nuovo **Premium**: Base fino a 720p, Pro fino a 1080p con download, Unlimited fino a 4K con download e **novità subito, prime 24 ore solo per te**.", kind: "major" },
       { text: "Film ed episodi si possono **scaricare** secondo il piano, e l'**Admin** è rifatto nello stesso stile del sito.", kind: "major" },
     ],
   },

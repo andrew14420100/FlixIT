@@ -412,6 +412,14 @@
   -webkit-text-fill-color: transparent; color: transparent;
 }
 .pr-card__per { color: var(--pr-faint); font-size: 15px; font-weight: 650; }
+.pr-card__promo { margin: 10px 0 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pr-card__promo s, .pr-checkout__total s { color: var(--pr-faint); font-size: 17px; font-weight: 700; text-decoration-thickness: 2px; }
+.pr-card__promo-badge, .pr-checkout__promo-badge {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 850; letter-spacing: .02em; color: #2a1602;
+  background: linear-gradient(120deg, #b8860b, var(--pr-gold) 55%, #ffe1a1);
+  box-shadow: 0 4px 14px rgba(245, 196, 81, 0.35); white-space: nowrap;
+}
 .pr-card__total { margin: 12px 0 0; color: var(--pr-muted); font-size: 14.5px; line-height: 1.55; min-height: 44px; }
 .pr-card__total strong { color: #fff; }
 .pr-card__features {

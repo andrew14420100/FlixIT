@@ -6,7 +6,7 @@ import "./coming.css";
 import RecentlyAddedBadge from "./RecentlyAddedBadge";
 import { isRecentlyAdded, parseAddedAt, RECENTLY_ADDED_DAYS } from "src/utils/recentlyAdded";
 import { badgedCoverUrl } from "src/utils/compositeArtwork";
-import { isEarlyAccessActive } from "src/utils/premiumAccess";
+import { EARLY_LABEL_UNLIMITED, isEarlyAccessActive } from "src/utils/premiumAccess";
 
 interface Props {
   imageUrl?: string | null;
@@ -208,7 +208,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
       <a
         href={href}
         aria-label={title + (recent ? ", appena aggiunto" : "")
-          + (isEarlyAccessActive(earlyUntil) ? ", accesso anticipato Unlimited" : "")}
+          + (isEarlyAccessActive(earlyUntil) ? ", " + EARLY_LABEL_UNLIMITED.toLowerCase() : "")}
         data-uia="standard-card"
         className="netflix-standard-card-link"
         onClick={onClick}
@@ -271,7 +271,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
                 className={"dg-early-badge" + (recent || comingBadge ? " is-stacked" : "")}
                 data-testid="early-access-badge"
               >
-                Accesso anticipato
+                {EARLY_LABEL_UNLIMITED}
               </span>
             ) : null}
 

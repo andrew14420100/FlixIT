@@ -17,7 +17,7 @@ import { MAIN_PATH } from "src/constant";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import CustomVideoPlayer from "src/components/watch/CustomVideoPlayer";
 import { fetchTorrentSources } from "src/torrent/torrentStream";
-import { formatAvailableAt } from "src/utils/premiumAccess";
+import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED, formatAvailableAt } from "src/utils/premiumAccess";
 
 import { describeProblem, problemFromError, problemFromStatus } from "src/utils/playbackErrors";
 import type { PlaybackProblem } from "src/utils/playbackErrors";
@@ -608,7 +608,7 @@ function WatchPlayer({ nextEpisode }) {
             data-testid="stream-problem-title"
             sx={{ color: "#fff", fontWeight: 700, mb: 1.5, textAlign: "center" }}
           >
-            {streamState.status === "early" ? "Accesso anticipato Unlimited" : problem.title}
+            {streamState.status === "early" ? EARLY_LABEL_UNLIMITED : problem.title}
           </Typography>
           <Typography
             variant="body1"
@@ -620,7 +620,7 @@ function WatchPlayer({ nextEpisode }) {
             }}
           >
             {streamState.status === "early"
-              ? `Questo contenuto è appena stato aggiunto: per le prime 24 ore lo guardano solo Unlimited e gli amministratori. Per il tuo piano sarà disponibile ${formatAvailableAt(streamState.earlyAccess?.available_at)}.`
+              ? `Questo contenuto è appena stato aggiunto: con Unlimited lo guardi subito, prime 24 ore solo per loro. Per il tuo piano ${EARLY_LABEL_AFTER.toLowerCase()}: disponibile ${formatAvailableAt(streamState.earlyAccess?.available_at)}.`
               : problem.message}
           </Typography>
           <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", justifyContent: "center" }}>

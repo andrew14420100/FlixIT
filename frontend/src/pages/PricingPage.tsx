@@ -9,7 +9,9 @@
  * I prezzi arrivano sempre da /api/public/plans: qui nessuna cifra scritta a
  * mano, solo le caratteristiche fisse di ogni livello (Base fino a 720p,
  * Pro fino a 1080p con download, Unlimited fino a 4K con download 4K e
- * accesso anticipato di 24 ore), uguali per tutte le durate.
+ * novità subito), uguali per tutte le durate. Sconto Natale solo sul
+ * mensile: prezzo barrato e badge arrivano dai campi promo del piano
+ * (compare_at_price_cents/promo_label), il totale addebitato è price_cents.
  * Effetti solo CSS/canvas leggero, tutti spenti con prefers-reduced-motion.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +30,7 @@ import CardGiftcardRoundedIcon from "@mui/icons-material/CardGiftcardRounded";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel } from "src/hooks/useCurrentUser";
 import { Wordmark } from "src/components/Logo";
+import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED } from "src/utils/premiumAccess";
 import "./pricing-page.css";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
@@ -46,29 +49,33 @@ const PLAN_SPECS = [
     subtitle: "L'essenziale per guardare tutto il catalogo doveguardarlo.",
     quality: "Fino a 720p", devices: "1 dispositivo",
     ads: "1 pubblicità a contenuto", download: "Senza download",
-    early: "Novità dopo 24 ore", priority: "Livello 3",
+    early: EARLY_LABEL_AFTER, priority: "Livello 3",
   },
   {
     key: "pro", name: "Pro", featured: true,
     subtitle: "Qualità fino a 1080p, download e nessuna pubblicità.",
     quality: "Fino a 1080p", devices: "2 dispositivi",
     ads: "Senza pubblicità", download: "Download fino a 1080p",
-    early: "Novità dopo 24 ore", priority: "Livello 2",
+    early: EARLY_LABEL_AFTER, priority: "Livello 2",
   },
   {
     key: "unlimited", name: "Unlimited",
-    subtitle: "4K, download 4K, dispositivi illimitati e accesso anticipato.",
+    subtitle: "4K, download 4K, dispositivi illimitati e novità subito.",
     quality: "Fino a 4K", devices: "Dispositivi illimitati",
     ads: "Senza pubblicità", download: "Download fino a 4K",
-    early: "Accesso anticipato 24 ore", priority: "Livello 1",
+    early: EARLY_LABEL_UNLIMITED, priority: "Livello 1",
   },
 ];
 
+/* Nessuna percentuale di risparmio scritta a mano: la tab la calcola dai
+   prezzi reali di /api/public/plans (durationSaveHint), con lo stesso
+   arrotondamento delle card, così tab e card non possono divergere se i
+   prezzi salvati dall'admin differiscono dal catalogo seed. */
 const DURATION_OPTIONS = [
   { key: "month", label: "Mensile", shortLabel: "1 mese", months: 1 },
-  { key: "quarter", label: "3 mesi", shortLabel: "3 mesi", months: 3, saveHint: "circa −15%" },
-  { key: "half", label: "6 mesi", shortLabel: "6 mesi", months: 6, saveHint: "circa −33%" },
-  { key: "year", label: "Annuale", shortLabel: "12 mesi", months: 12, saveHint: "circa −33%" },
+  { key: "quarter", label: "3 mesi", shortLabel: "3 mesi", months: 3 },
+  { key: "half", label: "6 mesi", shortLabel: "6 mesi", months: 6 },
+  { key: "year", label: "Annuale", shortLabel: "12 mesi", months: 12 },
 ];
 
 /* Badge testuali stilizzati (niente loghi scaricati): i marchi restano dei
@@ -117,7 +124,7 @@ function attachAdminPlans(plans, durationKey) {
   }));
 }
 
-function priceBreakdown(plan, duration, monthlyPlan) {
+export function priceBreakdown(plan, duration, monthlyPlan) {
   const totalCents = Math.max(0, Number(plan?.price_cents || 0));
   const months = Math.max(1, Number(duration?.months || 1));
   const effectiveMonthlyCents = totalCents / months;
@@ -127,6 +134,50 @@ function priceBreakdown(plan, duration, monthlyPlan) {
   const discountPercent = savingsCents > 0 && fullTotalCents > 0
     ? Math.round((savingsCents / fullTotalCents) * 100) : 0;
   return { totalCents, months, effectiveMonthlyCents, referenceMonthlyCents, fullTotalCents, savingsCents, discountPercent, discounted: discountPercent > 0 };
+}
+
+/**
+ * Testo risparmio della tab durata, calcolato piano per piano dai prezzi
+ * reali (totale periodo vs mensile dello stesso livello × mesi), con lo
+ * stesso arrotondamento intero mostrato sulle card: se tutti i piani
+ * risparmiano uguale mostra quel valore, se differiscono mostra
+ * l'intervallo (es. card −20%/−19%/−20% → tab "−19% / −20%"), e senza
+ * prezzi caricati o senza risparmio non promette nessuna percentuale.
+ */
+export function durationSaveHint(plans, duration) {
+  if (!duration || Number(duration.months || 1) <= 1) return "nessun vincolo";
+  const monthlyByKey = Object.fromEntries(
+    attachAdminPlans(plans || [], "month").map((slot) => [slot.key, slot.adminPlan]),
+  );
+  const percents = attachAdminPlans(plans || [], duration.key)
+    .filter((slot) => slot.adminPlan?.id && Number(monthlyByKey[slot.key]?.price_cents || 0) > 0)
+    .map((slot) => priceBreakdown(slot.adminPlan, duration, monthlyByKey[slot.key]).discountPercent);
+  if (!percents.length) return "pagamento unico";
+  const min = Math.min(...percents);
+  const max = Math.max(...percents);
+  if (max <= 0) return "pagamento unico";
+  if (min === max) return `−${min}%`;
+  if (min <= 0) return `fino a −${max}%`;
+  return `−${min}% / −${max}%`;
+}
+
+/**
+ * Sconto Natale: solo piano da 1 mese con compare_at_price_cents maggiore
+ * del prezzo addebitato (price_cents). Restituisce prezzo barrato ed
+ * etichetta badge, oppure null (durate 3/6/12 mesi sempre senza promo).
+ */
+export function christmasPromo(plan, duration) {
+  if (!plan?.id || Number(duration?.months || 1) !== 1) return null;
+  const compareAtCents = Number(plan.compare_at_price_cents || 0);
+  const priceCents = Number(plan.price_cents || 0);
+  if (!(compareAtCents > priceCents && priceCents > 0)) return null;
+  return { compareAtCents, label: String(plan.promo_label || "Sconto Natale") };
+}
+
+/** "Qualità fino a 4K": abbassa solo la prima lettera, mai la K di 4K. */
+export function planQualityLabel(quality) {
+  const text = String(quality || "").replace(/4k/gi, "4K");
+  return `Qualità ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
 const FAQS = [
@@ -140,7 +191,7 @@ const FAQS = [
   },
   {
     question: "Che differenza c'è tra Base, Pro e Unlimited?",
-    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Base (4,99 €/mese) guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto e senza download. Pro (7,99 €/mese) sale fino a 1080p su 2 dispositivi, toglie la pubblicità e aggiunge il download fino a 1080p. Unlimited (11,99 €/mese) arriva fino a 4K su dispositivi illimitati, senza pubblicità, con download fino a 4K e accesso anticipato di 24 ore ai nuovi contenuti.",
+    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Con lo Sconto Natale il mensile costa Base 3,99 € invece di 4,99 €, Pro 6,49 € invece di 7,99 € e Unlimited 9,99 € invece di 11,99 € (le durate da 3, 6 e 12 mesi restano invariate). Base guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto, senza download e novità dopo 24 ore. Pro sale fino a 1080p su 2 dispositivi, toglie la pubblicità, aggiunge il download fino a 1080p e novità dopo 24 ore. Unlimited arriva fino a 4K su dispositivi illimitati, senza pubblicità, con download fino a 4K e novità subito, prime 24 ore solo per te.",
   },
   {
     question: "La qualità 4K è sempre disponibile?",
@@ -148,7 +199,7 @@ const FAQS = [
   },
   {
     question: "Posso cambiare piano o durata?",
-    answer: "Sì: acquista il nuovo piano quando vuoi, il periodo si somma a quello rimasto e da subito valgono qualità, dispositivi, pubblicità, download e accesso anticipato del piano più recente.",
+    answer: "Sì: acquista il nuovo piano quando vuoi, il periodo si somma a quello rimasto e da subito valgono qualità, dispositivi, pubblicità, download e novità (subito con Unlimited, dopo 24 ore con Base e Pro) del piano più recente.",
   },
   {
     question: "Devo avere un account?",
@@ -160,7 +211,7 @@ const FAQS = [
   },
   {
     question: "Cosa succede alla scadenza?",
-    answer: "Torni al piano gratuito: continui a guardare il catalogo fino a 720p con 2 pubblicità a contenuto, ma perdi qualità superiore, download, accesso anticipato e gli altri vantaggi Premium. Puoi riattivarlo in qualsiasi momento da questa pagina.",
+    answer: "Torni al piano gratuito: continui a guardare il catalogo fino a 720p con 2 pubblicità a contenuto e novità dopo 24 ore, ma perdi qualità superiore, download, novità subito e gli altri vantaggi Premium. Puoi riattivarlo in qualsiasi momento da questa pagina.",
   },
 ];
 
@@ -341,6 +392,7 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
   const plan = slot.adminPlan;
   const available = Boolean(plan?.id);
   const pricing = priceBreakdown(plan, duration, monthlyPlan);
+  const promo = available ? christmasPromo(plan, duration) : null;
   return (
     <article
       className={`pr-card${slot.featured ? " is-featured" : ""}${active ? " is-active" : ""}${available ? "" : " is-unavailable"}`}
@@ -361,6 +413,12 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
           <span className="pr-card__amount" data-testid={`premium-price-${slot.key}`}>—</span>
         )}
       </div>
+      {promo ? (
+        <p className="pr-card__promo" data-testid={`premium-promo-${slot.key}`}>
+          <s>{euro(promo.compareAtCents)}</s>
+          <span className="pr-card__promo-badge">{promo.label}</span>
+        </p>
+      ) : null}
       <p className="pr-card__total">
         {available
           ? (duration.months > 1
@@ -372,7 +430,7 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
 
       <ul className="pr-card__features">
         <li><CheckRoundedIcon aria-hidden="true" /> Catalogo vastissimo, sempre in crescita</li>
-        <li><CheckRoundedIcon aria-hidden="true" /> Qualità {slot.quality.toLowerCase()}</li>
+        <li><CheckRoundedIcon aria-hidden="true" /> {planQualityLabel(slot.quality)}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.devices}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.ads}</li>
         <li><CheckRoundedIcon aria-hidden="true" /> {slot.download}</li>
@@ -432,12 +490,17 @@ export function Component() {
     () => Object.fromEntries(monthlySlots.map((slot) => [slot.key, slot.adminPlan])),
     [monthlySlots],
   );
+  const durationHints = useMemo(
+    () => Object.fromEntries(DURATION_OPTIONS.map((item) => [item.key, durationSaveHint(plans || [], item)])),
+    [plans],
+  );
   const selectedSlot = slots.find((slot) => slot.key === selectedKey) || slots[0] || null;
   const selectedPlan = selectedSlot?.adminPlan || null;
   const selectedPricing = priceBreakdown(
     selectedPlan, duration, selectedSlot ? monthlyPlanByKey[selectedSlot.key] : null,
   );
   const hasAvailablePlan = slots.some((slot) => slot.adminPlan?.id);
+  const selectedPromo = christmasPromo(selectedPlan, duration);
 
   useEffect(() => {
     if (plans === null || selectedPlan?.id) return;
@@ -502,8 +565,9 @@ export function Component() {
             Fatti un regalo: i grandi titoli di <strong>Netflix, Prime Video, HBO Max</strong> e
             delle altre piattaforme più amate, in un unico catalogo <strong>vastissimo e in
             continua crescita</strong>, con qualità <strong>fino a 4K</strong>, download fino a 4K,
-            dispositivi illimitati e <strong>accesso anticipato di 24 ore</strong> ai nuovi contenuti
-            con Unlimited. Paghi solo il periodo che scegli: <strong>nessun rinnovo automatico</strong>.
+            dispositivi illimitati e, con Unlimited, <strong>novità subito, prime 24 ore solo per te</strong>
+            (con Base e Pro novità dopo 24 ore). Sconto Natale sul mensile: paghi solo il periodo
+            che scegli, <strong>nessun rinnovo automatico</strong>.
           </p>
           <div className="pr-hero__actions">
             <button type="button" className="pr-btn pr-btn--primary pr-btn--shimmer" onClick={scrollToPlans}>
@@ -574,10 +638,11 @@ export function Component() {
                 role="tab"
                 aria-selected={durationKey === item.key}
                 className={`pr-duration${durationKey === item.key ? " is-active" : ""}`}
+                data-testid={`premium-duration-${item.key}`}
                 onClick={() => selectDuration(item.key)}
               >
                 <span>{item.label}</span>
-                {item.saveHint ? <small>{item.saveHint}</small> : <small>nessun vincolo</small>}
+                <small>{durationHints[item.key]}</small>
               </button>
             ))}
           </div>
@@ -625,6 +690,10 @@ export function Component() {
               {selectedPlan?.id ? (
                 <p className="pr-checkout__total">
                   Totale da pagare ora: <strong>{euro(selectedPricing.totalCents)}</strong>
+                  {selectedPromo ? (
+                    <> <s>{euro(selectedPromo.compareAtCents)}</s>{" "}
+                      <span className="pr-checkout__promo-badge">{selectedPromo.label}</span></>
+                  ) : null}
                   {duration.months > 1
                     ? <> per {duration.shortLabel} ({euro(selectedPricing.effectiveMonthlyCents)}/mese
                         {selectedPricing.discounted ? <>, risparmi {euro(selectedPricing.savingsCents)}</> : null})</>
@@ -698,7 +767,7 @@ export function Component() {
               </tbody>
             </table>
           </div>
-          <p className="pr-compare__note">Priorità: il livello 1 è il più alto. La qualità effettiva dipende anche dal titolo e dalla connessione; i nuovi contenuti sono in accesso anticipato Unlimited per le prime 24 ore, poi aperti a tutti i piani.</p>
+          <p className="pr-compare__note">Priorità: il livello 1 è il più alto. La qualità effettiva dipende anche dal titolo e dalla connessione; le novità sono subito, prime 24 ore solo per Unlimited, mentre con Base, Pro e il piano gratuito arrivano dopo 24 ore.</p>
         </div>
       </section>
 

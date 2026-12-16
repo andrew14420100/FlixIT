@@ -37,27 +37,38 @@ def test_seed_creates_full_catalog_once():
     assert len(plans.docs) == 12
     by_id = {d["id"]: d for d in plans.docs}
     # price_cents è il totale del periodo, non la tariffa mensile.
-    assert by_id["base-mensile"]["price_cents"] == 499
+    # Sconto Natale solo sul mensile: 3,99/6,49/9,99 invece di
+    # 4,99/7,99/11,99 (barrato in compare_at_price_cents); 3/6/12 invariati.
+    assert by_id["base-mensile"]["price_cents"] == 399
+    assert by_id["base-mensile"]["compare_at_price_cents"] == 499
+    assert by_id["base-mensile"]["promo_label"] == "Sconto Natale"
     assert by_id["base-3-mesi"]["price_cents"] == 1299
     assert by_id["base-6-mesi"]["price_cents"] == 1999
     assert by_id["base-annuale"]["price_cents"] == 3999
-    assert by_id["pro-mensile"]["price_cents"] == 799
+    assert by_id["pro-mensile"]["price_cents"] == 649
+    assert by_id["pro-mensile"]["compare_at_price_cents"] == 799
     assert by_id["pro-annuale"]["price_cents"] == 6399
-    assert by_id["unlimited-mensile"]["price_cents"] == 1199
+    assert by_id["unlimited-mensile"]["price_cents"] == 999
+    assert by_id["unlimited-mensile"]["compare_at_price_cents"] == 1199
     assert by_id["unlimited-annuale"]["price_cents"] == 9599
+    for plan_id in ("base-3-mesi", "base-6-mesi", "base-annuale",
+                    "pro-3-mesi", "unlimited-6-mesi"):
+        assert by_id[plan_id]["compare_at_price_cents"] is None
+        assert by_id[plan_id]["promo_label"] == ""
     assert by_id["pro-3-mesi"]["duration_days"] == 90
     assert by_id["pro-3-mesi"]["name"] == "Pro · 3 mesi"
     assert any(f.startswith("__monthly_price_cents=") for f in by_id["pro-3-mesi"]["features"])
     # Specifiche approvate: Base 720p senza download, Pro 1080p + download
-    # 1080p, Unlimited 4K + download 4K + accesso anticipato.
+    # 1080p, Unlimited 4K + download 4K + novità subito.
     assert "Fino a 720p" in by_id["base-mensile"]["features"]
     assert "Senza download" in by_id["base-mensile"]["features"]
     assert "Fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Download fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Fino a 4K" in by_id["unlimited-mensile"]["features"]
     assert "Download fino a 4K" in by_id["unlimited-mensile"]["features"]
-    assert any("Accesso anticipato" in f for f in by_id["unlimited-mensile"]["features"])
-    assert not any("Accesso anticipato" in f for f in by_id["pro-mensile"]["features"])
+    assert "Novità subito, prime 24 ore solo per te" in by_id["unlimited-mensile"]["features"]
+    assert "Novità dopo 24 ore" in by_id["base-mensile"]["features"]
+    assert "Novità dopo 24 ore" in by_id["pro-mensile"]["features"]
 
 
 def test_seed_never_overwrites_or_duplicates_admin_plans():
@@ -102,13 +113,55 @@ def test_refresh_updates_only_seeded_plan_specs():
     assert "Download fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Fino a 4K" in by_id["unlimited-annuale"]["features"]
     assert "Download fino a 4K" in by_id["unlimited-annuale"]["features"]
-    assert any("Accesso anticipato" in f for f in by_id["unlimited-annuale"]["features"])
+    assert "Novità subito, prime 24 ore solo per te" in by_id["unlimited-annuale"]["features"]
+    assert "Novità dopo 24 ore" in by_id["base-mensile"]["features"]
     assert not any("Prime Visioni" in f for d in plans.docs[:3] for f in d["features"])
     assert any("piattaforme" in f for f in by_id["base-mensile"]["features"])
     # Prezzi intatti e piano admin mai toccato; secondo giro idempotente.
     assert by_id["base-mensile"]["price_cents"] == 499
     assert by_id["admin1"]["features"] == ["Prime Visioni e Cinema d'Autore", "Fino a 720p"]
     assert premium.refresh_seeded_plan_features(plans, "2026-12-13T12:00:00+00:00") == 0
+
+
+def test_christmas_promo_migrates_only_known_monthly_defaults():
+    existing = [
+        # Mensili ai prezzi default noti (seed/configuratore): scontati.
+        {"id": "base-mensile", "name": "Base · Mensile", "price_cents": 499,
+         "duration_days": 30, "active": True,
+         "features": ["Fino a 720p", "__monthly_price_cents=499"]},
+        {"id": "admin-pro", "name": "Pro · Mensile", "price_cents": 799,
+         "duration_days": 30, "active": True, "features": []},
+        {"id": "unlimited-mensile", "name": "Unlimited · Mensile",
+         "price_cents": 1199, "duration_days": 30, "active": True,
+         "features": ["__monthly_price_cents=1199"]},
+        # Prezzo scelto dall'admin: mai sovrascritto.
+        {"id": "custom", "name": "Base · Mensile", "price_cents": 599,
+         "duration_days": 30, "active": True, "features": []},
+        # Durate lunghe invariate anche al prezzo "da mensile".
+        {"id": "base-6-mesi", "name": "Base · 6 mesi", "price_cents": 2394,
+         "duration_days": 180, "active": True, "features": []},
+        {"id": "pro-3-mesi", "name": "Pro · 3 mesi", "price_cents": 799,
+         "duration_days": 90, "active": True, "features": []},
+    ]
+    plans = FakePlans(existing)
+    assert premium.apply_christmas_monthly_promo(plans, "2026-12-16T00:00:00+00:00") == 3
+    by_id = {d["id"]: d for d in plans.docs}
+    # price_cents scontato = importo addebitato al checkout Stripe/PayPal.
+    assert by_id["base-mensile"]["price_cents"] == 399
+    assert by_id["base-mensile"]["compare_at_price_cents"] == 499
+    assert by_id["base-mensile"]["promo_label"] == "Sconto Natale"
+    assert "__monthly_price_cents=399" in by_id["base-mensile"]["features"]
+    assert by_id["admin-pro"]["price_cents"] == 649
+    assert by_id["admin-pro"]["compare_at_price_cents"] == 799
+    assert by_id["unlimited-mensile"]["price_cents"] == 999
+    assert by_id["unlimited-mensile"]["compare_at_price_cents"] == 1199
+    assert by_id["custom"]["price_cents"] == 599
+    assert "compare_at_price_cents" not in by_id["custom"]
+    assert by_id["base-6-mesi"]["price_cents"] == 2394
+    assert by_id["pro-3-mesi"]["price_cents"] == 799
+    # Idempotente: secondo giro non tocca nulla.
+    assert premium.apply_christmas_monthly_promo(plans, "2026-12-16T01:00:00+00:00") == 0
+    assert {d["id"]: d for d in plans.docs}["base-mensile"]["price_cents"] == 399
 
 
 def _video(status, progress, resolutions="720p,1080p"):

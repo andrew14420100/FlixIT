@@ -352,13 +352,13 @@ const HeroPage: React.FC = () => {
               onChange={(_, v) => setSelectMode(v)}
               sx={{
                 mb: 3,
-                '& .MuiTab-root': {
+                '& .DgTab-root': {
                   textTransform: 'none',
                   fontWeight: 600,
                   minHeight: 44,
                 },
                 '& .Mui-selected': { color: '#e50914 !important' },
-                '& .MuiTabs-indicator': { bgcolor: '#e50914' },
+                '& .DgTabs-indicator': { bgcolor: '#e50914' },
               }}
             >
               <Tab value="catalog" label="Dal Catalogo" />
@@ -403,7 +403,7 @@ const HeroPage: React.FC = () => {
                       bgcolor: tmdbSearchType === 'movie' ? '#e50914' : 'rgba(255,255,255,0.06)',
                       color: tmdbSearchType === 'movie' ? '#fff' : 'grey.400',
                       fontWeight: 600,
-                      '& .MuiChip-icon': { color: 'inherit' },
+                      '& .DgChip-icon': { color: 'inherit' },
                     }}
                   />
                   <Chip
@@ -414,7 +414,7 @@ const HeroPage: React.FC = () => {
                       bgcolor: tmdbSearchType === 'tv' ? '#e50914' : 'rgba(255,255,255,0.06)',
                       color: tmdbSearchType === 'tv' ? '#fff' : 'grey.400',
                       fontWeight: 600,
-                      '& .MuiChip-icon': { color: 'inherit' },
+                      '& .DgChip-icon': { color: 'inherit' },
                     }}
                   />
                 </Box>

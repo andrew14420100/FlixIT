@@ -228,7 +228,7 @@ const MenuPage: React.FC = () => {
                   <Tooltip title="Sposta giù" placement="left"><span><IconButton size="small" onClick={() => handleMove(index, 'down')} disabled={index === menuItems.length - 1} sx={{ borderRadius: 0, color: 'grey.500', py: 0.5, '&:hover': { color: '#fff', bgcolor: 'rgba(255,255,255,0.1)' }, '&.Mui-disabled': { color: 'grey.800' } }}><KeyboardArrowDownIcon fontSize="small" /></IconButton></span></Tooltip>
                 </Box>
                 <Tooltip title={item.active ? 'Nascondi' : 'Mostra'}>
-                  <Switch checked={item.active} onChange={() => handleToggle(item)} sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: '#22c55e' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#22c55e' } }} />
+                  <Switch checked={item.active} onChange={() => handleToggle(item)} sx={{ '& .DgSwitch-switchBase.Mui-checked': { color: '#fff' }, '& .DgSwitch-switchBase.Mui-checked + .DgSwitch-track': { bgcolor: '#e50914' } }} />
                 </Tooltip>
               </Box>
             </Box>
@@ -241,8 +241,8 @@ const MenuPage: React.FC = () => {
         <DialogTitle sx={{ color: '#fff', fontWeight: 700 }}>{editingItem ? 'Modifica Voce Menu' : 'Nuova Voce Menu'}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
-            <TextField label="Nome" value={formName} onChange={(e) => setFormName(e.target.value)} fullWidth placeholder="Es: Serie TV" sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' } }} />
-            <TextField label="Percorso (URL)" value={formPath} onChange={(e) => setFormPath(e.target.value)} fullWidth placeholder="Es: /serie-tv" sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' } }} />
+            <TextField label="Nome" value={formName} onChange={(e) => setFormName(e.target.value)} fullWidth placeholder="Es: Serie TV" sx={{ '& .DgOutlinedInput-root': { bgcolor: 'rgba(255,255,255,.055)' } }} />
+            <TextField label="Percorso (URL)" value={formPath} onChange={(e) => setFormPath(e.target.value)} fullWidth placeholder="Es: /serie-tv" sx={{ '& .DgOutlinedInput-root': { bgcolor: 'rgba(255,255,255,.055)' } }} />
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 1 }}>

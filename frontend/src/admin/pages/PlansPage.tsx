@@ -39,7 +39,7 @@ const PLAN_TYPES = {
     defaults: { quality: '1080p', devices: '2', ads: 'none', priority: '2' },
   },
   unlimited: {
-    key: 'unlimited', label: 'Unlimited', description: 'Fino a 4K, download 4K, dispositivi illimitati e accesso anticipato di 24 ore.', badge: '', order: 30,
+    key: 'unlimited', label: 'Unlimited', description: 'Fino a 4K, download 4K, dispositivi illimitati e novità subito, prime 24 ore solo per te.', badge: '', order: 30,
     defaults: { quality: '4k', devices: 'unlimited', ads: 'none', priority: '1' },
   },
 };
@@ -141,7 +141,7 @@ function featureStrings(form) {
     optionLabel(DEVICE_OPTIONS, form.devices),
     optionLabel(ADS_OPTIONS, form.ads),
     download,
-    ...(form.planType === 'unlimited' ? ['Accesso anticipato 24 ore ai nuovi contenuti'] : []),
+    form.planType === 'unlimited' ? 'Novità subito, prime 24 ore solo per te' : 'Novità dopo 24 ore',
     `Priorità ${optionLabel(PRIORITY_OPTIONS, form.priority).toLowerCase()}`,
   ].filter(Boolean);
 }
@@ -154,6 +154,8 @@ function buildForm(planType = 'pro', durationKey = 'month', monthlyPriceCents = 
     planType: type.key,
     durationKey,
     monthly_price_cents: Number(monthlyPriceCents) || 0,
+    compare_at_price_cents: Number(source?.compare_at_price_cents || 0) || null,
+    promo_label: source?.promo_label || '',
     active: Boolean(active),
     ...selections,
   };
@@ -164,6 +166,10 @@ function payloadFromForm(form) {
   const duration = DURATIONS[form.durationKey] || DURATIONS.month;
   const monthlyCents = Math.max(0, Math.round(Number(form.monthly_price_cents) || 0));
   const totalCents = totalPriceFromMonthly(monthlyCents, form.durationKey);
+  // Sconto Natale: la promo resta solo sul mensile e finché il prezzo
+  // barrato supera quello addebitato; cambiando prezzo/durata si azzera.
+  const compareAt = Number(form.compare_at_price_cents || 0);
+  const promo = duration.months === 1 && compareAt > totalCents;
   return {
     name: `${type.label} · ${duration.label}`,
     description: type.description,
@@ -175,6 +181,8 @@ function payloadFromForm(form) {
     features: [...featureStrings(form), `${MONTHLY_META_PREFIX}${monthlyCents}`],
     active: Boolean(form.active),
     order: type.order,
+    compare_at_price_cents: promo ? compareAt : null,
+    promo_label: promo ? (form.promo_label || 'Sconto Natale') : '',
   };
 }
 
@@ -190,6 +198,8 @@ function existingPlanPayload(plan, overrides = {}) {
     features: Array.isArray(plan.features) ? plan.features : [],
     active: Boolean(plan.active),
     order: Number(plan.order) || 0,
+    compare_at_price_cents: plan.compare_at_price_cents ?? null,
+    promo_label: plan.promo_label || '',
     ...overrides,
   };
 }
@@ -321,6 +331,12 @@ const PlansPage: React.FC = () => {
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography data-testid={`plan-row-price-${p.id}`} sx={{ color: '#fff', fontWeight: 800, fontSize: 22 }}>{euro(monthlyCents, p.currency)}</Typography>
                   <Typography sx={{ color: 'rgba(255,255,255,.42)', fontSize: 11.5 }}>/ mese</Typography>
+                  {pDuration.months === 1 && Number(p.compare_at_price_cents || 0) > totalCents && (
+                    <Typography sx={{ color: '#f5c451', fontSize: 11.5, fontWeight: 700 }}>
+                      <s style={{ color: 'rgba(255,255,255,.42)' }}>{euro(p.compare_at_price_cents, p.currency)}</s>{' '}
+                      {p.promo_label || 'Sconto Natale'}
+                    </Typography>
+                  )}
                 </Box>
               </Box>
 
