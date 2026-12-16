@@ -16,6 +16,7 @@ import useHlsCatalog from "src/hooks/useHlsCatalog";
 import { MyPlatformMark } from "src/components/myPlatforms/MyPlatforms";
 import { providersOf, requestProviders, onProviders, keyOf as providerKey } from "src/store/userFeatures";
 import NetflixStandardCard from "./NetflixStandardCard";
+import { canonicalPlatformName } from "src/utils/homeSections";
 import HoverTrailerOverlay from "./HoverTrailerOverlay";
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
   artworkContext?: string;
   /** Didascalia titolo/meta sotto il poster (off in Top 10, dove c'è il numero). */
   caption?: boolean;
+  /** Piattaforma della fila/pagina che ospita la card, se nota. */
+  platformName?: string;
 }
 
 const TRAILER_HOVER_DELAY_MS = 2000;
@@ -81,7 +84,7 @@ function unique(values: Array<string | null | undefined>) {
   });
 }
 
-export default function VideoItemWithHover({ video, mediaType, watch, suppressHover = false, caption = true }: Props) {
+export default function VideoItemWithHover({ video, mediaType, watch, suppressHover = false, caption = true, platformName }: Props) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:899px)");
   // Le card sono sempre poster verticali (TMDB, titolo stampato), anche su desktop.
@@ -235,8 +238,14 @@ export default function VideoItemWithHover({ video, mediaType, watch, suppressHo
     return onProviders(() => providersTick((n) => n + 1));
   }, [caption, nearViewport, intent, open, typeSlug, id]);
   const captionYear = String(video?.year || video?.release_date || video?.first_air_date || "").slice(0, 4);
-  const captionPlatform = video?.coming?.platform || video?.platform || video?.provider
-    || (providersOf(providerKey(typeSlug, id)) || [])[0] || "";
+  // In una fila piattaforma vince la piattaforma della fila (titoli
+  // multi-piattaforma inclusi); fuori fila vince il primo provider IT reale,
+  // mai un campo catalogo/coming potenzialmente vecchio.
+  const captionPlatform = canonicalPlatformName(
+    platformName || video?.row_platform
+    || (providersOf(providerKey(typeSlug, id)) || [])[0]
+    || video?.coming?.platform || video?.platform || video?.provider || ""
+  );
   const captionMeta = [/^\d{4}$/.test(captionYear) ? captionYear : "", typeSlug === "tv" ? "Serie TV" : "Film", captionPlatform]
     .filter(Boolean).join(" · ");
   const detailHref = `/${MAIN_PATH.browse}/${typeSlug}/${id}`;

@@ -19,6 +19,8 @@ export type HomeRow = {
   section_type: string;
   genre_id?: number;
   items: any[];
+  /** Candidati ordinati oltre `items` (Top 10: riserve se una locandina manca). */
+  candidates?: any[];
 };
 
 export function homeItemKey(item: any): string {
@@ -55,6 +57,12 @@ const PLATFORM_ALIASES: Record<string, string> = {
   crunchyroll: "Crunchyroll",
   plutotv: "Pluto TV",
 };
+
+export const KNOWN_PLATFORMS = new Set([
+  "Netflix", "Prime Video", "Disney+", "Apple TV", "HBO Max", "NOW", "Sky Go",
+  "Paramount+", "RaiPlay", "Mediaset Infinity", "TIMVISION", "Discovery+",
+  "MUBI", "Crunchyroll", "Pluto TV",
+]);
 
 const PLATFORM_SUFFIXES = [
   " standard with ads",
@@ -178,13 +186,23 @@ export function buildHomeSections({
   });
 
   // Top 10: classifica TMDB Italia per i titoli guardabili, riempita con i
-  // meglio votati del catalogo fino a 10 (o a quanti ne esistono).
+  // meglio votati del catalogo. `items` sono i primi 10, `candidates` porta
+  // anche le riserve ordinate: se in rendering una locandina non è pronta
+  // (o un filtro toglie un titolo) Top10Row pesca l'11°, il 12°… invece di
+  // mostrare 9 card con un numero mancante. Nessun titolo viene escluso
+  // per accesso anticipato: resta in classifica con il suo badge.
   const top10Row = rowOf("top10");
+  const top10Candidates = mergeUnique(
+    30,
+    inCatalog(top10Row?.items || []),
+    catalog.slice().sort(byRating)
+  );
   rows.push({
     key: "top10",
     name: top10Row?.name || "Top 10 in Italia oggi",
     section_type: "top10",
-    items: mergeUnique(10, inCatalog(top10Row?.items || []), catalog.slice().sort(byRating)),
+    items: top10Candidates.slice(0, 10),
+    candidates: top10Candidates,
   });
 
   // Generi: ordine canonico del bootstrap, appartenenza da genre_ids del
@@ -244,7 +262,9 @@ export function buildHomeSections({
     const byPlatform = new Map<string, any[]>();
     for (const item of catalog.slice().sort(byPopularity)) {
       const names = new Set(
-        (providersByKey[homeItemKey(item)] || []).map(canonicalPlatformName).filter(Boolean)
+        (providersByKey[homeItemKey(item)] || [])
+          .map(canonicalPlatformName)
+          .filter((name) => KNOWN_PLATFORMS.has(name))
       );
       for (const name of Array.from(names)) {
         if (!byPlatform.has(name)) byPlatform.set(name, []);
@@ -261,7 +281,10 @@ export function buildHomeSections({
           key: `platform-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
           name,
           section_type: "platform",
-          items: mergeUnique(20, items),
+          // La card deve dichiarare la piattaforma di QUESTA fila: un titolo
+          // multi-piattaforma (es. Prime Video + NOW) nella fila NOW non può
+          // portare l'etichetta del primo provider IT (Prime Video).
+          items: mergeUnique(20, items).map((item) => ({ ...item, row_platform: name })),
         });
       });
   }

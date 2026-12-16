@@ -46,6 +46,7 @@ SUFFIXES = (" standard with ads", " basic with ads", " amazon channel", " apple 
 # Varianti TMDB con id proprio che sono la stessa piattaforma canonica.
 PROVIDER_ID_ALIASES = {1796: "Netflix"}  # Netflix basic with Ads
 PLATFORM_BY_ID = {**{pid: name for pid, name in PLATFORMS}, **PROVIDER_ID_ALIASES}
+KNOWN_PLATFORMS = {name for _, name in PLATFORMS}
 
 
 def _norm(text) -> str:
@@ -135,9 +136,9 @@ def install_user_features(app, core):
 
     async def providers_of(kind: str, tmdb_id: int) -> list:
         """Piattaforme in abbonamento/gratis in Italia per un titolo (cache di 24 ore)."""
-        # v2: scarta le liste in cache normalizzate con la vecchia logica dei
-        # suffissi («Netflix basic» ecc.), che resterebbero sbagliate 24 ore.
-        key = f"v2:{kind}:{tmdb_id}"
+        # v3: scarta le liste in cache precedenti (suffissi «Netflix basic» e
+        # provider non canonici), che resterebbero sbagliate 24 ore.
+        key = f"v3:{kind}:{tmdb_id}"
         doc = provider_cache.find_one({"_id": key})
         at = (doc or {}).get("at")
         if isinstance(at, datetime) and at.tzinfo is None:
@@ -150,7 +151,9 @@ def install_user_features(app, core):
         for group in ("flatrate", "free", "ads"):
             for prov in sorted(italy.get(group) or [], key=lambda p: p.get("display_priority") or 99):
                 name = provider_platform(prov)
-                if name and name not in names:
+                # Solo piattaforme canoniche note: un provider IT sconosciuto
+                # non deve creare una fila né far entrare il titolo altrove.
+                if name in KNOWN_PLATFORMS and name not in names:
                     names.append(name)
         if data:
             provider_cache.update_one({"_id": key}, {"$set": {"names": names, "at": datetime.now(timezone.utc)}}, upsert=True)
@@ -161,9 +164,11 @@ def install_user_features(app, core):
         wanted = []
         for it in (data.get("items") or [])[:300]:
             try:
-                wanted.append(("tv" if it.get("type") == "tv" else "movie", int(it.get("id") or it.get("tmdbId"))))
+                pair = ("tv" if it.get("type") == "tv" else "movie", int(it.get("id") or it.get("tmdbId")))
             except (TypeError, ValueError):
                 continue
+            if pair[1] > 0 and pair not in wanted:
+                wanted.append(pair)
         sem = asyncio.Semaphore(10)
 
         async def one(kind, tid):

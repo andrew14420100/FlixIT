@@ -13,7 +13,9 @@ import { MEDIA_TYPE } from "src/types/Common";
 import "./top10-row.css";
 
 function keyOf(item) {
-  const id = item?.id || item?.tmdbId || item?.tmdb_id;
+  // Stessa chiave di homeSections.homeItemKey (tmdbId prima di id): con id e
+  // tmdbId diversi la dedupe qui non deve far sparire o duplicare un titolo.
+  const id = item?.tmdbId || item?.tmdb_id || item?.id;
   if (!id) return "";
   return (item?.type === "tv" || item?.media_type === "tv" ? "tv" : "movie") + "-" + id;
 }
@@ -61,27 +63,46 @@ export default function Top10Row({ title, items }) {
   const [edges, setEdges] = useState({ start: true, end: false });
   const timer = useRef(0);
 
-  const ranked = useMemo(() => {
+  // Candidati in ordine di classifica (primi 10 + riserve da homeSections),
+  // deduplicati: la selezione finale è sempre di 10 titoli se ne esistono
+  // almeno 10, anche se una locandina manca o un titolo è in accesso
+  // anticipato (resta in classifica, con badge, mai un buco).
+  const candidates = useMemo(() => {
     const seen = new Set();
     return (items || []).filter((item) => {
       const key = keyOf(item);
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).slice(0, 10).map((item, index) => ({ item, rank: index + 1 }));
+    });
   }, [items]);
+  const target = Math.min(10, candidates.length);
 
-  // Solo titoli con locandina pronta: niente numeri con il buco accanto.
-  // In caricamento skeleton, a caricamento finito senza card la sezione sparisce.
-  const artwork = useArtworkBatch(ranked.map(({ item }) => item), ranked.length > 0);
-  const list = useMemo(
-    () => ranked.filter(({ item }) => artwork.isReady(item, "poster")),
-    [ranked, artwork]
+  const artwork = useArtworkBatch(candidates, candidates.length > 0);
+  // Prime 10 locandine pronte in ordine di classifica, rinumerate 1..10:
+  // se il n.2 non ha poster entra l'11° e i numeri restano continui
+  // (prima il n.2 spariva e la fila mostrava 9 card). A caricamento finito
+  // o in errore, se le pronte non bastano si completa con i candidati
+  // restanti in ordine: mai meno di `target` card.
+  const ready = useMemo(
+    () => candidates.filter((item) => artwork.isReady(item, "poster")),
+    [candidates, artwork]
   );
-  // Scadenza skeleton (10 s): poi errore compatto con riprova, mai eterno.
+  // Scadenza skeleton (10 s): poi si mostra comunque la classifica completa.
   const [skeletonExpired, setSkeletonExpired] = useState(false);
-  useEffect(() => { setSkeletonExpired(false); }, [title, ranked.length]);
-  const waitingRaw = list.length < 1 && artwork.isFetching;
+  useEffect(() => { setSkeletonExpired(false); }, [title, candidates.length]);
+  const list = useMemo(() => {
+    const selected = ready.slice(0, target);
+    if (selected.length < target && (!artwork.isFetching || skeletonExpired)) {
+      const chosen = new Set(selected.map(keyOf));
+      for (const item of candidates) {
+        if (selected.length >= target) break;
+        if (!chosen.has(keyOf(item))) selected.push(item);
+      }
+    }
+    return selected.map((item, index) => ({ item, rank: index + 1 }));
+  }, [ready, candidates, target, artwork.isFetching, skeletonExpired]);
+  const waitingRaw = ready.length < target && artwork.isFetching;
   useEffect(() => {
     if (!waitingRaw || skeletonExpired) return undefined;
     const timer = window.setTimeout(() => setSkeletonExpired(true), 10000);
@@ -117,36 +138,16 @@ export default function Top10Row({ title, items }) {
 
   // Top 10 sempre visibile con almeno 1 titolo reale (v2.40.0): si riempie
   // man mano che arrivano contenuti. Vuota del tutto = niente sezione.
-  if (ranked.length < 1) return null;
-  if (list.length < 1 && !waitingForCards) {
-    if (!list.length && (artwork.error || skeletonExpired)) {
-      return (
-        <section className="t10" data-testid="top10-error" aria-label={title}>
-          <div className="rank-head"><h2 className="t10__title">{title}</h2></div>
-          <p style={{ margin: "0 4% 18px", color: "rgba(255,255,255,.65)", fontSize: 14 }}>
-            Non riusciamo a caricare la classifica.{" "}
-            <button
-              type="button"
-              onClick={() => { setSkeletonExpired(false); artwork.refetch?.(); }}
-              style={{ background: "rgba(255,255,255,.1)", color: "#fff", border: "1px solid rgba(255,255,255,.25)", borderRadius: 999, padding: "6px 14px", fontWeight: 700, cursor: "pointer" }}
-            >
-              Riprova
-            </button>
-          </p>
-        </section>
-      );
-    }
-    return null;
-  }
+  if (candidates.length < 1) return null;
   if (waitingForCards) {
     return (
       <section className="t10" data-testid="top10-slider" aria-label={title} aria-busy="true">
         <div className="rank-head"><h2 className="t10__title">{title}</h2></div>
         <div className="t10__rail">
           <div className="t10__track" aria-hidden="true">
-            {ranked.slice(0, 5).map(({ item, rank }) => (
+            {candidates.slice(0, Math.min(target, 5)).map((item, index) => (
               <div className="t10__item" key={keyOf(item)}>
-                <span className="t10__num">{rank}</span>
+                <span className="t10__num">{index + 1}</span>
                 <div className="t10__poster t10__poster--ghost" />
               </div>
             ))}

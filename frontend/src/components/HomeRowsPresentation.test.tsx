@@ -11,8 +11,9 @@ jest.mock("src/components/NetflixNavigationLink", () => () => null);
 jest.mock("src/components/VideoItemWithHover", () => () => (
   <div data-testid="poster-card" />
 ));
+let mockArtworkReady = () => true;
 jest.mock("src/hooks/useArtworkBatch", () => () => ({
-  isReady: () => true,
+  isReady: (item) => mockArtworkReady(item),
   isFetching: false,
   error: null,
   data: {},
@@ -66,6 +67,28 @@ test("home: Top 10 rende numero dietro ogni poster", async () => {
     expect([...host.querySelectorAll(".t10__num")].map((el) => el.textContent)).toEqual(["1", "2", "3"]);
     expect(host.querySelectorAll(".t10__poster [data-testid='poster-card']")).toHaveLength(3);
   } finally {
+    await cleanup();
+  }
+});
+
+test("home: Top 10 sempre 10 card e numeri 1-10 anche se manca la locandina del n.2", async () => {
+  // 12 candidati (10 + riserve), duplicato e titolo in accesso anticipato:
+  // il n.2 senza poster viene sostituito dall'11°, niente 9 card né buco.
+  mockArtworkReady = (item) => item.id !== 2;
+  const items = [
+    ...Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1, type: "movie", title: `Titolo ${i + 1}`,
+      ...(i === 0 ? { early_until: "2026-12-17T09:00:00Z" } : {}),
+    })),
+    { id: 1, type: "movie", title: "Duplicato" },
+  ];
+  const { host, cleanup } = await render(<Top10Row title="Top 10 in Italia oggi" items={items} />);
+  try {
+    expect([...host.querySelectorAll(".t10__num")].map((el) => el.textContent))
+      .toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+    expect(host.querySelectorAll(".t10__poster [data-testid='poster-card']")).toHaveLength(10);
+  } finally {
+    mockArtworkReady = () => true;
     await cleanup();
   }
 });
