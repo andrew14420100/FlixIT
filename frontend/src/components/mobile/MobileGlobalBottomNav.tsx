@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { headerMenuItems } from "src/components/layouts/MainHeader";
-import { activeNavIndex } from "src/components/layouts/navActive";
+import { activeNavIndex, mobileNavItems } from "src/components/layouts/navActive";
 import { useLocation, useNavigate } from "react-router-dom";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
@@ -31,9 +31,16 @@ export default function MobileGlobalBottomNav() {
   const isWatch = location.pathname.startsWith("/watch");
   const previousIndexRef = useRef(0);
 
-  // Stesse voci del menu del sito su computer (Home, Film, Serie TV, ...).
+  // Stesse voci del menu del sito su computer, riordinate per il telefono:
+  // Home, Film, Serie, Catalogo, Richiedi, Premium — tutte visibili nella
+  // barra senza scorrere (etichette corte, vedi mobileNavItems/mobile-dg.css).
   const items = useMemo(
-    () => headerMenuItems().map((item) => ({ label: item.name || item.label, path: item.path || item.link || "/", id: item.id })),
+    () => mobileNavItems(headerMenuItems()).map((item) => ({
+      label: item.name || item.label,
+      shortLabel: item.shortLabel || item.name || item.label,
+      path: item.path || item.link || "/",
+      id: item.id,
+    })),
     []
   );
   const linkRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -81,18 +88,8 @@ export default function MobileGlobalBottomNav() {
 
   useLayoutEffect(() => { measure(); }, [measure, isMobile]);
 
-  // Se le voci non entrano tutte, la barra scorre da sola fino a quella attiva
-  // (solo la barra, mai la pagina).
-  useEffect(() => {
-    const bar = barRef.current;
-    const item = shownIndex >= 0 ? items[shownIndex] : null;
-    const el = item ? linkRefs.current[item.label] : null;
-    if (!bar || !el || bar.scrollWidth <= bar.clientWidth) return;
-    const left = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
-    bar.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
-    const t = window.setTimeout(measure, 350);
-    return () => window.clearTimeout(t);
-  }, [shownIndex, items, measure, isMobile]);
+  // Niente scorrimento della barra: le voci principali entrano tutte
+  // (flex a tutta larghezza in mobile-dg.css), «Richiedi» inclusa.
 
   useEffect(() => {
     const bar = barRef.current;
@@ -161,7 +158,11 @@ export default function MobileGlobalBottomNav() {
               key={item.label}
               ref={(el) => { linkRefs.current[item.label] = el; }}
               href={item.path}
-              className={"lh-nav__link" + (active ? " is-active" : "")}
+              className={"lh-nav__link" + (active ? " is-active" : "")
+                + (item.path === "/richiedi-un-titolo" ? " is-richiedi" : "")
+                + (item.path === "/premium" ? " is-premium" : "")}
+              aria-label={item.label}
+              data-testid={"bottom-nav-" + (item.id || item.shortLabel.toLowerCase())}
               aria-current={active ? "page" : undefined}
               onPointerDown={() => prefetchPath(item.path)}
               onClick={(event) => {
@@ -170,7 +171,7 @@ export default function MobileGlobalBottomNav() {
                 navigateAnimated(item.path);
               }}
             >
-              {item.label}
+              <span className="dgb__label">{item.shortLabel}</span>
             </a>
           );
         })}

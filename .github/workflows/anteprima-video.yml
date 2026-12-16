@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 75
     services:
       mongo:
-        image: mongo:7
+        image: public.ecr.aws/docker/library/mongo:7
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"

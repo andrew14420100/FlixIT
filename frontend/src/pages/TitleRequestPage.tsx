@@ -1,9 +1,10 @@
 // @ts-nocheck
 /**
- * «Richiedi un titolo»: come funziona, statistiche reali, nuova richiesta
- * (cerca su TMDB oppure a mano; serve l'account), le mie richieste e la
- * lista pubblica «già richiesti» con sostegni — visibile anche agli ospiti,
- * per sostenere serve l'accesso.
+ * «Richiedi un titolo» a tutta larghezza, stile home: hero con locandine
+ * dei già richiesti sullo sfondo e cerca/scegli/invia subito in vista,
+ * poi le mie richieste (stato) e la lista «già richiesti» con sostegni.
+ * Niente statistiche/muri di testo: poche informazioni, gerarchia chiara.
+ * Per inviare e sostenere serve l'account; la lista è pubblica.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthModal } from "src/store/authModal";
@@ -15,7 +16,6 @@ import {
   findDuplicateRequest,
   isDuplicateError,
   mediaTypeLabel,
-  normalizeTitleRequestStats,
   parseYear,
   posterUrl,
   statusMeta,
@@ -82,11 +82,11 @@ export function Component() {
   const [sending, setSending] = useState(false);
   const [banner, setBanner] = useState(null); // {kind:'ok'|'warn'|'err', text}
   const searchSeq = useRef(0);
-  // Lista pubblica «già richiesti» + statistiche.
+  // Lista pubblica «già richiesti».
   const [community, setCommunity] = useState(null); // null = primo caricamento
   const [communityTotal, setCommunityTotal] = useState(0);
   const [communityPage, setCommunityPage] = useState(1);
-  const [stats, setStats] = useState(null);
+  const [manualOpen, setManualOpen] = useState(false);
   const [communityLoading, setCommunityLoading] = useState(false);
   const [communityError, setCommunityError] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -140,8 +140,6 @@ export function Component() {
       });
       setCommunityTotal(Number(data?.total) || items.length);
       setCommunityPage(page);
-      const nextStats = normalizeTitleRequestStats(data);
-      if (nextStats) setStats(nextStats);
       setCommunityError("");
     } catch (err) {
       if (communitySeq.current !== seq) return;
@@ -212,6 +210,7 @@ export function Component() {
     setQuery("");
     setResults([]);
     setSearched(false);
+    setManualOpen(false);
     setBanner(null);
   };
 
@@ -256,9 +255,6 @@ export function Component() {
       setCommunity((prev) => (prev || []).map((row) => (row.id === item.id
         ? { ...row, ...updated, supported_by_me: Boolean(supported) }
         : row)));
-      setStats((prev) => (prev
-        ? { ...prev, totalSupport: Math.max(0, prev.totalSupport + (supported ? 1 : -1)) }
-        : prev));
     } catch (err) {
       setSupportError(err?.message || "Connessione non riuscita: controlla la rete e riprova.");
     } finally {
@@ -321,84 +317,55 @@ export function Component() {
     }
   };
 
+  // Locandine reali dei già richiesti come sfondo hero (niente immagini finte).
+  const backdropPosters = [...new Set((community || []).map((item) => item.poster_path).filter(Boolean))].slice(0, 12);
+  const manualVisible = manualOpen || (searched && !results.length && !selected);
+
   return (
     <main className="trq" data-testid="title-request-page">
-      <div className="trq__wrap">
-        <p className="trq__kicker">Richiedi un titolo</p>
-        <h1>Non trovi un film o una serie?</h1>
-        <p className="trq__lead">
-          Richiedilo in pochi secondi, oppure sostieni un titolo già chiesto da qualcun altro:
-          più persone lo vogliono, più in alto sale nella lista che controlliamo per i nuovi arrivi.
-          Qui segui ogni richiesta dalla presa in carico all'aggiunta in catalogo.
-        </p>
-        <div className="trq__hero-actions">
-          <a className="trq__cta trq__cta--primary" href="#nuova-richiesta">Richiedi un titolo</a>
-          <a className="trq__cta" href="#gia-richiesti">Vedi i già richiesti</a>
+      {/* Hero a tutta larghezza: locandine dei già richiesti sullo sfondo,
+          luce rossa, titolo grande e cerca/invia subito in vista. */}
+      <section className="trq__hero">
+        <div className="trq__backdrop" aria-hidden="true">
+          {backdropPosters.map((path, i) => (
+            <img key={path} className="trq__backdrop-poster" src={posterUrl(path, "w342")} alt=""
+              loading="lazy" decoding="async" style={{ "--i": i }} />
+          ))}
+          <span className="trq__glow trq__glow--red" />
+          <span className="trq__glow trq__glow--violet" />
         </div>
 
-        {stats ? (
-          <div className="trq__stats" data-testid="title-request-stats" aria-label="Statistiche delle richieste">
-            <div className="trq__stat"><strong>{stats.open}</strong><span>Richieste aperte</span></div>
-            <div className="trq__stat"><strong>{stats.inProgress}</strong><span>Accettate o in lavorazione</span></div>
-            <div className="trq__stat"><strong>{stats.added}</strong><span>Già aggiunte al catalogo</span></div>
-            <div className="trq__stat"><strong>{stats.totalSupport}</strong><span>Sostegni della community</span></div>
-          </div>
-        ) : null}
-
-        <div className="trq__info-grid">
-          <section className="trq__card trq__info" aria-label="Come funziona">
-            <h2>Come funziona</h2>
-            <ol className="trq__steps">
-              <li>
-                <span className="trq__step-num" aria-hidden="true">1</span>
-                <div><strong>Controlla i già richiesti</strong>
-                  <p>Se il titolo c'è già, sostienilo con un clic invece di duplicarlo: conta di più.</p></div>
-              </li>
-              <li>
-                <span className="trq__step-num" aria-hidden="true">2</span>
-                <div><strong>Richiedi o sostieni</strong>
-                  <p>Cerca film o serie, aggiungi una nota se serve (stagione, lingua, qualità) e invia. Serve un account, così segui lo stato e ricevi la notifica quando arriva.</p></div>
-              </li>
-              <li>
-                <span className="trq__step-num" aria-hidden="true">3</span>
-                <div><strong>Segui lo stato</strong>
-                  <p>Da «In attesa» ad «Aggiunta»: lo stato si aggiorna qui e nella campanella delle notifiche.</p></div>
-              </li>
+        <div className="trq__hero-inner">
+          <div className="trq__hero-copy">
+            <p className="trq__kicker">Richiedi un titolo</p>
+            <h1>Manca un film<br />o una serie?</h1>
+            <p className="trq__lead">
+              Cercalo, invia la richiesta e segui lo stato. Se è già stato chiesto,
+              sostienilo: i più sostenuti salgono in cima.
+            </p>
+            <ol className="trq__steps" aria-label="Come funziona">
+              <li><span aria-hidden="true">1</span>Cerca e scegli</li>
+              <li><span aria-hidden="true">2</span>Invia</li>
+              <li><span aria-hidden="true">3</span>Segui lo stato</li>
             </ol>
-            <p className="trq__times">
-              <strong>Tempi:</strong> non promettiamo una data: dipende da disponibilità e qualità del titolo.
-              Le richieste più sostenute e quelle accettate vengono lavorate prima; se qualcosa non è
-              possibile, lo stato «Non accolta» lo dice chiaramente, con una nota quando c'è.
-            </p>
-          </section>
+            {communityTotal > 0 ? (
+              <a className="trq__already-link" href="#gia-richiesti">
+                {communityTotal === 1 ? "1 titolo già richiesto" : `${communityTotal} titoli già richiesti`}
+                <span aria-hidden="true"> ↓</span>
+              </a>
+            ) : null}
+          </div>
 
-          <section className="trq__card trq__info" aria-label="Cosa significano gli stati">
-            <h2>Cosa significano gli stati</h2>
-            <ul className="trq__legend">
-              {TITLE_REQUEST_STATUSES.map((status) => (
-                <li key={status.key}>
-                  <StatusBadge status={status.key} />
-                  <span>{status.description}</span>
-                  {stats ? <em>{stats.counts[status.key]}</em> : null}
-                </li>
-              ))}
-            </ul>
-            <p className="trq__hint trq__hint--flush">
-              Puoi sostenere le richieste aperte (in attesa, accettate, in lavorazione) e ritirare
-              il sostegno quando vuoi, sempre da questa pagina.
-            </p>
-          </section>
-        </div>
-
-        <div className="trq__grid" id="nuova-richiesta">
-          <section className="trq__card" aria-label="Nuova richiesta">
-            <h2>Nuova richiesta</h2>
-            <p className="trq__hint">Cerca il titolo per collegare locandina e dati giusti, oppure scrivilo a mano se non compare.</p>
-
-            <label className="trq__label" htmlFor="trq-search">Cerca film o serie TV</label>
+          <section className="trq__card trq__form-card" id="nuova-richiesta" aria-label="Nuova richiesta">
+            <h2>Cerca il titolo</h2>
+            <label className="trq__label trq__sr" htmlFor="trq-search">Cerca film o serie TV</label>
             <div className="trq__search">
+              <svg className="trq__search-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+                fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
+              </svg>
               <input
-                id="trq-search" className="trq__input" value={query} autoComplete="off"
+                id="trq-search" className="trq__input trq__input--search" value={query} autoComplete="off"
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Es. Dune, Breaking Bad…" data-testid="title-request-search"
               />
@@ -427,7 +394,7 @@ export function Component() {
                 </div>
               ) : (
                 <p className="trq__empty" data-testid="title-request-no-results">
-                  Nessun risultato per «{query.trim()}»: scrivi il titolo a mano qui sotto.
+                  Nessun risultato per «{query.trim()}»: scrivilo a mano qui sotto.
                 </p>
               )
             ) : null}
@@ -444,28 +411,31 @@ export function Component() {
             ) : null}
 
             <form onSubmit={submit}>
-              <div className="trq__row">
-                <div>
-                  <label className="trq__label" htmlFor="trq-title">Titolo</label>
-                  <input id="trq-title" className="trq__input" value={title} maxLength={200}
-                    onChange={(e) => editTitle(e.target.value)} placeholder="Titolo del film o della serie"
-                    data-testid="title-request-title" />
+              <details className="trq__manual" open={manualVisible}
+                onToggle={(e) => setManualOpen(e.currentTarget.open)}>
+                <summary>Non lo trovi? Scrivilo a mano</summary>
+                <div className="trq__row">
+                  <div>
+                    <label className="trq__label" htmlFor="trq-title">Titolo</label>
+                    <input id="trq-title" className="trq__input" value={title} maxLength={200}
+                      onChange={(e) => editTitle(e.target.value)} placeholder="Titolo del film o della serie"
+                      data-testid="title-request-title" />
+                  </div>
+                  <div>
+                    <label className="trq__label" htmlFor="trq-year">Anno</label>
+                    <input id="trq-year" className="trq__input" value={year} inputMode="numeric" maxLength={4}
+                      onChange={(e) => editYear(e.target.value.replace(/[^\d]/g, ""))} placeholder="2024"
+                      data-testid="title-request-year" />
+                  </div>
                 </div>
-                <div>
-                  <label className="trq__label" htmlFor="trq-year">Anno</label>
-                  <input id="trq-year" className="trq__input" value={year} inputMode="numeric" maxLength={4}
-                    onChange={(e) => editYear(e.target.value.replace(/[^\d]/g, ""))} placeholder="2024"
-                    data-testid="title-request-year" />
+                <span className="trq__label" id="trq-type-label">Tipo</span>
+                <div className="trq__segment" role="group" aria-labelledby="trq-type-label">
+                  <button type="button" className={mediaType === "movie" ? "is-on" : ""} aria-pressed={mediaType === "movie"}
+                    onClick={() => editType("movie")} data-testid="title-request-type-movie">Film</button>
+                  <button type="button" className={mediaType === "tv" ? "is-on" : ""} aria-pressed={mediaType === "tv"}
+                    onClick={() => editType("tv")} data-testid="title-request-type-tv">Serie TV</button>
                 </div>
-              </div>
-
-              <span className="trq__label" id="trq-type-label">Tipo</span>
-              <div className="trq__segment" role="group" aria-labelledby="trq-type-label">
-                <button type="button" className={mediaType === "movie" ? "is-on" : ""} aria-pressed={mediaType === "movie"}
-                  onClick={() => editType("movie")} data-testid="title-request-type-movie">Film</button>
-                <button type="button" className={mediaType === "tv" ? "is-on" : ""} aria-pressed={mediaType === "tv"}
-                  onClick={() => editType("tv")} data-testid="title-request-type-tv">Serie TV</button>
-              </div>
+              </details>
 
               <label className="trq__label" htmlFor="trq-note">Note (facoltative)</label>
               <textarea id="trq-note" className="trq__textarea" value={note} maxLength={500}
@@ -475,7 +445,7 @@ export function Component() {
               {duplicate ? (
                 <p className="trq__banner trq__banner--warn" role="status" data-testid="title-request-duplicate">
                   Hai già richiesto «{duplicate.title}» ({statusMeta(duplicate.status).label.toLowerCase()}):
-                  la trovi tra le tue richieste, non serve inviarla di nuovo.
+                  la trovi tra le tue richieste qui sotto.
                 </p>
               ) : null}
               {alreadyRequested ? (
@@ -484,7 +454,7 @@ export function Component() {
                     «{alreadyRequested.title}» è già stato richiesto ({supportLabel(alreadyRequested.support_count).toLowerCase()}):
                     sostenerlo vale più di una seconda richiesta uguale.
                   </span>
-                  <button type="button" className="trq__support trq__support--inline"
+                  <button type="button" className="trq__support-btn trq__support--inline"
                     disabled={supportingId === alreadyRequested.id}
                     aria-pressed={Boolean(alreadyRequested.supported_by_me)}
                     onClick={() => toggleSupport(alreadyRequested)}
@@ -504,9 +474,7 @@ export function Component() {
                 </button>
               ) : (
                 <div className="trq__guest" data-testid="title-request-guest">
-                  <p className="trq__hint" style={{ marginTop: 20 }}>
-                    Per inviare una richiesta serve un account: così possiamo mostrarti lo stato e avvisarti quando il titolo arriva.
-                  </p>
+                  <p className="trq__hint">Per inviare serve un account: così segui lo stato e sai quando arriva.</p>
                   <button type="button" className="trq__login" onClick={() => openAuthModal("login")} data-testid="title-request-login">
                     Accedi per richiedere
                   </button>
@@ -514,13 +482,17 @@ export function Component() {
               )}
             </form>
           </section>
+        </div>
+      </section>
 
-          <section className="trq__card" aria-label="Le mie richieste">
-            <h2>Le mie richieste</h2>
-            <p className="trq__hint">Lo stato si aggiorna man mano che lavoriamo ai titoli richiesti.</p>
-            {!loggedIn ? (
-              <p className="trq__empty" data-testid="title-request-mine-guest">Accedi per vedere le tue richieste e il loro stato.</p>
-            ) : mine === null ? (
+      <div className="trq__body">
+        {loggedIn ? (
+          <section className="trq__mine-section" aria-label="Le mie richieste">
+            <div className="trq__section-head">
+              <h2>Le mie richieste</h2>
+              {mine?.length ? <span className="trq__count">{mine.length === 1 ? "1 richiesta" : `${mine.length} richieste`}</span> : null}
+            </div>
+            {mine === null ? (
               <p className="trq__empty">Caricamento…</p>
             ) : mineError && !mine.length ? (
               <div className="trq__banner trq__banner--err" role="alert">
@@ -528,9 +500,8 @@ export function Component() {
                 <button type="button" className="trq__retry" onClick={loadMine}>Riprova</button>
               </div>
             ) : !mine.length ? (
-              <p className="trq__empty" data-testid="title-request-mine-empty">
-                Non hai ancora richiesto nessun titolo: fai la prima richiesta qui sopra,
-                oppure sostieni un titolo già richiesto qui sotto.
+              <p className="trq__empty trq__empty--box" data-testid="title-request-mine-empty">
+                Non hai ancora richiesto nessun titolo: cerca qui sopra, oppure sostieni un titolo già richiesto.
               </p>
             ) : (
               <div className="trq__mine" data-testid="title-request-mine">
@@ -538,7 +509,7 @@ export function Component() {
                   const support = Number(item.support_count || 0);
                   return (
                     <article key={item.id} className="trq__mine-item" data-testid={`title-request-mine-${item.id}`}>
-                      <Poster path={item.poster_path} title={item.title} />
+                      <Poster path={item.poster_path} title={item.title} large />
                       <div className="trq__mine-info">
                         <div className="trq__mine-top">
                           <span className="trq__mine-title">{item.title}</span>
@@ -547,9 +518,8 @@ export function Component() {
                         <span className="trq__meta">
                           {[item.year, mediaTypeLabel(item.media_type), fmtDate(item.created_at) && `richiesto il ${fmtDate(item.created_at)}`].filter(Boolean).join(" · ")}
                         </span>
-                        <p className="trq__support">
+                        <p className="trq__support-line">
                           <HeartIcon filled={support > 0} /> {supportLabel(support)}
-                          {support > 0 ? " da altre persone" : " — condividi la pagina per farlo salire"}
                         </p>
                         {item.public_note ? (
                           <p className="trq__note"><strong>Nota:</strong> {item.public_note}</p>
@@ -561,16 +531,16 @@ export function Component() {
               </div>
             )}
           </section>
-        </div>
+        ) : null}
 
-        <section className="trq__card trq__community" id="gia-richiesti" aria-label="Titoli già richiesti">
-          <div className="trq__community-head">
+        <section className="trq__community" id="gia-richiesti" aria-label="Titoli già richiesti">
+          <div className="trq__section-head">
             <div>
-              <h2>Già richiesti dalla community</h2>
+              <h2>Già richiesti</h2>
               <p className="trq__hint trq__hint--flush">
                 {loggedIn
-                  ? "Sostieni i titoli che vuoi vedere anche tu: i più sostenuti salgono in cima."
-                  : "Questi titoli sono già stati chiesti: accedi per sostenerli e farli salire in cima."}
+                  ? "Sostieni i titoli che vuoi anche tu: i più sostenuti salgono in cima."
+                  : "Accedi per sostenerli e farli salire in cima."}
               </p>
             </div>
             {community !== null && !communityError ? (
@@ -627,7 +597,7 @@ export function Component() {
 
           {community === null ? (
             <div className="trq__skeletons" aria-label="Caricamento titoli già richiesti" data-testid="title-request-community-loading">
-              {[0, 1, 2].map((i) => <span key={i} className="trq__skeleton" aria-hidden="true" />)}
+              {[0, 1, 2, 3].map((i) => <span key={i} className="trq__skeleton" aria-hidden="true" />)}
             </div>
           ) : communityError && !community.length ? (
             <div className="trq__empty trq__empty--box" role="alert" data-testid="title-request-community-error">
@@ -668,7 +638,7 @@ export function Component() {
                             fmtDate(item.created_at) && `richiesto il ${fmtDate(item.created_at)}`]
                             .filter(Boolean).join(" · ")}
                         </span>
-                        <p className="trq__support">
+                        <p className="trq__support-line">
                           <HeartIcon filled={support > 0} /> {supportLabel(support)}
                         </p>
                         {item.public_note ? (

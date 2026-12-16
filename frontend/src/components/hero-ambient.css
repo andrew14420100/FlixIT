@@ -98,3 +98,126 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
   .dgh__card.is-titled .dgh__image { object-position: 50% 42%; }
   .dgh__card.is-titled .dgh__body { padding-bottom: 12px; }
 }
+
+/* Telefono, forma finale: niente scatola rettangolare stretta tra margini.
+   Copertina orizzontale intera a tutta larghezza (16/9, logo incorporato
+   mai tagliato né coperto), fondo curvo, trailer nello stesso riquadro
+   dopo 3,5 s, luce ambientale dietro media e corpo, meta/pulsanti sotto.
+   A 390 px: media 390×219 + corpo ~104 = hero ~323 px, proporzione
+   cinematografica e non più la striscia 354×199 con testo sopra. */
+@media (max-width: 899px) {
+  html body .dgh {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding: 0 0 18px;
+  }
+  html body .dgh .dg-hero-wrap { width: 100%; }
+  html body .dgh__card,
+  html body .dgh__card.is-titled {
+    width: 100%;
+    aspect-ratio: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  html body .dgh__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 0 0 30px 30px;
+    background: #16161b;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, .5);
+  }
+  html body .dgh__card .dg-hero-placeholder { z-index: 0; }
+  /* Sfondo sfocato della stessa copertina: riempie solo se la riserva è un
+     poster verticale (contain, intero); con backdrop 16/9 non si vede. */
+  html body .dgh__fill {
+    position: absolute; inset: 0; z-index: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    filter: blur(28px) saturate(1.25) brightness(.72);
+    transform: scale(1.18);
+  }
+  html body .dgh__image,
+  html body .dgh__card.is-titled .dgh__image {
+    z-index: 1;
+    object-fit: cover;
+    object-position: 50% 42%;
+  }
+  html body .dgh__image.is-poster {
+    object-fit: contain;
+    object-position: center center;
+  }
+  html body .dgh__trailer {
+    position: absolute; inset: 0; z-index: 2;
+    pointer-events: none;
+    transition: opacity 420ms ease-out;
+  }
+  html body .dgh__trailer video,
+  html body .dgh__trailer iframe {
+    object-fit: cover;
+    object-position: 50% 42%;
+  }
+  html body .dgh__shade {
+    z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(9, 9, 12, .3) 0%, rgba(9, 9, 12, 0) 26%),
+      linear-gradient(0deg, rgba(9, 9, 12, .82) 0%, rgba(9, 9, 12, .18) 30%, rgba(9, 9, 12, 0) 52%);
+  }
+  html body .dgh__badge { z-index: 4; top: 14px; left: 16px; }
+  html body .dgh__sound {
+    position: absolute; top: 12px; right: 14px; z-index: 4;
+    width: 38px; height: 38px; padding: 0;
+    display: grid; place-items: center;
+    border-radius: 50%; cursor: pointer; color: #fff;
+    background: rgba(9, 9, 12, .55);
+    border: 1px solid rgba(255, 255, 255, .22);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html body .dgh__sound svg { width: 20px; height: 20px; }
+  html body .dgh__sound:active { transform: scale(.94); }
+  /* Corpo sotto la copertina, nel flusso: niente testo sopra il logo. */
+  html body .dgh__body,
+  html body .dgh__card.is-titled .dgh__body {
+    position: relative;
+    left: auto; right: auto; bottom: auto;
+    align-items: center;
+    padding: 16px var(--dgm-gutter, 18px) 0;
+    gap: 11px;
+  }
+  html body .dgh__actions {
+    grid-template-columns: 1.4fr 1fr;
+    width: min(100%, 520px);
+  }
+  html body .dgh__btn { height: 50px; border-radius: 999px; }
+  /* Alone ambientale intorno a media + corpo, segue il trailer (is-live). */
+  html body .dg-ambient--mobile { inset: -26px 0 -34px; }
+  html body .dg-ambient--mobile .dg-ambient__blob {
+    filter: blur(52px);
+    opacity: .52;
+  }
+  html body .dg-ambient--mobile.is-live .dg-ambient__blob { opacity: .66; }
+}
+@media (max-width: 899px) and (min-width: 600px) {
+  html body .dgh__media { border-radius: 0 0 36px 36px; }
+}
+/* Telefono in orizzontale / schermi bassi: media limitato dall'altezza,
+   centrato e curvo su tutti i lati, pulsanti sempre raggiungibili. */
+@media (max-width: 899px) and (max-height: 500px) {
+  html body .dgh__media {
+    width: min(100%, calc((100svh - 168px) * 16 / 9));
+    margin-inline: auto;
+    border-radius: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .dgh__trailer { transition: none; }
+}

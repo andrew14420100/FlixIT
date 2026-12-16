@@ -20,9 +20,11 @@ import { parseAddedAt } from "./recentlyAdded";
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || "";
 
-/** Diciture novità uguali ovunque (card, scheda, badge, upsell, Premium). */
+/** Diciture novità uguali ovunque (scheda, upsell, Premium). */
 export const EARLY_LABEL_UNLIMITED = "Novità subito, prime 24 ore solo per te";
 export const EARLY_LABEL_AFTER = "Novità dopo 24 ore";
+/** Sulle card solo la forma breve: niente testi lunghi sopra la copertina. */
+export const EARLY_BADGE_LABEL = "Solo Unlimited";
 
 export function isAdminUser(user) {
   return user?.role === "admin" || user?.role === "superadmin";
