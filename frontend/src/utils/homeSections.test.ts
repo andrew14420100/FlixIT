@@ -35,6 +35,38 @@ test("Top 10 e generi non spariscono quando il bootstrap non interseca il catalo
   rows.forEach((row) => expect(row.items.length).toBeGreaterThanOrEqual(1));
 });
 
+test("Top 10 con catalogo da 26 titoli: 10 in fila più riserve, duplicati e accesso anticipato senza buchi", () => {
+  const items = Array.from({ length: 26 }, (_, i) => ({
+    tmdbId: 200 + i,
+    type: i % 5 === 0 ? "tv" : "movie",
+    title: `Titolo ${i + 1}`,
+    genre_ids: [18],
+    popularity: 100 - i,
+    vote_average: 9 - i / 10,
+    vote_count: 1000 - i,
+    // I nuovi arrivi in accesso anticipato restano in classifica.
+    ...(i < 4 ? { early_until: "2026-12-17T09:00:00Z" } : {}),
+  }));
+  const rows = buildHomeSections({
+    bootstrapRows: [
+      // Duplicati e titoli fuori catalogo nella classifica TMDB non creano buchi.
+      { key: "top10", name: "Top 10 in Italia oggi", section_type: "top10", items: [
+        { tmdbId: 200, type: "tv" }, { tmdbId: 200, type: "tv" },
+        { tmdbId: 999, type: "movie" }, { tmdbId: 201, type: "movie" },
+      ] },
+    ],
+    // Duplicato anche nel catalogo: contato una volta sola.
+    catalogItems: [...items, { ...items[1] }],
+  });
+  const top10 = rows.find((row) => row.section_type === "top10");
+  expect(top10.items).toHaveLength(10);
+  expect(new Set(top10.items.map((i: any) => `${i.type}:${i.tmdbId}`)).size).toBe(10);
+  // Riserve ordinate per sostituire una locandina mancante in rendering.
+  expect(top10.candidates).toHaveLength(26);
+  expect(top10.candidates.slice(0, 10)).toEqual(top10.items);
+  expect(top10.items.some((i: any) => i.early_until)).toBe(true);
+});
+
 test("sezioni piattaforme dai provider, almeno 1 titolo", () => {
   const rows = buildHomeSections({
     bootstrapRows,
@@ -124,4 +156,30 @@ test("più di dieci piattaforme con 1 titolo reale: nessuna sezione tagliata", (
 
 test("catalogo vuoto: nessuna sezione", () => {
   expect(buildHomeSections({ bootstrapRows, catalogItems: [] })).toEqual([]);
+});
+
+test("titolo multi-piattaforma: ogni fila porta la propria etichetta card", () => {
+  const items = [
+    { tmdbId: 20, type: "movie", title: "Film Prime e NOW", genre_ids: [28], popularity: 90, platform: "Prime Video" },
+    { tmdbId: 21, type: "movie", title: "Film solo TIMVISION", genre_ids: [35], popularity: 80 },
+  ];
+  const rows = buildHomeSections({
+    bootstrapRows,
+    catalogItems: items,
+    providersByKey: {
+      "movie:20": ["Prime Video", "NOW", "Paramount+", "Sky Go", "Provider Sconosciuto"],
+      "movie:21": ["TIMVISION"],
+    },
+  });
+  const platforms = Object.fromEntries(
+    rows.filter((row) => row.section_type === "platform").map((row) => [row.name, row.items])
+  );
+  // Stesso titolo in più file reali, ma row_platform è sempre la fila ospite:
+  // nella fila NOW/Paramount+/Sky Go la card non dichiara Prime Video.
+  expect(Object.keys(platforms).sort()).toEqual(["NOW", "Paramount+", "Prime Video", "Sky Go", "TIMVISION"]);
+  for (const [name, rowItems] of Object.entries(platforms)) {
+    rowItems.forEach((item: any) => expect(item.row_platform).toBe(name));
+  }
+  expect(platforms.TIMVISION).toHaveLength(1);
+  expect(platforms["Provider Sconosciuto"]).toBeUndefined();
 });

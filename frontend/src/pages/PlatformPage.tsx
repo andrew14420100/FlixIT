@@ -46,7 +46,7 @@ function detailHref(item) {
   return `/browse/${type}/${item?.tmdbId || item?.id}`;
 }
 
-function Row({ section }) {
+function Row({ section, platformName }) {
   const items = section.items || [];
   if (!items.length) return null;
   return (
@@ -59,7 +59,7 @@ function Row({ section }) {
       <div className="pp-row__track">
         {items.map((item) => (
           <div className="pp-row__item" key={item.type + "-" + item.id}>
-            <VideoItemWithHover video={item} mediaType={item.type === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie} suppressHover />
+            <VideoItemWithHover video={item} mediaType={item.type === "tv" ? MEDIA_TYPE.Tv : MEDIA_TYPE.Movie} suppressHover platformName={platformName} />
           </div>
         ))}
       </div>
@@ -216,7 +216,7 @@ export function Component() {
 
       {sections.map((section) => (section.key === "coming"
         ? <ComingList key={section.key} section={section} platformName={data?.name} />
-        : <Row key={section.key} section={section} />))}
+        : <Row key={section.key} section={section} platformName={data?.name} />))}
       <PlatformLinks current={slug} />
     </main>
   );

@@ -59,6 +59,8 @@ interface HomepageSliderProps {
   rowId?: string;
   /** Sotto questa soglia la sezione non si mostra (niente file da 1 card). */
   minItems?: number;
+  /** Piattaforma della fila: etichetta card coerente con la riga. */
+  platformName?: string;
 }
 
 const SKELETON_EXPIRY_MS = 10000;
@@ -89,6 +91,7 @@ export default function HomepageSlider({
   compactSpacing = false,
   rowId,
   minItems = 1,
+  platformName,
 }: HomepageSliderProps) {
   const sliderRef = useRef<Slider>(null);
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -355,7 +358,7 @@ export default function HomepageSlider({
         <div className="dg-sparse__track" role="list">
           {readyItems.map((item, index) => (
             <div className="dg-sparse__item" role="listitem" key={itemKey(item) || `item-${index}`}>
-              <VideoItemWithHover video={item} mediaType={mediaOf(item)} watch={item?.watch} suppressHover={isMobile} />
+              <VideoItemWithHover video={item} mediaType={mediaOf(item)} watch={item?.watch} suppressHover={isMobile} platformName={platformName || item?.row_platform} />
             </div>
           ))}
         </div>
@@ -398,7 +401,7 @@ export default function HomepageSlider({
                   : MEDIA_TYPE.Movie;
                 return (
                   <div className="dgr__item" role="listitem" key={itemKey(item) || `item-${index}`}>
-                    <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover />
+                    <VideoItemWithHover video={item} mediaType={mediaType} watch={item?.watch} suppressHover platformName={platformName || item?.row_platform} />
                   </div>
                 );
               })}
@@ -551,6 +554,7 @@ export default function HomepageSlider({
                           mediaType={mediaType}
                           watch={item?.watch}
                           suppressHover={isSliding}
+                          platformName={platformName || item?.row_platform}
                         />
                       </Box>
                     );

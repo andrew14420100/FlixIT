@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.48.4",
+    releasedAt: "2026-12-16T08:59:20Z",
+    title: "Piattaforme coerenti e Top 10 completa",
+    changes: [
+      { text: "La **Top 10 in Italia oggi** mostra sempre **10 titoli** con numeri da **1 a 10**: se una locandina non è pronta entra il titolo successivo in classifica, senza card mancanti né numeri saltati.", kind: "fix" },
+      { text: "Nelle file **piattaforme** ogni card dichiara la piattaforma della sua fila: un titolo presente su più piattaforme non mostra più il nome di un'altra.", kind: "fix" },
+      { text: "Le file contengono solo titoli del catalogo davvero disponibili in Italia su quella piattaforma, senza riempimenti: se una piattaforma ha un solo titolo, la fila ne mostra uno.", kind: "fix" },
+      { text: "Corretto uno spazio mancante nella pagina **Premium**: «prime 24 ore solo per te (con Base e Pro novità dopo 24 ore)».", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.3",
     releasedAt: "2026-12-16T02:29:19Z",
     title: "Admin come la home, download vero e Sconto Natale",

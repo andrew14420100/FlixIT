@@ -565,7 +565,7 @@ export function Component() {
             Fatti un regalo: i grandi titoli di <strong>Netflix, Prime Video, HBO Max</strong> e
             delle altre piattaforme più amate, in un unico catalogo <strong>vastissimo e in
             continua crescita</strong>, con qualità <strong>fino a 4K</strong>, download fino a 4K,
-            dispositivi illimitati e, con Unlimited, <strong>novità subito, prime 24 ore solo per te</strong>
+            dispositivi illimitati e, con Unlimited, <strong>novità subito, prime 24 ore solo per te</strong>{" "}
             (con Base e Pro novità dopo 24 ore). Sconto Natale sul mensile: paghi solo il periodo
             che scegli, <strong>nessun rinnovo automatico</strong>.
           </p>

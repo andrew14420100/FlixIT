@@ -21,9 +21,9 @@ import { buildHomeSections, canonicalPlatformName, homeItemKey } from "src/utils
 
 const HOME_BOOTSTRAP_FAST_URL = "/api/public/home-bootstrap-fast";
 const HOME_BOOTSTRAP_FULL_URL = "/api/public/home-bootstrap";
-const HOME_QUERY_KEY = ["home-bootstrap-v12-solo-piattaforme"];
-const HOME_CACHE_KEY = "flix-home-bootstrap-v12-solo-piattaforme";
-const OLD_HOME_CACHE_KEYS = ["flix-home-bootstrap-v11-italian-home"];
+const HOME_QUERY_KEY = ["home-bootstrap-v13-piattaforme-coerenti"];
+const HOME_CACHE_KEY = "flix-home-bootstrap-v13-piattaforme-coerenti";
+const OLD_HOME_CACHE_KEYS = ["flix-home-bootstrap-v12-solo-piattaforme", "flix-home-bootstrap-v11-italian-home"];
 // File «In arrivo»: titoli non ancora usciti, mai mostrati nel sito.
 const HIDDEN_SECTION_TYPES = new Set(["upcoming"]);
 const HOME_STALE_MS = 60 * 1000;
@@ -369,7 +369,7 @@ export function Component() {
   useEffect(() => {
     if (!onlyMine) return undefined;
     requestProviders([
-      ...rows.flatMap((row) => (row.items || []).map((item) => homeItemKey(item))),
+      ...rows.flatMap((row) => [...(row.items || []), ...(row.candidates || [])].map((item) => homeItemKey(item))),
       ...latestItems.map((item) => homeItemKey(item)),
     ]);
     return onProviders(() => providersTick((n) => n + 1));
@@ -381,14 +381,25 @@ export function Component() {
   const shownLatestItems = !onlyMine ? latestItems : latestItems.filter(onMyPlatforms);
   const allShownRows = !onlyMine ? rows : rows
     .filter((row) => row.section_type !== "platform" || myPlatforms.includes(row.name))
-    .map((row) => ({
-      ...row,
-      items: (row.items || []).filter((item) => {
+    .map((row) => {
+      const keep = (item) => {
+        // Fila piattaforma già costruita dai provider IT reali: se è una
+        // delle mie, i suoi titoli restano (anche multi-piattaforma).
+        if (row.section_type === "platform") return myPlatforms.includes(row.name);
+        const names = providersOf(homeItemKey(item));
+        if (names) return names.some((name) => myPlatforms.includes(canonicalPlatformName(name)));
         if (item?.coming?.platform) return myPlatforms.includes(canonicalPlatformName(item.coming.platform));
-        return onMyPlatforms(item);
-      }),
-    }))
-    .filter((row) => row.items.length >= 1);
+        return false;
+      };
+      // Anche le riserve Top 10 passano dal filtro: la classifica si
+      // riempie con i titoli compatibili successivi, senza buchi.
+      return {
+        ...row,
+        items: (row.items || []).filter(keep),
+        candidates: row.candidates ? row.candidates.filter(keep) : row.candidates,
+      };
+    })
+    .filter((row) => row.items.length >= 1 || (row.candidates || []).length >= 1);
 
   // File disegnate a scaglioni: subito le prime quattro e quelle che il telefono mette in alto
   // (mobile-home-reference.css le riordina con `order`), le altre a gruppi di quattro quando il
@@ -475,7 +486,7 @@ export function Component() {
             .filter((row) => row.section_type !== "platform")
             .map((row) =>
               row.section_type === "top10" ? (
-                <Top10Row key={row.key} title={row.name} items={row.items} />
+                <Top10Row key={row.key} title={row.name} items={row.candidates?.length ? row.candidates : row.items} />
               ) : (
                 <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} minItems={1} />
               )
@@ -486,7 +497,7 @@ export function Component() {
           {shownRows
             .filter((row) => row.section_type === "platform")
             .map((row) => (
-              <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} minItems={1} />
+              <HomepageSlider key={row.key} rowId={row.key} title={row.name} items={row.items} minItems={1} platformName={row.name} />
             ))}
 
           {!filteredPage && <TelegramBanner />}
