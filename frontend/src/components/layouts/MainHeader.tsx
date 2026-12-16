@@ -25,7 +25,7 @@ import Popover from "@mui/material/Popover";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import { logoutEverywhere } from "src/utils/device";
-import { activeNavIndex, isHeroRoute } from "./navActive";
+import { activeNavIndex, isHeroRoute, mobileNavItems } from "./navActive";
 import "./liquid-header.css";
 
 const API_URL = "";
@@ -259,6 +259,9 @@ const MainHeader = () => {
   const activeIndex = activeNavIndex(visibleMenuItems, location.pathname);
   const activeItem = activeIndex >= 0 ? visibleMenuItems[activeIndex] : null;
   const activeId = activeItem ? activeItem.id : null;
+  // Burger (telefono): stesso ordine compatto della barra in basso, così
+  // «Richiedi un titolo» è tra le voci principali senza scorrere.
+  const burgerItems = mobileNavItems(visibleMenuItems);
   // Trasparente solo in cima a una hero: allo scroll (o sulle pagine senza
   // hero) l'header prende un fondo scuro sfocato a tutta larghezza, così
   // locandine e badge non gli scorrono sotto in trasparenza.
@@ -338,13 +341,15 @@ const MainHeader = () => {
         TransitionProps={{ onEnter: (node) => node?.classList?.remove("lh-pop--out"), onExit: (node) => node?.classList?.add("lh-pop--out") }}
         PaperProps={{ className: "lh-pop lh-navpop", "data-testid": "header-nav-menu" }}
       >
-        {visibleMenuItems.map((item, index) => {
-          const active = index === activeIndex;
+        {burgerItems.map((item, index) => {
+          const active = item === activeItem || (activeId != null && item.id === activeId);
           return (
             <a
               key={item.id}
               href={item.path || item.link || "/"}
-              className={"lh-navpop__item lh-mi" + (active ? " is-active" : "")}
+              data-testid={"burger-" + item.id}
+              className={"lh-navpop__item lh-mi" + (active ? " is-active" : "")
+                + ((item.path || item.link) === "/richiedi-un-titolo" ? " is-richiedi" : "")}
               style={{ animationDelay: index * 0.04 + "s" }}
               aria-current={active ? "page" : undefined}
               onClick={go(item)}

@@ -385,11 +385,12 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     isPhone ? "w500" : "w780"
   );
   const heroCandidates = useMemo(() => {
-    const ordered = isPhone
-      ? [titledUrl, posterUrl, backdropUrl, fallbackBackdropUrl]
-      : [titledUrl, backdropUrl, fallbackBackdropUrl, posterUrl];
+    // Telefono: prima le copertine orizzontali (logo incorporato o backdrop
+    // intero 16/9); il poster verticale è solo l'ultima riserva, mostrato
+    // intero (contain) sopra il suo sfondo sfocato, mai tagliato.
+    const ordered = [titledUrl, backdropUrl, fallbackBackdropUrl, posterUrl];
     return [...new Set(ordered.filter(Boolean))];
-  }, [isPhone, titledUrl, posterUrl, backdropUrl, fallbackBackdropUrl]);
+  }, [titledUrl, posterUrl, backdropUrl, fallbackBackdropUrl]);
   const heroCandidatesKey = heroCandidates.join("|");
 
   // Precarica il primo candidato che carica davvero e solo allora lo mostra,
@@ -629,8 +630,11 @@ const handlePlay = () => {
     navigate(`/${MAIN_PATH.browse}/${typeSlug}/${featuredId}`);
   };
 
-  // Telefono: copertina orizzontale con logo incorporato se esiste, altrimenti
-  // poster/backdrop + titolo testuale. Luce ambientale intorno alla card.
+  // Telefono: niente scatola rettangolare. Copertina orizzontale intera
+  // (logo incorporato) a tutta larghezza in un riquadro 16/9 con fondo
+  // curvo, trailer in dissolvenza dopo 3,5 s nello stesso riquadro, luce
+  // ambientale dietro tutto e meta/pulsanti sotto la copertina: il logo
+  // incorporato non viene mai coperto da testo o pulsanti.
   if (isPhone) {
     const posterSrc = posterUrl;
     const mobileImage = heroLayers.current;
@@ -641,9 +645,13 @@ const handlePlay = () => {
     return (
       <section className="dgh" data-testid="mobile-hero" aria-label={`In evidenza: ${displayTitle}`}>
        <div className="dg-hero-wrap">
-        <HeroAmbient variant="mobile" active={false} fallbackImage={mobileImage || titledUrl || backdropUrl} />
+        <HeroAmbient variant="mobile" active={videoActive} fallbackImage={mobileImage || titledUrl || backdropUrl} />
         <div className={"dgh__card" + (mobileTitled ? " is-titled" : "")} data-titled={mobileTitled ? "true" : "false"}>
+         <div className="dgh__media" data-testid="mobile-hero-media">
           <div className="dg-hero-placeholder" aria-hidden="true" data-letter={(displayTitle || "D").trim().charAt(0).toUpperCase()} />
+          {mobileImage ? (
+            <img className="dgh__fill" src={mobileImage} alt="" aria-hidden="true" decoding="async" />
+          ) : null}
           {heroLayers.previous ? (
             <img className="dgh__image" src={heroLayers.previous} alt="" aria-hidden="true" decoding="async" />
           ) : null}
@@ -659,8 +667,39 @@ const handlePlay = () => {
               decoding="async"
             />
           ) : null}
+          {videoMounted ? (
+            <div
+              className="dgh__trailer"
+              data-testid="mobile-hero-trailer"
+              data-playing={videoActive ? "true" : "false"}
+              style={{ opacity: videoActive ? 1 : 0 }}
+            >
+              <TrailerPlayer
+                videoKey={trailerKey}
+                poster={mobileImage || titledUrl || backdropUrl || posterUrl}
+                muted={muted}
+                playing={videoShouldPlay}
+                loop={false}
+                zoom={1}
+                onEnded={handleVideoEnded}
+                onPlaying={handleVideoPlaying}
+              />
+            </div>
+          ) : null}
           <div className="dgh__shade" aria-hidden="true" />
           <span className="dgh__badge">In evidenza</span>
+          {trailerKey ? (
+            <button
+              type="button"
+              className="dgh__sound"
+              data-testid={!trailerWanted ? "mobile-hero-trailer-start" : videoEnded ? "mobile-hero-trailer-replay" : "mobile-hero-audio-toggle"}
+              aria-label={!trailerWanted ? "Riproduci il trailer" : videoEnded ? "Riproduci di nuovo il trailer" : muted ? "Volume disattivato" : "Volume attivato"}
+              onClick={!trailerWanted ? () => setTrailerRequested(true) : videoEnded ? handleReplay : () => setMuted((value) => !value)}
+            >
+              {!trailerWanted ? <PlayArrowRoundedIcon /> : videoEnded ? <ReplayIcon /> : muted ? <VolumeOffIcon /> : <VolumeUpIcon />}
+            </button>
+          ) : null}
+         </div>
           <div className="dgh__body">
             {mobileTitled ? (
               <h1 className="dg-sr-only">{displayTitle || "In evidenza"}</h1>

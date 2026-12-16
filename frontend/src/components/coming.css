@@ -139,3 +139,62 @@ html body .dg-early-badge.is-stacked { top: 40px; }
   html body .dg-early-badge { top: 6px; left: 6px; min-height: 21px; font-size: 10px; padding: 2px 8px; max-width: calc(100% - 12px); }
   html body .dg-early-badge.is-stacked { top: 34px; }
 }
+
+/* Gerarchia badge card (finale): qualità reale principale e chiara in
+   basso a destra; novità/anteprima secondaria, piccola e discreta in alto
+   a sinistra, con testo breve («Solo Unlimited», mai la dicitura lunga).
+   Desktop: qualità 26 px/12,5 px contro novità 19 px/9,5 px.
+   Telefono: qualità 23 px/11,5 px contro novità 18 px/9,5 px (leggibile
+   su poster ~164 px, senza coprire la copertina). */
+html body .netflix-standard-card-root .dg-uhd {
+  bottom: 8px; right: 8px; height: 26px; padding: 0 10px; gap: 4px;
+  font-size: 12.5px; font-weight: 900; letter-spacing: .04em;
+  background: rgba(5, 5, 8, .9);
+  border-color: rgba(255, 255, 255, .45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 16px rgba(0, 0, 0, .45);
+}
+html body .netflix-standard-card-root .dg-uhd b { font-size: 13.5px; font-weight: 900; }
+html body .netflix-standard-card-root .dg-uhd small {
+  font-size: 9.5px; font-weight: 800; letter-spacing: .08em; opacity: .82;
+}
+html body .netflix-standard-card-root .dg-coming-badge,
+html body .dg-early-badge {
+  top: 7px; left: 7px; height: 19px; min-height: 19px;
+  padding: 0 8px; font-size: 9.5px; font-weight: 800;
+  line-height: 1; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .32);
+}
+html body .netflix-standard-card-root .dg-coming-badge { padding-left: 3px; }
+html body .netflix-standard-card-root .dg-coming-badge:not(:has(img)) { padding-left: 8px; }
+html body .netflix-standard-card-root .dg-coming-badge img { width: 13px; height: 13px; }
+html body .dg-early-badge {
+  max-width: calc(100% - 14px);
+  color: #1a1200;
+  background: linear-gradient(145deg, #ffe08a, #f5b301 58%, #c47f02);
+  border-color: rgba(255, 224, 138, .75);
+}
+html body .dg-early-badge.is-stacked { top: 30px; }
+/* Il logo/titolo in basso resta sopra il badge qualità, più grande. */
+html body .netflix-standard-card-root .netflix-standard-card-title-overlay {
+  padding-bottom: 42px;
+}
+@media (max-width: 899px) {
+  html body .netflix-standard-card-root .dg-uhd {
+    bottom: 7px; right: 7px; height: 23px; padding: 0 9px;
+    font-size: 11.5px;
+  }
+  html body .netflix-standard-card-root .dg-uhd b { font-size: 12.5px; }
+  html body .netflix-standard-card-root .dg-uhd small { font-size: 9px; }
+  html body .netflix-standard-card-root .dg-coming-badge,
+  html body .dg-early-badge {
+    top: 6px; left: 6px; height: 18px; min-height: 18px;
+    padding: 0 7px; font-size: 9.5px;
+  }
+  html body .netflix-standard-card-root .dg-coming-badge { padding-left: 3px; }
+  html body .netflix-standard-card-root .dg-coming-badge:not(:has(img)) { padding-left: 7px; }
+  html body .netflix-standard-card-root .dg-coming-badge img { width: 12px; height: 12px; }
+  html body .dg-early-badge.is-stacked { top: 28px; }
+  html body .netflix-standard-card-root .netflix-standard-card-title-overlay {
+    padding-bottom: 38px;
+  }
+}

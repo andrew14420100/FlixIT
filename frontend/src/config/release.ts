@@ -12,6 +12,19 @@
 
 export const RELEASES = [
   {
+    version: "2.48.5",
+    releasedAt: "2026-12-16T19:09:50Z",
+    title: "Richiedi un titolo, Hero mobile e card più chiare",
+    changes: [
+      { text: "**Richiedi un titolo** è rifatta a tutta larghezza nello stile della home: cerca e scegli il titolo, invialo e sostieni quelli **già richiesti**, senza muri di testo.", kind: "major" },
+      { text: "Nel menu del telefono **Richiedi** si vede subito nella barra in basso, senza scorrere.", kind: "improve" },
+      { text: "La **Hero del telefono** non è più una scatola rettangolare: copertina intera a tutta larghezza con fondo curvo, trailer dopo pochi secondi e luce ambientale.", kind: "major" },
+      { text: "Sulle card la **qualità reale** come **4K UHD** è la cosa più evidente; la novità è piccola e discreta, con **Solo Unlimited** in anteprima e niente doppioni.", kind: "improve" },
+      { text: "Nella **Top 10** i poster sono grandi come nelle altre sezioni e i numeri hanno la stessa altezza delle card, a filo sopra e sotto.", kind: "fix" },
+      { text: "Il menu del **profilo** è più semplice: Premium, Account, La mia lista, Impostazioni ed Esci, con icone coerenti.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.48.4",
     releasedAt: "2026-12-16T08:59:20Z",
     title: "Piattaforme coerenti e Top 10 completa",

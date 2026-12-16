@@ -66,3 +66,20 @@ html body .dg-recent-badge__dot { width: 5px; height: 5px; animation: none; box-
   html body .dg-recent-badge { top: 6px; left: 6px; height: 18px; padding: 0 7px; font-size: 9px; }
   html body .dg-recent-badge.is-stacked { top: 28px; }
 }
+
+/* Gerarchia badge (finale): «Appena aggiunto» secondario e discreto
+   rispetto alla qualità (coming.css). Stessa misura del badge anteprima
+   «Solo Unlimited»: 19 px desktop, 18 px telefono, testo 9,5 px. */
+html body .dg-recent-badge {
+  top: 7px; left: 7px; height: 19px; padding: 0 8px; gap: 5px;
+  font-size: 9.5px; font-weight: 800;
+  background: rgba(196, 10, 22, .92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .32);
+}
+html body .dg-recent-badge.is-stacked { top: 30px; }
+@media (max-width: 899px) {
+  html body .dg-recent-badge {
+    top: 6px; left: 6px; height: 18px; padding: 0 7px; font-size: 9.5px;
+  }
+  html body .dg-recent-badge.is-stacked { top: 28px; }
+}

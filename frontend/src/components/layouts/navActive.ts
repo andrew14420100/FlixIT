@@ -80,6 +80,37 @@ export function activeNavIndex(items, pathname) {
   return best;
 }
 
+/**
+ * Ordine mobile (barra in basso e burger): contenuti prima, poi l'azione
+ * «Richiedi un titolo», Premium per ultimo. Così «Richiedi» sta tra le voci
+ * principali visibili senza scorrere, anche se il menu salvato/API la mette
+ * in fondo. Le voci sconosciute restano, dopo quelle principali, nell'ordine
+ * originale. `shortLabel` è l'etichetta compatta della barra in basso
+ * (l'etichetta intera resta per aria-label e burger).
+ */
+const MOBILE_NAV_ORDER = ["/", "/film", "/serie-tv", "/archivio", "/richiedi-un-titolo", "/premium"];
+const MOBILE_SHORT_LABELS = {
+  "/serie-tv": "Serie",
+  "/richiedi-un-titolo": "Richiedi",
+};
+
+export function mobileNavItems(items) {
+  const list = (Array.isArray(items) ? items : []).filter(
+    (item) => item && item.active !== false && item.visible !== false
+  );
+  const rank = (item) => {
+    const index = MOBILE_NAV_ORDER.indexOf(itemPath(item));
+    return index >= 0 ? index : MOBILE_NAV_ORDER.length;
+  };
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+    .map(({ item }) => ({
+      ...item,
+      shortLabel: MOBILE_SHORT_LABELS[itemPath(item)] || item.name || item.label || "",
+    }));
+}
+
 /** Route con hero a tutto schermo sotto l'header: lì in cima resta trasparente. */
 export function isHeroRoute(pathname) {
   const path = normalizeNavPath(pathname);

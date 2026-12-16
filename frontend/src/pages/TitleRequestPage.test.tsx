@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => { jest.restoreAllMocks(); });
 
-test("ospite: hero, statistiche reali e lista già richiesti con login per sostenere", async () => {
+test("ospite: hero cerca/invia senza statistiche né muri di testo, già richiesti con login per sostenere", async () => {
   global.fetch = jest.fn(async (url) => {
     if (String(url).startsWith("/api/title-requests?")) {
       return jsonResponse({ items: [communityItem], total: 1, stats });
@@ -55,11 +55,14 @@ test("ospite: hero, statistiche reali e lista già richiesti con login per soste
   });
   const { host, cleanup } = await renderPage();
   try {
-    expect(host.textContent).toContain("Come funziona");
-    expect(host.textContent).toContain("Cosa significano gli stati");
-    const statsBox = host.querySelector('[data-testid="title-request-stats"]');
-    expect(statsBox.textContent).toContain("Richieste aperte");
-    expect(statsBox.textContent).toContain("9");
+    // Vista principale essenziale: cerca/scegli/invia subito, niente
+    // statistiche, FAQ o legenda stati.
+    expect(host.querySelector('[data-testid="title-request-search"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="title-request-login"]')).not.toBeNull();
+    expect(host.textContent).not.toContain("Cosa significano gli stati");
+    expect(host.textContent).not.toContain("Richieste aperte");
+    // Locandina reale del già richiesto anche sullo sfondo hero.
+    expect(host.querySelector(".trq__backdrop-poster")?.getAttribute("src")).toContain("/dune.jpg");
     const card = host.querySelector('[data-testid="title-request-community-r1"]');
     expect(card.textContent).toContain("Dune - Parte due");
     expect(card.textContent).toContain("In lavorazione");
@@ -108,6 +111,5 @@ test("lista pubblica in errore: messaggio e pulsante Riprova", async () => {
     const error = host.querySelector('[data-testid="title-request-community-error"]');
     expect(error.textContent).toContain("Servizio non disponibile");
     expect(error.querySelector("button").textContent).toContain("Riprova");
-    expect(host.querySelector('[data-testid="title-request-stats"]')).toBeNull();
   } finally { cleanup(); }
 });
