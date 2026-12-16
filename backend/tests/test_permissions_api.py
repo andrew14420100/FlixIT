@@ -27,7 +27,6 @@ def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
         "/api/admin/admins", "/api/admin/roles", "/api/admin/security/settings",
         "/api/admin/users/{user_id}", "/api/admin/users/{user_id}/mfa-reset", "/api/admin/torrent",
         "/api/admin/cleanup-uploads", "/api/admin/performance",
-        "/api/admin/watch-videos",  # video di «Guarda»: admin/superadmin
         "/api/admin/health",  # stato interno di memoria e cache: admin/superadmin
     )
     unexpected = []
@@ -97,8 +96,8 @@ def test_editor_e_ruoli_limitati_non_vedono_sezioni_riservate(api, make_user):
 def test_admin_agisce_su_altri_admin_ma_non_sul_superadmin(api, core, make_user):
     owner, owner_token = make_user(role="superadmin")
     _, admin = make_user(role="admin", admin_role_id="completo")
+    other_admin, other_token = make_user(role="admin", admin_role_id="redazione")
     # Amministratore completo su un altro admin: stessi poteri del superadmin.
-    # Su un altro admin: stessi poteri del superadmin.
     assert api.post(f"/api/admin/users/{other_admin['id']}/revoke-sessions", token=admin).status_code == 200
     assert api.get("/api/auth/me", token=other_token).status_code == 401
     # Sull'account superadmin del proprietario: riservato a lui.
