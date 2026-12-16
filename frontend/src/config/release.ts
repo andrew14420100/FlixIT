@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.48.2",
+    releasedAt: "2026-12-16T01:30:50Z",
+    title: "Qualità reale senza effetto motion blur",
+    changes: [
+      { text: "Il player mostra la **qualità reale** del contenuto: **4K UHD** solo quando la rendition 4K esiste davvero, altrimenti **1440p** o la migliore disponibile.", kind: "improve" },
+      { text: "La riproduzione parte dal **massimo consentito dal piano** anche su Safari e non resta più bloccata a **1080p** quando il piano viene riconosciuto dopo l'avvio.", kind: "improve" },
+      { text: "Rimossi **blur, zoom e dissolvenze lunghe** dai video: niente più effetto **motion blur** su contenuti, trailer e anteprime.", kind: "improve" },
+      { text: "Nel pannello **Admin** la sezione **Team** torna visibile a **superadmin e amministratore completo** anche durante l'aggiornamento del sito, mentre l'editor continua a vedere solo le sue sezioni.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.1",
     releasedAt: "2026-12-16T00:32:19Z",
     title: "Permessi admin corretti per ogni ruolo",

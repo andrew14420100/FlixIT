@@ -711,7 +711,7 @@ const handlePlay = () => {
           aria-hidden="true"
           className="netflix-home-backdrop"
           decoding="async"
-          sx={{ opacity: videoActive ? 0 : 1, transition: "opacity 700ms ease-in-out" }}
+          sx={{ opacity: videoActive ? 0 : 1, transition: "opacity 240ms ease-out" }}
         />
       ) : null}
       {heroLayers.current ? (
@@ -729,7 +729,7 @@ const handlePlay = () => {
           decoding="async"
           sx={{
             opacity: videoActive ? 0 : 1,
-            transition: "opacity 700ms ease-in-out",
+            transition: "opacity 240ms ease-out",
           }}
         />
       ) : null}
@@ -742,7 +742,7 @@ const handlePlay = () => {
           className="netflix-home-video-layer"
           sx={{
             opacity: videoActive ? 1 : 0,
-            transition: "opacity 700ms ease-in-out",
+            transition: "opacity 240ms ease-out",
             pointerEvents: "none",
           }}
         >

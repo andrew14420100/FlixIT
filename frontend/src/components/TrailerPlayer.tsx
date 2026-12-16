@@ -101,7 +101,7 @@ function DirectTrailerPlayer({
   muted = true,
   playing = true,
   loop = true,
-  zoom = 1.35,
+  zoom = 1,
   onEnded,
   onPlaying,
   onError,
@@ -362,6 +362,7 @@ function DirectTrailerPlayer({
           height: "100%",
           objectFit: "cover",
           transform: `translate(-50%, -50%) scale(${zoom})`,
+          filter: "none",
           background: "#000",
         }}
       />

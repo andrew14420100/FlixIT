@@ -414,11 +414,23 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
                 or not parsed.path.lower().endswith(".m3u8")):
             raise HTTPException(status_code=400, detail="Sorgente non consentita")
         try:
-            response = httpx.get(src, timeout=10, follow_redirects=True)
+            # Bunny protegge le playlist con controllo Referer: senza header
+            # del sito risponde 403 e Safari resterebbe senza manifest.
+            response = httpx.get(
+                src, timeout=10, follow_redirects=True,
+                headers={
+                    "Referer": "https://doveguardarlo.eu/",
+                    "Origin": "https://doveguardarlo.eu",
+                    "User-Agent": "Mozilla/5.0 DoveGuardarlo",
+                })
             response.raise_for_status()
         except Exception:
             raise HTTPException(status_code=502, detail="Playlist non raggiungibile")
-        filtered = device_rules.filter_master_playlist(response.text, src, token["cap"])
+        # Safari/HLS nativo non ha startLevel: resta solo la migliore
+        # rendition consentita dal piano, così parte dal massimo reale
+        # (4K se esiste, altrimenti 1440p) e non scende da solo a 1080p.
+        filtered = device_rules.filter_master_playlist(
+            response.text, src, token["cap"], force_top=True)
         return Response(content=filtered, media_type="application/vnd.apple.mpegurl",
                         headers={"Cache-Control": "private, max-age=300"})
 

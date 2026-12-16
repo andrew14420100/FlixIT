@@ -73,7 +73,7 @@
 }
 .dc-hero__backdrop.is-ready { opacity: 1; }
 .dc-kb { animation: dc-kb 26s cubic-bezier(.25, .1, .25, 1) infinite alternate; transform-origin: 60% 40%; }
-.dc-hero__trailer { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; }
+.dc-hero__trailer { position: absolute; inset: 0; opacity: 0; transition: opacity .24s ease-out; }
 .dc-hero__trailer.is-visible { opacity: 1; }
 .dc-hero__glow { position: absolute; inset: 0; background: radial-gradient(55% 70% at 80% 35%, rgba(229, 9, 20, .14) 0%, rgba(9,9,12, 0) 60%); mix-blend-mode: screen; }
 .dc-hero__shade {
