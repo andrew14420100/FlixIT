@@ -173,7 +173,7 @@
 .trq__toolbar .trq__label{margin-top:0}
 .trq__select{appearance:none}
 .trq__select option{background:#17171d;color:#fff}
-.trq__community-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(390px,100%),1fr));
+.trq__community-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));
   gap:16px;margin-top:22px;transition:opacity .2s}
 .trq__community-grid.is-loading{opacity:.55}
 .trq__community-action{margin-top:auto;padding-top:14px}
@@ -193,7 +193,7 @@
 .trq__empty--box{margin-top:20px;padding:34px 18px;border:1px dashed rgba(255,255,255,.18);
   border-radius:24px;background:rgba(255,255,255,.025)}
 .trq__empty--box p{margin:0 0 14px}
-.trq__skeletons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(390px,100%),1fr));gap:16px;margin-top:22px}
+.trq__skeletons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:16px;margin-top:22px}
 .trq__skeleton{height:152px;border-radius:24px;border:1px solid rgba(255,255,255,.07);
   background:linear-gradient(100deg,rgba(255,255,255,.04) 40%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.04) 60%);
   background-size:200% 100%;animation:trq-shimmer 1.4s infinite}
@@ -229,3 +229,9 @@
   .trq__section-head{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){.trq *{animation:none!important;transition:none!important}}
+
+/* Con poche richieste la card si allarga invece di lasciare tre quarti vuoti. */
+.trq__community-grid[data-count="1"]{grid-template-columns:minmax(0,1fr)}
+.trq__community-grid[data-count="1"] .trq__community-item{width:min(820px,100%)}
+.trq__community-grid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.trq__community-grid[data-count="2"]{grid-template-columns:minmax(0,1fr)}}

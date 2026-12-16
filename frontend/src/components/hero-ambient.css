@@ -221,3 +221,50 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
 @media (prefers-reduced-motion: reduce) {
   html body .dgh__trailer { transition: none; }
 }
+
+
+/* v2.48.6 — Hero desktop leggibile dal primo fotogramma.
+   Le vecchie regole 2,18:1 tagliavano la copertina 16/9 (logo incorporato
+   compreso) e la sinossi veniva collassata durante il trailer. Qui la
+   geometria è vincolata alla copertina intera e testo/meta restano sopra. */
+@media (min-width: 900px) {
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard {
+    aspect-ratio: 16 / 9 !important;
+    width: min(calc(100vw - 120px), calc((100svh - 120px) * 16 / 9)) !important;
+    max-width: calc(100vw - 120px) !important;
+    margin-inline: auto !important;
+    isolation: isolate !important;
+    background:
+      radial-gradient(90% 80% at 82% 18%, rgba(229, 9, 20, .42), transparent 58%),
+      linear-gradient(135deg, #3a1720, #211a2e 46%, #12121a) !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .dg-hero-placeholder {
+    z-index: 0 !important; opacity: 1 !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-backdrop"] {
+    z-index: 1 !important; opacity: 1 !important; animation: none !important;
+    object-fit: cover !important; object-position: 50% 50% !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer {
+    z-index: 2 !important; opacity: 0 !important; background: transparent !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer[data-playing="true"] {
+    opacity: 1 !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-shade {
+    z-index: 3 !important; pointer-events: none !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-content"] {
+    z-index: 5 !important; opacity: 1 !important; visibility: visible !important; color: #fff !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-title-fallback,
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-attributes,
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-overview"] {
+    opacity: 1 !important; visibility: visible !important; color: #fff !important;
+    text-shadow: 0 2px 12px rgba(0,0,0,.82), 0 10px 34px rgba(0,0,0,.6) !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard.flixit-hero-copy-collapsed [data-testid="hero-overview"],
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard[data-compact="true"] [data-testid="hero-overview"] {
+    height: 56px !important; max-height: 56px !important; margin-top: 12px !important; opacity: 1 !important;
+  }
+}

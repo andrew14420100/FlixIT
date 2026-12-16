@@ -30,12 +30,12 @@
 .t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.42); margin-bottom: 0;
   font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-weight: 900;
   font-size: calc(var(--t10-poster) * 2.05); line-height: .716; letter-spacing: -.04em;
-  transform: translateY(calc(var(--t10-poster) * -.08));
+  height: calc(var(--t10-poster) * 1.5); display: flex; align-items: center; overflow: hidden; transform: none;
   color: #000; -webkit-text-stroke: calc(var(--t10-poster) * .032) #fff; paint-order: stroke fill;
   user-select: none; pointer-events: none; }
 @supports (text-box: trim-both cap alphabetic) {
   .t10__num { text-box: trim-both cap alphabetic;
-    transform: translateY(calc(var(--t10-poster) * -.016)); }
+    transform: none; }
 }
 .t10__item.is-ten .t10__num { letter-spacing: -.13em; margin-right: calc(var(--t10-poster) * -.38); }
 .t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }

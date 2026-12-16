@@ -12,6 +12,17 @@
 
 export const RELEASES = [
   {
+    version: "2.48.6",
+    releasedAt: "2026-12-16T22:10:23Z",
+    title: "Hero leggibile e dettagli rifiniti",
+    changes: [
+      { text: "La **Hero** mostra subito la copertina intera con il **logo incorporato**, senza primo stato nero; durante il trailer restano visibili **titolo, informazioni e sinossi**.", kind: "fix" },
+      { text: "La finestra **Novità** tiene sempre visibile il pulsante **Ho capito**: scorrono solo le voci, anche sugli schermi più bassi.", kind: "fix" },
+      { text: "Nella **Top 10** i numeri sono esattamente a filo con l'altezza delle card, senza sporgere sopra o sotto.", kind: "fix" },
+      { text: "In **Richiedi un titolo**, con poche richieste la card si allarga e il filtro **Da sostenere** è coerente con gli stati **In attesa**, **Accettata** e **In lavorazione**.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.5",
     releasedAt: "2026-12-16T19:09:50Z",
     title: "Richiedi un titolo, Hero mobile e card più chiare",

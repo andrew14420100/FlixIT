@@ -562,7 +562,7 @@ export function Component() {
               <select id="trq-community-status" className="trq__select" value={filters.status}
                 onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
                 data-testid="title-request-community-status">
-                <option value="open">Aperte (da sostenere)</option>
+                <option value="open">Da sostenere (in attesa, accettate, in lavorazione)</option>
                 {TITLE_REQUEST_STATUSES.map((status) => (
                   <option key={status.key} value={status.key}>{status.label}</option>
                 ))}
@@ -620,6 +620,7 @@ export function Component() {
           ) : (
             <>
               <div className={"trq__community-grid" + (communityLoading ? " is-loading" : "")}
+                data-count={community.length}
                 data-testid="title-request-community" aria-busy={communityLoading}>
                 {community.map((item) => {
                   const action = supportActionState(item, loggedIn);

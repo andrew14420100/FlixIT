@@ -658,7 +658,7 @@ const handlePlay = () => {
           {mobileImage ? (
             <img
               key={mobileImage}
-              className={"dgh__image dg-hero-layer-in" + (mobileIsPoster ? " is-poster" : "")}
+              className={"dgh__image" + (mobileIsPoster ? " is-poster" : "")}
               src={mobileImage}
               alt=""
               aria-hidden="true"
@@ -733,7 +733,10 @@ const handlePlay = () => {
     );
   }
 
-  const heroTitled = !!heroLayers.current && !!titledUrl && heroLayers.current === titledUrl;
+  // Mostra subito il primo candidato noto: aspettare la sonda Image lasciava
+  // il primo stato scuro anche quando la copertina titolata era già disponibile.
+  const displayBackdrop = heroLayers.current || heroCandidates[0] || null;
+  const heroTitled = !!displayBackdrop && !!titledUrl && displayBackdrop === titledUrl;
   return (
    <div className="dg-hero-wrap">
     <HeroAmbient active={videoActive} fallbackImage={titledUrl || backdropUrl} />
@@ -758,16 +761,16 @@ const handlePlay = () => {
           sx={{ opacity: 1 }}
         />
       ) : null}
-      {heroLayers.current ? (
+      {displayBackdrop ? (
         <Box
-          key={heroLayers.current}
+          key={displayBackdrop}
           component="img"
-          src={heroLayers.current}
+          src={displayBackdrop}
           alt=""
           aria-hidden="true"
           data-uia="billboard-background-media+image"
           data-testid="hero-backdrop"
-          className="netflix-home-backdrop dg-hero-layer-in"
+          className="netflix-home-backdrop"
           fetchPriority="high"
           loading="eager"
           decoding="async"
@@ -794,7 +797,7 @@ const handlePlay = () => {
         >
           <TrailerPlayer
             videoKey={trailerKey}
-            poster={heroLayers.current || titledUrl || backdropUrl || posterUrl}
+            poster={displayBackdrop || titledUrl || backdropUrl || posterUrl}
             muted={muted}
             playing={videoShouldPlay}
             loop={false}
@@ -855,7 +858,7 @@ const handlePlay = () => {
           className="netflix-home-title-block"
           data-uia="billboard-title"
         >
-          {heroTitled ? (
+          {heroTitled && !videoActive ? (
             <Box className="dg-sr-only" data-testid="hero-title-titled">
               {displayTitle || "In evidenza"}
             </Box>
