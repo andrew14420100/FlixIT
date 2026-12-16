@@ -4,9 +4,12 @@
  * intorno alla copertina che segue i colori del trailer in riproduzione.
  *
  * - Trailer diretto (<video>): campiona i bordi del frame su un canvas
- *   48×27 ogni ~450 ms (throttled, solo con hero visibile e scheda attiva).
+ *   48×27 ogni ~350 ms (throttled, solo con hero visibile e scheda attiva)
+ *   e mescola i colori nuovi con i precedenti: l'alone segue il trailer
+ *   in modo vivo ma senza scatti.
  * - Trailer YouTube (iframe non campionabile), video tainted da CORS,
- *   trailer finito o assente: colori statici dal backdrop.
+ *   trailer finito o assente: colori dal contenuto (copertina/backdrop)
+ *   con deriva animata più evidente mentre il trailer è in riproduzione.
  * - prefers-reduced-motion / risparmio dati: alone statico, niente
  *   campionamento continuo né deriva animata.
  */
@@ -15,7 +18,27 @@ import { AMBIENT_FALLBACK, rgbCss, sampleEdgeColors } from "src/utils/ambientCol
 import { prefersReducedMotion, saveDataMode } from "src/utils/videoBudget";
 import "./hero-ambient.css";
 
-const SAMPLE_MS = 450;
+const SAMPLE_MS = 350;
+
+/** Mescola i colori campionati con quelli mostrati: LED vivo, niente salti. */
+function blendColors(current, next, weight = 0.55) {
+  const mix = (a, b) => ({
+    r: a.r + (b.r - a.r) * weight,
+    g: a.g + (b.g - a.g) * weight,
+    b: a.b + (b.b - a.b) * weight,
+  });
+  return {
+    left: mix(current.left, next.left),
+    right: mix(current.right, next.right),
+    top: mix(current.top, next.top),
+    bottom: mix(current.bottom, next.bottom),
+  };
+}
+
+/** Per i colori basta la copia piccola TMDB: arriva subito, niente attesa. */
+function sampleSrc(src) {
+  return String(src || "").replace(/(image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//i, "$1w185/");
+}
 
 export default function HeroAmbient({ active = false, fallbackImage = null, variant = "desktop" }) {
   const rootRef = useRef(null);
@@ -33,9 +56,9 @@ export default function HeroAmbient({ active = false, fallbackImage = null, vari
     image.onload = () => {
       if (cancelled) return;
       const sampled = sampleEdgeColors(image);
-      if (sampled) setColors((current) => (live ? current : sampled));
+      if (sampled) setColors((current) => (live ? current : blendColors(current, sampled, 0.8)));
     };
-    image.src = fallbackImage;
+    image.src = sampleSrc(fallbackImage);
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fallbackImage]);
@@ -71,7 +94,7 @@ export default function HeroAmbient({ active = false, fallbackImage = null, vari
         return;
       }
       setLive(true);
-      setColors(sampled);
+      setColors((current) => blendColors(current, sampled));
     };
     tick();
     return () => {
@@ -94,7 +117,8 @@ export default function HeroAmbient({ active = false, fallbackImage = null, vari
       aria-hidden="true"
       data-testid="hero-ambient"
       data-live={live ? "true" : "false"}
-      className={`dg-ambient dg-ambient--${variant}${live ? " is-live" : ""}`}
+      data-active={active ? "true" : "false"}
+      className={`dg-ambient dg-ambient--${variant}${live ? " is-live" : ""}${active ? " is-active" : ""}`}
     >
       {blob(colors.left, "dg-ambient__blob--left")}
       {blob(colors.right, "dg-ambient__blob--right")}

@@ -1,0 +1,1280 @@
+/* ==========================================================================
+   doveguardarlo — Admin in stile home (foglio unico, shell nuova)
+   --------------------------------------------------------------------------
+   Linguaggio identico al sito pubblico: fondo #09090c con luce ambientale
+   rossa/magenta, isole di vetro (blur 24px, saturate 180%, luce interna,
+   sheen che scorre), pillola bianca = voce/azione attiva, gradiente rosso
+   = accento e badge, molla cubic-bezier(.34,1.56,.64,1), raggi 26-30px.
+
+   CLASSI REALI NEL DOM: src/CustomClassNameSetup.ts rinomina le classi MUI
+   (MuiPaper-root -> DgPaper-root, MuiButton-root -> DgBtn-root,
+   MuiIconButton-root -> DgIconBtn-root, MuiListItemButton-root ->
+   DgListItemBtn-root); solo gli stati restano Mui-selected / Mui-checked /
+   Mui-focused / Mui-disabled / Mui-error. Ogni selettore componente qui
+   sotto è quindi duale :is(.MuiX-slot,.DgX-slot): vale con o senza rinomina
+   e non resta mai a vuoto. I portali (dropdown, modali, toast, tooltip)
+   vivono sotto <body>, fuori dalla shell: le loro regole sono ancorate a
+   html.dg-admin-html, acceso da lazyRoutes per tutta l'area admin.
+
+   Questo foglio sostituisce admin-v2.css + admin-design.css (overlay sul
+   vecchio layout): non sono più importati da nessuna parte.
+   ========================================================================== */
+
+html.dg-admin-html, .dg-admin {
+  --dg-bg: #09090c;
+  --dg-panel: rgba(20, 20, 24, .88);
+  --dg-glass: rgba(255, 255, 255, .07);
+  --dg-glass-hi: rgba(255, 255, 255, .12);
+  --dg-line: rgba(255, 255, 255, .14);
+  --dg-line-soft: rgba(255, 255, 255, .09);
+  --dg-soft: rgba(255, 255, 255, .66);
+  --dg-dim: rgba(255, 255, 255, .45);
+  --dg-red: #e50914;
+  --dg-red-soft: #ff5a63;
+  --dg-red-pale: #ffb4b9;
+  --dg-grad: linear-gradient(135deg, #ff3d4f, #e50914 55%, #a8127f);
+  --dg-white-pill: linear-gradient(180deg, #fff, #e9e9ee);
+  --dg-glow: 0 10px 34px rgba(229, 9, 20, .32);
+  --dg-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 24px 60px rgba(0, 0, 0, .48);
+  --dg-island-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 18px 44px rgba(0, 0, 0, .42);
+  --dg-blur: blur(24px) saturate(180%);
+  --dg-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --dg-ease: cubic-bezier(.22, 1, .36, 1);
+  --dg-r: 26px;
+  color-scheme: dark;
+  scrollbar-color: rgba(255, 255, 255, .22) transparent;
+}
+
+html.dg-admin-html:root body:not(#dg-admin-none) {
+  background-color: var(--dg-bg) !important;
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(229, 9, 20, .14), transparent 62%),
+    radial-gradient(900px 560px at 105% -8%, rgba(168, 18, 127, .09), transparent 60%),
+    radial-gradient(900px 700px at 50% 118%, rgba(229, 9, 20, .07), transparent 70%) !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+}
+
+.dg-admin, .dg-admin *, .dg-admin *::before, .dg-admin *::after { box-sizing: border-box; }
+.dg-admin {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: #fff;
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.dg-admin ::selection { background: rgba(229, 9, 20, .55); color: #fff; }
+.dg-admin ::-webkit-scrollbar { width: 9px; height: 9px; }
+.dg-admin ::-webkit-scrollbar-track { background: transparent; }
+.dg-admin ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .18); border-radius: 999px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+.dg-admin ::-webkit-scrollbar-thumb:hover { background: rgba(229, 9, 20, .55); background-clip: padding-box; }
+.dg-admin :focus-visible,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :focus-visible,
+html.dg-admin-html :is(.MuiMenu-paper, .DgMenu-paper) :focus-visible,
+html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper) :focus-visible {
+  outline: 2px solid var(--dg-red-soft); outline-offset: 2px;
+}
+
+/* Luce ambientale che respira, come il glow dietro l'hero della home. */
+.dg-admin-ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.dg-admin-ambient span { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform, opacity; }
+.dg-admin-ambient span:first-child {
+  width: 560px; height: 560px; top: -240px; right: -120px;
+  background: radial-gradient(circle, rgba(229, 9, 20, .34), rgba(229, 9, 20, 0) 68%);
+  animation: dg-ambient 14s ease-in-out infinite alternate;
+}
+.dg-admin-ambient span:last-child {
+  width: 480px; height: 480px; bottom: -260px; left: 12%;
+  background: radial-gradient(circle, rgba(168, 18, 127, .22), rgba(168, 18, 127, 0) 68%);
+  animation: dg-ambient 18s ease-in-out infinite alternate-reverse;
+}
+@keyframes dg-ambient {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: .75; }
+  to { transform: translate3d(-46px, 34px, 0) scale(1.14); opacity: 1; }
+}
+
+/* ---------- Isole di vetro (le stesse della testata home) ---------- */
+.dg-admin-island {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--dg-glass);
+  border: 1px solid var(--dg-line);
+  -webkit-backdrop-filter: var(--dg-blur);
+  backdrop-filter: var(--dg-blur);
+  box-shadow: var(--dg-island-shadow);
+  color: #fff;
+  font: inherit;
+}
+.dg-admin-island::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .13) 50%, transparent 65%);
+  background-size: 250% 100%; background-repeat: no-repeat;
+  animation: dg-sheen 7s ease-in-out infinite;
+}
+@keyframes dg-sheen { 0%, 55% { background-position: 120% 0; } 85%, 100% { background-position: -120% 0; } }
+
+/* ---------- Testata liquida ---------- */
+.dg-admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) clamp(14px, 2.4vw, 36px) 12px;
+  animation: dg-rise .5s var(--dg-ease) both;
+}
+.dg-admin-header::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(9, 9, 12, .92) 45%, rgba(9, 9, 12, 0));
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+}
+@keyframes dg-rise { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+
+.dg-admin-brand { height: 54px; padding: 0 18px; gap: 12px; flex: none; }
+.dg-admin-brand__badge {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 11px;
+  border-radius: 999px; background: var(--dg-grad); box-shadow: var(--dg-glow);
+  font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+}
+
+/* Selettore sezione: pillola con icona, gruppo e nome, apre il dropdown. */
+.dg-admin-switcher {
+  height: 54px; padding: 0 16px 0 8px; gap: 11px; cursor: pointer; text-align: left;
+  transition: background-color .25s ease, transform .4s var(--dg-spring), border-color .25s ease;
+}
+.dg-admin-switcher:hover, .dg-admin-switcher.is-open { background: var(--dg-glass-hi); border-color: rgba(255, 255, 255, .24); }
+.dg-admin-switcher:active { transform: scale(.97); }
+.dg-admin-switcher__icon {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--dg-grad); box-shadow: var(--dg-glow), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.dg-admin-switcher__icon svg { font-size: 21px; }
+.dg-admin-switcher__text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.dg-admin-switcher__text small {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--dg-red-soft);
+}
+.dg-admin-switcher__text strong {
+  font-family: "Sora", "Inter", sans-serif; font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dg-admin-switcher__chev, .dg-admin-account__chev {
+  flex: none; font-size: 20px !important; color: var(--dg-soft);
+  transition: transform .35s var(--dg-spring), color .2s ease;
+}
+.dg-admin-switcher.is-open .dg-admin-switcher__chev,
+.dg-admin-account.is-open .dg-admin-account__chev { transform: rotate(180deg); color: var(--dg-red-soft); }
+
+.dg-admin-header__actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+.dg-admin-bell { width: 54px; height: 54px; justify-content: center; padding: 0; }
+.dg-admin-bell .nb-bell { width: 100%; height: 100%; }
+.dg-admin-bell .nb-bell:hover, .dg-admin-bell .nb-bell.is-open { background: rgba(255, 255, 255, .08); }
+
+.dg-admin-account {
+  height: 54px; padding: 0 14px 0 7px; gap: 10px; cursor: pointer; text-align: left;
+  transition: background-color .25s ease, transform .4s var(--dg-spring), border-color .25s ease;
+}
+.dg-admin-account:hover, .dg-admin-account.is-open { background: var(--dg-glass-hi); border-color: rgba(255, 255, 255, .24); }
+.dg-admin-account:active { transform: scale(.97); }
+.dg-admin-avatar {
+  flex: none; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--dg-grad); box-shadow: var(--dg-glow), inset 0 1px 0 rgba(255, 255, 255, .35);
+  font-family: "Sora", "Inter", sans-serif; font-size: 17px; font-weight: 800; color: #fff;
+}
+.dg-admin-account__text { display: flex; flex-direction: column; line-height: 1.18; min-width: 0; }
+.dg-admin-account__text strong { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.dg-admin-account__text small { font-size: 12px; color: var(--dg-soft); }
+
+.dg-admin-count {
+  flex: none; min-width: 22px; height: 22px; padding: 0 7px;
+  display: inline-grid; place-items: center; border-radius: 999px;
+  background: var(--dg-grad); color: #fff; font-size: 11.5px; font-weight: 850; line-height: 1;
+  box-shadow: var(--dg-glow), inset 0 1px 0 rgba(255, 255, 255, .35);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Layout: rail sezioni + contenuto a tutta larghezza ---------- */
+.dg-admin-layout {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 30px);
+  align-items: start;
+  padding: 6px clamp(14px, 2.4vw, 36px) 56px;
+  max-width: 1760px;
+  margin-inline: auto;
+  width: 100%;
+}
+.dg-admin-rail {
+  position: sticky;
+  top: 92px;
+  max-height: calc(100dvh - 116px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 16px 12px 12px;
+  border-radius: 30px;
+  border: 1px solid var(--dg-line);
+  background:
+    radial-gradient(340px 220px at 0% 0%, rgba(229, 9, 20, .14), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 32%),
+    rgba(18, 18, 22, .86);
+  -webkit-backdrop-filter: var(--dg-blur);
+  backdrop-filter: var(--dg-blur);
+  box-shadow: var(--dg-shadow);
+  animation: dg-rail-in .55s var(--dg-ease) both;
+}
+@keyframes dg-rail-in { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+.dg-admin-rail__foot { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dg-line-soft); }
+
+.dg-admin-nav { display: flex; flex-direction: column; gap: 18px; }
+.dg-admin-nav__label {
+  margin: 0 0 8px; padding: 0 12px;
+  font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .38);
+}
+.dg-admin-nav__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.dg-admin-nav__list li { animation: dg-nav-in .45s var(--dg-ease) both; animation-delay: calc(var(--dg-i, 0) * .035s); }
+@keyframes dg-nav-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.dg-admin-nav__item {
+  width: 100%; min-height: 52px;
+  display: flex; align-items: center; gap: 11px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid transparent; border-radius: 18px;
+  background: transparent; color: rgba(255, 255, 255, .78);
+  font: inherit; text-align: left; cursor: pointer;
+  transition: background-color .22s ease, color .22s ease, border-color .22s ease,
+    transform .35s var(--dg-spring), box-shadow .25s ease;
+}
+.dg-admin-nav__item:hover { background: var(--dg-glass); color: #fff; transform: translateX(3px); }
+.dg-admin-nav__item:active { transform: scale(.98); }
+.dg-admin-nav__icon {
+  flex: none; width: 36px; height: 36px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--dg-line-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .62);
+  transition: color .2s ease, background-color .2s ease, transform .35s var(--dg-spring);
+}
+.dg-admin-nav__icon svg { font-size: 20px; }
+.dg-admin-nav__item:hover .dg-admin-nav__icon { color: var(--dg-red-soft); transform: scale(1.06); }
+.dg-admin-nav__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.22; }
+.dg-admin-nav__text strong { font-size: 14.5px; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg-admin-nav__text small {
+  font-size: 12px; color: var(--dg-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dg-admin-nav__chev { flex: none; font-size: 19px !important; opacity: 0; transform: translateX(-4px); transition: opacity .2s ease, transform .3s var(--dg-spring); }
+.dg-admin-nav__item:hover .dg-admin-nav__chev { opacity: .55; transform: none; }
+.dg-admin-nav__item.is-active {
+  background: var(--dg-white-pill); color: #09090c;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .42), 0 0 0 1px rgba(255, 255, 255, .5), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.dg-admin-nav__item.is-active:hover { transform: none; }
+.dg-admin-nav__item.is-active .dg-admin-nav__icon {
+  background: var(--dg-grad); border-color: transparent; color: #fff; box-shadow: var(--dg-glow);
+}
+.dg-admin-nav__item.is-active .dg-admin-nav__text small { color: rgba(9, 9, 12, .58); }
+.dg-admin-nav__item.is-active .dg-admin-nav__chev { opacity: .4; transform: none; }
+
+.dg-admin-identity { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 2px 6px; }
+.dg-admin-identity__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.22; }
+.dg-admin-identity__text strong { font-size: 14px; font-weight: 720; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg-admin-identity__text small { font-size: 12px; color: var(--dg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg-admin-role {
+  flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 11px;
+  border-radius: 999px; border: 1px solid var(--dg-line); background: var(--dg-glass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+  font-size: 11px; font-weight: 780; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.dg-admin-role.is-super { border-color: rgba(229, 9, 20, .55); background: rgba(229, 9, 20, .16); box-shadow: var(--dg-glow); color: var(--dg-red-pale); }
+
+/* ---------- Testata pagina + contenuto ---------- */
+.dg-admin-body { min-width: 0; }
+.dg-admin-pagehead { padding: 14px 4px 20px; animation: dg-rise .5s var(--dg-ease) both; }
+.dg-admin-pagehead__eyebrow {
+  margin: 0 0 6px; font-size: 11.5px; font-weight: 850;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--dg-red-soft);
+}
+.dg-admin-pagehead h1 {
+  margin: 0; font-family: "Sora", "Inter", sans-serif;
+  font-size: clamp(30px, 3.4vw, 44px); font-weight: 750; letter-spacing: -.03em; line-height: 1.05;
+  background: linear-gradient(180deg, #fff 35%, rgba(255, 255, 255, .72));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.dg-admin-pagehead__hint { margin: 8px 0 0; font-size: 15px; color: var(--dg-soft); }
+.dg-admin-main { width: 100%; min-width: 0; }
+.dg-admin-main > * { animation: dg-page-in .5s var(--dg-ease) both; }
+@keyframes dg-page-in { from { opacity: 0; transform: translateY(12px) scale(.995); } to { opacity: 1; transform: none; } }
+
+/* ---------- Dropdown admin (sezioni / account): vetro a molla, come il
+   menu profilo della home. Il Paper MUI nel DOM è DgPopover-paper. ---------- */
+@keyframes dg-pop-in { from { opacity: 0; transform: scale(.72) translateY(-16px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes dg-pop-out { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: scale(.84) translateY(-12px); filter: blur(6px); } }
+@keyframes dg-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper).dg-admin-pop {
+  margin-top: 12px;
+  border-radius: 26px;
+  overflow: hidden;
+  transform-origin: calc(100% - 30px) 0 !important;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(229, 9, 20, .16), transparent 55%),
+    linear-gradient(165deg, rgba(24, 24, 30, .93), rgba(12, 12, 16, .95)) !important;
+  border: 1px solid var(--dg-line);
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+  backdrop-filter: blur(30px) saturate(175%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 40px 90px rgba(0, 0, 0, .7), var(--dg-glow) !important;
+  color: #fff;
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  animation: dg-pop-in .5s cubic-bezier(.34, 1.4, .64, 1) both;
+}
+html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper).dg-admin-pop--out {
+  animation: dg-pop-out .28s cubic-bezier(.4, 0, .2, 1) both !important;
+  pointer-events: none;
+}
+.dg-admin-pop--sections { width: 392px; max-width: calc(100vw - 24px); }
+.dg-admin-pop--account { width: 330px; max-width: calc(100vw - 24px); padding: 10px; }
+
+.dg-admin-menu__head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 18px 20px 8px;
+}
+.dg-admin-menu__head strong { font-family: "Sora", "Inter", sans-serif; font-size: 19px; font-weight: 750; letter-spacing: -.02em; }
+.dg-admin-menu__head span { font-size: 12.5px; font-weight: 650; color: var(--dg-dim); }
+.dg-admin-menu__scroll {
+  max-height: min(66dvh, 560px); overflow-y: auto;
+  padding: 4px 10px 12px;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent;
+}
+.dg-admin-menu__group { padding-top: 10px; }
+.dg-admin-menu__group h2 {
+  margin: 0 0 6px; padding: 0 10px;
+  font-size: 11px; font-weight: 850; letter-spacing: .11em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .38);
+}
+.dg-admin-menu__row {
+  width: 100%; min-height: 54px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid transparent; border-radius: 17px;
+  background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer;
+  animation: dg-row-in .4s var(--dg-ease) both;
+  transition: background-color .18s ease, border-color .18s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-menu__row:hover, .dg-admin-menu__row:focus-visible { background: rgba(255, 255, 255, .07); transform: translateX(2px); }
+.dg-admin-menu__row:active { transform: scale(.98); }
+.dg-admin-menu__row.is-active {
+  background: var(--dg-white-pill); color: #09090c;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.dg-admin-menu__icon {
+  flex: none; width: 38px; height: 38px; border-radius: 13px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--dg-line-soft);
+  color: rgba(255, 255, 255, .72);
+  transition: color .18s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-menu__icon svg { font-size: 21px; }
+.dg-admin-menu__row:hover .dg-admin-menu__icon { color: var(--dg-red-soft); transform: scale(1.06); }
+.dg-admin-menu__row.is-active .dg-admin-menu__icon { background: var(--dg-grad); border-color: transparent; color: #fff; box-shadow: var(--dg-glow); }
+.dg-admin-menu__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.22; }
+.dg-admin-menu__text strong { font-size: 15px; font-weight: 680; }
+.dg-admin-menu__text small {
+  font-size: 12.5px; color: var(--dg-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dg-admin-menu__row.is-active .dg-admin-menu__text small { color: rgba(9, 9, 12, .58); }
+.dg-admin-menu__check { flex: none; font-size: 20px !important; color: var(--dg-red); }
+.dg-admin-menu__chev { flex: none; font-size: 20px !important; color: var(--dg-dim); }
+.dg-admin-menu__identity { padding: 8px 8px 12px; border-bottom: 1px solid var(--dg-line-soft); margin-bottom: 8px; }
+.dg-admin-menu__identity .dg-admin-avatar { width: 46px; height: 46px; font-size: 19px; }
+.dg-admin-menu__actions { display: flex; flex-direction: column; gap: 2px; }
+.dg-admin-menu__row.is-danger { color: #ff8a93; }
+.dg-admin-menu__row.is-danger .dg-admin-menu__icon { color: #ff8a93; background: rgba(229, 9, 20, .12); border-color: rgba(229, 9, 20, .3); }
+.dg-admin-menu__row.is-danger:hover { background: rgba(229, 9, 20, .14); }
+.dg-admin-menu__row.is-danger .dg-admin-menu__text small { color: rgba(255, 138, 147, .66); }
+
+/* ---------- Telefono: barra a pillola in basso + foglio «Altro» ---------- */
+.dg-admin-tabs {
+  position: fixed; left: 0; right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 1250;
+  display: flex; justify-content: center;
+  padding: 0 10px;
+  pointer-events: none;
+}
+.dg-admin-tabs__bar {
+  pointer-events: auto;
+  height: 62px; padding: 5px; gap: 2px;
+  background: rgba(24, 24, 30, .9);
+  box-shadow: var(--dg-island-shadow), var(--dg-glow);
+  animation: dg-tabs-in .5s var(--dg-spring) both;
+}
+@keyframes dg-tabs-in { from { opacity: 0; transform: translateY(24px) scale(.95); } to { opacity: 1; transform: none; } }
+.dg-admin-tabs__bar button {
+  position: relative; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 0 clamp(10px, 3.4vw, 18px);
+  border: 0; border-radius: 999px;
+  background: transparent; color: rgba(255, 255, 255, .78);
+  font: inherit; font-size: 11.5px; font-weight: 680; white-space: nowrap; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .25s ease, color .25s ease, transform .35s var(--dg-spring), box-shadow .25s ease;
+}
+.dg-admin-tabs__bar button svg { font-size: 21px; }
+.dg-admin-tabs__bar button:active { transform: scale(.93); }
+.dg-admin-tabs__bar button.is-active {
+  background: var(--dg-white-pill); color: #09090c;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.dg-admin-tabs__bar button.is-active svg { color: var(--dg-red); }
+.dg-admin-tabs__badge {
+  position: absolute; top: 1px; right: 5px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-grid; place-items: center; border-radius: 999px;
+  background: var(--dg-grad); color: #fff; font-size: 10.5px; font-weight: 850; line-height: 1;
+  box-shadow: var(--dg-glow), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+
+.dg-admin-sheet {
+  position: fixed; inset: 0; z-index: 1300;
+  display: flex; align-items: flex-end;
+  background: rgba(0, 0, 0, .62);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  animation: dg-fade .22s ease both;
+}
+@keyframes dg-fade { from { opacity: 0; } to { opacity: 1; } }
+.dg-admin-sheet__panel {
+  width: 100%; max-height: 90dvh; overflow-y: auto;
+  padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 32px 32px 0 0;
+  border: 1px solid var(--dg-line); border-bottom: 0;
+  background:
+    radial-gradient(420px 200px at 50% 0%, rgba(229, 9, 20, .16), transparent 70%),
+    rgba(20, 20, 24, .97);
+  -webkit-backdrop-filter: var(--dg-blur); backdrop-filter: var(--dg-blur);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 -24px 70px rgba(0, 0, 0, .6);
+  animation: dg-sheet-up .42s var(--dg-spring) both;
+  scrollbar-width: thin;
+}
+@keyframes dg-sheet-up { from { transform: translateY(56px) scale(.985); opacity: .5; } to { transform: none; opacity: 1; } }
+.dg-admin-sheet__handle {
+  width: 44px; height: 5px; margin: 4px auto 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, .28);
+}
+.dg-admin-sheet__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 2px 4px 16px;
+}
+.dg-admin-sheet__head strong {
+  display: block; font-family: "Sora", "Inter", sans-serif;
+  font-size: 21px; font-weight: 750; letter-spacing: -.02em;
+}
+.dg-admin-sheet__head small {
+  display: block; margin-top: 3px; font-size: 12.5px; color: var(--dg-dim);
+  max-width: 72vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dg-admin-sheet__head button {
+  flex: none; width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid var(--dg-line); background: var(--dg-glass); color: #fff;
+  display: grid; place-items: center; cursor: pointer;
+  transition: background-color .2s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-sheet__head button:active { transform: scale(.92); }
+.dg-admin-nav--sheet .dg-admin-nav__item { min-height: 62px; border-radius: 20px; background: rgba(255, 255, 255, .035); border-color: var(--dg-line-soft); }
+.dg-admin-nav--sheet .dg-admin-nav__item.is-active { background: var(--dg-white-pill); border-color: transparent; }
+.dg-admin-sheet__foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.dg-admin-sheet__foot button {
+  min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  border-radius: 999px; border: 1px solid var(--dg-line); background: var(--dg-glass);
+  color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: background-color .2s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-sheet__foot button:active { transform: scale(.96); }
+.dg-admin-sheet__foot button.is-danger { color: #ff8a93; border-color: rgba(229, 9, 20, .42); background: rgba(229, 9, 20, .12); }
+
+/* ---------- Panoramica (DashboardPage / VisitsPanel) ---------- */
+.dg-dash { display: flex; flex-direction: column; gap: 18px; }
+.dg-dash-empty {
+  min-height: 300px; display: grid; place-items: center; text-align: center;
+  padding: 36px 24px; border-radius: var(--dg-r);
+  border: 1px dashed rgba(255, 255, 255, .18);
+  background: radial-gradient(420px 200px at 50% 0%, rgba(229, 9, 20, .12), transparent 72%), rgba(255, 255, 255, .025);
+  color: var(--dg-soft);
+}
+.dg-dash-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.dg-dash-stat {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 20px; border-radius: var(--dg-r);
+  border: 1px solid rgba(255, 255, 255, .11);
+  background:
+    radial-gradient(360px 180px at 90% -20%, rgba(229, 9, 20, .1), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, .055), transparent 48%),
+    var(--dg-panel);
+  box-shadow: var(--dg-shadow);
+  color: #fff; font: inherit; text-align: left; cursor: pointer;
+  animation: dg-page-in .55s var(--dg-ease) both;
+  transition: border-color .25s ease, transform .4s var(--dg-spring), box-shadow .3s ease;
+}
+.dg-dash-stats .dg-dash-stat:nth-child(2) { animation-delay: .05s; }
+.dg-dash-stats .dg-dash-stat:nth-child(3) { animation-delay: .1s; }
+.dg-dash-stats .dg-dash-stat:nth-child(4) { animation-delay: .15s; }
+.dg-dash-stat::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 3px;
+  background: linear-gradient(90deg, #ff3d4f, #e50914 55%, #a8127f); opacity: .85;
+}
+.dg-dash-stat:hover {
+  border-color: rgba(255, 255, 255, .26); transform: translateY(-3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 32px 70px rgba(0, 0, 0, .55), 0 12px 38px rgba(229, 9, 20, .22);
+}
+.dg-dash-stat:active { transform: scale(.98); }
+.dg-dash-stat svg { font-size: 25px; color: var(--dg-red-soft); margin-bottom: 7px; filter: drop-shadow(0 0 10px rgba(229, 9, 20, .45)); }
+.dg-dash-stat strong { font-family: "Sora", "Inter", sans-serif; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+.dg-dash-stat span { font-size: 14px; font-weight: 680; }
+.dg-dash-stat em { font-style: normal; font-size: 12.5px; color: var(--dg-dim); }
+.dg-dash-stat.is-alert { border-color: rgba(229, 9, 20, .55); background: linear-gradient(160deg, rgba(229, 9, 20, .2), transparent 62%), var(--dg-panel); }
+.dg-dash-stat.is-muted svg { color: rgba(255, 255, 255, .45); filter: none; }
+
+.dg-dash-hero {
+  position: relative; min-height: 210px; overflow: hidden; isolation: isolate; cursor: pointer;
+  border-radius: 30px; border: 1px solid rgba(255, 255, 255, .16);
+  background: #18181d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 30px 72px rgba(0, 0, 0, .55);
+  animation: dg-page-in .55s var(--dg-ease) .08s both;
+  transition: transform .4s var(--dg-spring), box-shadow .3s ease;
+}
+.dg-dash-hero:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 34px 80px rgba(0, 0, 0, .6), 0 12px 40px rgba(229, 9, 20, .3); }
+.dg-dash-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .8s var(--dg-ease); }
+.dg-dash-hero:hover img { transform: scale(1.04); }
+.dg-dash-hero__shade {
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(9, 9, 12, .96) 0%, rgba(9, 9, 12, .62) 55%, rgba(229, 9, 20, .14) 100%),
+    linear-gradient(0deg, rgba(9, 9, 12, .72), transparent 55%);
+}
+.dg-dash-hero__body { position: absolute; left: 24px; right: 24px; bottom: 22px; display: flex; flex-direction: column; gap: 6px; }
+.dg-dash-hero__body span { font-size: 11.5px; font-weight: 850; letter-spacing: 1.2px; text-transform: uppercase; color: #ff8a93; }
+.dg-dash-hero__body strong { font-family: "Sora", "Inter", sans-serif; font-size: 28px; line-height: 1.1; letter-spacing: -.02em; }
+.dg-dash-hero__body em { font-style: normal; font-size: 13.5px; color: rgba(255, 255, 255, .72); }
+
+.dg-dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dg-dash-card {
+  padding: 22px; border-radius: var(--dg-r);
+  border: 1px solid rgba(255, 255, 255, .11);
+  background:
+    radial-gradient(360px 180px at 90% -20%, rgba(229, 9, 20, .08), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, .055), transparent 48%),
+    var(--dg-panel);
+  box-shadow: var(--dg-shadow);
+  animation: dg-page-in .55s var(--dg-ease) both;
+  transition: border-color .25s ease, transform .4s var(--dg-spring), box-shadow .3s ease;
+}
+.dg-dash-card:hover { border-color: rgba(255, 255, 255, .22); transform: translateY(-2px); }
+.dg-dash-card h2 { margin: 0 0 14px; font-family: "Sora", "Inter", sans-serif; font-size: 17px; letter-spacing: -.01em; }
+.dg-dash-actions { display: flex; flex-direction: column; gap: 8px; }
+.dg-dash-actions button {
+  min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 18px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .06); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  color: #fff; font: inherit; font-size: 15px; font-weight: 650; text-align: left; cursor: pointer;
+  transition: background-color .22s ease, border-color .22s ease, transform .3s var(--dg-spring);
+}
+.dg-dash-actions button:hover { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .26); transform: translateX(3px); }
+.dg-dash-actions button:active { transform: scale(.98); }
+.dg-dash-actions svg { color: var(--dg-red-soft); font-size: 21px; }
+.dg-dash-logs { list-style: none; margin: 0; padding: 0; }
+.dg-dash-logs li {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 10px 8px; border-bottom: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 10px; font-size: 14px;
+  transition: background-color .18s ease, padding-left .25s var(--dg-ease);
+}
+.dg-dash-logs li:hover { background: rgba(229, 9, 20, .06); padding-left: 14px; }
+.dg-dash-logs time { flex: none; color: var(--dg-dim); font-size: 12.5px; }
+.dg-dash-muted { color: var(--dg-dim); font-size: 14px; }
+.dg-dash-link {
+  margin-top: 14px; padding: 0; border: 0; background: none;
+  color: #ff8a93; font: inherit; font-size: 14px; font-weight: 720;
+  text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+.dg-dash-link:hover { color: #fff; }
+.dg-dash-version { margin: 0; text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .4); }
+
+/* Visite: grafico a barre senza librerie. */
+.dg-visits__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.dg-visits__head h2 { margin-bottom: 4px; }
+.dg-visits__head .dg-dash-muted { margin: 0; font-size: 13px; }
+.dg-visits__range {
+  display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(20, 20, 24, .9); border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(20px) saturate(165%); backdrop-filter: blur(20px) saturate(165%);
+}
+.dg-visits__range button {
+  padding: 7px 14px; border: 0; border-radius: 999px; background: none;
+  color: rgba(255, 255, 255, .7); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+  transition: background-color .22s ease, color .22s ease, transform .3s var(--dg-spring);
+}
+.dg-visits__range button:active { transform: scale(.95); }
+.dg-visits__range button[aria-pressed="true"] {
+  background: var(--dg-white-pill); color: #09090c; font-weight: 760;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+}
+.dg-visits__totals { display: flex; gap: 32px; margin: 18px 0; flex-wrap: wrap; }
+.dg-visits__totals dt { font-size: 12.5px; color: var(--dg-dim); }
+.dg-visits__totals dd { margin: 2px 0 0; font-family: "Sora", "Inter", sans-serif; font-size: 26px; font-variant-numeric: tabular-nums; }
+.dg-visits__chart {
+  display: flex; align-items: flex-end; gap: 2px; height: 120px;
+  padding-bottom: 1px; border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+.dg-visits__chart span {
+  flex: 1; min-width: 2px; border-radius: 4px 4px 0 0; opacity: .9;
+  background: linear-gradient(180deg, #ff3d4f, #e50914 60%, #a8127f);
+  transition: opacity .2s ease, filter .2s ease;
+}
+.dg-visits__chart span:hover { opacity: 1; filter: drop-shadow(0 0 8px rgba(229, 9, 20, .65)); }
+.dg-visits__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: rgba(255, 255, 255, .45); }
+.dg-visits__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 22px; }
+.dg-visits__cols h3 { margin: 0 0 10px; font-size: 13px; font-weight: 720; color: rgba(255, 255, 255, .7); }
+.dg-visits__list, .dg-visits__rank { list-style: none; margin: 0; padding: 0; }
+.dg-visits__list li { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 10px; padding: 6px 0; font-size: 13.5px; }
+.dg-visits__list i { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #e50914, #ff5a63); }
+.dg-visits__list b, .dg-visits__rank b { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dg-visits__rank li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); font-size: 13.5px; }
+.dg-visits__rank code, .dg-visits__rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; color: rgba(255, 255, 255, .85); }
+
+/* ==========================================================================
+   Componenti di tutte le sezioni (Hero, Sezioni, Menu, Utenti, Team,
+   Assistenza, Richieste, Telegram, Premium, Video, Studio, Registro,
+   Sicurezza, Pagine speciali): superfici, bottoni, campi, dropdown, tabelle,
+   chip, tab, modali, toast. Selettori duali Mui/Dg (vedi testata).
+   ========================================================================== */
+
+/* Tipografia e testi delle pagine */
+.dg-admin-main :is(.MuiTypography-h3, .DgTypography-h3),
+.dg-admin-main :is(.MuiTypography-h4, .DgTypography-h4),
+.dg-admin-main :is(.MuiTypography-h5, .DgTypography-h5),
+.dg-admin-main :is(.MuiTypography-h6, .DgTypography-h6) {
+  font-family: "Sora", "Inter", sans-serif !important;
+  letter-spacing: -.02em; color: #fff;
+}
+.dg-admin-main :is(.MuiTypography-overline, .DgTypography-overline) {
+  color: var(--dg-red-soft) !important; font-weight: 850; letter-spacing: .12em;
+}
+.dg-admin-main :is(.MuiTypography-caption, .DgTypography-caption),
+.dg-admin-main :is(.MuiFormHelperText-root, .DgFormHelperText-root) { color: var(--dg-dim); }
+.dg-admin-main a:not(:is(.MuiButton-root, .DgBtn-root)) { color: #ff8a93; text-underline-offset: 3px; transition: color .2s ease; }
+.dg-admin-main a:not(:is(.MuiButton-root, .DgBtn-root)):hover { color: #fff; }
+.dg-admin-main code, .dg-admin-main pre, .dg-admin-main kbd {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .92em;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 8px; padding: 1px 6px; color: rgba(255, 255, 255, .88);
+}
+.dg-admin-main pre { padding: 14px 16px; border-radius: 16px; overflow: auto; }
+.dg-admin-main hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .09); }
+
+/* Superfici: pannelli di vetro scuro come le schede della home */
+.dg-admin-main :is(.MuiPaper-root, .DgPaper-root):not(:is(.MuiAlert-root, .DgAlert-root)):not(:is(.MuiSnackbarContent-root, .DgSnackbarContent-root)),
+html.dg-admin-html :is(.MuiDialog-paper, .DgDialog-paper) {
+  background:
+    radial-gradient(520px 240px at 85% -10%, rgba(229, 9, 20, .09), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, .055), transparent 48%),
+    var(--dg-panel) !important;
+  border: 1px solid rgba(255, 255, 255, .11) !important;
+  border-radius: var(--dg-r) !important;
+  box-shadow: var(--dg-shadow) !important;
+  color: #fff;
+}
+.dg-admin-main :is(.MuiCard-root, .DgCard-root) {
+  overflow: hidden;
+  transition: border-color .25s ease, transform .4s var(--dg-spring), box-shadow .3s ease !important;
+}
+.dg-admin-main :is(.MuiCard-root, .DgCard-root):hover {
+  border-color: rgba(255, 255, 255, .24) !important; transform: translateY(-3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 32px 70px rgba(0, 0, 0, .55), 0 12px 38px rgba(229, 9, 20, .2) !important;
+}
+.dg-admin-main :is(.MuiCardMedia-root, .DgCardMedia-root) { border-radius: 18px; }
+.dg-admin-main :is(.MuiAccordion-root, .DgAccordion-root) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .05), transparent 50%), var(--dg-panel) !important;
+  border: 1px solid rgba(255, 255, 255, .11) !important; border-radius: 20px !important;
+  box-shadow: var(--dg-shadow) !important; color: #fff !important;
+}
+.dg-admin-main :is(.MuiAccordion-root, .DgAccordion-root)::before { display: none !important; }
+.dg-admin-main :is(.MuiDivider-root, .DgDivider-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiDivider-root, .DgDivider-root) {
+  border-color: rgba(255, 255, 255, .08) !important;
+}
+
+/* Bottoni: pillola bianca primaria, vetro secondaria, gradiente distruttiva */
+.dg-admin-main :is(.MuiButton-root, .DgBtn-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-root, .DgBtn-root) {
+  border-radius: 999px !important; text-transform: none !important; font-weight: 720 !important;
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease,
+    transform .4s var(--dg-spring), box-shadow .25s ease !important;
+}
+.dg-admin-main :is(.MuiButton-root, .DgBtn-root):hover:not(.Mui-disabled),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-root, .DgBtn-root):hover:not(.Mui-disabled) {
+  transform: translateY(-1px) scale(1.015);
+}
+.dg-admin-main :is(.MuiButton-root, .DgBtn-root):active:not(.Mui-disabled),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-root, .DgBtn-root):active:not(.Mui-disabled) {
+  transform: scale(.96);
+}
+.dg-admin-main :is(.MuiButton-contained, .DgBtn-contained):not(:is(.MuiButton-containedError, .DgBtn-containedError)),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-contained, .DgBtn-contained):not(:is(.MuiButton-containedError, .DgBtn-containedError)) {
+  background: var(--dg-white-pill) !important; color: #09090c !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .38), inset 0 -2px 5px rgba(0, 0, 0, .08) !important;
+}
+.dg-admin-main :is(.MuiButton-contained, .DgBtn-contained):not(:is(.MuiButton-containedError, .DgBtn-containedError)):hover:not(.Mui-disabled),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-contained, .DgBtn-contained):not(:is(.MuiButton-containedError, .DgBtn-containedError)):hover:not(.Mui-disabled) {
+  background: #fff !important; box-shadow: 0 10px 30px rgba(229, 9, 20, .28), inset 0 -2px 5px rgba(0, 0, 0, .08) !important;
+}
+.dg-admin-main :is(.MuiButton-containedError, .DgBtn-containedError),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-containedError, .DgBtn-containedError) {
+  background: var(--dg-grad) !important; color: #fff !important; box-shadow: var(--dg-glow) !important;
+}
+.dg-admin-main :is(.MuiButton-outlined, .DgBtn-outlined),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-outlined, .DgBtn-outlined) {
+  background: var(--dg-glass) !important; border-color: var(--dg-line) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+}
+.dg-admin-main :is(.MuiButton-outlined, .DgBtn-outlined):hover:not(.Mui-disabled),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-outlined, .DgBtn-outlined):hover:not(.Mui-disabled) {
+  background: var(--dg-glass-hi) !important; border-color: rgba(255, 255, 255, .34) !important;
+}
+.dg-admin-main :is(.MuiButton-outlinedError, .DgBtn-outlinedError) {
+  background: rgba(229, 9, 20, .12) !important; border-color: rgba(229, 9, 20, .5) !important; color: var(--dg-red-pale) !important;
+}
+.dg-admin-main :is(.MuiButton-outlinedError, .DgBtn-outlinedError):hover:not(.Mui-disabled) { background: rgba(229, 9, 20, .22) !important; }
+.dg-admin-main :is(.MuiButton-text, .DgBtn-text),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-text, .DgBtn-text) { color: rgba(255, 255, 255, .82) !important; }
+.dg-admin-main :is(.MuiButton-text, .DgBtn-text):hover:not(.Mui-disabled),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-text, .DgBtn-text):hover:not(.Mui-disabled) {
+  background: var(--dg-glass) !important; color: #fff !important;
+}
+.dg-admin-main :is(.MuiButton-textError, .DgBtn-textError) { color: #ff8a93 !important; }
+.dg-admin-main :is(.MuiButton-root, .DgBtn-root).Mui-disabled,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiButton-root, .DgBtn-root).Mui-disabled {
+  background: rgba(255, 255, 255, .1) !important; color: rgba(255, 255, 255, .42) !important; box-shadow: none !important;
+}
+.dg-admin-main :is(.MuiIconButton-root, .DgIconBtn-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiIconButton-root, .DgIconBtn-root) {
+  border-radius: 999px; color: rgba(255, 255, 255, .8);
+  background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .35s var(--dg-spring) !important;
+}
+.dg-admin-main :is(.MuiIconButton-root, .DgIconBtn-root):hover,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiIconButton-root, .DgIconBtn-root):hover {
+  background: rgba(229, 9, 20, .16); border-color: rgba(229, 9, 20, .42); color: #fff;
+  transform: translateY(-1px) scale(1.05);
+}
+.dg-admin-main :is(.MuiIconButton-root, .DgIconBtn-root):active { transform: scale(.94); }
+.dg-admin-main :is(.MuiFab-root, .DgFab-root) {
+  background: var(--dg-white-pill) !important; color: #09090c !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .5), var(--dg-glow) !important;
+}
+
+/* Form: campi di vetro, anello rosso al focus, select con chevron a molla */
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root),
+.dg-admin-main :is(.MuiFilledInput-root, .DgFilledInput-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiOutlinedInput-root, .DgOutlinedInput-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiFilledInput-root, .DgFilledInput-root) {
+  border-radius: 16px !important; background: rgba(255, 255, 255, .055) !important; color: #fff !important;
+  transition: background-color .22s ease, box-shadow .22s ease !important;
+}
+.dg-admin-main :is(.MuiFilledInput-root, .DgFilledInput-root)::before,
+.dg-admin-main :is(.MuiFilledInput-root, .DgFilledInput-root)::after { display: none !important; }
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root):hover,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiOutlinedInput-root, .DgOutlinedInput-root):hover {
+  background: rgba(255, 255, 255, .08) !important;
+}
+.dg-admin-main :is(.MuiOutlinedInput-notchedOutline, .DgOutlinedInput-notchedOutline),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiOutlinedInput-notchedOutline, .DgOutlinedInput-notchedOutline) {
+  border-color: rgba(255, 255, 255, .14) !important;
+}
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root):hover :is(.MuiOutlinedInput-notchedOutline, .DgOutlinedInput-notchedOutline),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiOutlinedInput-root, .DgOutlinedInput-root):hover :is(.MuiOutlinedInput-notchedOutline, .DgOutlinedInput-notchedOutline) {
+  border-color: rgba(255, 255, 255, .3) !important;
+}
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root).Mui-focused,
+.dg-admin-main :is(.MuiFilledInput-root, .DgFilledInput-root).Mui-focused,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiOutlinedInput-root, .DgOutlinedInput-root).Mui-focused {
+  background: rgba(255, 255, 255, .04) !important;
+  box-shadow: 0 0 0 4px rgba(229, 9, 20, .24), var(--dg-glow) !important;
+}
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root).Mui-focused :is(.MuiOutlinedInput-notchedOutline, .DgOutlinedInput-notchedOutline),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiOutlinedInput-root, .DgOutlinedInput-root).Mui-focused :is(.MuiOutlinedInput-notchedOutline, .DgOutlinedInput-notchedOutline) {
+  border-color: var(--dg-red) !important; border-width: 1px !important;
+}
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root).Mui-error { box-shadow: 0 0 0 4px rgba(229, 9, 20, .18) !important; }
+.dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root).Mui-disabled { opacity: .55; }
+.dg-admin-main :is(.MuiInputBase-input, .DgInputBase-input) { color: #fff; caret-color: var(--dg-red-soft); }
+.dg-admin-main :is(.MuiInputAdornment-root, .DgInputAdornment-root) { color: rgba(255, 255, 255, .55); }
+.dg-admin-main :is(.MuiInputLabel-root, .DgInputLabel-root),
+.dg-admin-main :is(.MuiFormLabel-root, .DgFormLabel-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiInputLabel-root, .DgInputLabel-root) {
+  color: var(--dg-soft) !important;
+}
+.dg-admin-main :is(.MuiInputLabel-root, .DgInputLabel-root).Mui-focused,
+.dg-admin-main :is(.MuiFormLabel-root, .DgFormLabel-root).Mui-focused { color: #fff !important; }
+.dg-admin-main :is(.MuiFormLabel-root, .DgFormLabel-root).Mui-error { color: #ff8a93 !important; }
+.dg-admin-main input::placeholder, .dg-admin-main textarea::placeholder,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) input::placeholder,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) textarea::placeholder {
+  color: rgba(255, 255, 255, .38) !important; opacity: 1;
+}
+.dg-admin-main input[type="date"], .dg-admin-main input[type="datetime-local"], .dg-admin-main input[type="time"] { color-scheme: dark; }
+.dg-admin-main :is(.MuiSelect-select, .DgSelect-select),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiSelect-select, .DgSelect-select) {
+  border-radius: 16px !important; padding-right: 42px !important;
+}
+.dg-admin-main :is(.MuiSelect-icon, .DgSelect-icon),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiSelect-icon, .DgSelect-icon) {
+  right: 12px !important; color: rgba(255, 255, 255, .75) !important;
+  transition: transform .35s var(--dg-spring), color .2s ease !important;
+}
+.dg-admin-main :is(.MuiSelect-iconOpen, .DgSelect-iconOpen),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiSelect-iconOpen, .DgSelect-iconOpen) {
+  transform: rotate(180deg); color: var(--dg-red-soft) !important;
+}
+/* Input e select nativi (pagine che non usano MUI): stessa geometria. */
+.dg-admin-main select,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) select {
+  appearance: none; -webkit-appearance: none;
+  min-height: 46px; padding: 10px 42px 10px 16px;
+  border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14);
+  color: #fff; font: inherit; cursor: pointer;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23ff5a63' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center,
+    rgba(255, 255, 255, .055);
+  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.dg-admin-main select:hover { background-color: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .3); }
+.dg-admin-main select:focus { outline: 0; border-color: var(--dg-red); box-shadow: 0 0 0 4px rgba(229, 9, 20, .24), var(--dg-glow); }
+.dg-admin-main select option, .dg-admin-main select optgroup { background: #141418; color: #fff; }
+.dg-admin-main input:not(:is(.MuiInputBase-input, .DgInputBase-input)):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+.dg-admin-main textarea:not(:is(.MuiInputBase-input, .DgInputBase-input)) {
+  min-height: 46px; padding: 10px 16px; border-radius: 16px; font: inherit; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .055);
+  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.dg-admin-main input:not(:is(.MuiInputBase-input, .DgInputBase-input)):focus,
+.dg-admin-main textarea:not(:is(.MuiInputBase-input, .DgInputBase-input)):focus {
+  outline: 0; border-color: var(--dg-red);
+  box-shadow: 0 0 0 4px rgba(229, 9, 20, .24), var(--dg-glow);
+}
+.dg-admin-main input[type="checkbox"], .dg-admin-main input[type="radio"] { accent-color: var(--dg-red); width: 18px; height: 18px; }
+.dg-admin-main input[type="range"] { accent-color: var(--dg-red); }
+.dg-admin-main input[type="color"] {
+  width: 52px; height: 40px; padding: 4px; border-radius: 14px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
+}
+.dg-admin-main input[type="file"]::file-selector-button {
+  margin-right: 12px; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08);
+  color: #fff; font: inherit; font-weight: 680; cursor: pointer;
+}
+.dg-admin-main input[type="file"]::file-selector-button:hover { background: rgba(255, 255, 255, .14); }
+
+/* Switch / checkbox / radio / slider: rosso del sito */
+.dg-admin-main :is(.MuiSwitch-track, .DgSwitch-track),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiSwitch-track, .DgSwitch-track) {
+  border-radius: 999px !important; background: rgba(255, 255, 255, .26) !important; opacity: 1 !important;
+}
+.dg-admin-main :is(.MuiSwitch-switchBase, .DgSwitch-switchBase).Mui-checked,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiSwitch-switchBase, .DgSwitch-switchBase).Mui-checked { color: #fff !important; }
+.dg-admin-main :is(.MuiSwitch-switchBase, .DgSwitch-switchBase).Mui-checked + :is(.MuiSwitch-track, .DgSwitch-track),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiSwitch-switchBase, .DgSwitch-switchBase).Mui-checked + :is(.MuiSwitch-track, .DgSwitch-track) {
+  background: var(--dg-grad) !important; opacity: 1 !important; box-shadow: var(--dg-glow);
+}
+.dg-admin-main :is(.MuiCheckbox-root, .DgCheckbox-root),
+.dg-admin-main :is(.MuiRadio-root, .DgRadio-root) { color: rgba(255, 255, 255, .5) !important; }
+.dg-admin-main :is(.MuiCheckbox-root, .DgCheckbox-root).Mui-checked,
+.dg-admin-main :is(.MuiRadio-root, .DgRadio-root).Mui-checked,
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiCheckbox-root, .DgCheckbox-root).Mui-checked { color: var(--dg-red) !important; }
+.dg-admin-main :is(.MuiFormControlLabel-label, .DgFormControlLabel-label) { color: rgba(255, 255, 255, .86); }
+.dg-admin-main :is(.MuiSlider-root, .DgSlider-root) { color: var(--dg-red) !important; }
+.dg-admin-main :is(.MuiSlider-track, .DgSlider-track) { background: var(--dg-grad) !important; border: 0 !important; box-shadow: 0 0 12px rgba(229, 9, 20, .55); }
+.dg-admin-main :is(.MuiSlider-rail, .DgSlider-rail) { background: rgba(255, 255, 255, .18) !important; }
+.dg-admin-main :is(.MuiSlider-thumb, .DgSlider-thumb) { background: #fff !important; box-shadow: 0 4px 14px rgba(0, 0, 0, .5), var(--dg-glow) !important; }
+
+/* Dropdown / menu / autocomplete (portali): vetro, voci a pillola,
+   selezionato bianco — stessa animazione dei dropdown della shell. */
+html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper):not(.dg-admin-pop):not(.nb-paper),
+html.dg-admin-html :is(.MuiMenu-paper, .DgMenu-paper),
+html.dg-admin-html :is(.MuiAutocomplete-popper, .DgAutocomplete-popper) :is(.MuiPaper-root, .DgPaper-root) {
+  background:
+    radial-gradient(320px 160px at 50% 0%, rgba(229, 9, 20, .14), transparent 72%),
+    rgba(20, 20, 24, .96) !important;
+  border: 1px solid var(--dg-line) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 32px 80px rgba(0, 0, 0, .65), var(--dg-glow) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  backdrop-filter: blur(28px) saturate(175%);
+  color: #fff !important;
+  max-height: min(70dvh, 520px);
+  overflow: hidden auto;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent;
+  animation: dg-pop-in .42s cubic-bezier(.34, 1.4, .64, 1) both;
+  transform-origin: top center;
+}
+html.dg-admin-html :is(.MuiMenu-list, .DgMenu-list),
+html.dg-admin-html :is(.MuiAutocomplete-listbox, .DgAutocomplete-listbox) { padding: 6px !important; }
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root),
+html.dg-admin-html :is(.MuiAutocomplete-option, .DgAutocomplete-option) {
+  min-height: 46px; margin: 2px 0; border-radius: 14px !important;
+  color: rgba(255, 255, 255, .84) !important; font-size: 14.5px;
+  transition: background-color .18s ease, color .18s ease, transform .25s var(--dg-spring);
+}
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root):hover,
+html.dg-admin-html :is(.MuiAutocomplete-option, .DgAutocomplete-option):hover,
+html.dg-admin-html :is(.MuiAutocomplete-option, .DgAutocomplete-option).Mui-focused {
+  background: var(--dg-glass-hi) !important; color: #fff !important; transform: translateX(2px);
+}
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root).Mui-selected,
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root).Mui-selected:hover,
+html.dg-admin-html :is(.MuiAutocomplete-option, .DgAutocomplete-option)[aria-selected="true"] {
+  background: var(--dg-white-pill) !important; color: #09090c !important; font-weight: 720;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+}
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root).Mui-disabled { opacity: .42; }
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root) :is(.MuiListItemIcon-root, .DgListItemIcon-root) {
+  color: var(--dg-red-soft) !important; min-width: 36px !important;
+}
+html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root).Mui-selected :is(.MuiListItemIcon-root, .DgListItemIcon-root) { color: var(--dg-red) !important; }
+html.dg-admin-html :is(.MuiMenu-paper, .DgMenu-paper) :is(.MuiDivider-root, .DgDivider-root) {
+  border-color: rgba(255, 255, 255, .09) !important; margin: 6px 10px !important;
+}
+html.dg-admin-html :is(.MuiListSubheader-root, .DgListSubheader-root) {
+  background: transparent; color: var(--dg-dim);
+  font-weight: 850; letter-spacing: .08em; text-transform: uppercase; font-size: 11px;
+}
+.dg-admin-main :is(.MuiAutocomplete-root, .DgAutocomplete-root) :is(.MuiOutlinedInput-root, .DgOutlinedInput-root) { padding-right: 52px !important; }
+html.dg-admin-html :is(.MuiAutocomplete-popper, .DgAutocomplete-popper) :is(.MuiPaper-root, .DgPaper-root) { margin-top: 8px; }
+html.dg-admin-html :is(.MuiDrawer-paper, .DgDrawer-paper) {
+  background: radial-gradient(420px 240px at 50% 0%, rgba(229, 9, 20, .14), transparent 72%), rgba(18, 18, 22, .94) !important;
+  border-color: var(--dg-line) !important; color: #fff !important;
+  -webkit-backdrop-filter: var(--dg-blur); backdrop-filter: var(--dg-blur);
+  box-shadow: var(--dg-shadow), var(--dg-glow) !important;
+}
+
+/* Chip / badge / avatar / tab a pillola / paginazione / liste */
+.dg-admin-main :is(.MuiChip-root, .DgChip-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiChip-root, .DgChip-root) {
+  border-radius: 999px !important; font-weight: 680 !important;
+  border: 1px solid var(--dg-line); background: var(--dg-glass); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: transform .35s var(--dg-spring), background-color .2s ease, border-color .2s ease !important;
+}
+.dg-admin-main :is(.MuiChip-clickable, .DgChip-clickable):hover { transform: translateY(-1px) scale(1.03); background: var(--dg-glass-hi); }
+.dg-admin-main :is(.MuiChip-outlined, .DgChip-outlined) { background: transparent !important; border-color: rgba(255, 255, 255, .24) !important; color: #fff !important; }
+.dg-admin-main :is(.MuiChip-colorSuccess, .DgChip-colorSuccess) { background: rgba(70, 211, 105, .16) !important; color: #7ee89c !important; border-color: rgba(70, 211, 105, .34) !important; }
+.dg-admin-main :is(.MuiChip-colorError, .DgChip-colorError),
+.dg-admin-main :is(.MuiChip-colorPrimary, .DgChip-colorPrimary) {
+  background: rgba(229, 9, 20, .18) !important; color: var(--dg-red-pale) !important; border-color: rgba(229, 9, 20, .42) !important;
+}
+.dg-admin-main :is(.MuiChip-colorWarning, .DgChip-colorWarning) { background: rgba(252, 211, 77, .14) !important; color: #fcd34d !important; border-color: rgba(252, 211, 77, .32) !important; }
+.dg-admin-main :is(.MuiChip-colorInfo, .DgChip-colorInfo) { background: var(--dg-glass-hi) !important; color: #fff !important; }
+.dg-admin-main :is(.MuiChip-deleteIcon, .DgChip-deleteIcon) { color: rgba(255, 255, 255, .6) !important; }
+.dg-admin-main :is(.MuiChip-deleteIcon, .DgChip-deleteIcon):hover { color: var(--dg-red-pale) !important; }
+.dg-admin-main :is(.MuiBadge-badge, .DgBadge-badge) { background: var(--dg-grad); color: #fff; font-weight: 850; box-shadow: var(--dg-glow); }
+.dg-admin-main :is(.MuiAvatar-root, .DgAvatar-root) { border: 1px solid var(--dg-line); background: var(--dg-glass-hi); font-weight: 760; }
+
+.dg-admin-main :is(.MuiTabs-root, .DgTabs-root) {
+  min-height: 48px; padding: 5px; border-radius: 999px;
+  background: rgba(20, 20, 24, .9); border: 1px solid var(--dg-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 18px 44px rgba(0, 0, 0, .4);
+  width: fit-content; max-width: 100%;
+}
+.dg-admin-main :is(.MuiTabs-indicator, .DgTabs-indicator) { display: none; }
+.dg-admin-main :is(.MuiTab-root, .DgTab-root) {
+  min-height: 38px; border-radius: 999px; text-transform: none !important;
+  font-weight: 680 !important; color: rgba(255, 255, 255, .68) !important;
+  transition: background-color .25s ease, color .25s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-main :is(.MuiTab-root, .DgTab-root):hover { color: #fff !important; }
+.dg-admin-main :is(.MuiTab-root, .DgTab-root).Mui-selected {
+  background: var(--dg-white-pill); color: #09090c !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.dg-admin-main :is(.MuiToggleButtonGroup-root, .DgToggleBtnGroup-root) {
+  border-radius: 999px; background: rgba(20, 20, 24, .9);
+  border: 1px solid var(--dg-line); padding: 4px; gap: 2px;
+}
+.dg-admin-main :is(.MuiToggleButton-root, .DgToggleBtn-root) {
+  border: 0 !important; border-radius: 999px !important; text-transform: none !important;
+  font-weight: 680; color: rgba(255, 255, 255, .68) !important;
+}
+.dg-admin-main :is(.MuiToggleButton-root, .DgToggleBtn-root).Mui-selected {
+  background: var(--dg-white-pill) !important; color: #09090c !important;
+}
+.dg-admin-main :is(.MuiPaginationItem-root, .DgPaginationItem-root) {
+  border-radius: 999px !important; color: rgba(255, 255, 255, .78) !important;
+  border: 1px solid transparent;
+  transition: background-color .2s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-main :is(.MuiPaginationItem-root, .DgPaginationItem-root):hover {
+  background: var(--dg-glass-hi) !important; color: #fff !important; transform: translateY(-1px);
+}
+.dg-admin-main :is(.MuiPaginationItem-root, .DgPaginationItem-root).Mui-selected {
+  background: var(--dg-white-pill) !important; color: #09090c !important; font-weight: 850;
+}
+.dg-admin-main :is(.MuiTablePagination-root, .DgTablePagination-root) { color: var(--dg-soft); }
+.dg-admin-main :is(.MuiListItemButton-root, .DgListItemBtn-root) {
+  border-radius: 16px !important;
+  transition: background-color .2s ease, transform .3s var(--dg-spring);
+}
+.dg-admin-main :is(.MuiListItemButton-root, .DgListItemBtn-root):hover { background: var(--dg-glass) !important; transform: translateX(2px); }
+.dg-admin-main :is(.MuiListItemButton-root, .DgListItemBtn-root).Mui-selected { background: #fff !important; color: #09090c !important; }
+
+/* Tabelle: vetro, testata fissa, righe con alone rosso */
+.dg-admin-main :is(.MuiTableContainer-root, .DgTableContainer-root) {
+  border-radius: 22px !important; border: 1px solid rgba(255, 255, 255, .11) !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .04), transparent 46%), var(--dg-panel) !important;
+  box-shadow: var(--dg-shadow); overflow: auto;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent;
+}
+.dg-admin-main :is(.MuiTableHead-root, .DgTableHead-root) :is(.MuiTableCell-root, .DgTableCell-root),
+.dg-admin-main table th {
+  color: var(--dg-dim) !important; font-size: 12px !important; font-weight: 850 !important;
+  letter-spacing: .07em !important; text-transform: uppercase;
+  background: rgba(22, 22, 27, .94) !important;
+}
+.dg-admin-main :is(.MuiTableHead-root, .DgTableHead-root) :is(.MuiTableCell-root, .DgTableCell-root) {
+  position: sticky; top: 0; z-index: 2;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.dg-admin-main :is(.MuiTableCell-root, .DgTableCell-root) {
+  border-bottom-color: rgba(255, 255, 255, .07) !important;
+  color: rgba(255, 255, 255, .88); padding-top: 13px; padding-bottom: 13px;
+}
+.dg-admin-main :is(.MuiTableBody-root, .DgTableBody-root) :is(.MuiTableRow-root, .DgTableRow-root) { transition: background-color .18s ease; }
+.dg-admin-main :is(.MuiTableBody-root, .DgTableBody-root) :is(.MuiTableRow-root, .DgTableRow-root):hover { background: rgba(229, 9, 20, .06) !important; }
+.dg-admin-main table { width: 100%; border-collapse: separate; }
+.dg-admin-main table td { transition: background-color .18s ease; }
+.dg-admin-main table tbody tr:hover td { background: rgba(229, 9, 20, .07) !important; }
+.dg-admin-main table img, .dg-admin-main :is(.MuiTableCell-root, .DgTableCell-root) img {
+  border-radius: 10px; box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+  transition: transform .35s var(--dg-spring), box-shadow .25s ease;
+}
+.dg-admin-main table tbody tr:hover img { transform: scale(1.06); box-shadow: 0 10px 26px rgba(0, 0, 0, .55), 0 6px 20px rgba(229, 9, 20, .3); }
+.dg-admin-main :is(.MuiTableSortLabel-root, .DgTableSortLabel-root) { color: inherit !important; }
+.dg-admin-main :is(.MuiTableSortLabel-icon, .DgTableSortLabel-icon) { color: var(--dg-red-soft) !important; }
+
+/* Alert / toast / modali / tooltip / caricamento */
+.dg-admin-main :is(.MuiAlert-root, .DgAlert-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiAlert-root, .DgAlert-root) {
+  border-radius: 18px !important; align-items: center;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .05), transparent 55%), rgba(20, 20, 24, .96) !important;
+  border: 1px solid var(--dg-line) !important; color: #fff !important;
+  box-shadow: var(--dg-shadow); animation: dg-page-in .35s var(--dg-ease) both;
+}
+.dg-admin-main :is(.MuiAlert-standardError, .DgAlert-standardError),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiAlert-standardError, .DgAlert-standardError) {
+  border-color: rgba(229, 9, 20, .5) !important;
+  background: linear-gradient(160deg, rgba(229, 9, 20, .18), transparent 60%), rgba(20, 20, 24, .96) !important;
+}
+.dg-admin-main :is(.MuiAlert-standardSuccess, .DgAlert-standardSuccess) { border-color: rgba(70, 211, 105, .4) !important; }
+.dg-admin-main :is(.MuiAlert-standardWarning, .DgAlert-standardWarning) { border-color: rgba(252, 211, 77, .38) !important; }
+.dg-admin-main :is(.MuiAlert-icon, .DgAlert-icon) { color: var(--dg-red-soft) !important; }
+.dg-admin-main :is(.MuiAlert-standardSuccess, .DgAlert-standardSuccess) :is(.MuiAlert-icon, .DgAlert-icon) { color: #7ee89c !important; }
+.dg-admin-main :is(.MuiAlert-standardWarning, .DgAlert-standardWarning) :is(.MuiAlert-icon, .DgAlert-icon) { color: #fcd34d !important; }
+.dg-admin-main :is(.MuiAlert-action, .DgAlert-action) :is(.MuiIconButton-root, .DgIconBtn-root) { color: rgba(255, 255, 255, .75); }
+
+html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) :is(.MuiSnackbarContent-root, .DgSnackbarContent-root),
+html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) :is(.MuiAlert-root, .DgAlert-root) {
+  border-radius: 999px !important; padding: 8px 10px 8px 18px !important;
+  background: rgba(20, 20, 24, .97) !important; border: 1px solid var(--dg-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 26px 64px rgba(0, 0, 0, .6), var(--dg-glow) !important;
+  color: #fff !important; font-weight: 650;
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+}
+html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) :is(.MuiAlert-standardError, .DgAlert-standardError) { border-color: rgba(229, 9, 20, .6) !important; }
+html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) :is(.MuiAlert-standardSuccess, .DgAlert-standardSuccess) { border-color: rgba(70, 211, 105, .5) !important; }
+
+html.dg-admin-html :is(.MuiBackdrop-root, .DgBackdrop-root) {
+  background: rgba(4, 4, 6, .72) !important;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+html.dg-admin-html :is(.MuiDialog-paper, .DgDialog-paper) {
+  border-radius: 28px !important; border-color: var(--dg-line) !important;
+  background:
+    radial-gradient(520px 240px at 50% 0%, rgba(229, 9, 20, .15), transparent 72%),
+    linear-gradient(165deg, rgba(255, 255, 255, .05), transparent 48%),
+    rgba(20, 20, 24, .94) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 44px 110px rgba(0, 0, 0, .7), var(--dg-glow) !important;
+  -webkit-backdrop-filter: var(--dg-blur); backdrop-filter: var(--dg-blur);
+  overflow: hidden auto;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent;
+}
+html.dg-admin-html :is(.MuiDialogTitle-root, .DgDialogTitle-root) {
+  font-family: "Sora", "Inter", sans-serif !important; font-weight: 750 !important;
+  letter-spacing: -.02em; padding: 24px 26px 10px !important;
+}
+html.dg-admin-html :is(.MuiDialogContent-root, .DgDialogContent-root) { padding: 14px 26px !important; color: rgba(255, 255, 255, .88); }
+html.dg-admin-html :is(.MuiDialogContentText-root, .DgDialogContentText-root) { color: var(--dg-soft) !important; }
+html.dg-admin-html :is(.MuiDialogActions-root, .DgDialogActions-root) { padding: 14px 22px 22px !important; gap: 8px; flex-wrap: wrap; }
+html.dg-admin-html :is(.MuiDialogActions-root, .DgDialogActions-root) :is(.MuiButton-root, .DgBtn-root) { min-height: 44px; }
+html.dg-admin-html :is(.MuiTooltip-tooltip, .DgTooltip-tooltip) {
+  background: rgba(20, 20, 24, .97) !important; border: 1px solid var(--dg-line);
+  border-radius: 12px !important; font-size: 12.5px !important; padding: 7px 11px !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .55);
+}
+.dg-admin-main :is(.MuiCircularProgress-root, .DgCircularProgress-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiCircularProgress-root, .DgCircularProgress-root) {
+  color: var(--dg-red) !important; filter: drop-shadow(0 0 10px rgba(229, 9, 20, .55));
+}
+.dg-admin-main :is(.MuiLinearProgress-root, .DgLinearProgress-root),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiLinearProgress-root, .DgLinearProgress-root) {
+  height: 8px; border-radius: 999px !important; background: rgba(255, 255, 255, .1) !important; overflow: hidden;
+}
+.dg-admin-main :is(.MuiLinearProgress-bar, .DgLinearProgress-bar),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) :is(.MuiLinearProgress-bar, .DgLinearProgress-bar) {
+  border-radius: 999px !important; background: var(--dg-grad) !important;
+  box-shadow: 0 0 14px rgba(229, 9, 20, .65); transition: transform .45s var(--dg-ease) !important;
+}
+.dg-admin-main :is(.MuiSkeleton-root, .DgSkeleton-root) { background: rgba(255, 255, 255, .08) !important; border-radius: 16px; }
+.dg-admin-main :is(.MuiSkeleton-root, .DgSkeleton-root)::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .12), transparent); }
+
+/* Caratteri del sito anche arrivando dall'area pubblica. */
+html.dg-admin-html #root .dg-admin,
+html.dg-admin-html #root .dg-admin *:not(.dg-wordmark__text):not(svg):not(svg *),
+html.dg-admin-html :is(.MuiPopover-root, .DgPopover-root) *:not(svg):not(svg *),
+html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) *:not(svg):not(svg *) {
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+}
+html.dg-admin-html #root .dg-admin :is(h1, h2, h3, h4, h5, h6),
+html.dg-admin-html #root .dg-admin :is(.MuiTypography-h3, .DgTypography-h3),
+html.dg-admin-html #root .dg-admin :is(.MuiTypography-h4, .DgTypography-h4),
+html.dg-admin-html #root .dg-admin :is(.MuiTypography-h5, .DgTypography-h5),
+html.dg-admin-html #root .dg-admin :is(.MuiTypography-h6, .DgTypography-h6),
+html.dg-admin-html :is(.MuiDialogTitle-root, .DgDialogTitle-root),
+html.dg-admin-html #root .dg-admin .dg-wordmark__text {
+  font-family: "Sora", "Inter", sans-serif !important;
+}
+
+/* ---------- Responsive: telefono ---------- */
+@media (max-width: 1279px) {
+  .dg-admin-layout { grid-template-columns: 256px minmax(0, 1fr); }
+  .dg-dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .dg-admin-header { gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; }
+  .dg-admin-brand { height: 50px; padding: 0 13px; }
+  /* Su telefono resta il monogramma: la scritta ruberebbe spazio alla sezione. */
+  .dg-admin--phone .dg-wordmark__text { display: none; }
+  .dg-admin-brand__badge { display: none; }
+  .dg-admin-switcher { height: 50px; flex: 1; min-width: 0; padding-right: 12px; }
+  .dg-admin-switcher__icon { width: 36px; height: 36px; }
+  .dg-admin-switcher__text strong { font-size: 15px; }
+  .dg-admin-bell { width: 50px; height: 50px; }
+  .dg-admin-account { height: 50px; padding: 0 10px 0 6px; gap: 4px; }
+  .dg-admin-account .dg-admin-avatar { width: 38px; height: 38px; }
+  .dg-admin-account__chev { display: none; }
+
+  .dg-admin-layout { grid-template-columns: minmax(0, 1fr); padding: 2px 14px calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .dg-admin-pagehead { padding: 10px 2px 16px; }
+  .dg-admin-pagehead h1 { font-size: 29px; }
+  .dg-admin-pagehead__hint { font-size: 14px; }
+
+  .dg-dash-stats { gap: 10px; }
+  .dg-dash-stat { padding: 16px; border-radius: 22px; }
+  .dg-dash-stat strong { font-size: 27px; }
+  .dg-dash-grid { grid-template-columns: 1fr; }
+  .dg-dash-hero { min-height: 180px; border-radius: 26px; }
+  .dg-dash-hero__body { left: 18px; right: 18px; bottom: 18px; }
+  .dg-dash-hero__body strong { font-size: 23px; }
+  .dg-visits__cols { grid-template-columns: 1fr; gap: 18px; }
+  .dg-visits__chart { height: 92px; }
+
+  /* Pagine esistenti comode da telefono: niente margini vuoti, niente zoom. */
+  .dg-admin-main :is(.MuiGrid-container, .DgGrid-container) { margin-left: 0 !important; width: 100% !important; }
+  .dg-admin-main :is(.MuiGrid-container, .DgGrid-container) > :is(.MuiGrid-item, .DgGrid-item) { padding-left: 0 !important; }
+  .dg-admin-main :is(.MuiPaper-root, .DgPaper-root) { padding: 16px !important; border-radius: 22px !important; }
+  .dg-admin-main :is(.MuiTableContainer-root, .DgTableContainer-root),
+  .dg-admin-main table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .dg-admin-main :is(.MuiTableCell-root, .DgTableCell-root) { white-space: nowrap; padding: 10px 12px; }
+  .dg-admin-main input, .dg-admin-main textarea, .dg-admin-main select,
+  .dg-admin-main :is(.MuiInputBase-input, .DgInputBase-input) { font-size: 16px !important; }
+  .dg-admin-main :is(.MuiButton-root, .DgBtn-root) { min-height: 44px; }
+  .dg-admin-main :is(.MuiChip-root, .DgChip-root) { min-height: 30px; }
+  .dg-admin-main :is(.MuiTabs-root, .DgTabs-root) { width: 100%; overflow-x: auto; }
+  .dg-admin-main :is(.MuiTypography-h4, .DgTypography-h4) { font-size: 24px; }
+  .dg-admin-main :is(.MuiTypography-h5, .DgTypography-h5) { font-size: 21px; }
+
+  /* Dropdown e modali quasi a tutto schermo, sopra la barra in basso. */
+  html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper).dg-admin-pop {
+    width: calc(100vw - 24px) !important; max-width: calc(100vw - 24px);
+  }
+  .dg-admin-menu__scroll { max-height: min(62dvh, 520px); }
+  .dg-admin-menu__row { min-height: 58px; }
+  html.dg-admin-html :is(.MuiMenu-paper, .DgMenu-paper),
+  html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper):not(.dg-admin-pop):not(.nb-paper) {
+    max-width: calc(100vw - 24px) !important; border-radius: 20px !important;
+  }
+  html.dg-admin-html :is(.MuiMenuItem-root, .DgMenuItem-root) { min-height: 50px; }
+  html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) { z-index: 1400; }
+  html.dg-admin-html :is(.MuiDialog-paper, .DgDialog-paper) {
+    margin: 10px !important; width: calc(100% - 20px) !important; max-width: none !important;
+    max-height: calc(100dvh - 20px) !important; border-radius: 24px !important;
+  }
+  html.dg-admin-html :is(.MuiDialogTitle-root, .DgDialogTitle-root) { padding: 20px 20px 8px !important; }
+  html.dg-admin-html :is(.MuiDialogContent-root, .DgDialogContent-root) { padding: 12px 20px !important; }
+  html.dg-admin-html :is(.MuiDialogActions-root, .DgDialogActions-root) { padding: 12px 16px 18px !important; }
+  html.dg-admin-html :is(.MuiDialogActions-root, .DgDialogActions-root) :is(.MuiButton-root, .DgBtn-root) { flex: 1 1 auto; min-height: 46px; }
+  html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) {
+    left: 12px !important; right: 12px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important;
+  }
+  html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) :is(.MuiAlert-root, .DgAlert-root),
+  html.dg-admin-html :is(.MuiSnackbar-root, .DgSnackbar-root) :is(.MuiSnackbarContent-root, .DgSnackbarContent-root) {
+    width: 100%; border-radius: 20px !important;
+  }
+}
+@media (max-width: 420px) {
+  .dg-dash-stats { grid-template-columns: 1fr 1fr; }
+  .dg-admin-switcher__text small { display: none; }
+  .dg-admin-tabs__bar button { padding: 0 9px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-admin-ambient span, .dg-admin-island::after,
+  .dg-admin-header, .dg-admin-rail, .dg-admin-pagehead,
+  .dg-admin-nav__list li, .dg-admin-main > *,
+  .dg-admin-tabs__bar, .dg-admin-sheet, .dg-admin-sheet__panel,
+  .dg-dash-stat, .dg-dash-hero, .dg-dash-card,
+  html.dg-admin-html :is(.MuiPopover-paper, .DgPopover-paper).dg-admin-pop,
+  html.dg-admin-html :is(.MuiMenu-paper, .DgMenu-paper),
+  .dg-admin-menu__row, .dg-admin-main :is(.MuiAlert-root, .DgAlert-root) {
+    animation: none !important;
+  }
+  .dg-admin *, html.dg-admin-html :is(.MuiDialog-root, .DgDialog-root) *,
+  html.dg-admin-html :is(.MuiMenu-paper, .DgMenu-paper) * { transition: none !important; }
+  .dg-admin-nav__item:hover, .dg-admin-menu__row:hover,
+  .dg-dash-stat:hover, .dg-dash-hero:hover, .dg-dash-card:hover,
+  .dg-admin-main :is(.MuiButton-root, .DgBtn-root):hover,
+  .dg-admin-main :is(.MuiCard-root, .DgCard-root):hover { transform: none !important; }
+}
+
+/* Titoli Sora anche nei portali (la regola font sopra forza Inter). */
+html.dg-admin-html .dg-admin-menu__head strong,
+html.dg-admin-html .nb__title,
+html.dg-admin-html .nb-release__title {
+  font-family: "Sora", "Inter", sans-serif !important;
+}

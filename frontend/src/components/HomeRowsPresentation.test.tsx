@@ -93,7 +93,7 @@ test("home: Top 10 sempre 10 card e numeri 1-10 anche se manca la locandina del 
   }
 });
 
-test("home: CSS senza editoriale, poster Top 10 come le altre file e numero alto quanto la card", () => {
+test("home: CSS senza editoriale, poster Top 10 come le altre file e numero all'82% della card", () => {
   const sparse = fs.readFileSync(path.join(__dirname, "homepage-slider-sparse.css"), "utf8");
   const top10 = fs.readFileSync(path.join(__dirname, "top10-row.css"), "utf8");
   expect(sparse).not.toContain("dg-editorial");
@@ -103,15 +103,22 @@ test("home: CSS senza editoriale, poster Top 10 come le altre file e numero alto
   expect(top10).toContain("--t10-poster: calc((96vw + 3.5px) / 7.3 - 7px)");
   // Telefono: stessa larghezza di .dgr__item (42vw, min 148px, max 212px).
   expect(top10).toContain("--t10-poster: clamp(148px, var(--dgm-card, 42vw), 212px)");
-  // Numero alto esattamente quanto la card: item 1,5×poster (2:3),
-  // glifo font×0,716 (cap-height Arial) + contorno = 1,5×poster, mai oltre.
-  expect(top10).toMatch(/\.t10__item \{[^}]*height: calc\(var\(--t10-poster\) \* 1\.5\)/s);
+  // Numero più piccolo della card: item 1,5×poster (2:3), glifo
+  // font×0,716 (cap-height Arial) + contorno ≈ 82% dell'altezza card,
+  // allineato in basso (item flex-end), mai oltre la card.
+  expect(top10).toMatch(/\.t10__item \{[^}]*align-items: flex-end;[^}]*height: calc\(var\(--t10-poster\) \* 1\.5\)/s);
   const factor = Number(top10.match(/\.t10__num \{[^}]*font-size: calc\(var\(--t10-poster\) \* ([\d.]+)\)/s)?.[1]);
   const stroke = Number(top10.match(/\.t10__num \{[^}]*-webkit-text-stroke: calc\(var\(--t10-poster\) \* ([\d.]+)\)/s)?.[1]);
-  expect(factor * 0.716 + stroke).toBeCloseTo(1.5, 3);
+  const ratio = (factor * 0.716 + stroke) / 1.5;
+  expect(ratio).toBeGreaterThanOrEqual(0.78);
+  expect(ratio).toBeLessThanOrEqual(0.85);
+  expect(top10).toMatch(/\.t10__num \{[^}]*height: calc\(var\(--t10-poster\) \* 1\.23\)/s);
   expect(top10).toMatch(/\.t10__num \{[^}]*line-height: \.716/s);
   expect(top10).toContain("text-box: trim-both cap alphabetic");
-  // Dietro e in overlap negativo: non può rimpicciolire il poster.
-  expect(top10).toMatch(/\.t10__num \{[^}]*margin-right: calc\(var\(--t10-poster\) \* -\./s);
+  // Solo una piccola parte finale sotto il poster: il numero (anche
+  // l'1) resta quasi tutto visibile a sinistra, non appiccicato.
+  const overlap = Number(top10.match(/\.t10__num \{[^}]*margin-right: calc\(var\(--t10-poster\) \* -([\d.]+)\)/s)?.[1]);
+  expect(overlap).toBeLessThanOrEqual(0.18);
+  expect(top10).toContain("padding: 14px var(--t10-gutter) 42px calc(var(--t10-gutter) + 10px)");
   expect(top10).toContain(".t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }");
 });

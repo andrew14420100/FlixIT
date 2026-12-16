@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Foca">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#g)"/>
+<circle cx="28" cy="36" r="5" fill="#ffffff" opacity="0.16"/><circle cx="64" cy="20" r="5" fill="#ffffff" opacity="0.16"/><circle cx="196" cy="30" r="5" fill="#ffffff" opacity="0.16"/><circle cx="216" cy="78" r="5" fill="#ffffff" opacity="0.16"/><circle cx="24" cy="150" r="5" fill="#ffffff" opacity="0.16"/><circle cx="212" cy="168" r="5" fill="#ffffff" opacity="0.16"/><circle cx="52" cy="214" r="5" fill="#ffffff" opacity="0.16"/><circle cx="188" cy="216" r="5" fill="#ffffff" opacity="0.16"/><circle cx="120" cy="18" r="5" fill="#ffffff" opacity="0.16"/>
+
+<circle cx="120" cy="126" r="72" fill="#e2e8f0"/>
+
+
+<circle cx="92" cy="118" r="17" fill="#ffffff"/><circle cx="148" cy="118" r="17" fill="#ffffff"/><circle cx="94" cy="120" r="9" fill="#1c1917"/><circle cx="146" cy="120" r="9" fill="#1c1917"/><circle cx="97" cy="116" r="3" fill="#fff"/><circle cx="149" cy="116" r="3" fill="#fff"/><path d="M120 146 Q108 160 94 150 M120 146 Q132 160 146 150" fill="none" stroke="#1c1917" stroke-width="7" stroke-linecap="round"/>
+<path d="M34 140 L70 146 M36 162 L70 156 M206 140 L170 146 M204 162 L170 156" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+<rect x="62" y="182" width="116" height="26" rx="13" fill="#e50914"/><rect x="146" y="198" width="26" height="34" rx="8" fill="#b91c1c"/>
+</svg>

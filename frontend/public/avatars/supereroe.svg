@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Supereroe">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b91c1c"/><stop offset="1" stop-color="#450a0a"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#g)"/>
+<line x1="206" y1="120" x2="270" y2="120" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="194" y1="163" x2="250" y2="195" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="163" y1="194" x2="195" y2="250" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="120" y1="206" x2="120" y2="270" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="77" y1="194" x2="45" y2="250" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="46" y1="163" x2="-10" y2="195" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="34" y1="120" x2="-30" y2="120" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="46" y1="77" x2="-10" y2="45" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="77" y1="46" x2="45" y2="-10" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="120" y1="34" x2="120" y2="-30" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="163" y1="46" x2="195" y2="-10" stroke="#ffffff" stroke-width="10" opacity="0.10"/><line x1="194" y1="77" x2="250" y2="45" stroke="#ffffff" stroke-width="10" opacity="0.10"/>
+
+<circle cx="120" cy="126" r="72" fill="#fcd9b8"/>
+
+
+<circle cx="92" cy="118" r="9" fill="#1c1917"/><circle cx="148" cy="118" r="9" fill="#1c1917"/><circle cx="95" cy="114" r="3" fill="#fff"/><circle cx="151" cy="114" r="3" fill="#fff"/><path d="M96 148 Q120 170 144 148" fill="none" stroke="#1c1917" stroke-width="8" stroke-linecap="round"/>
+
+<path d="M50 104 Q120 82 190 104 Q188 142 152 140 Q132 138 120 126 Q108 138 88 140 Q52 142 50 104 Z" fill="#1d4ed8"/><circle cx="92" cy="116" r="10" fill="#ffffff"/><circle cx="148" cy="116" r="10" fill="#ffffff"/><circle cx="92" cy="116" r="4.5" fill="#1c1917"/><circle cx="148" cy="116" r="4.5" fill="#1c1917"/>
+</svg>

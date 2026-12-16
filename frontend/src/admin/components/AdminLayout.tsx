@@ -1,15 +1,27 @@
 // @ts-nocheck
 /**
- * Pannello admin di doveguardarlo — guscio unico per computer e telefono.
- * Computer: barra laterale. Telefono: barra in alto + barra delle schede in basso
- * con «Altro» che apre tutte le sezioni.
+ * Pannello admin di doveguardarlo — shell nuova, stesso linguaggio della home.
+ *
+ * Non è un restyle della vecchia barra laterale: la struttura è quella del
+ * sito pubblico. In alto la testata liquida (isole di vetro con sheen:
+ * marchio, selettore di sezione, campanella notifiche, menu account),
+ * sotto una rail di sezioni raggruppate su computer e, su telefono, la
+ * barra a pillola in basso con foglio «Altro» a tutto schermo.
+ * I dropdown (sezioni e account) sono Popover MUI con la stessa animazione
+ * a molla del menu profilo della home, entrata e uscita.
+ *
+ * Permessi, rotte, badge e testid sono quelli di sempre: cambia solo la
+ * presentazione. Lo stile vive in admin-home.css (unico foglio admin).
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation, useParams, Outlet } from 'react-router-dom';
+import Popover from '@mui/material/Popover';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useAuth } from '../context/AuthContext';
 import { adminSessionBase, clearAdminSession } from 'src/utils/adminSession';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { Wordmark } from 'src/components/Logo';
+import NotificationsBell from 'src/components/layouts/NotificationsBell';
+import { useNotifications } from 'src/hooks/useNotifications';
 
 import SpaceDashboardRoundedIcon from '@mui/icons-material/SpaceDashboardRounded';
 import ViewCarouselRoundedIcon from '@mui/icons-material/ViewCarouselRounded';
@@ -25,15 +37,18 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import SmartDisplayRoundedIcon from '@mui/icons-material/SmartDisplayRounded';
+import MovieCreationRoundedIcon from '@mui/icons-material/MovieCreationRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
+import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import { api } from '../pages/shared';
 import { resolveFullAdmin } from '../access';
 import SecurityPage from '../pages/SecurityPage';
-import './admin-v2.css';
-import './admin-design.css';
+import './admin-home.css';
 
 export const ADMIN_SECTIONS = [
   {
@@ -43,7 +58,7 @@ export const ADMIN_SECTIONS = [
       { text: 'Hero', short: 'Hero', icon: ViewCarouselRoundedIcon, path: 'hero', hint: 'Il titolo in evidenza in home', perm: 'home_view' },
       { text: 'Sezioni home', short: 'Sezioni', icon: ViewAgendaRoundedIcon, path: 'sections', hint: 'Le file di titoli della home', perm: 'home_view' },
       { text: 'Menu del sito', short: 'Menu', icon: MenuOpenRoundedIcon, path: 'menu', hint: 'Le voci in alto e in basso', perm: 'home_view' },
-      { text: 'Pagine speciali', short: 'Pagine', icon: AutoAwesomeRoundedIcon, path: 'premium-pages', hint: 'Prime Visioni, Cinema d\'Autore…', perm: 'plans_view' },
+      { text: 'Pagine speciali', short: 'Pagine', icon: AutoAwesomeRoundedIcon, path: 'premium-pages', hint: 'Pagine e raccolte speciali', perm: 'plans_view' },
     ],
   },
   {
@@ -57,27 +72,38 @@ export const ADMIN_SECTIONS = [
     ],
   },
   {
-    label: 'Altro',
+    label: 'Contenuti e sistema',
     items: [
-      { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani (la pagina pubblica è ancora chiusa)', perm: 'plans_view' },
-      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video YouTube collegati al pulsante «Guarda»', perm: 'catalog_view' },
-      { text: 'Studio', short: 'Studio', icon: SmartDisplayRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: 'catalog_view' },
+      { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani, prezzi e vantaggi', perm: 'plans_view' },
+      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video collegati al pulsante «Guarda»', perm: 'catalog_view' },
+      { text: 'Studio', short: 'Studio', icon: MovieCreationRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: 'catalog_view' },
       { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
       { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro', perm: 'security_view' },
     ],
   },
 ];
 
-const ALL = ADMIN_SECTIONS.flatMap((group) => group.items);
+const ALL = ADMIN_SECTIONS.flatMap((group) => group.items.map((item) => ({ ...item, group: group.label })));
 const TAB_CANDIDATES = ['', 'hero', 'users', 'tickets', 'telegram', 'security'];
+
+/** Etichetta ruolo leggibile (il valore grezzo resta quello del backend). */
+export function adminRoleLabel(role, isFullAdmin) {
+  if (role === 'superadmin') return 'Superadmin';
+  if (isFullAdmin) return 'Admin completo';
+  if (!role) return 'Admin';
+  return String(role).charAt(0).toUpperCase() + String(role).slice(1);
+}
 
 const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { adminSession } = useParams();
   const { email, logout, user } = useAuth();
+  const notifications = useNotifications();
   const isPhone = useMediaQuery('(max-width:1023px)');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sectionsAnchor, setSectionsAnchor] = useState(null);
+  const [accountAnchor, setAccountAnchor] = useState(null);
   const basePath = adminSessionBase(adminSession);
   // Superadmin e amministratore completo vedono tutto; gli altri ruoli
   // (editor/redazione inclusi) solo le sezioni dei loro permessi. Finché i
@@ -140,127 +166,278 @@ const AdminLayout: React.FC = () => {
     return path ? location.pathname === target || location.pathname.startsWith(`${target}/`) : location.pathname === target || location.pathname === `${target}/`;
   };
   const current = useMemo(() => ALL.find((item) => item.path && isActive(item.path)) || ALL[0], [location.pathname, basePath]);
+  const CurrentIcon = current.icon;
+  const roleLabel = adminRoleLabel(access.role, access.isFullAdmin);
+  const initial = String(user?.name || email || 'A').trim().charAt(0).toUpperCase() || 'A';
 
-  useEffect(() => setSheetOpen(false), [location.pathname]);
+  useEffect(() => {
+    setSheetOpen(false);
+    setSectionsAnchor(null);
+    setAccountAnchor(null);
+  }, [location.pathname]);
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const onKey = (event) => { if (event.key === 'Escape') setSheetOpen(false); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sheetOpen]);
-  // html.ax-html (token, sfondo, portali) lo gestisce AdminTheme in
+  // html.dg-admin-html (sfondo, portali MUI) lo gestisce AdminTheme in
   // lazyRoutes: vale anche prima che questa shell si monti (login/caricamento)
   // e non si spegne se la shell si smonta restando nell'area admin.
 
   const go = (path: string) => {
+    setSectionsAnchor(null);
+    setSheetOpen(false);
     navigate(routeFor(path));
     window.scrollTo({ top: 0 });
   };
   const handleLogout = () => {
+    setAccountAnchor(null);
     logout();
     clearAdminSession();
     navigate('/', { replace: true });
   };
 
-  const navList = (
-    <nav className="ax-nav" aria-label="Sezioni admin">
+  const badge = (item, className) => (badgeValue(item) > 0 ? (
+    <span className={className} data-testid={`nav-badge-${item.path}`} aria-label={`${badgeValue(item)} in attesa`}>
+      {badgeValue(item) > 99 ? '99+' : badgeValue(item)}
+    </span>
+  ) : null);
+
+  /* Rail (computer) e foglio «Altro» (telefono) condividono la stessa lista:
+     gruppi con etichetta, voce attiva a pillola bianca come la home. */
+  const navList = (variant) => (
+    <nav className={`dg-admin-nav dg-admin-nav--${variant}`} aria-label="Sezioni admin">
       {sections.map((group) => (
-        <div className="ax-nav__group" key={group.label}>
-          <p className="ax-nav__label">{group.label}</p>
-          {group.items.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.path);
-            return (
-              <button
-                type="button"
-                key={item.text}
-                className={'ax-nav__item' + (active ? ' is-active' : '')}
-                onClick={() => go(item.path)}
-                aria-current={active ? 'page' : undefined}
-                data-testid={`nav-${item.path || 'dashboard'}`}
-              >
-                <Icon />
-                <span className="ax-nav__text">
-                  <strong>{item.text}</strong>
-                  {isPhone ? <small>{item.hint}</small> : null}
-                </span>
-                {badgeValue(item) > 0 ? (
-                  <span className="ax-nav__badge" data-testid={`nav-badge-${item.path}`} aria-label={`${badgeValue(item)} in attesa`}>
-                    {badgeValue(item) > 99 ? '99+' : badgeValue(item)}
-                  </span>
-                ) : null}
-                {isPhone ? <ChevronRightRoundedIcon className="ax-nav__chev" /> : null}
-              </button>
-            );
-          })}
-        </div>
+        <section className="dg-admin-nav__group" key={group.label} aria-label={group.label}>
+          <h2 className="dg-admin-nav__label">{group.label}</h2>
+          <ul className="dg-admin-nav__list">
+            {group.items.map((item, index) => {
+              const Icon = item.icon;
+              const active = isActive(item.path);
+              return (
+                <li key={item.text} style={{ '--dg-i': index }}>
+                  <button
+                    type="button"
+                    className={'dg-admin-nav__item' + (active ? ' is-active' : '')}
+                    onClick={() => go(item.path)}
+                    aria-current={active ? 'page' : undefined}
+                    data-testid={`nav-${item.path || 'dashboard'}`}
+                  >
+                    <span className="dg-admin-nav__icon" aria-hidden="true"><Icon /></span>
+                    <span className="dg-admin-nav__text">
+                      <strong>{item.text}</strong>
+                      <small>{item.hint}</small>
+                    </span>
+                    {badge(item, 'dg-admin-count')}
+                    <ChevronRightRoundedIcon className="dg-admin-nav__chev" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ))}
     </nav>
   );
 
-  const footer = (
-    <div className="ax-foot">
-      <button type="button" className="ax-foot__btn" onClick={() => navigate('/')}>
-        <HomeRoundedIcon /> Torna al sito
-      </button>
-      <button type="button" className="ax-foot__btn is-danger" onClick={handleLogout}>
-        <LogoutRoundedIcon /> Esci
-      </button>
-      {email ? <p className="ax-foot__who">{email}</p> : null}
+  const identity = (
+    <div className="dg-admin-identity">
+      <span className="dg-admin-avatar" aria-hidden="true">{initial}</span>
+      <span className="dg-admin-identity__text">
+        <strong>{user?.name || roleLabel}</strong>
+        {email ? <small>{email}</small> : null}
+      </span>
+      <span className={'dg-admin-role' + (access.role === 'superadmin' ? ' is-super' : '')}>{roleLabel}</span>
     </div>
   );
 
+  const popoverProps = (extraClass, testId, label) => ({
+    anchorOrigin: { vertical: 'bottom', horizontal: 'right' },
+    transformOrigin: { vertical: 'top', horizontal: 'right' },
+    transitionDuration: { enter: 0, exit: 280 },
+    TransitionProps: {
+      onEnter: (node) => node?.classList?.remove('dg-admin-pop--out'),
+      onExit: (node) => node?.classList?.add('dg-admin-pop--out'),
+    },
+    PaperProps: { className: `dg-admin-pop ${extraClass}`, 'data-testid': testId, role: 'dialog', 'aria-label': label },
+  });
+
   return (
-    <div className={'ax' + (isPhone ? ' ax--phone' : '')}>
-      {!isPhone ? (
-        <aside className="ax-side">
-          <div className="ax-brand">
-            <div className="ax-island ax-brand__logo"><Wordmark height={24} testId="admin-logo" /></div>
-            <span className="ax-badge">Admin</span>
-          </div>
-          {navList}
-          {footer}
-        </aside>
-      ) : null}
+    <div className={'dg-admin' + (isPhone ? ' dg-admin--phone' : '')} data-testid="admin-shell">
+      <div className="dg-admin-ambient" aria-hidden="true"><span /><span /></div>
 
-      <div className="ax-body">
-        <header className="ax-top">
-          {isPhone ? (
-            <div className="ax-island ax-top__logo"><Wordmark height={20} testId="admin-logo-phone" /></div>
-          ) : null}
-          <div className="ax-top__title">
+      {/* Testata liquida: le stesse isole di vetro della home. */}
+      <header className="dg-admin-header">
+        <div className="dg-admin-island dg-admin-brand">
+          <Wordmark height={isPhone ? 20 : 24} testId={isPhone ? 'admin-logo-phone' : 'admin-logo'} />
+          <span className="dg-admin-brand__badge">Admin</span>
+        </div>
+
+        <button
+          type="button"
+          className={'dg-admin-island dg-admin-switcher' + (sectionsAnchor ? ' is-open' : '')}
+          onClick={(event) => setSectionsAnchor(event.currentTarget)}
+          aria-haspopup="dialog"
+          aria-expanded={Boolean(sectionsAnchor)}
+          data-testid="admin-section-switcher"
+        >
+          <span className="dg-admin-switcher__icon" aria-hidden="true"><CurrentIcon /></span>
+          <span className="dg-admin-switcher__text">
+            <small>{current.group}</small>
+            <strong>{current.text}</strong>
+          </span>
+          {badge(current, 'dg-admin-count')}
+          <ExpandMoreRoundedIcon className="dg-admin-switcher__chev" aria-hidden="true" />
+        </button>
+
+        <div className="dg-admin-header__actions">
+          <div className="dg-admin-island dg-admin-bell">
+            <NotificationsBell notifications={notifications} />
+          </div>
+          <button
+            type="button"
+            className={'dg-admin-island dg-admin-account' + (accountAnchor ? ' is-open' : '')}
+            onClick={(event) => setAccountAnchor(event.currentTarget)}
+            aria-haspopup="dialog"
+            aria-expanded={Boolean(accountAnchor)}
+            aria-label={`Account admin, ${roleLabel}`}
+            data-testid="admin-account-button"
+          >
+            <span className="dg-admin-avatar" aria-hidden="true">{initial}</span>
+            {!isPhone ? (
+              <span className="dg-admin-account__text">
+                <strong>{user?.name || 'Admin'}</strong>
+                <small>{roleLabel}</small>
+              </span>
+            ) : null}
+            <ExpandMoreRoundedIcon className="dg-admin-account__chev" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <div className="dg-admin-layout">
+        {!isPhone ? (
+          <aside className="dg-admin-rail">
+            {navList('rail')}
+            <div className="dg-admin-rail__foot">{identity}</div>
+          </aside>
+        ) : null}
+
+        <div className="dg-admin-body">
+          <div className="dg-admin-pagehead">
+            <p className="dg-admin-pagehead__eyebrow">{current.group}</p>
             <h1>{current.text}</h1>
-            <span>{current.hint}</span>
+            <p className="dg-admin-pagehead__hint">{current.hint}</p>
           </div>
-          {isPhone ? <span className="ax-badge">Admin</span> : null}
-          {!isPhone && access.role ? (
-            <span className={'ax-top__role' + (access.role === 'superadmin' ? ' is-super' : '')}>
-              {access.role === 'superadmin' ? 'Superadmin' : access.role}
-            </span>
-          ) : null}
-        </header>
-
-        <main className="ax-main">
-          {access.mfaMissing ? <SecurityPage forced /> : <Outlet />}
-        </main>
+          <main className="dg-admin-main" key={location.pathname}>
+            {access.mfaMissing ? <SecurityPage forced /> : <Outlet />}
+          </main>
+        </div>
       </div>
 
-      {isPhone ? (
-        <>
-          <nav className="ax-tabs" aria-label="Sezioni principali">
-            <div className="ax-island ax-tabs__bar">
-              {TABS.map((path) => {
-                const item = ALL.find((entry) => entry.path === path);
+      {/* Dropdown sezioni: tutte quelle permesse, raggruppate, attiva segnata. */}
+      <Popover
+        open={Boolean(sectionsAnchor)}
+        anchorEl={sectionsAnchor}
+        onClose={() => setSectionsAnchor(null)}
+        {...popoverProps('dg-admin-pop--sections', 'admin-sections-menu', 'Tutte le sezioni admin')}
+      >
+        <div className="dg-admin-menu__head">
+          <strong>Sezioni</strong>
+          <span>{sections.reduce((total, group) => total + group.items.length, 0)} disponibili</span>
+        </div>
+        <div className="dg-admin-menu__scroll">
+          {sections.map((group) => (
+            <section className="dg-admin-menu__group" key={group.label} aria-label={group.label}>
+              <h2>{group.label}</h2>
+              {group.items.map((item, index) => {
+                const Icon = item.icon;
+                const active = isActive(item.path);
                 return (
-                  <button type="button" key={path || 'home'} className={isActive(path) && !sheetOpen ? 'is-active' : ''} onClick={() => go(path)}>
-                    {item.short}
+                  <button
+                    type="button"
+                    key={item.text}
+                    className={'dg-admin-menu__row' + (active ? ' is-active' : '')}
+                    style={{ animationDelay: `${0.03 + index * 0.03}s` }}
+                    onClick={() => go(item.path)}
+                    aria-current={active ? 'page' : undefined}
+                    data-testid={`nav-menu-${item.path || 'dashboard'}`}
+                  >
+                    <span className="dg-admin-menu__icon" aria-hidden="true"><Icon /></span>
+                    <span className="dg-admin-menu__text">
+                      <strong>{item.text}</strong>
+                      <small>{item.hint}</small>
+                    </span>
+                    {badge(item, 'dg-admin-count')}
+                    {active ? <CheckRoundedIcon className="dg-admin-menu__check" aria-hidden="true" /> : null}
                   </button>
                 );
               })}
-              <button type="button" className={sheetOpen || !TABS.some((p) => isActive(p)) ? 'is-active' : ''} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">
-                Altro
+            </section>
+          ))}
+        </div>
+      </Popover>
+
+      {/* Dropdown account: identità, poi le due sole azioni (sito / esci). */}
+      <Popover
+        open={Boolean(accountAnchor)}
+        anchorEl={accountAnchor}
+        onClose={() => setAccountAnchor(null)}
+        {...popoverProps('dg-admin-pop--account', 'admin-account-menu', 'Account admin')}
+      >
+        <div className="dg-admin-menu__identity">{identity}</div>
+        <nav className="dg-admin-menu__actions" aria-label="Azioni account">
+          <button
+            type="button"
+            className="dg-admin-menu__row"
+            style={{ animationDelay: '0.04s' }}
+            onClick={() => { setAccountAnchor(null); navigate('/'); }}
+            data-testid="admin-back-to-site"
+          >
+            <span className="dg-admin-menu__icon" aria-hidden="true"><HomeRoundedIcon /></span>
+            <span className="dg-admin-menu__text"><strong>Torna al sito</strong><small>La home di doveguardarlo</small></span>
+            <ChevronRightRoundedIcon className="dg-admin-menu__chev" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="dg-admin-menu__row is-danger"
+            style={{ animationDelay: '0.08s' }}
+            onClick={handleLogout}
+            data-testid="admin-logout"
+          >
+            <span className="dg-admin-menu__icon" aria-hidden="true"><LogoutRoundedIcon /></span>
+            <span className="dg-admin-menu__text"><strong>Esci</strong><small>Chiudi la sessione admin</small></span>
+          </button>
+        </nav>
+      </Popover>
+
+      {isPhone ? (
+        <>
+          <nav className="dg-admin-tabs" aria-label="Sezioni principali">
+            <div className="dg-admin-island dg-admin-tabs__bar">
+              {TABS.map((path) => {
+                const item = ALL.find((entry) => entry.path === path);
+                const Icon = item.icon;
+                const active = isActive(path) && !sheetOpen;
+                return (
+                  <button type="button" key={path || 'home'} className={active ? 'is-active' : ''} onClick={() => go(path)} aria-current={active ? 'page' : undefined}>
+                    <Icon aria-hidden="true" />
+                    <span>{item.short}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className={sheetOpen || !TABS.some((p) => isActive(p)) ? 'is-active' : ''}
+                onClick={() => setSheetOpen(true)}
+                aria-haspopup="dialog"
+                aria-expanded={sheetOpen}
+              >
+                <GridViewRoundedIcon aria-hidden="true" />
+                <span>Altro</span>
                 {titleRequestsPending > 0 && !isActive('richieste-titoli') ? (
-                  <span className="ax-tabs__badge" data-testid="nav-badge-altro" aria-label={`${titleRequestsPending} richieste titoli in attesa`}>
+                  <span className="dg-admin-tabs__badge" data-testid="nav-badge-altro" aria-label={`${titleRequestsPending} richieste titoli in attesa`}>
                     {titleRequestsPending > 99 ? '99+' : titleRequestsPending}
                   </span>
                 ) : null}
@@ -269,14 +446,21 @@ const AdminLayout: React.FC = () => {
           </nav>
 
           {sheetOpen ? (
-            <div className="ax-sheet" role="dialog" aria-modal="true" aria-label="Tutte le sezioni" onClick={() => setSheetOpen(false)}>
-              <div className="ax-sheet__panel" onClick={(event) => event.stopPropagation()}>
-                <div className="ax-sheet__head">
-                  <strong>Tutte le sezioni</strong>
+            <div className="dg-admin-sheet" role="dialog" aria-modal="true" aria-label="Tutte le sezioni" onClick={() => setSheetOpen(false)}>
+              <div className="dg-admin-sheet__panel" onClick={(event) => event.stopPropagation()}>
+                <div className="dg-admin-sheet__handle" aria-hidden="true" />
+                <div className="dg-admin-sheet__head">
+                  <div>
+                    <strong>Tutte le sezioni</strong>
+                    <small>{roleLabel}{email ? ` · ${email}` : ''}</small>
+                  </div>
                   <button type="button" onClick={() => setSheetOpen(false)} aria-label="Chiudi"><CloseRoundedIcon /></button>
                 </div>
-                {navList}
-                {footer}
+                {navList('sheet')}
+                <div className="dg-admin-sheet__foot">
+                  <button type="button" onClick={() => navigate('/')}><HomeRoundedIcon /> Torna al sito</button>
+                  <button type="button" className="is-danger" onClick={handleLogout}><LogoutRoundedIcon /> Esci</button>
+                </div>
               </div>
             </div>
           ) : null}

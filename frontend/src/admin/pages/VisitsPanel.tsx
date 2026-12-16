@@ -37,42 +37,42 @@ export default function VisitsPanel() {
   const deviceTotal = useMemo(() => Object.values(data?.devices || {}).reduce((a, b) => a + b, 0), [data]);
 
   return (
-    <section className="axd-card axv" data-testid="visits-panel" aria-labelledby="axv-title">
-      <header className="axv__head">
+    <section className="dg-dash-card dg-visits" data-testid="visits-panel" aria-labelledby="dg-visits-title">
+      <header className="dg-visits__head">
         <div>
-          <h2 id="axv-title">Visite al sito</h2>
-          <p className="axd-muted">Conteggio anonimo, senza cookie: ogni visita è una sessione di navigazione.</p>
+          <h2 id="dg-visits-title">Visite al sito</h2>
+          <p className="dg-dash-muted">Conteggio anonimo, senza cookie: ogni visita è una sessione di navigazione.</p>
         </div>
-        <div className="axv__range" role="group" aria-label="Periodo">
+        <div className="dg-visits__range" role="group" aria-label="Periodo">
           {RANGES.map((r) => (
             <button key={r} type="button" aria-pressed={days === r} onClick={() => setDays(r)}>{r} giorni</button>
           ))}
         </div>
       </header>
 
-      {error ? <p className="axd-muted">{error}</p> : !data ? <p className="axd-muted">Caricamento…</p> : (
+      {error ? <p className="dg-dash-muted">{error}</p> : !data ? <p className="dg-dash-muted">Caricamento…</p> : (
         <>
-          <dl className="axv__totals">
+          <dl className="dg-visits__totals">
             <div><dt>Visite</dt><dd>{nf.format(data.totals.visits)}</dd></div>
             <div><dt>Pagine viste</dt><dd>{nf.format(data.totals.views)}</dd></div>
             <div><dt>Pagine per visita</dt><dd>{data.totals.visits ? (data.totals.views / data.totals.visits).toLocaleString('it-IT', { maximumFractionDigits: 1 }) : '–'}</dd></div>
           </dl>
 
           {data.totals.views === 0 ? (
-            <p className="axd-muted">Nessuna visita registrata in questo periodo. Il conteggio è attivo dalla versione 2.23.1.</p>
+            <p className="dg-dash-muted">Nessuna visita registrata in questo periodo. Il conteggio è attivo dalla versione 2.23.1.</p>
           ) : (
             <>
-              <div className="axv__chart" role="img" aria-label={`Visite al giorno dal ${dayLabel(data.days[0].day)} a oggi`}>
+              <div className="dg-visits__chart" role="img" aria-label={`Visite al giorno dal ${dayLabel(data.days[0].day)} a oggi`}>
                 {data.days.map((d) => (
                   <span key={d.day} style={{ height: `${Math.max(2, (d.visits / peak) * 100)}%` }} title={`${dayLabel(d.day)}: ${d.visits} visite, ${d.views} pagine`} />
                 ))}
               </div>
-              <div className="axv__axis"><span>{dayLabel(data.days[0].day)}</span><span>oggi</span></div>
+              <div className="dg-visits__axis"><span>{dayLabel(data.days[0].day)}</span><span>oggi</span></div>
 
-              <div className="axv__cols">
+              <div className="dg-visits__cols">
                 <div>
                   <h3>Dispositivi</h3>
-                  <ul className="axv__list">
+                  <ul className="dg-visits__list">
                     {Object.entries(DEVICE_LABEL).map(([key, label]) => {
                       const n = data.devices[key] || 0;
                       const pct = deviceTotal ? Math.round((n / deviceTotal) * 100) : 0;
@@ -82,17 +82,17 @@ export default function VisitsPanel() {
                 </div>
                 <div>
                   <h3>Pagine più viste</h3>
-                  <ol className="axv__rank">
+                  <ol className="dg-visits__rank">
                     {data.pages.slice(0, 8).map((p) => <li key={p.path}><code>{p.path}</code><b>{nf.format(p.views)}</b></li>)}
                   </ol>
                 </div>
                 <div>
                   <h3>Da dove arrivano</h3>
                   {data.referrers.length ? (
-                    <ol className="axv__rank">
+                    <ol className="dg-visits__rank">
                       {data.referrers.slice(0, 8).map((r) => <li key={r.host}><span>{r.host}</span><b>{nf.format(r.visits)}</b></li>)}
                     </ol>
-                  ) : <p className="axd-muted">Quasi tutte le visite sono dirette (indirizzo digitato, app o segnalibro).</p>}
+                  ) : <p className="dg-dash-muted">Quasi tutte le visite sono dirette (indirizzo digitato, app o segnalibro).</p>}
                 </div>
               </div>
             </>

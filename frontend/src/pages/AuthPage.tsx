@@ -136,7 +136,17 @@ export function Component() {
         throw new Error(authErrorMessage(res.status, data, isRegister ? "Non è stato possibile creare l'account." : "Email o password non corrette."));
       }
       storeSession(data, false);
-      setAlert({ type: "success", text: isRegister ? "Account creato, benvenuto!" : "Accesso effettuato, bentornato!" });
+      // Prima registrazione (o onboarding interrotto): scegli nome e icona.
+      // Gli account esistenti hanno il flag a true e non lo vedono mai.
+      if (isRegister || data.user?.profile_setup_completed === false) {
+        setAlert({ type: "success", text: "Account creato, benvenuto! Ora crea il tuo profilo." });
+        window.setTimeout(
+          () => window.location.assign("/benvenuto" + (next !== "/" ? `?next=${encodeURIComponent(next)}` : "")),
+          650
+        );
+        return;
+      }
+      setAlert({ type: "success", text: "Accesso effettuato, bentornato!" });
       finish();
     } catch (err) {
       setAlert({ type: "error", text: err.message || "Qualcosa è andato storto, riprova." });
