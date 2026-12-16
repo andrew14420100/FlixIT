@@ -18,6 +18,7 @@ const EXPLORE_LINKS = [
   { label: "Catalogo", to: "/archivio" },
   { label: "Piattaforme", to: "/piattaforme" },
   { label: "Premium", to: "/premium" },
+  { label: "Richiedi un titolo", to: "/richiedi-un-titolo" },
 ];
 
 const HELP_LINKS = [

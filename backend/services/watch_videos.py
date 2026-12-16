@@ -10,7 +10,7 @@ Pensato per decine di migliaia di righe:
   - un indice unico per titolo: reimportare aggiorna senza creare doppioni;
   - la scheda e la pagina di riproduzione chiedono un solo titolo, con una lettura indicizzata
     e risposta memorizzabile dalla cache di Cloudflare.
-Le rotte /api/admin/watch-videos sono riservate al superadmin (services/admin_permissions.py).
+Le rotte /api/admin/watch-videos sono per admin e superadmin (services/admin_permissions.py).
 """
 import asyncio
 import csv

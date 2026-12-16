@@ -118,15 +118,21 @@ def test_2fa_obbligatoria_per_gli_admin(api, core, make_user, monkeypatch):
     assert api.get("/api/auth/security", token=token).json()["required"] is True
 
 
-def test_azzeramento_2fa_e_revoca_solo_superadmin(api, core, make_user):
+def test_azzeramento_2fa_solo_completo_e_revoca_secondo_permessi(api, core, make_user):
     target, target_token = make_user()
     _, support = make_user(role="admin", admin_role_id="supporto")
-    _, superadmin = make_user(role="superadmin")
+    _, completo = make_user(role="admin", admin_role_id="completo")
+    owner, superadmin = make_user(role="superadmin")
+    # Azzerare la 2FA altrui è riservato a superadmin/amministratore completo.
     assert api.post(f"/api/admin/users/{target['id']}/mfa-reset", token=support).status_code == 403
-    assert api.post(f"/api/admin/users/{target['id']}/mfa-reset", token=superadmin).status_code == 200
+    assert api.post(f"/api/admin/users/{target['id']}/mfa-reset", token=completo).status_code == 200
     assert api.get("/api/auth/me", token=target_token).status_code == 401
+    # Sull'account superadmin del proprietario: riservato a lui.
+    assert api.post(f"/api/admin/users/{owner['id']}/mfa-reset", token=completo).status_code == 403
+    assert api.post(f"/api/admin/users/{target['id']}/mfa-reset", token=superadmin).status_code == 200
     _, t2 = make_user()
     other, t3 = make_user()
+    # Revoca sessioni: supporto ha users_reset_password.
     assert api.post(f"/api/admin/users/{other['id']}/revoke-sessions", token=support).status_code == 200
     assert api.get("/api/auth/me", token=t3).status_code == 401
     assert api.get("/api/auth/me", token=t2).status_code == 200
@@ -137,5 +143,9 @@ def test_riepilogo_sicurezza(api, make_user):
     _, redazione = make_user(role="admin", admin_role_id="redazione")
     r = api.get("/api/admin/security/summary", token=reader)
     assert r.status_code == 200 and "admins_without_2fa" in r.json()
+    # Editor/redazione non ha security_view; le impostazioni sono solo per i completi.
     assert api.get("/api/admin/security/summary", token=redazione).status_code == 403
-    assert api.request("PUT", "/api/admin/security/settings", token=reader, json={"require_admin_2fa": True}).status_code == 403
+    assert api.request("PUT", "/api/admin/security/settings", token=reader, json={"require_admin_2fa": False}).status_code == 403
+    _, completo = make_user(role="admin", admin_role_id="completo")
+    # False = valore predefinito: prova la scrittura senza cambiare lo stato per gli altri test.
+    assert api.request("PUT", "/api/admin/security/settings", token=completo, json={"require_admin_2fa": False}).status_code == 200

@@ -107,17 +107,20 @@ def test_primo_accesso_con_sola_email_chiuso(api, core, make_user):
 
 
 def test_chi_puo_invitare(api, make_user):
-    _, user_token = make_user(role="user")
+    _, user_token = make_user()
     _, reader = make_user(role="admin", admin_role_id="lettura")
     _, support = make_user(role="admin", admin_role_id="supporto")
+    _, completo = make_user(role="admin", admin_role_id="completo")
     _, superadmin = make_user(role="superadmin")
     assert api.post("/api/admin/invites", token=user_token, json={"email": unique_email()}).status_code == 403
+    # Solo chi ha users_create invita utenti: supporto e completo sì, lettura/editor no.
     assert api.post("/api/admin/invites", token=reader, json={"email": unique_email()}).status_code == 403
     assert api.post("/api/admin/invites", token=support, json={"email": unique_email()}).status_code == 200
-    # Invitare un amministratore spetta solo al superadmin.
+    # Invitare un amministratore spetta a superadmin e amministratore completo.
     assert api.post("/api/admin/invites", token=support, json={"email": unique_email(), "role": "admin", "admin_role_id": "lettura"}).status_code == 403
+    assert api.post("/api/admin/invites", token=completo, json={"email": unique_email(), "role": "admin", "admin_role_id": "redazione"}).status_code == 200
     r = api.post("/api/admin/invites", token=superadmin, json={"email": unique_email(), "role": "admin"})
-    assert r.status_code == 400  # serve il ruolo
+    assert r.status_code == 200  # senza ruolo: default «completo», accesso pieno
 
 
 def test_invito_di_un_amministratore(api, core, make_user):
@@ -130,7 +133,10 @@ def test_invito_di_un_amministratore(api, core, make_user):
     assert user["role"] == "admin" and user["admin_role_id"] == "redazione"
     perms = api.get("/api/admin/permissions/me", token=ok.json()["token"]).json()
     assert perms["admin_role"]["id"] == "redazione"
+    # Editor/redazione: permessi del ruolo, niente Utenti/Team.
+    assert perms["is_owner"] is False and perms["is_full_admin"] is False
     assert perms["permissions"]["catalog_edit"] is True and perms["permissions"]["users_view"] is False
+    assert not all(perms["permissions"].values())
     core.users.delete_one({"email": email})
 
 
@@ -146,10 +152,14 @@ def test_link_di_accesso_per_un_account_esistente(api, core, make_user):
     assert api.post("/api/auth/login", json={"email": user["email"], "password": "nuova-password-sicura"}).status_code == 200
 
 
-def test_link_di_accesso_per_un_admin_solo_dal_superadmin(api, make_user):
+def test_link_di_accesso_admin_come_superadmin_ma_non_sul_proprietario(api, make_user):
     target, _ = make_user(role="admin", admin_role_id="lettura")
+    owner, _ = make_user(role="superadmin")
     _, support = make_user(role="admin", admin_role_id="supporto")
-    assert api.post(f"/api/admin/users/{target['id']}/access-link", token=support).status_code == 403
+    # Supporto ha users_reset_password: link per un altro admin sì, proprietario no.
+    assert api.post(f"/api/admin/users/{target['id']}/access-link", token=support).status_code == 200
+    # Sull'account superadmin del proprietario: riservato a lui.
+    assert api.post(f"/api/admin/users/{owner['id']}/access-link", token=support).status_code == 403
 
 
 def test_nessun_account_con_password_predefinita(core):

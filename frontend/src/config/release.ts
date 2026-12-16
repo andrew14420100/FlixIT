@@ -12,6 +12,37 @@
 
 export const RELEASES = [
   {
+    version: "2.48.2",
+    releasedAt: "2026-12-16T01:30:50Z",
+    title: "Qualità reale senza effetto motion blur",
+    changes: [
+      { text: "Il player mostra la **qualità reale** del contenuto: **4K UHD** solo quando la rendition 4K esiste davvero, altrimenti **1440p** o la migliore disponibile.", kind: "improve" },
+      { text: "La riproduzione parte dal **massimo consentito dal piano** anche su Safari e non resta più bloccata a **1080p** quando il piano viene riconosciuto dopo l'avvio.", kind: "improve" },
+      { text: "Rimossi **blur, zoom e dissolvenze lunghe** dai video: niente più effetto **motion blur** su contenuti, trailer e anteprime.", kind: "improve" },
+      { text: "Nel pannello **Admin** la sezione **Team** torna visibile a **superadmin e amministratore completo** anche durante l'aggiornamento del sito, mentre l'editor continua a vedere solo le sue sezioni.", kind: "fix" },
+    ],
+  },
+  {
+    version: "2.48.1",
+    releasedAt: "2026-12-16T00:32:19Z",
+    title: "Permessi admin corretti per ogni ruolo",
+    changes: [
+      { text: "Nel pannello **Admin** ogni ruolo vede solo le sezioni che gli spettano: l'editor non vede più **Utenti** e **Team**, mentre l'amministratore completo mantiene gli stessi poteri del superadmin.", kind: "improve" },
+    ],
+  },
+  {
+    version: "2.48.0",
+    releasedAt: "2026-12-15T23:28:15Z",
+    title: "Sezioni home, Hero luminosa, Premium e download",
+    changes: [
+      { text: "Nuova sezione **Richiedi un titolo** nel menu: cerca il film o la serie che manca, richiedilo e segui lo stato della richiesta finché non viene aggiunto.", kind: "major" },
+      { text: "In home tornano **tutte le sezioni**: Appena aggiunti, Continua a guardare, I titoli del momento, **Top 10**, generi e piattaforme.", kind: "major" },
+      { text: "La **Hero** mostra prima la copertina orizzontale intera in alta risoluzione con logo già incorporato, poi dopo pochi secondi parte il trailer con **luce ambientale** che si colora come i LED dietro il monitor.", kind: "major" },
+      { text: "Nuovo **Premium**: Base fino a 720p, Pro fino a 1080p con download, Unlimited fino a 4K con download e **accesso anticipato** ai nuovi contenuti.", kind: "major" },
+      { text: "Film ed episodi si possono **scaricare** secondo il piano, e l'**Admin** è rifatto nello stesso stile del sito.", kind: "major" },
+    ],
+  },
+  {
     version: "2.47.1",
     releasedAt: "2026-12-15T21:17:21Z",
     title: "Ricerca Catalogo leggibile",

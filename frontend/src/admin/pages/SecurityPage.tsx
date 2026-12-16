@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
  * Sicurezza: la propria verifica in due passaggi (tutti gli admin), il riepilogo e il registro
- * degli eventi (permesso «security_view»), le regole per gli amministratori (solo superadmin).
+ * degli eventi e le regole per gli amministratori, secondo i permessi del ruolo.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
@@ -45,7 +45,8 @@ const SecurityPage: React.FC<{ forced?: boolean }> = ({ forced = false }) => {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const isSuper = me?.role === 'superadmin';
-  const canView = isSuper || perms.security_view;
+  const canView = Boolean(perms.security_view);
+  const canManageSettings = Object.keys(perms).length > 0 && Object.values(perms).every(Boolean);
 
   useEffect(() => { api('/api/admin/permissions/me').then((d) => setPerms(d.permissions || {})).catch(() => {}); }, []);
   const load = useCallback(() => {
@@ -85,7 +86,7 @@ const SecurityPage: React.FC<{ forced?: boolean }> = ({ forced = false }) => {
               <Typography sx={{ color: '#fff', fontWeight: 700 }}>Verifica in due passaggi obbligatoria per gli amministratori</Typography>
               <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>Chi non l'ha attivata potrà solo configurarla, finché non lo fa. Consigliata: protegge il pannello anche se una password viene rubata.</Typography>
             </Box>
-            <Switch checked={Boolean(summary.settings?.require_admin_2fa)} disabled={!isSuper} onChange={(e) => setRequire(e.target.checked)}
+            <Switch disabled={!canManageSettings} checked={Boolean(summary.settings?.require_admin_2fa)} onChange={(e) => setRequire(e.target.checked)}
               inputProps={{ 'aria-label': 'Verifica in due passaggi obbligatoria per gli amministratori' }} />
           </Box>
 

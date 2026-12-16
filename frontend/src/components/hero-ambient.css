@@ -1,0 +1,100 @@
+/* Luce ambientale hero (LED dietro il monitor): alone dietro e intorno alla
+   copertina, colori dai bordi del trailer/backdrop (HeroAmbient.tsx).
+   Solo background-color/transform/opacity: niente layout, blur su layer
+   propri. Su telefono alone più raccolto intorno alla card. */
+.dg-ambient {
+  position: absolute;
+  inset: -70px -50px -90px;
+  z-index: -1;
+  pointer-events: none;
+  overflow: visible;
+}
+.dg-ambient__blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: .5;
+  transition: background-color 900ms ease, opacity 900ms ease;
+  will-change: background-color;
+}
+.dg-ambient.is-live .dg-ambient__blob { opacity: .62; }
+.dg-ambient__blob--left { left: -4%; top: 8%; width: 46%; height: 84%; }
+.dg-ambient__blob--right { right: -4%; top: 8%; width: 46%; height: 84%; }
+.dg-ambient__blob--top { left: 18%; top: -16%; width: 64%; height: 52%; }
+.dg-ambient__blob--bottom { left: 14%; bottom: -22%; width: 72%; height: 56%; }
+
+/* Deriva lenta solo quando non c'è campionamento live (es. trailer YouTube):
+   l'alone respira senza inseguire frame che non possiamo leggere. */
+@keyframes dg-ambient-drift {
+  from { transform: translate3d(-1.5%, 0, 0) scale(1); }
+  to { transform: translate3d(1.5%, 2%, 0) scale(1.06); }
+}
+.dg-ambient:not(.is-live) .dg-ambient__blob {
+  animation: dg-ambient-drift 9s ease-in-out infinite alternate;
+}
+.dg-ambient:not(.is-live) .dg-ambient__blob--right,
+.dg-ambient:not(.is-live) .dg-ambient__blob--bottom {
+  animation-direction: alternate-reverse;
+}
+
+/* Telefono: alone intorno alla card orizzontale, senza coprire le file sotto. */
+.dg-ambient--mobile {
+  inset: -34px -22px -44px;
+}
+.dg-ambient--mobile .dg-ambient__blob {
+  filter: blur(44px);
+  opacity: .45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-ambient__blob {
+    animation: none !important;
+    transition: none;
+  }
+}
+
+/* Wrapper hero: l'alone sta fuori dalla card (overflow hidden) ma dietro. */
+.dg-hero-wrap { position: relative; }
+.dg-hero-wrap > .netflix-home-billboard,
+.dg-hero-wrap > .dgh__card { position: relative; z-index: 1; }
+.dg-sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; margin: 0;
+}
+/* Telefono con copertina titolata: card orizzontale, logo già nell'immagine. */
+@media (max-width: 899px) {
+  .dgh__card.is-titled {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    max-height: none;
+  }
+  .dgh__card.is-titled .dgh__image { object-position: center center; }
+  .dgh__card.is-titled .dgh__body { align-items: flex-start; }
+}
+
+/* Copertina hero intera: riquadro 16/9 come il backdrop TMDB, niente taglio
+   verticale (prima 2.18:1 con object-position 10% tagliava mezza copertina
+   e il logo incorporato). Larghezza limitata dall'altezza utile, centrata:
+   nessuna deformazione, nessun salto quando parte il trailer (stessa
+   geometria e stesso object-position per immagine e video). */
+html body .netflix-home-billboard {
+  aspect-ratio: 16 / 9;
+  width: min(calc(100% - (var(--hero-gutter, 60px) * 2)), calc((100svh - 120px) * 16 / 9));
+  margin-inline: auto;
+  max-height: none;
+}
+html body .netflix-home-billboard .netflix-home-backdrop,
+html body .netflix-home-billboard .netflix-home-video-layer video,
+html body .netflix-home-billboard .netflix-home-video-layer iframe {
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+@media (max-width: 899px) {
+  /* Anche sul telefono copertina titolata intera 16/9, non tagliata ai lati. */
+  .dgh__card.is-titled {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+  }
+  .dgh__card.is-titled .dgh__image { object-position: 50% 42%; }
+  .dgh__card.is-titled .dgh__body { padding-bottom: 12px; }
+}

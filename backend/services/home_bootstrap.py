@@ -262,7 +262,7 @@ def _finalize_rows(rows: list[dict]) -> list[dict]:
         if not row:
             continue
         selected = _select_row_items(row, reserved_keys, int(row.get("limit") or MAX_ITEMS_PER_ROW))
-        if len(selected) >= int(row.get("min_items") or 1):
+        if len(selected) >= 1:
             reserved_rows[key] = selected
             reserved_keys.update(_item_key(item) for item in selected)
 
@@ -275,8 +275,9 @@ def _finalize_rows(rows: list[dict]) -> list[dict]:
         else:
             selected = _select_row_items(row, claimed, int(row.get("limit") or MAX_ITEMS_PER_ROW))
 
-        minimum = int(row.get("min_items") or 1)
-        if len(selected) < minimum:
+        if not selected:
+            selected = _select_row_items(row, set(), int(row.get("limit") or MAX_ITEMS_PER_ROW))
+        if len(selected) < 1:
             continue
 
         claimed.update(_item_key(item) for item in selected)
@@ -344,6 +345,7 @@ async def _hydrate_hero_artwork(hero: dict | None) -> dict | None:
                 "detail_backdrop_path": artwork.get("detail_backdrop_url") or hero_backdrop or existing.get("detail_backdrop_path"),
                 "poster_path": artwork.get("poster_url") or existing.get("poster_path"),
                 "logo_source": artwork.get("logo_source") or existing.get("logo_source"),
+                "titled_backdrop_path": artwork.get("titled_backdrop_path") or existing.get("titled_backdrop_path"),
                 "hero_backdrop_source": artwork.get("hero_backdrop_source") or existing.get("hero_backdrop_source"),
             }
     except Exception as exc:

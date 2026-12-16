@@ -35,12 +35,12 @@ const PLAN_TYPES = {
     defaults: { quality: '720p', devices: '1', ads: 'one', priority: '3' },
   },
   pro: {
-    key: 'pro', label: 'Pro', description: 'Più qualità e meno limiti per una visione più completa.', badge: 'Più scelto', order: 20,
+    key: 'pro', label: 'Pro', description: 'Fino a 1080p, download 1080p e nessuna pubblicità.', badge: 'Più scelto', order: 20,
     defaults: { quality: '1080p', devices: '2', ads: 'none', priority: '2' },
   },
   unlimited: {
-    key: 'unlimited', label: 'Unlimited', description: 'La massima libertà di visione su tutti i tuoi dispositivi.', badge: '', order: 30,
-    defaults: { quality: '1080p', devices: 'unlimited', ads: 'none', priority: '1' },
+    key: 'unlimited', label: 'Unlimited', description: 'Fino a 4K, download 4K, dispositivi illimitati e accesso anticipato di 24 ore.', badge: '', order: 30,
+    defaults: { quality: '4k', devices: 'unlimited', ads: 'none', priority: '1' },
   },
 };
 
@@ -54,6 +54,7 @@ const DURATIONS = {
 const QUALITY_OPTIONS = [
   { value: '720p', label: 'Fino a 720p' },
   { value: '1080p', label: 'Fino a 1080p' },
+  { value: '4k', label: 'Fino a 4K' },
 ];
 const DEVICE_OPTIONS = [
   { value: '1', label: '1 dispositivo' },
@@ -124,7 +125,7 @@ function inferFeatureSelections(plan, planType) {
   const defaults = PLAN_TYPES[planType]?.defaults || PLAN_TYPES.base.defaults;
   const text = normalize(visibleFeatures(plan?.features).join(' | '));
   return {
-    quality: text.includes('1080p') ? '1080p' : text.includes('720p') ? '720p' : defaults.quality,
+    quality: text.includes('fino a 4k') ? '4k' : text.includes('1080p') ? '1080p' : text.includes('720p') ? '720p' : defaults.quality,
     devices: text.includes('illimitat') ? 'unlimited' : /\b2 dispositiv/.test(text) ? '2' : /\b1 dispositiv/.test(text) ? '1' : defaults.devices,
     ads: text.includes('senza pubblicita') ? 'none' : text.includes('1 pubblicita') ? 'one' : defaults.ads,
     priority: text.includes('livello 1') ? '1' : text.includes('livello 2') ? '2' : text.includes('livello 3') ? '3' : defaults.priority,
@@ -132,11 +133,15 @@ function inferFeatureSelections(plan, planType) {
 }
 
 function featureStrings(form) {
+  const download = form.planType === 'pro' ? 'Download fino a 1080p'
+    : form.planType === 'unlimited' ? 'Download fino a 4K' : 'Senza download';
   return [
     'Tutto il catalogo Film e Serie TV',
     optionLabel(QUALITY_OPTIONS, form.quality),
     optionLabel(DEVICE_OPTIONS, form.devices),
     optionLabel(ADS_OPTIONS, form.ads),
+    download,
+    ...(form.planType === 'unlimited' ? ['Accesso anticipato 24 ore ai nuovi contenuti'] : []),
     `Priorità ${optionLabel(PRIORITY_OPTIONS, form.priority).toLowerCase()}`,
   ].filter(Boolean);
 }

@@ -17,11 +17,12 @@ export default function AdminReadOnlyGuard({ editPermission, children }) {
     api('/api/admin/permissions/me')
       .then((data) => {
         if (!alive) return;
-        const superadmin = data?.role === 'superadmin';
-        setState({ loading: false, allowed: superadmin || Boolean(data?.permissions?.[editPermission]) });
+        // Superadmin/amministratore completo hanno tutti i permessi dal server;
+        // editor e altri ruoli solo quelli del loro ruolo.
+        setState({ loading: false, allowed: Boolean(data?.permissions?.[editPermission]) });
       })
       .catch(() => {
-        if (alive) setState({ loading: false, allowed: true });
+        if (alive) setState({ loading: false, allowed: false });
       });
     return () => { alive = false; };
   }, [editPermission]);
@@ -36,9 +37,9 @@ export default function AdminReadOnlyGuard({ editPermission, children }) {
     <Box data-testid={`read-only-${editPermission}`}>
       <Alert
         severity="info"
-        sx={{ mb: 2.2, bgcolor: 'rgba(96,165,250,.08)', color: '#bfdbfe', border: '1px solid rgba(96,165,250,.18)' }}
+        sx={{ mb: 2.2 }}
       >
-        Modalità sola lettura · Solo Superadmin può modificare questa sezione.
+        Modalità sola lettura · Il tuo ruolo non comprende questa azione.
       </Alert>
       <Box
         sx={{

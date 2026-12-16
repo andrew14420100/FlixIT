@@ -34,6 +34,9 @@
   object-position: center center !important;
   border-radius: 0 !important;
   background: #000 !important;
+  /* Nessun motion blur artificiale sul video dei contenuti. */
+  filter: none !important;
+  transform: none !important;
 }
 
 [data-testid="watch-page"] [data-testid="player-title"] {

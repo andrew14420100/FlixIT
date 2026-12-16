@@ -71,15 +71,15 @@ export function fmtDate(iso) {
 
 export function premiumLabel(user) {
   if (!user) return "";
-  if (user.role === "superadmin") return "Premium illimitato (superadmin)";
+  if (user.role === "admin" || user.role === "superadmin") return "Premium illimitato (amministratore)";
   if (!user.is_premium) return "Piano gratuito";
   if (user.premium?.lifetime) return "Premium attivo a vita";
   return `Premium attivo fino al ${fmtDate(user.premium?.expiresAt)}`;
 }
 
 export function playbackQuality(user) {
-  // Tetto qualità per piano, attivo dal 15 dicembre 2026 su richiesta di
-  // Andrea: free 720p, Base 1080p, Pro/Unlimited 4K, admin/co-admin senza
+  // Tetto qualità per piano, approvato da Andrea il 15 dicembre 2026:
+  // free/Base 720p, Pro 1080p, Unlimited 4K, admin/superadmin senza
   // limite (0). La fonte è il server (playback_quality in /api/auth/me);
   // il nome piano è solo riserva per sessioni/cache precedenti.
   if (user?.role === "admin" || user?.role === "superadmin") {
@@ -100,11 +100,11 @@ export function playbackQuality(user) {
       return { tier: "unlimited", planLabel: "Unlimited", maxHeight: 2160, maxLabel: "4K UHD" };
     }
     if (name.includes(" pro ") || name.includes(" standard ")) {
-      return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+      return { tier: "pro", planLabel: "Pro", maxHeight: 1080, maxLabel: "1080p" };
     }
     // Piano Premium senza livello riconoscibile: non penalizzare chi ha pagato.
     if (name.includes(" base ") || name.includes(" basic ") || name.includes(" mensile ") || name.includes(" annuale ")) {
-      return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
+      return { tier: "base", planLabel: "Base", maxHeight: 720, maxLabel: "720p" };
     }
     return { tier: "unlimited", planLabel: "Premium", maxHeight: 2160, maxLabel: "4K UHD" };
   }

@@ -187,7 +187,7 @@ export default function VideoCardModal({
             objectFit: "cover",
             position: "absolute",
             opacity: trailerVisible ? 0 : 1,
-            transition: "opacity 0.8s ease-in-out",
+            transition: "opacity 0.24s ease-out",
             zIndex: trailerVisible ? 0 : 2,
           }}
           alt={video.title}
@@ -204,7 +204,7 @@ export default function VideoCardModal({
               height: "100%",
               zIndex: 1,
               opacity: 1,
-              transition: "opacity 0.8s ease-in-out",
+              transition: "opacity 0.24s ease-out",
               overflow: "hidden",
             }}
           >
@@ -213,7 +213,7 @@ export default function VideoCardModal({
               muted={muted}
               playing={trailerVisible}
               loop
-              zoom={1.15}
+              zoom={1}
               onError={() => setTrailerFailed(true)}
             />
             <Box

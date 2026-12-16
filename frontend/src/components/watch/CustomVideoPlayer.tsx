@@ -4,7 +4,7 @@
  *  - HLS via hls.js (Chrome/Firefox/Edge) with native fallback (Safari/iOS); plain .mp4 supported too
  *  - Italian audio track auto-selected on MANIFEST_PARSED
  *  - Displays the resolution actually being played (4K UHD / 1440p / 1080p / 720p)
- *  - Manual HLS quality selector with Auto mode directly on the control bar
+ *  - Manual HLS quality selector with direct plan labels (no Auto) on the control bar
  *  - MUI overlay: play/pause, +-10s, volume + mute, seekbar + times, fullscreen, next episode, audio menu
  *  - Controls auto-hide after 3s of mouse inactivity while playing
  *  - Resume from localStorage (key = storageKey/tmdbId) merged with `startAt`
@@ -33,9 +33,13 @@ import PictureInPictureAltRoundedIcon from "@mui/icons-material/PictureInPicture
 import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
+import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
+import LockRoundedIcon from "@mui/icons-material/LockRounded";
+import { requestDownload } from "src/utils/premiumAccess";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 import { activeSkip, shouldStartNextCountdown } from "src/utils/episodeFlow";
+import { levelWithinQualityCap, qualityLabelForDimensions } from "src/utils/qualityClass";
 
 const CONTROLS_HIDE_MS = 3000;
 const SKIP_SECONDS = 10;
@@ -53,13 +57,16 @@ const HLS_CONFIG = {
   backBufferLength: 60,
   maxBufferLength: 30,
   maxMaxBufferLength: 120,
-  maxBufferSize: 60 * 1000 * 1000,
+  maxBufferSize: 96 * 1000 * 1000,
   startFragPrefetch: true,
   capLevelToPlayerSize: false,
-  // Stima iniziale alta: si parte dal massimo del piano (startLevel nel
-  // bootstrap qualità) senza salita lenta; l'ABR scende se la rete cala.
-  abrEwmaDefaultEstimate: 20_000_000,
-  abrBandWidthUpFactor: 0.8,
+  // Stima iniziale sopra il bitrate dei master 4K Bunny (fino a ~40 Mbps):
+  // con 20 Mbps l'ABR scendeva subito a 1440/1080p anche partendo dal
+  // massimo del piano, con immagine morbida tipo motion blur. Scende
+  // comunque se la rete misurata cala davvero.
+  abrEwmaDefaultEstimate: 50_000_000,
+  abrBandWidthFactor: 0.9,
+  abrBandWidthUpFactor: 0.9,
   manifestLoadingTimeOut: 15000, manifestLoadingMaxRetry: 2, manifestLoadingRetryDelay: 800,
   levelLoadingTimeOut: 15000, levelLoadingMaxRetry: 3, levelLoadingRetryDelay: 800,
   fragLoadingTimeOut: 20000, fragLoadingMaxRetry: 4, fragLoadingRetryDelay: 800, fragLoadingMaxRetryTimeout: 8000,
@@ -107,18 +114,9 @@ function isItalianTrack(track) {
 }
 
 function qualityFromDimensions(width = 0, height = 0) {
-  const w = Number(width) || 0;
-  const h = Number(height) || 0;
-  if (!w || !h) return null;
-
-  let label;
-  if (w >= 3000 || h >= 2000) label = "4K UHD";
-  else if (w >= 2500 || h >= 1400) label = "1440p";
-  else if (w >= 1800 || h >= 1000) label = "1080p";
-  else if (w >= 1200 || h >= 700) label = "720p";
-  else label = `${h}p`;
-
-  return { label, width: w, height: h };
+  // Classe equivalente 16:9 (3840x1600 = 4K, 2560x1066 = 1440p,
+  // 1920x800 = 1080p): mai "4K" se la rendition massima è 1440p.
+  return qualityLabelForDimensions(width, height);
 }
 
 function getSelectableQualityLevels(levels = []) {
@@ -134,6 +132,7 @@ function getSelectableQualityLevels(levels = []) {
       label: detected.label,
       width: detected.width,
       height: detected.height,
+      classHeight: detected.classHeight,
       bitrate: Number(level?.bitrate) || 0,
     };
     const existing = byResolution.get(key);
@@ -141,12 +140,12 @@ function getSelectableQualityLevels(levels = []) {
   });
 
   return [...byResolution.values()].sort((a, b) =>
-    (b.height - a.height) || (b.width - a.width) || (b.bitrate - a.bitrate)
+    (b.classHeight - a.classHeight) || (b.width - a.width) || (b.bitrate - a.bitrate)
   );
 }
 
 // Tetto qualità del piano pubblicato da useCurrentUser/bootstrap qualità:
-// free 720p, Base 1080p, Pro/Unlimited 4K UHD, admin senza limite (0).
+// free/Base 720p, Pro 1080p, Unlimited 4K UHD, admin/superadmin senza limite (0).
 function readQualityPlan() {
   try {
     const parsed = JSON.parse(localStorage.getItem("flixit_quality_plan") || "null");
@@ -156,8 +155,8 @@ function readQualityPlan() {
     }
   } catch {}
   const cap = Number(localStorage.getItem("flixit_max_quality_height"));
-  if (cap === 1080) return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
-  if (cap === 2160) return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+  if (cap === 1080) return { tier: "pro", planLabel: "Pro", maxHeight: 1080, maxLabel: "1080p" };
+  if (cap === 2160) return { tier: "unlimited", planLabel: "Unlimited", maxHeight: 2160, maxLabel: "4K UHD" };
   if (cap === 0) return { tier: "admin", planLabel: "Admin", maxHeight: 0, maxLabel: "4K UHD" };
   return { tier: "free", planLabel: "gratuito", maxHeight: 720, maxLabel: "720p" };
 }
@@ -196,7 +195,7 @@ const qualityBtnSx = {
 export default function CustomVideoPlayer({
   src, type = "hls", storageKey, startAt = 0, title = "", subtitle = "", poster,
   hasNext = false, nextInfo = null, markers = null, onNext, onBack, onProgress, onEnded, onError, autoPlay = false, captions, captionLabel = "Italiano",
-  loadError = null, onRetryLoad = null,
+  loadError = null, onRetryLoad = null, download = null,
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
@@ -250,6 +249,22 @@ export default function CustomVideoPlayer({
     window.addEventListener("flixit-quality-cap-changed", update);
     return () => window.removeEventListener("flixit-quality-cap-changed", update);
   }, []);
+  // Se il piano viene riconosciuto dopo l'avvio (admin/Unlimited), sali
+  // subito al massimo consentito invece di restare a 720/1080p. Se l'utente
+  // ha scelto a mano una qualità più bassa, la sua scelta resta.
+  useEffect(() => {
+    if (selectedQuality !== null || !qualityLevels.length) return;
+    const hls = hlsRef.current;
+    if (!hls?.levels?.length) return;
+    const allowed = qualityLevels.filter((level) => levelWithinQualityCap(level, qualityPlan.maxHeight));
+    const best = allowed[0] || qualityLevels[qualityLevels.length - 1];
+    if (!best) return;
+    const referenceIndex = Number(hls.loadLevel) >= 0 ? Number(hls.loadLevel) : Number(hls.currentLevel);
+    const reference = qualityLevels.find((level) => level.index === referenceIndex);
+    if (!reference || reference.classHeight < best.classHeight) {
+      try { hls.nextLevel = best.index; } catch {}
+    }
+  }, [qualityPlan, qualityLevels, selectedQuality]);
   const [fatalError, setFatalError] = useState(null);
   // Countdown prossimo episodio: null = inattivo, 3..1 = secondi rimasti.
   // Parte ai titoli di coda (credits_start o stima), una sola volta per
@@ -469,18 +484,27 @@ export default function CustomVideoPlayer({
           else video.addEventListener("canplay", startAutoplay, { once: true });
         }
       };
-      const plan = readQualityPlan();
       let bunnyHls = false;
       try { bunnyHls = useHls && /^[a-z0-9-]+\.b-cdn\.net$/i.test(new URL(src).hostname); } catch {}
-      if (bunnyHls && plan.maxHeight > 0) {
+      if (bunnyHls) {
+        // Anche admin/Unlimited passano dal manifest filtrato: Safari da
+        // solo sceglierebbe spesso 1080p per schermo/rete. Il backend
+        // lascia solo la migliore rendition consentita dal piano.
         const token = localStorage.getItem("user_token");
         fetch("/api/public/ads/playback-policy", {
           cache: "no-store",
           headers: token ? { Accept: "application/json", Authorization: `Bearer ${token}` } : { Accept: "application/json" },
-        }).then((res) => (res.ok ? res.json() : null)).then((policy) => {
-          if (policy?.quality_token) {
-            playNative(`/api/public/playback/manifest?src=${encodeURIComponent(src)}&qt=${encodeURIComponent(policy.quality_token)}`);
-          } else playNative(src);
+        }).then((res) => (res.ok ? res.json() : null)).then(async (policy) => {
+          if (!policy?.quality_token) return playNative(src);
+          const manifestUrl = `/api/public/playback/manifest?src=${encodeURIComponent(src)}&qt=${encodeURIComponent(policy.quality_token)}`;
+          try {
+            const check = await fetch(manifestUrl, { cache: "no-store" });
+            if (!check.ok) throw new Error("manifest");
+            await check.text();
+            playNative(manifestUrl);
+          } catch {
+            playNative(src);
+          }
         }).catch(() => playNative(src));
       } else {
         playNative(src);
@@ -810,11 +834,30 @@ export default function CustomVideoPlayer({
     // qualità impedisce comunque di superare il tetto del piano.
     const levelIndex = Number(value);
     if (!Number.isInteger(levelIndex) || !hls.levels?.[levelIndex]) return;
+    hls.__flixitManualQuality = true;
     hls.currentLevel = levelIndex;
     hls.nextLevel = levelIndex;
     setSelectedQuality(levelIndex);
     setControlsVisible(true);
   }, []);
+
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const downloadAllowed = ["pro", "unlimited", "admin", "superadmin"].includes(qualityPlan.tier);
+  const handleDownload = useCallback(async () => {
+    if (!download || downloadBusy) return;
+    if (!downloadAllowed) { window.location.assign("/premium"); return; }
+    setDownloadBusy(true);
+    try {
+      const result = await requestDownload(download);
+      setFeedback(`Download avviato${result?.quality_label ? ` · ${result.quality_label}` : ""}`);
+    } catch (err) {
+      if (err?.upsellUrl) { window.location.assign(err.upsellUrl); return; }
+      setFeedback(err?.message || "Download non disponibile. Riprova più tardi.");
+    } finally {
+      setDownloadBusy(false);
+      window.setTimeout(() => setFeedback(""), 6000);
+    }
+  }, [download, downloadBusy, downloadAllowed]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -991,26 +1034,28 @@ export default function CustomVideoPlayer({
   // non ha ancora rendition basse, resta la più bassa disponibile.
   const allowedLevels = (() => {
     if (!qualityPlan.maxHeight) return qualityLevels;
-    const within = qualityLevels.filter((level) => level.height <= qualityPlan.maxHeight);
+    const within = qualityLevels.filter((level) => levelWithinQualityCap(level, qualityPlan.maxHeight));
     if (within.length) return within;
     return qualityLevels.length ? [qualityLevels[qualityLevels.length - 1]] : [];
   })();
   const defaultLevel = allowedLevels[0] || null;
   const chosenLevel = allowedLevels.find((level) => level.index === selectedQuality) || defaultLevel;
-  // Etichetta esplicita del piano (4K UHD / 1080p / 720p), mai "Auto":
-  // resta quella anche se la rete fa scendere temporaneamente il livello.
-  const qualityButtonLabel = selectedQuality === null || !chosenLevel
-    ? qualityPlan.maxLabel
-    : chosenLevel.label;
+  // Etichetta reale, mai "Auto" e mai il solo nome del piano: è la migliore
+  // rendition consentita presente nel manifest (1440p resta 1440p anche per
+  // admin/Unlimited). Su Safari/HLS nativo arriva dai pixel del video, che
+  // il manifest filtrato forza già al massimo consentito.
+  const qualityButtonLabel = chosenLevel?.label || videoQuality?.label || "Qualità";
   const qualityNote = qualityPlan.planLabel
     ? `Fino a ${qualityPlan.maxLabel} col piano ${qualityPlan.planLabel}`
     : `Fino a ${qualityPlan.maxLabel}`;
   // Upsell Premium nel menu qualità: solo per chi ha un tetto da sbloccare.
-  const premiumUpsell = qualityPlan.tier === "base"
-    ? { headline: "4K UHD con Pro e Unlimited", subline: "Il tuo piano Base arriva fino a 1080p" }
-    : qualityPlan.tier === "free"
-      ? { headline: "1080p e 4K UHD con Premium", subline: "Ora guardi fino a 720p, con pubblicità" }
-      : null;
+  const premiumUpsell = qualityPlan.tier === "pro"
+    ? { headline: "4K UHD con Unlimited", subline: "Il tuo piano Pro arriva fino a 1080p · Unlimited aggiunge 4K, download 4K e accesso anticipato" }
+    : qualityPlan.tier === "base"
+      ? { headline: "1080p con Pro, 4K con Unlimited", subline: "Il tuo piano Base arriva fino a 720p · Pro toglie la pubblicità e aggiunge il download 1080p" }
+      : qualityPlan.tier === "free"
+        ? { headline: "1080p con Pro, 4K con Unlimited", subline: "Ora guardi fino a 720p, con pubblicità e senza download" }
+        : null;
   const showQualityButton = allowedLevels.length > 0 || qualityPlan.maxHeight > 0;
 
   return (
@@ -1035,7 +1080,7 @@ export default function CustomVideoPlayer({
         playsInline
         autoPlay={autoPlay}
         preload="auto"
-        style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "#000" }}
+        style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "#000", filter: "none", transform: "none" }}
       >{captions && <track kind="subtitles" label={captionLabel} srcLang="it" src={captions} />}</video>
       {feedback && <Box role="status" onClick={() => setFeedback("")}
         sx={{ position: "absolute", bottom: 124, right: 24, p: 1.5, borderRadius: 2, bgcolor: "rgba(0,0,0,.8)", zIndex: 5 }}>{feedback}</Box>}
@@ -1319,6 +1364,19 @@ export default function CustomVideoPlayer({
               </Tooltip>
             )}
 
+            {download && (
+              <Tooltip title={downloadAllowed ? "Scarica" : "Scarica con Pro e Unlimited"}>
+                <IconButton onClick={handleDownload} disabled={downloadBusy}
+                  aria-label={downloadAllowed ? "Scarica questo contenuto" : "Scarica: incluso in Pro e Unlimited"}
+                  data-testid="player-download" sx={ctrlBtnSx}>
+                  {downloadBusy
+                    ? <CircularProgress size={22} sx={{ color: "#fff" }} />
+                    : downloadAllowed
+                      ? <DownloadRoundedIcon sx={{ fontSize: 26 }} />
+                      : <LockRoundedIcon sx={{ fontSize: 24, color: "#f5b301" }} />}
+                </IconButton>
+              </Tooltip>
+            )}
             {showQualityButton && (
               <Box component="button" type="button" onClick={openMenu("quality")} sx={{
                 ...qualityBtnSx, minWidth: { xs: 42, sm: 48 }, px: { xs: .25, sm: 1 }, display: "inline-flex", alignItems: "center", gap: .25,
@@ -1353,7 +1411,7 @@ export default function CustomVideoPlayer({
                 borderRadius: 2, border: "1px solid rgba(255,255,255,.14)",
               } }}>
               {menu?.kind === "quality" ? [
-                ...allowedLevels.map((q) => row(`quality-option-${q.height}`, q.label,
+                ...allowedLevels.map((q) => row(`quality-option-${q.classHeight}`, q.label,
                   chosenLevel?.index === q.index,
                   () => { selectQuality(q.index); closeMenu(); })),
                 premiumUpsell ? (

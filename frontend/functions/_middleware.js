@@ -15,6 +15,7 @@ const STATIC_PAGES = {
   "/premium": { title: "Premium: piani, vantaggi e prezzi | doveguardarlo", description: "Scopri doveguardarlo Premium: sezioni esclusive Prime Visioni e Cinema d'Autore, qualità fino a 1080p, piani Base, Pro e Unlimited senza rinnovo automatico." },
   "/privacy": { title: "Privacy e cookie | doveguardarlo", description: "Quali dati raccoglie doveguardarlo, perché e per quanto tempo: niente cookie di profilazione, solo conteggi anonimi delle visite." },
   "/termini": { title: "Termini di utilizzo | doveguardarlo", description: "Le regole semplici per usare doveguardarlo: account personale, Premium a pagamento una tantum senza rinnovo automatico e uso corretto del servizio." },
+  "/richiedi-un-titolo": { title: "Richiedi un titolo: film e serie TV da aggiungere | doveguardarlo", description: "Non trovi un film o una serie TV nel catalogo? Richiedilo e segui lo stato della tua richiesta finché non viene aggiunto." },
 };
 
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

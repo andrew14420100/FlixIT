@@ -290,9 +290,9 @@ def install_studio_dashboard(app, core):
         folder.mkdir(parents=True, exist_ok=True)
 
     def admin_only(admin=Depends(core.get_current_admin)):
-        # Require the highest existing role; frontend checks are not security boundaries.
-        if admin.get("role") != "superadmin":
-            fail(403, "Lo Studio richiede un account superadmin")
+        # Studio aperto ad admin nominati e superadmin; i controlli frontend non sono confini di sicurezza.
+        if admin.get("role") not in ("admin", "superadmin"):
+            fail(403, "Lo Studio richiede un account amministratore")
         return admin
 
     @app.get("/api/admin/studio/v1/jobs")

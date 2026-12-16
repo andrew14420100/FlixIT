@@ -502,7 +502,7 @@ const ContentsPage: React.FC = () => {
                           bgcolor: 'rgba(0,0,0,0.75)',
                           backdropFilter: 'blur(4px)',
                           color: '#fff',
-                          '& .MuiChip-icon': { color: content.type === 'movie' ? '#3b82f6' : '#8b5cf6' },
+                          '& .MuiChip-icon': { color: content.type === 'movie' ? '#ff5a63' : '#e9e9ee' },
                         }}
                       />
                     </Box>
@@ -693,8 +693,8 @@ const ContentsPage: React.FC = () => {
                           icon={content.type === 'movie' ? <MovieIcon sx={{ fontSize: 14 }} /> : <TvIcon sx={{ fontSize: 14 }} />}
                           label={content.type === 'movie' ? 'Film' : 'Serie TV'}
                           sx={{
-                            bgcolor: content.type === 'movie' ? 'rgba(59,130,246,0.15)' : 'rgba(139,92,246,0.15)',
-                            color: content.type === 'movie' ? '#3b82f6' : '#8b5cf6',
+                            bgcolor: content.type === 'movie' ? 'rgba(229,9,20,0.15)' : 'rgba(255,255,255,0.15)',
+                            color: content.type === 'movie' ? '#ff5a63' : '#e9e9ee',
                             fontWeight: 500,
                             '& .MuiChip-icon': { color: 'inherit' },
                           }}

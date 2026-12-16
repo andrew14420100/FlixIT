@@ -5,8 +5,8 @@ import { autoplayAllowed } from "src/utils/videoBudget";
 import TrailerAudioButton from "./TrailerAudioButton";
 
 const LOGO_VISIBLE_MS = 5000;
-const COVER_FADE_MS = 680;
-const VIDEO_FADE_MS = 680;
+const COVER_FADE_MS = 240;
+const VIDEO_FADE_MS = 240;
 const LOGO_ENTER_MS = 460;
 const LOGO_FADE_MS = 360;
 const EASE = "cubic-bezier(.22,.61,.36,1)";
@@ -149,13 +149,14 @@ export default function HoverTrailerOverlay({
             objectFit: "cover",
             objectPosition: "center",
             opacity: playing ? 0 : 1,
-            transform: playing ? "scale(1.035)" : "scale(1)",
-            filter: playing ? "brightness(.9) blur(1px)" : "brightness(1) blur(0px)",
-            transition: `opacity ${COVER_FADE_MS}ms ${EASE}, transform ${COVER_FADE_MS}ms ${EASE}, filter ${COVER_FADE_MS}ms ${EASE}`,
+            // Niente blur/scala in dissolvenza: sembrava motion blur.
+            transform: "none",
+            filter: "none",
+            transition: `opacity ${COVER_FADE_MS}ms ${EASE}`,
             zIndex: 9,
             pointerEvents: "none",
             backfaceVisibility: "hidden",
-            willChange: "opacity, transform, filter",
+            willChange: "opacity",
           }}
         />
       ) : null}
@@ -167,11 +168,11 @@ export default function HoverTrailerOverlay({
             position: "absolute",
             inset: 0,
             opacity: playing ? 1 : 0,
-            transform: playing ? "scale(1)" : "scale(1.018)",
-            transition: `opacity ${VIDEO_FADE_MS}ms ${EASE}, transform ${VIDEO_FADE_MS}ms ${EASE}`,
+            transform: "none",
+            transition: `opacity ${VIDEO_FADE_MS}ms ${EASE}`,
             zIndex: 8,
             pointerEvents: "none",
-            willChange: "opacity, transform",
+            willChange: "opacity",
           }}
         >
           <TrailerPlayer
@@ -179,7 +180,7 @@ export default function HoverTrailerOverlay({
             muted={muted}
             playing
             loop={false}
-            zoom={1.02}
+            zoom={1}
             onPlaying={handlePlaying}
             onEnded={handleEnded}
             onError={handleError}
@@ -206,7 +207,7 @@ export default function HoverTrailerOverlay({
               : "translate3d(0,14px,0) scale(.965)",
             transition: `opacity ${showLogo ? LOGO_ENTER_MS : LOGO_FADE_MS}ms ${EASE}, transform ${LOGO_ENTER_MS}ms ${EASE}`,
             pointerEvents: "none",
-            willChange: "opacity, transform",
+            willChange: "opacity",
           }}
         >
           <img

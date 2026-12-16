@@ -4194,6 +4194,8 @@ from services.tmdb_proxy import register_tmdb_proxy  # noqa: E402
 register_tmdb_proxy(app, _this)
 from services.watch_videos import register_watch_videos  # noqa: E402
 register_watch_videos(app, _this)
+from services.title_requests import register_title_requests  # noqa: E402
+register_title_requests(app, _this, notify=_support.notify)
 from services.client_errors import register_client_errors  # noqa: E402
 register_client_errors(app)
 try:

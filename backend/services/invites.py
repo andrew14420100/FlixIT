@@ -100,10 +100,22 @@ def register_invites(app, core, security, site_url: str):
         if users.find_one({"email": email}):
             raise HTTPException(status_code=409, detail="Esiste già un account con questa email: usa «Link di accesso» dalla sua scheda")
         if data.role == "admin":
-            if admin.get("role") != "superadmin":
-                raise HTTPException(status_code=403, detail="Solo il superadmin può invitare amministratori")
-            if not data.admin_role_id or not db["admin_roles"].find_one({"id": data.admin_role_id}):
-                raise HTTPException(status_code=400, detail="Scegli il ruolo dell'amministratore")
+            # Solo superadmin e amministratore completo invitano amministratori;
+            # editor/supporto/lettura no (authorize blocca già chi non ha users_create).
+            rid = admin.get("admin_role_id")
+            full = admin.get("role") == "superadmin" or (admin.get("role") == "admin" and (not rid or rid == "completo"))
+            if not full:
+                # Ruolo personalizzato con tutti i permessi = amministratore completo.
+                role = db["admin_roles"].find_one({"id": rid}, {"_id": 0, "permissions": 1}) if rid else None
+                perms = (role or {}).get("permissions") or {}
+                full = admin.get("role") == "admin" and bool(perms) and all(perms.values())
+            if not full:
+                raise HTTPException(status_code=403, detail="Il tuo ruolo non comprende questa azione")
+            # Senza ruolo esplicito l'admin nominato è «completo», come il superadmin.
+            if not data.admin_role_id:
+                data.admin_role_id = "completo"
+            if not db["admin_roles"].find_one({"id": data.admin_role_id}):
+                raise HTTPException(status_code=400, detail="Ruolo dell'amministratore non valido")
         if data.plan_id and not plans.find_one({"id": data.plan_id, "active": True}):
             raise HTTPException(status_code=404, detail="Piano Premium non trovato o non attivo")
         # Un solo invito attivo per email.
@@ -151,8 +163,6 @@ def register_invites(app, core, security, site_url: str):
         inv = invites.find_one({"id": invite_id}, {"_id": 0})
         if not inv:
             raise HTTPException(status_code=404, detail="Invito non trovato")
-        if inv.get("role") == "admin" and admin.get("role") != "superadmin":
-            raise HTTPException(status_code=403, detail="Solo il superadmin")
         res = invites.update_one({"id": invite_id, "used_at": None, "revoked_at": None},
                                  {"$set": {"revoked_at": now(), "revoked_by_id": admin.get("id"), "revoked_by_email": admin.get("email")}})
         if res.modified_count:
@@ -164,7 +174,9 @@ def register_invites(app, core, security, site_url: str):
         target = users.find_one({"id": user_id}, {"_id": 0, "password": 0})
         if not target:
             raise HTTPException(status_code=404, detail="Utente non trovato")
-        if target.get("role") in ("admin", "superadmin") and admin.get("role") != "superadmin":
+        # Unico limite del proprietario: niente link di accesso per un
+        # account superadmin da parte di un admin.
+        if target.get("role") == "superadmin" and admin.get("role") != "superadmin":
             raise HTTPException(status_code=403, detail="Solo il superadmin")
         url = create_access_link(target, reason="richiesto dall'amministratore", created_by=admin)
         return {"ok": True, "url": url, "expires_in_hours": 72}

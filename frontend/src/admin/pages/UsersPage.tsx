@@ -42,7 +42,7 @@ function Stat({ label, value, color = '#fff', testId }) {
 
 function LockedHint({ allowed, children }) {
   if (allowed) return children;
-  return <Tooltip title="Solo Superadmin"><span>{React.cloneElement(children, { disabled: true })}</span></Tooltip>;
+  return <Tooltip title="Riservato al proprietario"><span>{React.cloneElement(children, { disabled: true })}</span></Tooltip>;
 }
 
 // Il link compare una sola volta: si copia e si manda all'utente (email, chat…).
@@ -115,7 +115,7 @@ function InviteDialog({ open, plans, onClose, onDone }) {
   );
 }
 
-const INVITE_STATUS = { attivo: ['In attesa', '#93c5fd'], usato: ['Usato', '#86efac'], revocato: ['Revocato', '#9ca3af'], scaduto: ['Scaduto', '#9ca3af'] };
+const INVITE_STATUS = { attivo: ['In attesa', '#ffb4b9'], usato: ['Usato', '#86efac'], revocato: ['Revocato', '#9ca3af'], scaduto: ['Scaduto', '#9ca3af'] };
 
 function InvitesPanel({ reloadKey, canManage, notify }) {
   const [items, setItems] = useState(null);
@@ -168,7 +168,7 @@ function PremiumDialog({ user, plans, onClose, onDone }) {
         {mode === 'plan' && <TextField select label="Piano" value={planId} onChange={(e) => setPlanId(e.target.value)} sx={fieldSx}>{plans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name} · {p.duration_days ? `${p.duration_days} gg` : 'a vita'}</MenuItem>)}</TextField>}
         {mode === 'days' && <TextField type="number" label="Giorni da aggiungere" value={days} onChange={(e) => setDays(e.target.value)} sx={fieldSx} />}
         {mode === 'date' && <TextField type="date" label="Nuova data di scadenza" InputLabelProps={{ shrink: true }} value={date} onChange={(e) => setDate(e.target.value)} sx={fieldSx} />}
-        {mode === 'lifetime' && <Alert severity="info" sx={{ bgcolor: 'rgba(96,165,250,0.1)', color: '#bfdbfe' }}>Premium permanente, nessuna scadenza.</Alert>}
+        {mode === 'lifetime' && <Alert severity="info" sx={{ bgcolor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}>Premium permanente, nessuna scadenza.</Alert>}
         {error && <Alert severity="error">{error}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
@@ -189,7 +189,7 @@ function PaymentsDialog({ user, canRefund, onClose, onRefunded }) {
     <Dialog open={Boolean(user)} onClose={onClose} maxWidth="lg" PaperProps={{ sx: { ...dialogPaper.sx, minWidth: { md: 900 } } }}>
       <DialogTitle sx={{ color: '#fff', fontWeight: 700 }}>Storico pagamenti · {user?.email}</DialogTitle>
       <DialogContent>
-        {!canRefund && <Alert severity="info" sx={{ mb: 2, bgcolor: 'rgba(96,165,250,.08)', color: '#bfdbfe' }}>Sola lettura: i rimborsi sono riservati al Superadmin.</Alert>}
+        {!canRefund && <Alert severity="info" sx={{ mb: 2, bgcolor: 'rgba(255,255,255,.08)', color: '#ffffff' }}>Sola lettura: i rimborsi sono riservati al Superadmin.</Alert>}
         {items === null ? <CircularProgress sx={{ color: '#e50914' }} /> : items.length === 0 ? <Typography sx={{ color: 'grey.500' }}>Nessun pagamento registrato.</Typography> : <Box sx={{ overflowX: 'auto' }}><PaymentsTable items={items} compact onRefund={canRefund ? setRefundTx : undefined} /></Box>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}><Button onClick={onClose} sx={{ color: 'grey.400', textTransform: 'none' }}>Chiudi</Button></DialogActions>
@@ -217,7 +217,7 @@ const UsersPage: React.FC = () => {
   const navigate = useNavigate();
   const { adminSession } = useParams();
   const isSuper = me?.role === 'superadmin';
-  const can = (key) => isSuper || Boolean(myPermissions?.[key]);
+  const can = (key) => Boolean(myPermissions?.[key]);
 
   const load = useCallback(() => api(`/api/admin/users?q=${encodeURIComponent(q)}&role=${roleFilter}&page=${page}`).then(setData).catch((e) => setSnack({ severity: 'error', message: e.message })), [q, roleFilter, page]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
@@ -229,7 +229,7 @@ const UsersPage: React.FC = () => {
   const setStatus = async (u, banned, reason = '', okMsg = 'Stato utente aggiornato') => { try { await api(`/api/admin/users/${u.id}/status`, { method: 'PATCH', body: JSON.stringify({ banned: Boolean(banned), ban_reason: reason || '' }) }); notify(okMsg); load(); } catch (e: any) { notify(e.message, 'error'); } };
   const forceReset = (u) => { if (window.confirm(`Forzare il reset password di ${u.email}? Al prossimo accesso vedrà un popup bloccante.`)) api(`/api/admin/users/${u.id}/force-reset`, { method: 'POST' }).then(() => { notify('Reset password forzato'); load(); }).catch((e) => notify(e.message, 'error')); };
   const remove = (u) => { if (window.confirm(`Eliminare definitivamente ${u.email}?`)) api(`/api/admin/users/${u.id}`, { method: 'DELETE' }).then(() => { notify('Utente eliminato'); load(); }).catch((e) => notify(e.message, 'error')); };
-  const manageable = (u) => u.id !== me?.id && (isSuper || !['admin', 'superadmin'].includes(u.role));
+  const manageable = (u) => u.id !== me?.id && (isSuper || u.role !== 'superadmin'); // protetto solo l'account proprietario
   const accessLink = (u) => api(`/api/admin/users/${u.id}/access-link`, { method: 'POST' }).then((d) => { setLinkResult({ ...d, email: u.email }); setInviteKey((k) => k + 1); }).catch((e) => notify(e.message, 'error'));
   const revokeSessions = (u) => { if (window.confirm(`Chiudere tutte le sessioni di ${u.email}? Dovrà accedere di nuovo su ogni dispositivo.`)) api(`/api/admin/users/${u.id}/revoke-sessions`, { method: 'POST' }).then(() => notify('Sessioni chiuse')).catch((e) => notify(e.message, 'error')); };
   const resetMfa = (u) => { if (window.confirm(`Togliere la verifica in due passaggi a ${u.email}? Usalo solo se ha perso il telefono e hai verificato chi è.`)) api(`/api/admin/users/${u.id}/mfa-reset`, { method: 'POST' }).then(() => { notify('Verifica in due passaggi azzerata'); load(); }).catch((e) => notify(e.message, 'error')); };
@@ -239,7 +239,7 @@ const UsersPage: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
         <Box>
           <Typography sx={{ color: '#fff', fontSize: 22, fontWeight: 800, mb: 0.5 }}>Utenti</Typography>
-          <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>{isSuper ? 'Utenti, inviti e accessi. Ruoli e permessi degli amministratori sono in «Team».' : 'Le azioni disponibili dipendono dal tuo ruolo.'}</Typography>
+          <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>Utenti, inviti e accessi. Gli amministratori e i loro ruoli si gestiscono in «Team».</Typography>
         </Box>
         <LockedHint allowed={can('users_create')}><Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreateOpen(true)} sx={redBtn} data-testid="admin-users-invite">Invita utente</Button></LockedHint>
       </Box>
@@ -251,7 +251,7 @@ const UsersPage: React.FC = () => {
         <Stat label="Premium attivi" value={data?.stats?.premium} color="#ff5a63" />
         <Stat label="Admin" value={data?.stats?.admins} color="#fbbf24" />
         <Stat label="Sospesi" value={data?.stats?.banned} color="#9ca3af" />
-        <Stat label="Password da creare/reset" value={data?.stats?.pending_reset} color="#60a5fa" />
+        <Stat label="Password da creare/reset" value={data?.stats?.pending_reset} color="#ff8a93" />
       </Box>
 
       <Box sx={{ ...cardSx, p: 2.5 }}>
@@ -267,18 +267,18 @@ const UsersPage: React.FC = () => {
                 {data.items.map((u) => (
                   <tr key={u.id}>
                     <td><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar variant="rounded" src={avatarSrc(u.profileImage)} sx={{ width: 36, height: 36, borderRadius: 1.5 }} /><Box><Typography sx={{ fontWeight: 600, fontSize: 14 }}>{u.name || '—'}</Typography><Typography sx={{ color: 'grey.500', fontSize: 12.5 }}>{u.email}</Typography></Box></Box></td>
-                    <td>{manageable(u) && isSuper ? <TextField select size="small" value={u.role} onChange={(e) => patch(u, { role: e.target.value }, 'Ruolo aggiornato')} sx={{ ...fieldSx, minWidth: 135, '& .MuiSelect-select': { py: .6, fontSize: 13 } }}><MenuItem value="user">Utente</MenuItem><MenuItem value="admin">Admin</MenuItem><MenuItem value="superadmin">Superadmin</MenuItem></TextField> : <Tooltip title={!isSuper ? 'Solo Superadmin' : ''}><Chip size="small" label={ROLE_LABEL[u.role] || u.role} sx={{ bgcolor: ROLE_COLOR[u.role], color: '#fff' }} /></Tooltip>}</td>
-                    <td><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{u.role === 'superadmin' ? <Chip size="small" label="Illimitato" sx={{ bgcolor: 'rgba(229,9,20,.2)', color: '#ff8a90' }} /> : u.is_premium ? <Chip size="small" label={u.premium?.plan_name || (u.premium?.lifetime ? 'A vita' : `Premium · ${fmtDay(u.premium?.expiresAt)}`)} sx={{ bgcolor: 'rgba(74,222,128,.12)', color: '#4ade80' }} /> : <Chip size="small" label="Gratuito" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: 'grey.400' }} />}{u.role !== 'superadmin' && <LockedHint allowed={can('users_assign_plan')}><IconButton size="small" onClick={() => setPremiumTarget(u)} sx={{ color: '#ff5a63' }}><WorkspacePremiumIcon fontSize="small" /></IconButton></LockedHint>}</Box></td>
-                    <td><Box sx={{ display: 'flex', gap: .5, flexWrap: 'wrap' }}>{u.banned ? <Chip size="small" label="Sospeso" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} /> : <Chip size="small" label="Attivo" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: '#ddd' }} />}{u.must_reset_password && <Chip size="small" label="Password da cambiare" sx={{ bgcolor: 'rgba(96,165,250,.15)', color: '#93c5fd' }} />}{u.locked && <Chip size="small" label="Bloccato" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} />}{u.mfa_enabled && <Chip size="small" label="2FA" sx={{ bgcolor: 'rgba(134,239,172,.12)', color: '#86efac' }} />}</Box></td>
+                    <td>{manageable(u) ? <TextField select size="small" value={u.role} onChange={(e) => patch(u, { role: e.target.value }, 'Ruolo aggiornato')} sx={{ ...fieldSx, minWidth: 135, '& .MuiSelect-select': { py: .6, fontSize: 13 } }}><MenuItem value="user">Utente</MenuItem><MenuItem value="admin">Admin</MenuItem>{isSuper ? <MenuItem value="superadmin">Superadmin</MenuItem> : null}</TextField> : <Tooltip title={u.role === 'superadmin' && !isSuper ? 'Account del proprietario' : ''}><Chip size="small" label={ROLE_LABEL[u.role] || u.role} sx={{ bgcolor: ROLE_COLOR[u.role], color: '#fff' }} /></Tooltip>}</td>
+                    <td><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{['admin', 'superadmin'].includes(u.role) ? <Chip size="small" label="Illimitato" sx={{ bgcolor: 'rgba(229,9,20,.2)', color: '#ff8a90' }} /> : u.is_premium ? <Chip size="small" label={u.premium?.plan_name || (u.premium?.lifetime ? 'A vita' : `Premium · ${fmtDay(u.premium?.expiresAt)}`)} sx={{ bgcolor: 'rgba(74,222,128,.12)', color: '#4ade80' }} /> : <Chip size="small" label="Gratuito" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: 'grey.400' }} />}{!['admin', 'superadmin'].includes(u.role) && <LockedHint allowed={can('users_assign_plan')}><IconButton size="small" onClick={() => setPremiumTarget(u)} sx={{ color: '#ff5a63' }}><WorkspacePremiumIcon fontSize="small" /></IconButton></LockedHint>}</Box></td>
+                    <td><Box sx={{ display: 'flex', gap: .5, flexWrap: 'wrap' }}>{u.banned ? <Chip size="small" label="Sospeso" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} /> : <Chip size="small" label="Attivo" sx={{ bgcolor: 'rgba(255,255,255,.06)', color: '#ddd' }} />}{u.must_reset_password && <Chip size="small" label="Password da cambiare" sx={{ bgcolor: 'rgba(255,255,255,.15)', color: '#ffb4b9' }} />}{u.locked && <Chip size="small" label="Bloccato" sx={{ bgcolor: 'rgba(229,9,20,.25)', color: '#ff8a90' }} />}{u.mfa_enabled && <Chip size="small" label="2FA" sx={{ bgcolor: 'rgba(134,239,172,.12)', color: '#86efac' }} />}</Box></td>
                     <td><Typography sx={{ fontSize: 12.5, color: 'grey.400' }}>{fmt(u.last_seen_at || u.last_login_at)}</Typography><Typography sx={{ fontSize: 11.5, color: 'grey.600' }}>Iscritto {fmtDay(u.createdAt)}</Typography></td>
                     <td><Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: .3 }}>
                       <LockedHint allowed={can('payments_view')}><IconButton size="small" onClick={() => setPaymentsTarget(u)} sx={{ color: 'grey.300' }}><ReceiptLongIcon fontSize="small" /></IconButton></LockedHint>
-                      {isSuper && u.role === 'admin' && <Tooltip title="Ruolo e permessi (Team)"><IconButton size="small" aria-label={`Ruolo di ${u.email}`} onClick={() => navigate(`/admin/${adminSession}/team`)} sx={{ color: '#c4b5fd' }}><AdminPanelSettingsRoundedIcon fontSize="small" /></IconButton></Tooltip>}
+                      {u.role === 'admin' && <Tooltip title="Ruolo e permessi (Team)"><IconButton size="small" aria-label={`Ruolo di ${u.email}`} onClick={() => navigate(`/admin/${adminSession}/team`)} sx={{ color: '#e9e9ee' }}><AdminPanelSettingsRoundedIcon fontSize="small" /></IconButton></Tooltip>}
                       {manageable(u) && <>
-                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Link di accesso (nuova password)"><IconButton size="small" aria-label={`Link di accesso per ${u.email}`} onClick={() => accessLink(u)} sx={{ color: '#93c5fd' }}><LinkRoundedIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
+                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Link di accesso (nuova password)"><IconButton size="small" aria-label={`Link di accesso per ${u.email}`} onClick={() => accessLink(u)} sx={{ color: '#ffb4b9' }}><LinkRoundedIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
                         <LockedHint allowed={can('users_reset_password')}><Tooltip title="Chiudi tutte le sessioni"><IconButton size="small" aria-label={`Chiudi le sessioni di ${u.email}`} onClick={() => revokeSessions(u)} sx={{ color: 'grey.300' }}><LogoutRoundedIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
-                        {isSuper && u.mfa_enabled && <Tooltip title="Azzera la verifica in due passaggi"><IconButton size="small" aria-label={`Azzera la verifica in due passaggi di ${u.email}`} onClick={() => resetMfa(u)} sx={{ color: '#fbbf24' }}><PhonelinkEraseRoundedIcon fontSize="small" /></IconButton></Tooltip>}
-                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Obbliga a cambiare password al prossimo accesso"><IconButton size="small" aria-label={`Obbliga ${u.email} a cambiare password`} onClick={() => forceReset(u)} sx={{ color: '#60a5fa' }}><LockResetIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
+                        {u.mfa_enabled && <Tooltip title="Azzera la verifica in due passaggi"><IconButton size="small" aria-label={`Azzera la verifica in due passaggi di ${u.email}`} onClick={() => resetMfa(u)} sx={{ color: '#fbbf24' }}><PhonelinkEraseRoundedIcon fontSize="small" /></IconButton></Tooltip>}
+                        <LockedHint allowed={can('users_reset_password')}><Tooltip title="Obbliga a cambiare password al prossimo accesso"><IconButton size="small" aria-label={`Obbliga ${u.email} a cambiare password`} onClick={() => forceReset(u)} sx={{ color: '#ff8a93' }}><LockResetIcon fontSize="small" /></IconButton></Tooltip></LockedHint>
                         <LockedHint allowed={can('users_edit')}><IconButton size="small" onClick={() => (u.banned ? setStatus(u, false, '', 'Utente riattivato') : (setBanTarget(u), setBanReason('')))} sx={{ color: u.banned ? '#4ade80' : '#fbbf24' }}>{u.banned ? <CheckCircleIcon fontSize="small" /> : <BlockIcon fontSize="small" />}</IconButton></LockedHint>
                         <LockedHint allowed={can('users_delete')}><IconButton size="small" onClick={() => remove(u)} sx={{ color: '#ff5a63' }}><DeleteOutlineIcon fontSize="small" /></IconButton></LockedHint>
                       </>}

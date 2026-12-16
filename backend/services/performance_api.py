@@ -54,6 +54,9 @@ def _bundle_uncached(raw: dict) -> dict | None:
     poster = _tmdb_image(raw.get("poster_path"), "w500")
     background = _tmdb_image(raw.get("hero_backdrop_path") or raw.get("backdrop_path"), "original") or poster
     logo = _tmdb_image(raw.get("logo_path"), "w500")
+    # Backdrop con logo gia incorporato (TMDB lo marca con la lingua it/en):
+    # e la copertina hero, senza logo sovrapposto.
+    titled = _tmdb_image(raw.get("titled_backdrop_path"), "original")
     return {
         "active": bool(landscape or poster),
         "type": media_type,
@@ -65,6 +68,8 @@ def _bundle_uncached(raw: dict) -> dict | None:
         "hero_backdrop_url": background,
         "detail_backdrop_url": background,
         "logo_url": logo,
+        "titled_backdrop_url": titled,
+        "titled_backdrop_path": raw.get("titled_backdrop_path"),
         "backdrop_source": "tmdb" if landscape else None,
         "poster_source": "tmdb" if poster else None,
         "hero_backdrop_source": "tmdb" if background else None,

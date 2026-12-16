@@ -19,6 +19,9 @@ import { directTrailerUrl } from "./detailUtils";
 import { hiResTmdb, tmdbLogoSrcSet, tmdbSrcSet } from "./imageQuality";
 import { autoplayAllowed } from "src/utils/videoBudget";
 import "src/components/hero-fallback.css";
+import LockRoundedIcon from "@mui/icons-material/LockRounded";
+import DownloadButton from "src/components/DownloadButton";
+import { formatAvailableAt } from "src/utils/premiumAccess";
 
 function runtimeLabel(minutes) {
   const value = Number(minutes || 0);
@@ -43,7 +46,7 @@ const MutedIcon = () => <VolumeOffRoundedIcon sx={{ fontSize: 22 }} />;
 const SoundIcon = () => <VolumeUpRoundedIcon sx={{ fontSize: 22 }} />;
 const StarIcon = () => <StarRoundedIcon sx={{ fontSize: 22, color: "#F5C518" }} />;
 
-export default function CinematicHero({ data, extras, inList, liked, onWatch, onToggleList, onToggleLike, paused, qualityHeight, addedAt, episodesCount, playback, onTrailer }) {
+export default function CinematicHero({ data, extras, inList, liked, onWatch, onToggleList, onToggleLike, paused, qualityHeight, addedAt, episodesCount, playback, onTrailer, earlyUntil, earlyActive, earlyLocked, download }) {
   const {
     isTV, title, overview, year, genres, certification, seasonsCount, runtimeMinutes,
     logoUrl, backdropUrls, trailerUrl, youtubeTrailerKey,
@@ -179,7 +182,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
               muted={muted}
               playing
               loop
-              zoom={1.2}
+              zoom={1}
               onPlaying={onTrailerPlaying}
               onError={onTrailerError}
               onEnded={onTrailerEnded}
@@ -255,6 +258,11 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
             {certification ? <span className="dc-glass dc-chip">{certification}</span> : null}
             {quality ? <span className="dc-chip dc-chip--quality">{quality}</span> : null}
             {recentlyAdded ? <span className="dc-chip dc-chip--new">● Appena aggiunto</span> : null}
+            {earlyActive ? (
+              <span className="dc-chip dc-chip--early" data-testid="detail-early-badge">
+                Accesso anticipato Unlimited
+              </span>
+            ) : null}
           </div>
 
           {overview ? (
@@ -285,17 +293,37 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
 
           <div className="dc-up dc-hero__actions" style={{ animationDelay: ".28s" }}>
             {onWatch ? (
-              <button type="button" className="dc-play dc-play--big" onClick={onWatch} data-testid="detail-watch"
-                aria-label={(resume ? "Riprendi " : "Riproduci ") + title + (playSubtitle ? ", " + playSubtitle : "")}>
-                <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" fill="currentColor" /></svg>
+              <button type="button" className={"dc-play dc-play--big" + (earlyLocked ? " dc-play--early" : "")}
+                onClick={onWatch} data-testid="detail-watch"
+                aria-label={earlyLocked
+                  ? `Accesso anticipato Unlimited: ${title} disponibile per il tuo piano ${formatAvailableAt(earlyUntil)}. Passa a Unlimited per guardarlo ora`
+                  : (resume ? "Riprendi " : "Riproduci ") + title + (playSubtitle ? ", " + playSubtitle : "")}>
+                {earlyLocked
+                  ? <LockRoundedIcon sx={{ fontSize: 28 }} aria-hidden="true" />
+                  : <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.6-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" fill="currentColor" /></svg>}
                 <span className="dc-play__text">
-                  <span className="dc-play__label">{resume ? "Riprendi" : "Riproduci"}</span>
-                  {playSubtitle ? <span className="dc-play__sub">{playSubtitle}</span> : null}
+                  <span className="dc-play__label">{earlyLocked ? "Guarda ora con Unlimited" : resume ? "Riprendi" : "Riproduci"}</span>
+                  <span className="dc-play__sub">
+                    {earlyLocked
+                      ? `Accesso anticipato · per te ${formatAvailableAt(earlyUntil)}`
+                      : playSubtitle}
+                  </span>
                 </span>
-                {resume && data.progressPercent > 0 ? (
+                {resume && !earlyLocked && data.progressPercent > 0 ? (
                   <span className="dc-play__bar" aria-hidden="true" style={{ width: Math.min(100, data.progressPercent) + "%" }} />
                 ) : null}
               </button>
+            ) : null}
+            {download ? (
+              <DownloadButton
+                mediaType={download.mediaType}
+                tmdbId={download.tmdbId}
+                season={download.season}
+                episode={download.episode}
+                title={title}
+                earlyUntil={earlyUntil}
+                variant="hero"
+              />
             ) : null}
             <button
               type="button"

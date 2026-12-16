@@ -7,6 +7,9 @@ import Play from "@mui/icons-material/PlayArrowRounded";
 import Check from "@mui/icons-material/CheckRounded";
 import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
 import Close from "@mui/icons-material/CloseRounded";
+import LockRoundedIcon from "@mui/icons-material/LockRounded";
+import DownloadButton from "src/components/DownloadButton";
+import { formatAvailableAt, isEarlyAccessActive } from "src/utils/premiumAccess";
 import "./episodes.css";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
@@ -34,7 +37,7 @@ function qualityLabel(height) {
   return h + "p";
 }
 
-export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, availableEpisodes, fallbackStill, qualityHeight, onPlayEpisode }) {
+export default function CinematicEpisodes({ mediaId, detail, progressItem, initialSeason, availableEpisodes, fallbackStill, qualityHeight, onPlayEpisode, earlyEpisodes, earlyLockedFor, seriesTitle }) {
   const seasons = useMemo(
     () => (detail?.seasons || []).filter((season) => Number(season?.season_number) > 0 && Number(season?.episode_count || 0) > 0 && !!availableEpisodes?.[season.season_number]?.length),
     [detail?.seasons, availableEpisodes]
@@ -230,12 +233,17 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
             const airDate = formatAirDate(episode.air_date);
             const vote = Number(episode.vote_average || 0);
             const title = episode.name || "Episodio " + number;
+            const earlyUntil = earlyEpisodes?.[selected + ":" + number] || null;
+            const earlyActive = isEarlyAccessActive(earlyUntil);
+            const earlyLocked = earlyActive && Boolean(earlyLockedFor?.(selected, number));
             return (
-              <li key={episode.id || number} style={{ "--dce-i": Math.min(index, 10) }}>
+              <li key={episode.id || number} style={{ "--dce-i": Math.min(index, 10) }} className="dce__row">
                 <button
                   type="button"
-                  className={"dce__episode" + (current ? " is-current" : "")}
-                  aria-label={`Guarda stagione ${selected}, episodio ${number} · ${title}${current ? " · riprendi da dove eri rimasto" : ""}`}
+                  className={"dce__episode" + (current ? " is-current" : "") + (earlyLocked ? " is-early-locked" : "")}
+                  aria-label={earlyLocked
+                    ? `Episodio ${number} · ${title}: accesso anticipato Unlimited, per il tuo piano ${formatAvailableAt(earlyUntil)}. Passa a Unlimited per guardarlo ora`
+                    : `Guarda stagione ${selected}, episodio ${number} · ${title}${current ? " · riprendi da dove eri rimasto" : ""}`}
                   onClick={() => onPlayEpisode(selected, number)}
                 >
                   <span className="dce__num" aria-hidden="true">{number}</span>
@@ -257,7 +265,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       </span>
                     )}
                     <span className="dce__thumb-shade" aria-hidden="true" />
-                    <span className="dce__play" aria-hidden="true"><Play /></span>
+                    <span className="dce__play" aria-hidden="true">{earlyLocked ? <LockRoundedIcon /> : <Play />}</span>
                     <span className="dce__thumb-num" aria-hidden="true">E{number}</span>
                     {quality ? <span className="dce__quality" aria-hidden="true">{quality}</span> : null}
                     {current ? (
@@ -269,6 +277,12 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                   <span className="dce__text">
                     <span className="dce__top">
                       <span className="dce__episode-title">{title}</span>
+                      {earlyActive ? (
+                        <span className="dce__chip dce__chip--early" data-testid="episode-early-badge">
+                          <LockRoundedIcon aria-hidden="true" />
+                          Accesso anticipato Unlimited
+                        </span>
+                      ) : null}
                       {current ? (
                         <span className="dce__chip dce__chip--current">
                           <Check aria-hidden="true" />
@@ -283,9 +297,22 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       {vote > 0 ? <span className="dce__vote">★ {vote.toFixed(1).replace(".", ",")}</span> : null}
                     </span>
                     {episode.overview ? <span className="dce__desc">{episode.overview}</span> : null}
-                    <span className="dce__cta" aria-hidden="true"><Play />{current ? "Riprendi episodio" : "Guarda episodio"}</span>
+                    <span className="dce__cta" aria-hidden="true">
+                      {earlyLocked
+                        ? <><LockRoundedIcon />Guarda ora con Unlimited · per te {formatAvailableAt(earlyUntil)}</>
+                        : <><Play />{current ? "Riprendi episodio" : "Guarda episodio"}</>}
+                    </span>
                   </span>
                 </button>
+                <DownloadButton
+                  mediaType="tv"
+                  tmdbId={mediaId}
+                  season={selected}
+                  episode={number}
+                  title={`${seriesTitle || ""} S${selected}E${number} ${title}`.trim()}
+                  earlyUntil={earlyUntil}
+                  variant="episode"
+                />
               </li>
             );
           })}

@@ -215,7 +215,9 @@ export function buildMediaAssetFallback(item: any, mediaType: any) {
     title: item?.title || item?.name || "",
     backdrop_path: cardBackdrop,
     poster_path: cardPoster,
-    titled_backdrop_path: cardBackdropEmbedded ? cardBackdrop : null,
+    titled_backdrop_path: cardBackdropEmbedded
+      ? cardBackdrop
+      : (anyFallbackArtwork(item?.titled_backdrop_path || item?.titledBackdropPath) || null),
     hero_backdrop_path: savedLandscape || mappedDetailBackdrop || mappedBackdrop || tmdbBackdrop || tmdbPoster || null,
     detail_backdrop_path: mappedDetailBackdrop || savedLandscape || mappedBackdrop || tmdbBackdrop || tmdbPoster || null,
     logo_path: savedLogo || null,
@@ -316,7 +318,10 @@ export function mergeOfficialArtwork(fallback: any, official: any) {
     ...fallback,
     title: official?.title || fallback?.title || "",
     backdrop_path: backdrop,
-    titled_backdrop_path: backdropEmbedded ? backdrop : null,
+    titled_backdrop_path: backdropEmbedded
+      ? backdrop
+      : (anyFallbackArtwork(official?.titled_backdrop_url || official?.titled_backdrop_path)
+        || fallback?.titled_backdrop_path || null),
     poster_path: poster,
     hero_backdrop_path: hero,
     detail_backdrop_path: firstNonTmdbArtwork(official?.detail_backdrop_url) || fallback?.detail_backdrop_path || hero,

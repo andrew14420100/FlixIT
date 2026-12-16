@@ -1,11 +1,12 @@
 // Dove Guardarlo plan-aware HLS quality enforcement (attivo dal 15 dic 2026).
-// Free/anonimi: max 720p. Base: max 1080p. Pro/Unlimited: max 4K.
-// Admin/co-admin: nessuna limitazione. I contenuti sono solo 4K su Bunny,
+// Free/anonimi e Base: max 720p. Pro: max 1080p. Unlimited: max 4K.
+// Admin/superadmin: nessuna limitazione. I contenuti sono solo 4K su Bunny,
 // che crea le rendition più basse: qui si scelgono i livelli HLS.
 // La riproduzione parte già dal livello massimo consentito dal piano
 // (startLevel), restando adattiva in discesa se la rete cala.
 // The cap is applied to ABR and manual level changes, not only to the UI.
 import Hls from "hls.js";
+import { levelWithinQualityCap, qualityClassHeight } from "src/utils/qualityClass";
 
 const PATCH_FLAG = "__flixitPlanQualityPatched";
 const SOURCE_FLAG = "__flixitPlanStartApplied";
@@ -22,7 +23,8 @@ function readCap() {
 }
 
 function levelHeight(level) {
-  return Number(level?.height) || 0;
+  // Classe equivalente 16:9: 2560x1066 è 1440p, non 1080p.
+  return qualityClassHeight(level?.width, level?.height);
 }
 
 function bestAllowedIndex(hls, requestedIndex = null) {
@@ -43,14 +45,12 @@ function bestAllowedIndex(hls, requestedIndex = null) {
   }
 
   if (Number.isInteger(requestedIndex) && requestedIndex >= 0 && requestedIndex < levels.length) {
-    const requestedHeight = levelHeight(levels[requestedIndex]);
-    if (!requestedHeight || requestedHeight <= cap) return requestedIndex;
+    if (levelWithinQualityCap(levels[requestedIndex], cap)) return requestedIndex;
   }
 
   let best = -1;
   for (let i = 0; i < levels.length; i += 1) {
-    const height = levelHeight(levels[i]);
-    if (height > cap) continue;
+    if (!levelWithinQualityCap(levels[i], cap)) continue;
     if (best < 0) { best = i; continue; }
     const current = levels[best] || {};
     const candidate = levels[i] || {};
@@ -89,13 +89,29 @@ function applyCap(hls) {
   }
 
   const current = Number(hls.currentLevel);
-  if (cap && current >= 0 && levelHeight(levels[current]) > cap) {
+  if (cap && current >= 0 && !levelWithinQualityCap(levels[current], cap)) {
     const fallback = bestAllowedIndex(hls, current);
     if (fallback >= 0) {
       try { hls.nextLevel = fallback; } catch {}
       try { hls.currentLevel = fallback; } catch {}
     }
   }
+
+  // Se la sessione aggiorna il tetto dopo l'avvio (es. parte come free/Base
+  // e poi risulta admin/Unlimited), il player non deve restare a 720/1080p:
+  // dal frammento successivo sale al massimo ora consentito. Una scelta
+  // manuale più bassa dell'utente non viene mai scavalcata.
+  const previousCap = hls.__flixitAppliedCap;
+  const capRaised = previousCap !== undefined
+    && (cap === 0 ? previousCap !== 0 : previousCap !== 0 && cap > previousCap);
+  if (capRaised && !hls.__flixitManualQuality && allowed >= 0) {
+    const loadLevel = Number(hls.loadLevel);
+    const reference = loadLevel >= 0 ? loadLevel : current;
+    if (reference < 0 || levelHeight(levels[reference]) < levelHeight(levels[allowed])) {
+      try { hls.nextLevel = allowed; } catch {}
+    }
+  }
+  hls.__flixitAppliedCap = cap;
 }
 
 function setUiVisibility() {
@@ -127,10 +143,10 @@ function qualityFromUser(user) {
       return { tier: "unlimited", planLabel: "Unlimited", maxHeight: 2160, maxLabel: "4K UHD" };
     }
     if (name.includes(" pro ") || name.includes(" standard ")) {
-      return { tier: "pro", planLabel: "Pro", maxHeight: 2160, maxLabel: "4K UHD" };
+      return { tier: "pro", planLabel: "Pro", maxHeight: 1080, maxLabel: "1080p" };
     }
     if (name.includes(" base ") || name.includes(" basic ") || name.includes(" mensile ") || name.includes(" annuale ")) {
-      return { tier: "base", planLabel: "Base", maxHeight: 1080, maxLabel: "1080p" };
+      return { tier: "base", planLabel: "Base", maxHeight: 720, maxLabel: "720p" };
     }
     return { tier: "unlimited", planLabel: "Premium", maxHeight: 2160, maxLabel: "4K UHD" };
   }
@@ -163,6 +179,8 @@ if (!Hls.prototype[PATCH_FLAG]) {
   Hls.prototype.loadSource = function loadSourceWithPlanCap(url) {
     if (this.__dgTrailer) return originalLoadSource.call(this, url);
     this[SOURCE_FLAG] = false;
+    this.__flixitManualQuality = false;
+    this.__flixitAppliedCap = undefined;
     INSTANCES.add(this);
     if (!this.__flixitPlanManifestHook && typeof this.on === "function") {
       this.__flixitPlanManifestHook = true;

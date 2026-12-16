@@ -374,16 +374,16 @@ const SectionsPage: React.FC = () => {
                     width: 36,
                     height: 36,
                     borderRadius: 2,
-                    bgcolor: section.mediaType === 'movie' ? 'rgba(59,130,246,0.15)' : 'rgba(139,92,246,0.15)',
+                    bgcolor: section.mediaType === 'movie' ? 'rgba(229,9,20,0.15)' : 'rgba(255,255,255,0.15)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
                   {section.mediaType === 'movie' ? (
-                    <MovieIcon sx={{ color: '#3b82f6', fontSize: 20 }} />
+                    <MovieIcon sx={{ color: '#ff5a63', fontSize: 20 }} />
                   ) : (
-                    <TvIcon sx={{ color: '#8b5cf6', fontSize: 20 }} />
+                    <TvIcon sx={{ color: '#e9e9ee', fontSize: 20 }} />
                   )}
                 </Box>
 
@@ -406,8 +406,8 @@ const SectionsPage: React.FC = () => {
                         height: 20,
                         fontSize: 10,
                         fontWeight: 600,
-                        bgcolor: section.mediaType === 'movie' ? 'rgba(59,130,246,0.15)' : 'rgba(139,92,246,0.15)',
-                        color: section.mediaType === 'movie' ? '#3b82f6' : '#8b5cf6',
+                        bgcolor: section.mediaType === 'movie' ? 'rgba(229,9,20,0.15)' : 'rgba(255,255,255,0.15)',
+                        color: section.mediaType === 'movie' ? '#ff5a63' : '#e9e9ee',
                       }}
                     />
                     {section.active && (
@@ -559,11 +559,11 @@ const SectionsPage: React.FC = () => {
           severity="info"
           icon={<InfoOutlinedIcon />}
           sx={{
-            bgcolor: 'rgba(59, 130, 246, 0.08)',
+            bgcolor: 'rgba(229, 9, 20, 0.08)',
             color: 'grey.300',
-            border: '1px solid rgba(59, 130, 246, 0.15)',
+            border: '1px solid rgba(229, 9, 20, 0.15)',
             borderRadius: 2,
-            '& .MuiAlert-icon': { color: '#3b82f6' },
+            '& .MuiAlert-icon': { color: '#ff5a63' },
           }}
         >
           <Typography sx={{ fontWeight: 600, mb: 0.5 }}>
@@ -628,8 +628,8 @@ const SectionsPage: React.FC = () => {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         <Chip size="small" label={s.media_type === 'tv' ? 'TV' : s.media_type === 'mixed' ? 'Mix' : 'Film'}
                           sx={{ height: 18, fontSize: 9, fontWeight: 700,
-                            bgcolor: s.media_type === 'tv' ? 'rgba(139,92,246,0.2)' : s.media_type === 'mixed' ? 'rgba(234,179,8,0.2)' : 'rgba(59,130,246,0.2)',
-                            color: s.media_type === 'tv' ? '#8b5cf6' : s.media_type === 'mixed' ? '#eab308' : '#3b82f6' }} />
+                            bgcolor: s.media_type === 'tv' ? 'rgba(255,255,255,0.2)' : s.media_type === 'mixed' ? 'rgba(234,179,8,0.2)' : 'rgba(229,9,20,0.2)',
+                            color: s.media_type === 'tv' ? '#e9e9ee' : s.media_type === 'mixed' ? '#eab308' : '#ff5a63' }} />
                         <Typography sx={{ fontSize: 14 }}>{s.name}</Typography>
                         <Typography sx={{ fontSize: 11, color: 'grey.500', ml: 'auto' }}>{s.description}</Typography>
                       </Box>

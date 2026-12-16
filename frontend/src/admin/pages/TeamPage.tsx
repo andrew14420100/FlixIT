@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
- * Team: amministratori, ruoli e permessi. Solo il superadmin vede questa pagina.
- * Un ruolo è un insieme di permessi; ogni amministratore ha un ruolo.
+ * Team: amministratori, ruoli e permessi. Admin e superadmin hanno gli stessi poteri:
+ * un amministratore nominato vede e usa questa pagina come il proprietario.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
@@ -60,7 +60,7 @@ function RoleDialog({ role, groups, onClose, onSaved }) {
             </Box>
           );
         })}
-        <Typography sx={{ color: 'grey.500', fontSize: 12.5 }}>Gestire amministratori, ruoli e impostazioni di sicurezza resta sempre riservato al superadmin.</Typography>
+        <Typography sx={{ color: 'grey.500', fontSize: 12.5 }}>L'amministratore completo ha gli stessi poteri del superadmin; gli altri ruoli vedono solo le sezioni dei loro permessi.</Typography>
         {error ? <Alert severity="error">{error}</Alert> : null}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
@@ -74,7 +74,7 @@ function RoleDialog({ role, groups, onClose, onSaved }) {
 function InviteAdminDialog({ roles, onClose, onDone }) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [roleId, setRoleId] = useState(roles.find((r) => r.id === 'lettura')?.id || roles[0]?.id || '');
+  const [roleId, setRoleId] = useState(roles.find((r) => r.id === 'completo')?.id || roles[0]?.id || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -134,7 +134,6 @@ const TeamPage: React.FC = () => {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  if (me && me.role !== 'superadmin') return <Alert severity="info">Questa sezione è riservata al superadmin.</Alert>;
 
   const assign = (a, roleId) => api(`/api/admin/admins/${a.id}/role`, { method: 'PUT', body: JSON.stringify({ admin_role_id: roleId }) })
     .then(() => { notify(`Ruolo di ${a.email} aggiornato: dovrà accedere di nuovo`); load(); }).catch((e) => notify(e.message, 'error'));
@@ -147,7 +146,7 @@ const TeamPage: React.FC = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
           <Box>
             <Typography sx={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>Amministratori</Typography>
-            <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>Ogni amministratore vede e fa solo quello che il suo ruolo permette.</Typography>
+            <Typography sx={{ color: 'grey.500', fontSize: 13.5 }}>L'amministratore completo ha accesso a tutto, come il superadmin. Editor, assistenza e sola lettura vedono solo le sezioni del loro ruolo.</Typography>
           </Box>
           <Button variant="contained" onClick={() => setInviting(true)} sx={redBtn} data-testid="team-invite-admin">Invita amministratore</Button>
         </Box>
