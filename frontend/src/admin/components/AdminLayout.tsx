@@ -148,10 +148,9 @@ const AdminLayout: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sheetOpen]);
-  useEffect(() => {
-    document.documentElement.classList.add('ax-html');
-    return () => document.documentElement.classList.remove('ax-html');
-  }, []);
+  // html.ax-html (token, sfondo, portali) lo gestisce AdminTheme in
+  // lazyRoutes: vale anche prima che questa shell si monti (login/caricamento)
+  // e non si spegne se la shell si smonta restando nell'area admin.
 
   const go = (path: string) => {
     navigate(routeFor(path));

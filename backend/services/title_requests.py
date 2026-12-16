@@ -2,7 +2,9 @@
 
 - POST   /api/title-requests                      crea una richiesta (login richiesto)
 - GET    /api/title-requests/mine                 le mie richieste
-- GET    /api/title-requests                      elenco per gli utenti registrati (per sostenere)
+- GET    /api/title-requests                      elenco pubblico «già richiesti» + statistiche
+                                                  (login facoltativo: con token aggiunge
+                                                  is_mine/supported_by_me; mai dati personali)
 - POST   /api/title-requests/{id}/support         sostieni / ritira il sostegno (toggle)
 - GET    /api/admin/title-requests                elenco admin (ricerca, filtri, ordinamento)
 - GET    /api/admin/title-requests/counts         conteggi per stato
@@ -31,8 +33,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 logger = logging.getLogger(__name__)
@@ -261,6 +264,42 @@ def register_title_requests(app, core, notify=None) -> None:
         pattern = re.escape(q.strip())
         return {"$or": [{f: {"$regex": pattern, "$options": "i"}} for f in fields]}
 
+    def _optional_viewer(request: Request) -> Optional[dict]:
+        """Utente dal token se presente e valido, altrimenti None (ospite).
+
+        L'elenco «già richiesti» è pubblico: un token scaduto o assente non
+        deve bloccarlo, mostra solo la vista ospite (senza is_mine/sostegni).
+        """
+        auth = request.headers.get("authorization", "")
+        decode = getattr(core, "_decode_token_user", None)
+        if auth.lower().startswith("bearer ") and len(auth) > 7:
+            if decode is not None:
+                try:
+                    return decode(HTTPAuthorizationCredentials(
+                        scheme="Bearer", credentials=auth[7:].strip()))
+                except Exception:
+                    return None
+        elif decode is not None:
+            return None  # produzione senza token: ospite, niente fallback
+        # Core senza decoder (test/dev): la dipendenza utente decide lei.
+        try:
+            return core.get_current_user(request)
+        except Exception:
+            return None
+
+    def _public_stats() -> dict:
+        """Statistiche reali per la pagina pubblica: solo conteggi aggregati."""
+        counts = {s: col.count_documents({"status": s}) for s in STATUSES}
+        total_support = 0
+        for doc in col.find({}, {"_id": 0, "support_count": 1, "supporters": 1}):
+            stored = doc.get("support_count")
+            total_support += int(stored) if stored is not None else len(doc.get("supporters") or [])
+        return {"counts": counts, "total": sum(counts.values()),
+                "open": sum(counts[s] for s in OPEN_STATUSES),
+                "added": counts["added"],
+                "in_progress": counts["accepted"] + counts["in_progress"],
+                "total_support": total_support}
+
     router = APIRouter()
 
     # ---------- utente ----------
@@ -318,19 +357,26 @@ def register_title_requests(app, core, notify=None) -> None:
                 "total": len(docs), "counts": counts}
 
     @router.get("/api/title-requests")
-    def list_requests(q: Optional[str] = None, status: Optional[str] = None,
+    def list_requests(request: Request, q: Optional[str] = None,
+                      status: Optional[str] = None,
                       media_type: Optional[str] = None, sort: str = "popular",
-                      page: int = Query(1, ge=1), limit: int = Query(30, ge=1, le=100),
-                      user=Depends(core.get_current_user)):
-        """Elenco delle richieste aperte degli altri utenti, da sostenere."""
+                      page: int = Query(1, ge=1), limit: int = Query(30, ge=1, le=100)):
+        """Elenco pubblico «già richiesti» (aperte di default) + statistiche.
+
+        Visibile anche agli ospiti; con un token valido ogni riga dice anche
+        se è mia / se l'ho già sostenuta. Nessun dato personale nelle righe.
+        """
         sort = _check_filters(status, media_type, sort, ("recent", "oldest", "popular", "title"))
         filter_ = {"status": {"$in": [status] if status else list(OPEN_STATUSES)}}
         if media_type:
             filter_["media_type"] = media_type
         filter_.update(_search_filter(q, ("title", "normalized_title")))
         docs, total = _list(filter_, sort, page, limit)
-        return {"items": [public_item(d, user["id"]) for d in docs],
-                "total": total, "page": page, "limit": limit}
+        viewer = _optional_viewer(request)
+        viewer_id = viewer.get("id") if viewer else None
+        return {"items": [public_item(d, viewer_id) for d in docs],
+                "total": total, "page": page, "limit": limit,
+                "stats": _public_stats()}
 
     @router.post("/api/title-requests/{request_id}/support")
     def toggle_support(request_id: str, user=Depends(core.get_current_user)):

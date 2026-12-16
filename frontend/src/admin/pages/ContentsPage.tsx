@@ -389,7 +389,7 @@ const ContentsPage: React.FC = () => {
             size="small"
             sx={{
               minWidth: 280,
-              '& .MuiOutlinedInput-root': {
+              '& .DgOutlinedInput-root': {
                 bgcolor: 'rgba(255,255,255,0.03)',
                 borderRadius: 2,
                 '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' },
@@ -502,7 +502,7 @@ const ContentsPage: React.FC = () => {
                           bgcolor: 'rgba(0,0,0,0.75)',
                           backdropFilter: 'blur(4px)',
                           color: '#fff',
-                          '& .MuiChip-icon': { color: content.type === 'movie' ? '#ff5a63' : '#e9e9ee' },
+                          '& .DgChip-icon': { color: content.type === 'movie' ? '#ff5a63' : '#e9e9ee' },
                         }}
                       />
                     </Box>
@@ -542,7 +542,7 @@ const ContentsPage: React.FC = () => {
                         gap: 1,
                         opacity: 0,
                         transition: 'opacity 0.2s',
-                        '.MuiCard-root:hover &': { opacity: 1 },
+                        '.DgCard-root:hover &': { opacity: 1 },
                       }}
                     >
                       <Tooltip title={content.available ? 'Nascondi' : 'Mostra'}>
@@ -696,7 +696,7 @@ const ContentsPage: React.FC = () => {
                             bgcolor: content.type === 'movie' ? 'rgba(229,9,20,0.15)' : 'rgba(255,255,255,0.15)',
                             color: content.type === 'movie' ? '#ff5a63' : '#e9e9ee',
                             fontWeight: 500,
-                            '& .MuiChip-icon': { color: 'inherit' },
+                            '& .DgChip-icon': { color: 'inherit' },
                           }}
                         />
                       </TableCell>
@@ -713,8 +713,8 @@ const ContentsPage: React.FC = () => {
                           checked={content.available}
                           onChange={() => handleToggleAvailable(content)}
                           sx={{
-                            '& .MuiSwitch-switchBase.Mui-checked': { color: '#22c55e' },
-                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#22c55e' },
+                            '& .DgSwitch-switchBase.Mui-checked': { color: '#fff' },
+                            '& .DgSwitch-switchBase.Mui-checked + .DgSwitch-track': { bgcolor: '#e50914' },
                           }}
                         />
                       </TableCell>
@@ -805,13 +805,13 @@ const ContentsPage: React.FC = () => {
               onChange={(_, v) => setTmdbSearchType(v)}
               sx={{
                 minHeight: 40,
-                '& .MuiTab-root': {
+                '& .DgTab-root': {
                   minHeight: 40,
                   textTransform: 'none',
                   fontWeight: 600,
                 },
                 '& .Mui-selected': { color: '#e50914 !important' },
-                '& .MuiTabs-indicator': { bgcolor: '#e50914' },
+                '& .DgTabs-indicator': { bgcolor: '#e50914' },
               }}
             >
               <Tab value="movie" label="Film" icon={<MovieIcon sx={{ fontSize: 18 }} />} iconPosition="start" />
@@ -827,7 +827,7 @@ const ContentsPage: React.FC = () => {
               sx={{
                 flex: 1,
                 minWidth: 250,
-                '& .MuiOutlinedInput-root': {
+                '& .DgOutlinedInput-root': {
                   bgcolor: 'rgba(255,255,255,0.03)',
                   borderRadius: 2,
                 },

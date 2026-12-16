@@ -24,6 +24,12 @@ oppure il file ``original`` (Keep Original Files + Early-Play). Qui si
 costruiscono solo gli URL candidati entro il tetto del piano: la chiave API
 Bunny non lascia mai il server. Se la pull zone ha la token authentication
 attiva, ``FLIXIT_BUNNY_CDN_TOKEN_KEY`` firma gli URL (Advanced, HS256).
+
+L'URL Bunny non arriva mai al browser (niente link da copiare, niente
+HLS/.m3u8): il POST autenticato restituisce solo un percorso backend con
+token firmato, monouso e breve; il GET su quel percorso fa lo streaming del
+file MP4/originale con ``Content-Disposition: attachment``, così Chrome
+scarica da solo anche per file da diversi GB (niente blob in memoria).
 """
 from __future__ import annotations
 
@@ -248,3 +254,147 @@ def download_filename(title: str, season=None, episode=None, label: str = "",
         base += f" {label.replace(' (originale)', '')}"
     ext = re.sub(r"[^a-z0-9]", "", str(extension or "mp4").lower()) or "mp4"
     return f"{base}.{ext}"
+
+
+# ---------- token download monouso (mai URL Bunny al browser) ----------
+
+DOWNLOAD_TOKEN_PURPOSE = "premium_download"
+DOWNLOAD_FILE_PATH_PREFIX = "/api/premium/download/file/"
+# Messaggio unico quando nessun play_*.mp4/original risponde: dice anche ad
+# Andrea cosa attivare in Bunny, invece di un generico «riprova più tardi».
+DOWNLOAD_NOT_READY_MESSAGE = (
+    "Il file MP4 da scaricare non è ancora pronto per questo titolo: su "
+    "Bunny manca la versione scaricabile (non viene mai consegnato il link "
+    "HLS). Andrea: in Bunny Stream apri la libreria e attiva «Enable MP4 "
+    "Fallback» e «Keep Original Files», poi ri-codifica (re-encode) il "
+    "video; a codifica finita il download partirà da solo."
+)
+_BUNNY_FILE_RE = re.compile(
+    r"^/([0-9a-fA-F-]{36})/(play_(2160|1440|1080|720|480|360|240)p\.mp4|original)$")
+_RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+
+
+def download_token_ttl_seconds() -> int:
+    """Finestra per *iniziare* il download dal click (default 5 minuti)."""
+    try:
+        ttl = int(os.environ.get("FLIXIT_DOWNLOAD_TOKEN_TTL_SECONDS", "300"))
+    except ValueError:
+        ttl = 300
+    return min(max(ttl, 60), 900)
+
+
+def download_resume_seconds() -> int:
+    """Finestra per riprendere (Range) lo stesso download già iniziato."""
+    try:
+        ttl = int(os.environ.get("FLIXIT_DOWNLOAD_RESUME_SECONDS", "21600"))
+    except ValueError:
+        ttl = 21600
+    return min(max(ttl, 900), 24 * 3600)
+
+
+def _download_signing_key() -> bytes:
+    """Chiave derivata: il token download non vale come token di accesso."""
+    secret = __import__("secrets_config").require_jwt_secret()
+    return hmac.new(secret.encode(), b"flixit-premium-download-v1",
+                    hashlib.sha256).digest()
+
+
+def issue_download_token(jti: str, user_id: str, expires_at: datetime) -> str:
+    """JWT firmato con soli jti/utente/scadenza: nessun URL né titolo dentro.
+
+    I metadati (host/guid Bunny, file, piano) stanno solo nel database,
+    indicizzati dal ``jti``: decodificare il token non rivela nulla.
+    """
+    import jwt
+
+    return jwt.encode(
+        {"jti": str(jti), "sub": str(user_id), "purpose": DOWNLOAD_TOKEN_PURPOSE,
+         "exp": int(expires_at.timestamp())},
+        _download_signing_key(), algorithm="HS256")
+
+
+def verify_download_token(token: str, now: Optional[datetime] = None) -> Optional[dict]:
+    """Payload se firma e scopo sono validi, altrimenti None.
+
+    La scadenza per iniziare è controllata dal chiamante sul record DB,
+    perché le riprese Range dello stesso download restano valide oltre
+    l'``exp`` del token (vedi download_resume_seconds).
+    """
+    try:
+        import jwt
+
+        payload = jwt.decode(
+            str(token or ""), _download_signing_key(), algorithms=["HS256"],
+            options={"verify_exp": False})
+    except Exception:
+        return None
+    if payload.get("purpose") != DOWNLOAD_TOKEN_PURPOSE or not payload.get("jti"):
+        return None
+    return payload
+
+
+def bunny_file_url(host: str, guid: str, kind: str, height) -> Optional[str]:
+    """Ricostruisce l'URL file Bunny da componenti validati, o None.
+
+    Solo ``play_<altezza>p.mp4`` e ``original``: una playlist .m3u8 non può
+    mai uscire da qui, anche con un record DB manomesso.
+    """
+    host = str(host or "").lower()
+    guid = str(guid or "")
+    if not BUNNY_HOST_RE.fullmatch(host) or not re.fullmatch(r"[0-9a-fA-F-]{36}", guid):
+        return None
+    if kind == "original":
+        path = f"/{guid}/original"
+    elif kind == "mp4" and int(height or 0) in (2160, 1440, 1080, 720, 480, 360, 240):
+        path = f"/{guid}/play_{int(height)}p.mp4"
+    else:
+        return None
+    if not _BUNNY_FILE_RE.match(path):
+        return None
+    return f"https://{host}{path}"
+
+
+def is_downloadable_content_type(content_type: str) -> bool:
+    """Vero per un file video, falso per playlist HLS/pagine di errore."""
+    ctype = str(content_type or "").split(";")[0].strip().lower()
+    if not ctype:
+        return True  # Bunny a volte omette il tipo sull'originale
+    if "mpegurl" in ctype or ctype in ("text/html", "application/json",
+                                       "text/plain", "application/xml"):
+        return False
+    return (ctype.startswith("video/") or "matroska" in ctype
+            or ctype in ("application/octet-stream", "binary/octet-stream"))
+
+
+def download_extension(kind: str, content_type: str) -> str:
+    ctype = str(content_type or "").lower()
+    if kind == "original":
+        if "matroska" in ctype:
+            return "mkv"
+        if "quicktime" in ctype:
+            return "mov"
+        if "webm" in ctype:
+            return "webm"
+    return "mp4"
+
+
+def range_start(range_header: str) -> Optional[int]:
+    """Inizio di un Range singolo; None se assente/suffisso/non valido.
+
+    ``bytes=-N`` (suffisso) ritorna -1: è una continuazione, non un inizio.
+    """
+    match = _RANGE_RE.match(str(range_header or "").strip())
+    if not match or (not match.group(1) and not match.group(2)):
+        return None
+    if not match.group(1):
+        return -1
+    return int(match.group(1))
+
+
+def content_disposition(filename: str) -> str:
+    """``attachment`` con nome UTF-8 e riserva ASCII per i vecchi browser."""
+    name = re.sub(r"[\r\n\"]+", " ", str(filename or "doveguardarlo.mp4")).strip() \
+        or "doveguardarlo.mp4"
+    ascii_name = name.encode("ascii", "ignore").decode().strip() or "doveguardarlo.mp4"
+    return (f'attachment; filename="{ascii_name}"; '
+            f"filename*=UTF-8''{quote(name)}")

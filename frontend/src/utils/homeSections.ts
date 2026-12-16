@@ -28,6 +28,76 @@ export function homeItemKey(item: any): string {
   return `${type}:${id}`;
 }
 
+// Nomi piattaforma canonici (stessi di «Le mie piattaforme» / backend
+// user_features.PLATFORMS) e varianti TMDB/JustWatch che devono confluire
+// nella stessa fila: canali Amazon/Apple TV, piani con pubblicità
+// («Netflix basic with Ads» non è una piattaforma a sé) e vecchi nomi
+// («Disney Plus», «Max», «Amazon Prime Video», «Apple TV Plus»).
+const PLATFORM_ALIASES: Record<string, string> = {
+  netflix: "Netflix",
+  primevideo: "Prime Video",
+  amazonprimevideo: "Prime Video",
+  disneyplus: "Disney+",
+  appletv: "Apple TV",
+  appletvplus: "Apple TV",
+  hbomax: "HBO Max",
+  max: "HBO Max",
+  now: "NOW",
+  nowtv: "NOW",
+  skygo: "Sky Go",
+  paramountplus: "Paramount+",
+  raiplay: "RaiPlay",
+  mediasetinfinity: "Mediaset Infinity",
+  timvision: "TIMVISION",
+  discoveryplus: "Discovery+",
+  discovery: "Discovery+",
+  mubi: "MUBI",
+  crunchyroll: "Crunchyroll",
+  plutotv: "Pluto TV",
+};
+
+const PLATFORM_SUFFIXES = [
+  " standard with ads",
+  " basic with ads",
+  " amazon channel",
+  " apple tv channel",
+  " with ads",
+  " basic",
+  " standard",
+];
+
+/**
+ * Nome piattaforma canonico da un nome provider IT grezzo, "" se vuoto.
+ * Solo normalizzazione del nome: l'appartenenza di un titolo a una fila
+ * piattaforma resta decisa esclusivamente dalla sua lista provider IT,
+ * mai da campi del catalogo (platform/provider/coming) o da righe bootstrap.
+ */
+export function canonicalPlatformName(raw: any): string {
+  let name = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!name) return "";
+  // Suffissi ripetuti («HBO Max Amazon Channel», «Netflix basic with Ads»):
+  // vanno tolti dal più lungo, più volte, o resta «Netflix basic».
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const low = name.toLowerCase();
+    for (const suffix of PLATFORM_SUFFIXES) {
+      if (low.endsWith(suffix) && name.length > suffix.length) {
+        name = name.slice(0, -suffix.length).trim();
+        changed = true;
+        break;
+      }
+    }
+  }
+  const norm = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\+/g, "plus")
+    .replace(/[^a-z0-9]/g, "");
+  return PLATFORM_ALIASES[norm] || name;
+}
+
 // Generi serie TMDB equivalenti ai generi film delle sezioni canoniche.
 const GENRE_EQUIVALENTS: Record<number, number[]> = {
   28: [28, 10759], // Azione (+ Azione e avventura TV)
@@ -165,22 +235,27 @@ export function buildHomeSections({
       if (section) rows.push(section);
     });
 
-  // Piattaforme: titoli del catalogo disponibili su ciascuna piattaforma
-  // (provider IT da TMDB, già usati per «Le mie piattaforme»).
+  // Piattaforme: SOLO titoli del catalogo la cui lista provider IT (TMDB,
+  // già usata per «Le mie piattaforme») contiene quella piattaforma.
+  // Niente riempimento con titoli di altre piattaforme, niente fallback dal
+  // catalogo o dalle righe bootstrap: una fila con 1 titolo reale resta con
+  // quel titolo, una piattaforma senza titoli reali non compare.
   if (includePlatforms) {
     const byPlatform = new Map<string, any[]>();
     for (const item of catalog.slice().sort(byPopularity)) {
-      for (const name of providersByKey[homeItemKey(item)] || []) {
-        const clean = String(name || "").trim();
-        if (!clean) continue;
-        if (!byPlatform.has(clean)) byPlatform.set(clean, []);
-        byPlatform.get(clean)!.push(item);
+      const names = new Set(
+        (providersByKey[homeItemKey(item)] || []).map(canonicalPlatformName).filter(Boolean)
+      );
+      for (const name of Array.from(names)) {
+        if (!byPlatform.has(name)) byPlatform.set(name, []);
+        byPlatform.get(name)!.push(item);
       }
     }
     Array.from(byPlatform.entries())
       .filter(([, items]) => items.length >= 1)
       .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "it"))
-      .slice(0, 10)
+      // Niente tetto al numero di file: una piattaforma con almeno 1 titolo
+      // reale resta visibile anche se le piattaforme sono più di dieci.
       .forEach(([name, items]) => {
         rows.push({
           key: `platform-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,

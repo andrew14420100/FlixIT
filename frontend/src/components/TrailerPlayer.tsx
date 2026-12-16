@@ -10,6 +10,8 @@ import { attachAdaptiveQuality, rememberedBandwidth, type Engine } from "src/uti
 
 interface Props {
   videoKey: string;
+  /** Copertina mostrata dal <video> finché non arriva il primo fotogramma. */
+  poster?: string | null;
   muted?: boolean;
   playing?: boolean;
   loop?: boolean;
@@ -98,6 +100,7 @@ const START_TIMEOUT_MS = 20_000;
 
 function DirectTrailerPlayer({
   videoKey,
+  poster,
   muted = true,
   playing = true,
   loop = true,
@@ -111,6 +114,11 @@ function DirectTrailerPlayer({
   const hlsRef = useRef<Hls | null>(null);
   const nativeUrlRef = useRef<string | null>(null);
   const startedRef = useRef(false);
+  // onPlaying va segnalato solo a primo fotogramma davvero presentato: l'evento
+  // «playing» può arrivare mentre il video è ancora nero/non composto, e chi
+  // sta sopra (hero) farebbe il crossfade su quel nero.
+  const frameNotifiedRef = useRef(false);
+  const framePendingRef = useRef(0);
   const loadingRef = useRef(false);
   const playsRef = useRef(0);
   const releaseRef = useRef<null | (() => void)>(null);
@@ -168,6 +176,12 @@ function DirectTrailerPlayer({
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+
+  useEffect(() => {
+    frameNotifiedRef.current = false;
+    framePendingRef.current += 1; // invalida eventuali attese della sorgente precedente
+  }, [playbackKey]);
+  useEffect(() => () => { framePendingRef.current += 1; }, []);
 
   const owner = useMemo(() => ({
     pause: () => setYielded(true),
@@ -319,7 +333,28 @@ function DirectTrailerPlayer({
   const handlePlaying = () => {
     startedRef.current = true;
     if (!releaseRef.current) releaseRef.current = claimPlayback(owner);
-    callbacks.current.onPlaying?.();
+    // Ripresa dopo pausa/scroll: il fotogramma c'è già, segnala subito.
+    if (frameNotifiedRef.current) { callbacks.current.onPlaying?.(); return; }
+    const video = videoRef.current as any;
+    if (!video) return;
+    const token = ++framePendingRef.current;
+    const notify = () => {
+      if (framePendingRef.current !== token || video.ended) return;
+      frameNotifiedRef.current = true;
+      callbacks.current.onPlaying?.();
+    };
+    if (typeof video.requestVideoFrameCallback === "function") {
+      video.requestVideoFrameCallback(notify);
+      // Rete di sicurezza: se rVFC non scatta (video a opacità 0 in alcuni
+      // browser) ma il tempo avanza davvero, il fotogramma c'è comunque.
+      window.setTimeout(() => {
+        if (!video.paused && video.currentTime > 0.05 && video.readyState >= 3) notify();
+      }, 1200);
+    } else {
+      // Senza rVFC: due frame di composizione dopo «playing» (readyState è già
+      // >= HAVE_CURRENT_DATA quando «playing» parte, il fotogramma è decodificato).
+      requestAnimationFrame(() => requestAnimationFrame(notify));
+    }
   };
 
   const handleEnded = () => {
@@ -343,10 +378,11 @@ function DirectTrailerPlayer({
       ref={boxRef}
       data-testid="trailer-player"
       data-active={active ? "true" : "false"}
-      style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#000" }}
+      style={{ position: "absolute", inset: 0, overflow: "hidden", background: "transparent" }}
     >
       <video
         ref={videoRef}
+        poster={poster || undefined}
         muted={muted}
         playsInline
         preload="none"
@@ -363,7 +399,7 @@ function DirectTrailerPlayer({
           objectFit: "cover",
           transform: `translate(-50%, -50%) scale(${zoom})`,
           filter: "none",
-          background: "#000",
+          background: "transparent",
         }}
       />
     </div>

@@ -10,14 +10,14 @@ import HeroSection from "src/components/HeroSection";
 import MainLoadingScreen from "src/components/MainLoadingScreen";
 import TelegramBanner from "src/components/telegram/TelegramBanner";
 import { MyPlatformsBar } from "src/components/myPlatforms/MyPlatforms";
-import { useUserFeatures, requestProviders, providersOf, onProviders, keyOf as platformKey } from "src/store/userFeatures";
+import { useUserFeatures, requestProviders, providersOf, onProviders } from "src/store/userFeatures";
 import HomepageSlider from "src/components/HomepageSlider";
 import ContinueWatchingRow from "src/components/ContinueWatchingRow";
 import Top10Row from "src/components/Top10Row";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { MEDIA_TYPE } from "src/types/Common";
 import { heroWarmUrls } from "src/utils/heroImage";
-import { buildHomeSections, homeItemKey } from "src/utils/homeSections";
+import { buildHomeSections, canonicalPlatformName, homeItemKey } from "src/utils/homeSections";
 
 const HOME_BOOTSTRAP_FAST_URL = "/api/public/home-bootstrap-fast";
 const HOME_BOOTSTRAP_FULL_URL = "/api/public/home-bootstrap";
@@ -331,16 +331,18 @@ export function Component() {
   const [providersTickValue, providersTickAll] = useState(0);
   useEffect(() => {
     if (filteredPage || !catalogItems.length) return undefined;
-    requestProviders(catalogItems.map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId)));
+    // Chiave provider = homeItemKey (tmdbId prima di id), la stessa di
+    // providersByKey qui sotto: con id e tmdbId diversi la vecchia chiave
+    // id||tmdbId chiedeva i provider di un altro titolo, che finiva così
+    // nella fila piattaforma sbagliata (es. titoli Disney+ in «Netflix»).
+    requestProviders(catalogItems.map((item) => homeItemKey(item)).filter(Boolean));
     return onProviders(() => providersTickAll((n) => n + 1));
   }, [filteredPage, catalogItems]);
 
   const rows = useMemo(() => {
     const providersByKey = {};
     for (const item of catalogItems) {
-      providersByKey[homeItemKey(item)] = providersOf(
-        platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId)
-      );
+      providersByKey[homeItemKey(item)] = providersOf(homeItemKey(item));
     }
     return buildHomeSections({
       bootstrapRows: (bootstrap?.rows || []).filter(
@@ -367,23 +369,23 @@ export function Component() {
   useEffect(() => {
     if (!onlyMine) return undefined;
     requestProviders([
-      ...rows.flatMap((row) => (row.items || []).map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId))),
-      ...latestItems.map((item) => platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId)),
+      ...rows.flatMap((row) => (row.items || []).map((item) => homeItemKey(item))),
+      ...latestItems.map((item) => homeItemKey(item)),
     ]);
     return onProviders(() => providersTick((n) => n + 1));
   }, [onlyMine, rows, latestItems]);
-  const shownLatestItems = !onlyMine ? latestItems : latestItems.filter((item) => {
-    const names = providersOf(platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId));
-    return !!names && names.some((name) => myPlatforms.includes(name));
-  });
+  const onMyPlatforms = (item) => {
+    const names = providersOf(homeItemKey(item));
+    return !!names && names.some((name) => myPlatforms.includes(canonicalPlatformName(name)));
+  };
+  const shownLatestItems = !onlyMine ? latestItems : latestItems.filter(onMyPlatforms);
   const allShownRows = !onlyMine ? rows : rows
     .filter((row) => row.section_type !== "platform" || myPlatforms.includes(row.name))
     .map((row) => ({
       ...row,
       items: (row.items || []).filter((item) => {
-        if (item?.coming?.platform) return myPlatforms.includes(item.coming.platform);
-        const names = providersOf(platformKey(item?.type || item?.media_type, item?.id || item?.tmdbId));
-        return !!names && names.some((name) => myPlatforms.includes(name));
+        if (item?.coming?.platform) return myPlatforms.includes(canonicalPlatformName(item.coming.platform));
+        return onMyPlatforms(item);
       }),
     }))
     .filter((row) => row.items.length >= 1);

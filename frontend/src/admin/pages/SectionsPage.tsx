@@ -421,7 +421,7 @@ const SectionsPage: React.FC = () => {
                           fontWeight: 600,
                           bgcolor: 'rgba(34,197,94,0.15)',
                           color: '#22c55e',
-                          '& .MuiChip-icon': { color: '#22c55e' },
+                          '& .DgChip-icon': { color: '#22c55e' },
                         }}
                       />
                     )}
@@ -517,9 +517,9 @@ const SectionsPage: React.FC = () => {
                         disabled={isUpdating}
                         data-testid={`toggle-${section.name}`}
                         sx={{
-                          '& .MuiSwitch-switchBase.Mui-checked': { color: '#22c55e' },
-                          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                            bgcolor: '#22c55e',
+                          '& .DgSwitch-switchBase.Mui-checked': { color: '#fff' },
+                          '& .DgSwitch-switchBase.Mui-checked + .DgSwitch-track': {
+                            bgcolor: '#e50914',
                           },
                         }}
                       />
@@ -563,7 +563,7 @@ const SectionsPage: React.FC = () => {
             color: 'grey.300',
             border: '1px solid rgba(229, 9, 20, 0.15)',
             borderRadius: 2,
-            '& .MuiAlert-icon': { color: '#ff5a63' },
+            '& .DgAlert-icon': { color: '#ff5a63' },
           }}
         >
           <Typography sx={{ fontWeight: 600, mb: 0.5 }}>
@@ -601,13 +601,13 @@ const SectionsPage: React.FC = () => {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   fullWidth
-                  sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' } }}
+                  sx={{ '& .DgOutlinedInput-root': { bgcolor: 'rgba(255,255,255,.055)' } }}
                 />
                 <FormControl fullWidth>
                   <InputLabel>Tipo di Contenuto</InputLabel>
                   <Select value={formMediaType} label="Tipo di Contenuto"
                     onChange={(e) => setFormMediaType(e.target.value as 'movie' | 'tv')}
-                    sx={{ bgcolor: '#2a2a2a' }}>
+                    sx={{ bgcolor: 'rgba(255,255,255,.055)' }}>
                     <MenuItem value="movie">Film</MenuItem>
                     <MenuItem value="tv">Serie TV</MenuItem>
                   </Select>
@@ -620,7 +620,7 @@ const SectionsPage: React.FC = () => {
                   value={selectedPredefined}
                   label="Seleziona Sezione"
                   onChange={(e) => setSelectedPredefined(e.target.value)}
-                  sx={{ bgcolor: '#2a2a2a' }}
+                  sx={{ bgcolor: 'rgba(255,255,255,.055)' }}
                   data-testid="predefined-section-select"
                 >
                   {availableSections.map((s) => (

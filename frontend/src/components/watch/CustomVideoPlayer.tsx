@@ -35,7 +35,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
-import { requestDownload } from "src/utils/premiumAccess";
+import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED, requestDownload } from "src/utils/premiumAccess";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 import { activeSkip, shouldStartNextCountdown } from "src/utils/episodeFlow";
@@ -60,12 +60,19 @@ const HLS_CONFIG = {
   maxBufferSize: 96 * 1000 * 1000,
   startFragPrefetch: true,
   capLevelToPlayerSize: false,
-  // Stima iniziale sopra il bitrate dei master 4K Bunny (fino a ~40 Mbps):
-  // con 20 Mbps l'ABR scendeva subito a 1440/1080p anche partendo dal
-  // massimo del piano, con immagine morbida tipo motion blur. Scende
-  // comunque se la rete misurata cala davvero.
+  // Niente frammento di test alla qualità più bassa: si parte già dal
+  // massimo del piano (startLevel in playerQualityBootstrap).
+  testBandwidth: false,
+  // Stima iniziale sopra il picco dei master 4K Bunny (Stranger Things
+  // S2E1: picco 29,96 Mbps, media 10,34 Mbps): vale solo prima del primo
+  // frammento, poi decide la banda misurata. Il fattore di discesa è
+  // quello di default hls.js (0,95): con 0,9 per restare a 2160p nei
+  // primi secondi (buffer < 2 frammenti, giudizio sul picco) servivano
+  // 33,3 Mbps misurati, con 0,95 ne servono 31,5; a buffer pieno il
+  // giudizio passa alla media e ne bastano ~10,9. Il pavimento ABR
+  // condizionato in playerQualityBootstrap evita le cadute profonde.
   abrEwmaDefaultEstimate: 50_000_000,
-  abrBandWidthFactor: 0.9,
+  abrBandWidthFactor: 0.95,
   abrBandWidthUpFactor: 0.9,
   manifestLoadingTimeOut: 15000, manifestLoadingMaxRetry: 2, manifestLoadingRetryDelay: 800,
   levelLoadingTimeOut: 15000, levelLoadingMaxRetry: 3, levelLoadingRetryDelay: 800,
@@ -1050,11 +1057,11 @@ export default function CustomVideoPlayer({
     : `Fino a ${qualityPlan.maxLabel}`;
   // Upsell Premium nel menu qualità: solo per chi ha un tetto da sbloccare.
   const premiumUpsell = qualityPlan.tier === "pro"
-    ? { headline: "4K UHD con Unlimited", subline: "Il tuo piano Pro arriva fino a 1080p · Unlimited aggiunge 4K, download 4K e accesso anticipato" }
+    ? { headline: "4K UHD con Unlimited", subline: `Il tuo piano Pro arriva fino a 1080p e ${EARLY_LABEL_AFTER.toLowerCase()} · Unlimited aggiunge 4K, download 4K e ${EARLY_LABEL_UNLIMITED.toLowerCase()}` }
     : qualityPlan.tier === "base"
-      ? { headline: "1080p con Pro, 4K con Unlimited", subline: "Il tuo piano Base arriva fino a 720p · Pro toglie la pubblicità e aggiunge il download 1080p" }
+      ? { headline: "1080p con Pro, 4K con Unlimited", subline: `Il tuo piano Base arriva fino a 720p e ${EARLY_LABEL_AFTER.toLowerCase()} · Pro toglie la pubblicità e aggiunge il download 1080p, Unlimited ${EARLY_LABEL_UNLIMITED.toLowerCase()}` }
       : qualityPlan.tier === "free"
-        ? { headline: "1080p con Pro, 4K con Unlimited", subline: "Ora guardi fino a 720p, con pubblicità e senza download" }
+        ? { headline: "1080p con Pro, 4K con Unlimited", subline: `Ora guardi fino a 720p, con pubblicità, senza download e ${EARLY_LABEL_AFTER.toLowerCase()}` }
         : null;
   const showQualityButton = allowedLevels.length > 0 || qualityPlan.maxHeight > 0;
 
@@ -1417,7 +1424,7 @@ export default function CustomVideoPlayer({
                 premiumUpsell ? (
                   <MenuItem key="quality-premium-upsell" component="a" href="/premium"
                     data-testid="quality-premium-upsell"
-                    aria-label={`Passa a Premium: ${premiumUpsell.headline}, da 4,99 euro al mese`}
+                    aria-label={`Passa a Premium: ${premiumUpsell.headline}, da 3,99 euro al mese con lo Sconto Natale`}
                     sx={{
                       m: 1, mt: 1.25, p: 1.5, minHeight: 64, borderRadius: 2.5, whiteSpace: "normal",
                       color: "#fff", textDecoration: "none",
@@ -1455,7 +1462,7 @@ export default function CustomVideoPlayer({
                           color: "#1a1200", background: "linear-gradient(145deg, #ffe08a, #f5b301)",
                           boxShadow: "0 3px 10px rgba(0,0,0,.28)",
                         }}>
-                          Passa a Premium · da 4,99 €/mese
+                          Passa a Premium · da 3,99 €/mese · Sconto Natale
                           <ChevronRightRoundedIcon sx={{ fontSize: 17, mr: -.5 }} aria-hidden="true" />
                         </Typography>
                       </Box>

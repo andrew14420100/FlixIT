@@ -185,7 +185,7 @@ const LogsPage: React.FC = () => {
                             bgcolor: `${actionDisplay.color}15`,
                             color: actionDisplay.color,
                             fontWeight: 500,
-                            '& .MuiChip-icon': { color: actionDisplay.color },
+                            '& .DgChip-icon': { color: actionDisplay.color },
                           }}
                         />
                       </TableCell>

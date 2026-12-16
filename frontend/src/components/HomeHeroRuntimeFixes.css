@@ -5,7 +5,8 @@
    visual wait after the bytes are already decoded. Keep only a tiny transition
    for trailer/backdrop hand-off. */
 [data-testid="home-page"] [data-testid="hero-backdrop"].netflix-home-backdrop {
-  transition: opacity 80ms linear !important;
+  /* Niente dissolvenza in uscita della copertina: resta sotto il trailer. */
+  transition: none !important;
 }
 
 @media (min-width: 900px) {
@@ -31,7 +32,7 @@
     width: 100% !important;
     height: 100% !important;
     overflow: hidden !important;
-    background: #000 !important;
+    background: transparent !important;
   }
 
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer video {
@@ -45,11 +46,11 @@
     object-position: center center !important;
     transform: scale(1.10) !important;
     transform-origin: center center !important;
-    background: #000 !important;
+    background: transparent !important;
   }
 
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard.flixit-hero-video-playing [data-testid="hero-backdrop"] {
-    opacity: 0 !important;
+    opacity: 1 !important;
     filter: none !important;
     transform: none !important;
   }

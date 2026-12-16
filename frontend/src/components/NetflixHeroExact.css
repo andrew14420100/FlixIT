@@ -25,7 +25,7 @@
   overflow: hidden;
   border: 0;
   border-radius: var(--hero-radius);
-  background: #111;
+  background: transparent;
   box-shadow: rgba(0, 0, 0, .42) 10px 20px 32px 0;
   color: #fff;
   font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif;

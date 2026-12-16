@@ -542,6 +542,11 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     return () => window.clearTimeout(timer);
   }, [featuredId, typeSlug]);
 
+  // Se la sorgente del trailer cambia (es. da YouTube a diretto appena risolto),
+  // il «primo fotogramma» precedente non vale più: la copertina torna a coprire
+  // finché la nuova sorgente non segnala un fotogramma reale (TrailerPlayer).
+  useEffect(() => { setVideoPlaying(false); }, [trailerKey]);
+
   const trailerWanted = autoTrailer || trailerRequested;
   const videoMounted = !!trailerKey && !videoEnded && trailerWanted;
   const videoShouldPlay =
@@ -711,7 +716,7 @@ const handlePlay = () => {
           aria-hidden="true"
           className="netflix-home-backdrop"
           decoding="async"
-          sx={{ opacity: videoActive ? 0 : 1, transition: "opacity 240ms ease-out" }}
+          sx={{ opacity: 1 }}
         />
       ) : null}
       {heroLayers.current ? (
@@ -727,13 +732,15 @@ const handlePlay = () => {
           fetchPriority="high"
           loading="eager"
           decoding="async"
-          sx={{
-            opacity: videoActive ? 0 : 1,
-            transition: "opacity 240ms ease-out",
-          }}
+          sx={{ opacity: 1 }}
         />
       ) : null}
 
+      {/* Transizione senza fotogramma nero: la copertina resta montata e opaca
+          sotto il trailer per tutta la riproduzione; è solo il livello video a
+          entrare in dissolvenza sopra di lei, e solo dopo il primo fotogramma
+          reale (videoActive). Spegnere anche la copertina creava un calo a
+          nero a metà crossfade, sopra i fondi scuri del billboard. */}
       {videoMounted ? (
         <Box
           data-uia="billboard-background-media+player"
@@ -742,12 +749,13 @@ const handlePlay = () => {
           className="netflix-home-video-layer"
           sx={{
             opacity: videoActive ? 1 : 0,
-            transition: "opacity 240ms ease-out",
+            transition: "opacity 420ms ease-out",
             pointerEvents: "none",
           }}
         >
           <TrailerPlayer
             videoKey={trailerKey}
+            poster={heroLayers.current || titledUrl || backdropUrl || posterUrl}
             muted={muted}
             playing={videoShouldPlay}
             loop={false}

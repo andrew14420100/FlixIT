@@ -252,14 +252,14 @@ html.ax-html body {
 }
 
 /* Le pagine esistenti hanno già il loro titolo: lo teniamo, più compatto. */
-.ax-main [data-testid$="-page"] > .MuiBox-root:first-of-type h5,
-.ax-main .MuiTypography-h4,
-.ax-main .MuiTypography-h5 {
+.ax-main [data-testid$="-page"] > :is(.MuiBox-root,.DgBox-root):first-of-type h5,
+.ax-main :is(.MuiTypography-h4,.DgTypography-h4),
+.ax-main :is(.MuiTypography-h5,.DgTypography-h5) {
   font-family: "Sora", "Inter", sans-serif;
   letter-spacing: -.02em;
 }
 
-.ax-main .MuiPaper-root {
+.ax-main :is(.MuiPaper-root,.DgPaper-root) {
   background-color: #141418;
   border-color: rgba(255, 255, 255, .08);
 }
@@ -397,21 +397,21 @@ html.ax-html body {
 
 /* Pagine esistenti più comode da telefono */
 @media (max-width: 1023px) {
-  .ax-main .MuiGrid-container {
+  .ax-main :is(.MuiGrid-container,.DgGrid-container) {
     margin-left: 0 !important;
     width: 100% !important;
   }
 
-  .ax-main .MuiGrid-container > .MuiGrid-item {
+  .ax-main :is(.MuiGrid-container,.DgGrid-container) > :is(.MuiGrid-item,.DgGrid-item) {
     padding-left: 0 !important;
   }
 
-  .ax-main .MuiPaper-root {
+  .ax-main :is(.MuiPaper-root,.DgPaper-root) {
     padding: 16px !important;
     border-radius: 18px !important;
   }
 
-  .ax-main .MuiTableContainer-root,
+  .ax-main :is(.MuiTableContainer-root,.DgTableContainer-root),
   .ax-main table {
     display: block;
     max-width: 100%;
@@ -419,7 +419,7 @@ html.ax-html body {
     -webkit-overflow-scrolling: touch;
   }
 
-  .ax-main .MuiTableCell-root {
+  .ax-main :is(.MuiTableCell-root,.DgTableCell-root) {
     white-space: nowrap;
     padding: 10px 12px;
   }
@@ -427,23 +427,23 @@ html.ax-html body {
   .ax-main input,
   .ax-main textarea,
   .ax-main select,
-  .ax-main .MuiInputBase-input {
+  .ax-main :is(.MuiInputBase-input,.DgInputBase-input) {
     font-size: 16px !important; /* niente zoom automatico su iPhone */
   }
 
-  .ax-main .MuiButton-root {
+  .ax-main :is(.MuiButton-root,.DgBtn-root) {
     min-height: 44px;
   }
 
-  .ax-main .MuiTypography-h4 { font-size: 24px; }
-  .ax-main .MuiTypography-h5 { font-size: 21px; }
+  .ax-main :is(.MuiTypography-h4,.DgTypography-h4) { font-size: 24px; }
+  .ax-main :is(.MuiTypography-h5,.DgTypography-h5) { font-size: 21px; }
 
   /* Le finestre occupano quasi tutto lo schermo e restano sopra le schede */
-  html.ax-html .MuiDialog-root {
+  html.ax-html :is(.MuiDialog-root,.DgDialog-root) {
     z-index: 1400;
   }
 
-  html.ax-html .MuiDialog-paper {
+  html.ax-html :is(.MuiDialog-paper,.DgDialog-paper) {
     margin: 10px !important;
     width: calc(100% - 20px) !important;
     max-width: none !important;
@@ -459,19 +459,19 @@ html.ax-html body {
 /* Caratteri del sito anche se arrivi dall'area pubblica (che ne forza altri) */
 html.ax-html #root .ax,
 html.ax-html #root .ax *:not(.dg-wordmark__text):not(.dg-wordmark__text *):not(svg):not(svg *),
-html.ax-html .MuiPopover-root *,
-html.ax-html .MuiDialog-root * {
+html.ax-html :is(.MuiPopover-root,.DgPopover-root) *,
+html.ax-html :is(.MuiDialog-root,.DgDialog-root) * {
   font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
 }
 
-html.ax-html #root .ax :is(h1, h2, h3, h4, h5, h6, .MuiTypography-h4, .MuiTypography-h5, .MuiTypography-h6, .ax-sheet__head strong),
-html.ax-html .MuiDialogTitle-root,
+html.ax-html #root .ax :is(h1, h2, h3, h4, h5, h6, :is(.MuiTypography-h4,.DgTypography-h4), :is(.MuiTypography-h5,.DgTypography-h5), :is(.MuiTypography-h6,.DgTypography-h6), .ax-sheet__head strong),
+html.ax-html :is(.MuiDialogTitle-root,.DgDialogTitle-root),
 html.ax-html #root .ax .dg-wordmark__text {
   font-family: "Sora", "Inter", sans-serif !important;
 }
 
 /* Riquadri delle pagine: stesso vetro scuro delle schede del sito */
-.ax-main .MuiPaper-root:not(.MuiAlert-root):not(.MuiSnackbarContent-root) {
+.ax-main :is(.MuiPaper-root,.DgPaper-root):not(:is(.MuiAlert-root,.DgAlert-root)):not(:is(.MuiSnackbarContent-root,.DgSnackbarContent-root)) {
   background-color: #141418 !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, .08) !important;
@@ -480,29 +480,29 @@ html.ax-html #root .ax .dg-wordmark__text {
 }
 
 /* Pulsanti rossi pieni scritti a mano nelle pagine: diventano pillole bianche come sul sito */
-.ax-main .MuiButton-contained:not(.MuiButton-containedError) {
+.ax-main :is(.MuiButton-contained,.DgBtn-contained):not(:is(.MuiButton-containedError,.DgBtn-containedError)) {
   background: #fff !important;
   color: #09090c !important;
   border-radius: 999px !important;
   box-shadow: none !important;
 }
 
-.ax-main .MuiButton-contained:not(.MuiButton-containedError):hover {
+.ax-main :is(.MuiButton-contained,.DgBtn-contained):not(:is(.MuiButton-containedError,.DgBtn-containedError)):hover {
   background: #e8e8e8 !important;
 }
 
-.ax-main .MuiButton-contained.Mui-disabled {
+.ax-main :is(.MuiButton-contained,.DgBtn-contained).Mui-disabled {
   background: rgba(255, 255, 255, .18) !important;
   color: rgba(255, 255, 255, .5) !important;
 }
 
-.ax-main .MuiButton-outlined {
+.ax-main :is(.MuiButton-outlined,.DgBtn-outlined) {
   border-radius: 999px !important;
   background: rgba(255, 255, 255, .07) !important;
   border-color: rgba(255, 255, 255, .14) !important;
   color: #fff !important;
 }
 
-.ax-main .MuiOutlinedInput-root {
+.ax-main :is(.MuiOutlinedInput-root,.DgOutlinedInput-root) {
   border-radius: 16px !important;
 }

@@ -87,6 +87,47 @@ def test_download_filename():
     assert ent.download_filename("", 1, 1, "", "mkv") == "doveguardarlo S01E01.mkv"
 
 
+def test_download_token_is_signed_and_reveals_no_bunny_url(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", "segreto-di-test-download-0123456789abcdef")
+    token = ent.issue_download_token("jti-1", "u1", NOW + timedelta(minutes=5))
+    payload = ent.verify_download_token(token)
+    assert payload["jti"] == "jti-1" and payload["sub"] == "u1"
+    # Nel token non c'è nessun URL Bunny/HLS da copiare.
+    assert "b-cdn" not in token and "m3u8" not in token
+    assert ent.verify_download_token(token[:-2] + "xx") is None
+    assert ent.verify_download_token("") is None
+    # Non è un token di accesso: firmato con chiave derivata, non JWT_SECRET.
+    import jwt
+    try:
+        jwt.decode(token, "segreto-di-test-download-0123456789abcdef",
+                   algorithms=["HS256"], options={"verify_exp": False})
+        raise AssertionError("il token download non deve valere come accesso")
+    except jwt.InvalidSignatureError:
+        pass
+
+
+def test_bunny_file_url_only_mp4_or_original():
+    assert ent.bunny_file_url("vz-demo.b-cdn.net", GUID, "mp4", 1080) == \
+        f"https://vz-demo.b-cdn.net/{GUID}/play_1080p.mp4"
+    assert ent.bunny_file_url("vz-demo.b-cdn.net", GUID, "original", 2160) == \
+        f"https://vz-demo.b-cdn.net/{GUID}/original"
+    # Mai playlist HLS, mai host arbitrari, mai altezze fuori scala.
+    assert ent.bunny_file_url("vz-demo.b-cdn.net", GUID, "hls", 1080) is None
+    assert ent.bunny_file_url("example.org", GUID, "mp4", 1080) is None
+    assert ent.bunny_file_url("vz-demo.b-cdn.net", GUID, "mp4", 999) is None
+    assert ent.is_downloadable_content_type("video/mp4") is True
+    assert ent.is_downloadable_content_type(
+        "application/vnd.apple.mpegurl") is False
+    assert ent.is_downloadable_content_type("text/html") is False
+    assert ent.range_start("bytes=0-") == 0
+    assert ent.range_start("bytes=500-999") == 500
+    assert ent.range_start("bytes=-500") == -1
+    assert ent.range_start("") is None
+    disposition = ent.content_disposition("Città di prova 1080p.mp4")
+    assert disposition.startswith("attachment;")
+    assert "filename*=UTF-8''" in disposition
+
+
 def test_admin_is_premium_like_superadmin():
     assert premium.is_premium(user(role="admin")) is True
     assert premium.is_premium(user(role="superadmin")) is True

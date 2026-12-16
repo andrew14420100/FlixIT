@@ -280,8 +280,8 @@ const Top10Page: React.FC = () => {
             disabled={updating}
             data-testid="top10-toggle"
             sx={{
-              '& .MuiSwitch-switchBase.Mui-checked': { color: '#22c55e' },
-              '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#22c55e' },
+              '& .DgSwitch-switchBase.Mui-checked': { color: '#fff' },
+              '& .DgSwitch-switchBase.Mui-checked + .DgSwitch-track': { bgcolor: '#e50914' },
             }}
           />
         </Paper>
@@ -462,7 +462,7 @@ const Top10Page: React.FC = () => {
             color: 'grey.300',
             border: '1px solid rgba(229, 9, 20, 0.15)',
             borderRadius: 2,
-            '& .MuiAlert-icon': { color: '#ff5a63' },
+            '& .DgAlert-icon': { color: '#ff5a63' },
           }}
         >
           <Typography sx={{ fontWeight: 600, mb: 0.5 }}>
@@ -523,7 +523,7 @@ const Top10Page: React.FC = () => {
             }}
             sx={{
               mt: 2,
-              '& .MuiOutlinedInput-root': { bgcolor: '#2a2a2a' },
+              '& .DgOutlinedInput-root': { bgcolor: 'rgba(255,255,255,.055)' },
             }}
             data-testid="search-input"
           />
@@ -540,7 +540,7 @@ const Top10Page: React.FC = () => {
                     gap: 2,
                     p: 2,
                     mb: 1,
-                    bgcolor: '#2a2a2a',
+                    bgcolor: 'rgba(255,255,255,.055)',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
                     '&:hover': {

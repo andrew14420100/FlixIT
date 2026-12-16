@@ -29,6 +29,7 @@ export default function YouTubeTrailer({ videoKey, muted = true, playing = true,
   const frameRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const startedRef = useRef(false);
+  const notifyTimerRef = useRef(0);
 
   // Dimensioni «cover» 16:9, un po' ingrandite per nascondere titolo e bordi del lettore.
   useEffect(() => {
@@ -50,6 +51,8 @@ export default function YouTubeTrailer({ videoKey, muted = true, playing = true,
   // Eventi del lettore: quando parte, quando finisce, errori.
   useEffect(() => {
     startedRef.current = false;
+    window.clearTimeout(notifyTimerRef.current);
+    notifyTimerRef.current = 0;
     const onMessage = (event) => {
       if (!/youtube(-nocookie)?\.com$/.test(new URL(event.origin || "http://x").hostname)) return;
       if (event.source !== frameRef.current?.contentWindow) return;
@@ -60,15 +63,36 @@ export default function YouTubeTrailer({ videoKey, muted = true, playing = true,
       const advancing = Number(data?.info?.currentTime || 0) > 0.2;
       // Si avvisa a ogni segnale di riproduzione: se il contenitore si è azzerato
       // (per esempio perché la hero ha ricaricato i dati) torna subito visibile.
-      if (state === 1 || (advancing && state !== 2 && state !== 0)) {
+      if (advancing && state !== 2 && state !== 0) {
+        // Tempo che avanza: un fotogramma reale è già sullo schermo.
+        window.clearTimeout(notifyTimerRef.current);
         startedRef.current = true;
         onPlaying?.();
+      } else if (state === 1 && !startedRef.current && !notifyTimerRef.current) {
+        // Solo «in riproduzione»: l'iframe può essere ancora nero. Si lascia
+        // alla copertina (che resta sotto) il tempo del primo fotogramma,
+        // poi si segnala; se nel frattempo arriva il tempo che avanza, sopra.
+        notifyTimerRef.current = window.setTimeout(() => {
+          notifyTimerRef.current = 0;
+          startedRef.current = true;
+          onPlaying?.();
+        }, 350);
+      } else if (state === 1 && startedRef.current) {
+        onPlaying?.();
+      }
+      if (state === 2 || state === 0) {
+        window.clearTimeout(notifyTimerRef.current);
+        notifyTimerRef.current = 0;
       }
       if (state === 0 && !loop) onEnded?.();
       if (data?.event === "onError") onError?.(Number(data?.info) || 500);
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.clearTimeout(notifyTimerRef.current);
+      notifyTimerRef.current = 0;
+    };
   }, [id, loop, onPlaying, onEnded, onError]);
 
   useEffect(() => { send(frameRef.current, muted ? "mute" : "unMute"); }, [muted]);
@@ -92,7 +116,7 @@ export default function YouTubeTrailer({ videoKey, muted = true, playing = true,
   };
 
   return (
-    <div ref={boxRef} data-testid="trailer-player" data-source="youtube" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#000", pointerEvents: "none" }}>
+    <div ref={boxRef} data-testid="trailer-player" data-source="youtube" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "transparent", pointerEvents: "none" }}>
       {size.w ? (
         <iframe
           ref={frameRef}

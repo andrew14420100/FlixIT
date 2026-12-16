@@ -21,7 +21,7 @@ import { autoplayAllowed } from "src/utils/videoBudget";
 import "src/components/hero-fallback.css";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import DownloadButton from "src/components/DownloadButton";
-import { formatAvailableAt } from "src/utils/premiumAccess";
+import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED, formatAvailableAt } from "src/utils/premiumAccess";
 
 function runtimeLabel(minutes) {
   const value = Number(minutes || 0);
@@ -260,7 +260,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
             {recentlyAdded ? <span className="dc-chip dc-chip--new">● Appena aggiunto</span> : null}
             {earlyActive ? (
               <span className="dc-chip dc-chip--early" data-testid="detail-early-badge">
-                Accesso anticipato Unlimited
+                {EARLY_LABEL_UNLIMITED}
               </span>
             ) : null}
           </div>
@@ -296,7 +296,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
               <button type="button" className={"dc-play dc-play--big" + (earlyLocked ? " dc-play--early" : "")}
                 onClick={onWatch} data-testid="detail-watch"
                 aria-label={earlyLocked
-                  ? `Accesso anticipato Unlimited: ${title} disponibile per il tuo piano ${formatAvailableAt(earlyUntil)}. Passa a Unlimited per guardarlo ora`
+                  ? `${EARLY_LABEL_UNLIMITED} con Unlimited: ${title} per il tuo piano ${EARLY_LABEL_AFTER.toLowerCase()}, ${formatAvailableAt(earlyUntil)}. Passa a Unlimited per guardarlo ora`
                   : (resume ? "Riprendi " : "Riproduci ") + title + (playSubtitle ? ", " + playSubtitle : "")}>
                 {earlyLocked
                   ? <LockRoundedIcon sx={{ fontSize: 28 }} aria-hidden="true" />
@@ -305,7 +305,7 @@ export default function CinematicHero({ data, extras, inList, liked, onWatch, on
                   <span className="dc-play__label">{earlyLocked ? "Guarda ora con Unlimited" : resume ? "Riprendi" : "Riproduci"}</span>
                   <span className="dc-play__sub">
                     {earlyLocked
-                      ? `Accesso anticipato · per te ${formatAvailableAt(earlyUntil)}`
+                      ? `${EARLY_LABEL_AFTER} · per te ${formatAvailableAt(earlyUntil)}`
                       : playSubtitle}
                   </span>
                 </span>

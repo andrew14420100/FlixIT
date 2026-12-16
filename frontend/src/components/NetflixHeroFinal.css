@@ -60,7 +60,7 @@ select,
     overflow: hidden !important;
     border: 0 !important;
     border-radius: 24px !important;
-    background: #111 !important;
+    background: transparent !important;
     box-shadow: rgba(0,0,0,.42) 10px 20px 32px 0 !important;
     color: #fff !important;
     font-family: var(--flixit-font) !important;
@@ -99,7 +99,7 @@ select,
     overflow: hidden !important;
     transform: scale(1.002) !important;
     transform-origin: 50% 50% !important;
-    background: #000 !important;
+    background: transparent !important;
   }
 
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer [data-testid="trailer-player"] {
@@ -108,7 +108,7 @@ select,
     width: 100% !important;
     height: 100% !important;
     overflow: hidden !important;
-    background: #000 !important;
+    background: transparent !important;
   }
 
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer video {
@@ -123,7 +123,7 @@ select,
     object-position: 50% 12% !important;
     transform: translate(-50%, -50%) scale(1.015) !important;
     transform-origin: 50% 50% !important;
-    background: #000 !important;
+    background: transparent !important;
   }
 
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-shade {
