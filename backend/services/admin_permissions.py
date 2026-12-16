@@ -1,13 +1,17 @@
 """
 Ruoli e permessi del pannello di amministrazione.
 
-- Il superadmin (proprietario) può tutto ed è l'unico a gestire amministratori e impostazioni di sicurezza.
-- Ogni amministratore nominato vede e usa tutte le sezioni e funzioni del pannello come il
-  superadmin: nessun permesso granulare lo limita. Restano riservate al proprietario solo le
-  azioni già esistenti: gestire amministratori/ruoli, impostazioni di sicurezza, cambio
-  ruolo/email e azzeramento 2FA altrui, azioni su altri amministratori.
+- Il superadmin (proprietario) può tutto.
+- L'amministratore nominato con ruolo «completo» (o senza ruolo storico, migrato a
+  «completo») vede e usa tutte le sezioni e funzioni come il superadmin. Restano
+  riservate al proprietario solo le azioni sul suo account superadmin e la promozione
+  a superadmin.
+- Gli altri ruoli amministrativi (es. «redazione»/editor, «supporto», «lettura» e ruoli
+  personalizzati) sono limitati dai permessi granulari del ruolo: non vedono né usano
+  le sezioni riservate, inclusi Utenti e Team.
 - Il controllo è uno solo, dentro l'autenticazione admin (server_core.require_role): ogni rotta
-  /api/admin/... è legata a un permesso; una rotta non prevista qui è riservata al superadmin.
+  /api/admin/... è legata a un permesso; una rotta non prevista qui è riservata a
+  superadmin e amministratore completo.
 """
 from __future__ import annotations
 
@@ -65,7 +69,7 @@ PERMISSION_GROUPS = [
 ALL_PERMISSIONS: List[str] = [key for group in PERMISSION_GROUPS for key, _ in group["items"]]
 
 BUILTIN_ROLES = [
-    {"id": "completo", "name": "Amministratore completo", "description": "Tutti i permessi: admin e superadmin hanno gli stessi poteri.",
+    {"id": "completo", "name": "Amministratore completo", "description": "Tutti i permessi: stessi poteri del superadmin, salvo l'account proprietario.",
      "permissions": {k: True for k in ALL_PERMISSIONS}},
     {"id": "redazione", "name": "Redazione contenuti", "description": "Catalogo, home, uscite, Top 10 e Telegram.",
      "permissions": {k: True for k in ("catalog_view", "catalog_edit", "home_view", "home_edit", "telegram_view", "telegram_manage", "logs_view", "title_requests_view", "title_requests_manage")}},
@@ -121,10 +125,8 @@ def _now():
 
 
 def required_permission(path: str, method: str) -> Optional[str]:
-    """Permesso storico richiesto per una rotta admin; None = libera per
-    ogni admin; "__admin__" = admin/superadmin (anche rotte non previste).
-    Oggi admin e superadmin hanno tutti i permessi: la mappa resta come
-    inventario delle rotte per i test."""
+    """Permesso richiesto per una rotta admin; None = libera per ogni admin;
+    "__admin__" = solo superadmin/amministratore completo (anche rotte non previste)."""
     path = str(path or "").rstrip("/") or "/"
     method = str(method or "GET").upper()
     reading = method in ("GET", "HEAD", "OPTIONS")
@@ -199,47 +201,67 @@ def register_admin_permissions(app, core, security):
         return roles.find_one({"id": rid}, {"_id": 0}) if rid else None
 
     def effective(user: dict) -> Dict[str, bool]:
-        # Admin = superadmin: tutti i permessi, qualunque ruolo storico.
-        if (user or {}).get("role") in ("admin", "superadmin"):
+        """Permessi effettivi: superadmin e amministratore completo (ruolo
+        «completo» o nessun ruolo storico) hanno tutto; gli altri ruoli
+        amministrativi, editor incluso, solo i permessi del loro ruolo."""
+        role_name = (user or {}).get("role")
+        if role_name == "superadmin":
             return {k: True for k in ALL_PERMISSIONS}
-        return {k: False for k in ALL_PERMISSIONS}
+        if role_name != "admin":
+            return {k: False for k in ALL_PERMISSIONS}
+        rid = (user or {}).get("admin_role_id")
+        if not rid or rid == "completo":
+            return {k: True for k in ALL_PERMISSIONS}
+        role = role_of(user)
+        perms = (role or {}).get("permissions") or {}
+        return {k: bool(perms.get(k)) for k in ALL_PERMISSIONS}
+
+    def is_full_admin(user: dict) -> bool:
+        return (user or {}).get("role") in ("admin", "superadmin") and all(effective(user).values())
 
     def authorize(user: dict, path: str, method: str):
         """Chiamata da require_role per ogni richiesta admin.
 
-        Admin e superadmin possono tutto; l'unico limite è che un admin non
-        agisce sull'account superadmin del proprietario (modifica,
-        sospensione, eliminazione, 2FA, link di accesso, Premium...).
+        Superadmin e amministratore completo possono tutto, salvo che un
+        admin non agisce sull'account superadmin del proprietario. Gli altri
+        ruoli (editor/redazione inclusi) devono avere il permesso della
+        rotta; le rotte "__admin__" sono riservate agli amministratori completi.
         La promozione a superadmin è controllata nell'endpoint, perché il
         ruolo richiesto sta nel corpo della richiesta.
         """
         if user.get("role") not in ("admin", "superadmin"):
-            raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Permessi insufficienti"})
-        if user.get("role") == "superadmin":
-            return
-        if str(method).upper() in ("GET", "HEAD", "OPTIONS"):
-            return
-        clean = str(path or "").rstrip("/")
-        target_id = None
-        m = USER_ROUTE.match(clean)
-        if m and m.group(1) and m.group(1) != "manual-create":
-            target_id = m.group(1)
-        else:
-            m = re.match(r"^/api/admin/admins/([^/]+)(?:/.*)?$", clean)
-            if m:
+            raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Il tuo ruolo non comprende questa azione"})
+        if user.get("role") != "superadmin":
+            needed = required_permission(path, method)
+            if needed == "__admin__" and not is_full_admin(user):
+                raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Il tuo ruolo non comprende questa azione"})
+            if needed not in (None, "__admin__") and not effective(user).get(needed):
+                raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Il tuo ruolo non comprende questa azione"})
+            if str(method).upper() in ("GET", "HEAD", "OPTIONS"):
+                return
+            clean = str(path or "").rstrip("/")
+            target_id = None
+            m = USER_ROUTE.match(clean)
+            if m and m.group(1) and m.group(1) != "manual-create":
                 target_id = m.group(1)
-        if target_id:
-            target = users.find_one({"id": target_id}, {"_id": 0, "role": 1})
-            if target and target.get("role") == "superadmin":
-                raise HTTPException(status_code=403, detail={
-                    "code": "owner_only",
-                    "message": "Solo il superadmin può agire sull'account superadmin"})
+            else:
+                m = re.match(r"^/api/admin/admins/([^/]+)(?:/.*)?$", clean)
+                if m:
+                    target_id = m.group(1)
+            if target_id:
+                target = users.find_one({"id": target_id}, {"_id": 0, "role": 1})
+                if target and target.get("role") == "superadmin":
+                    raise HTTPException(status_code=403, detail={
+                        "code": "owner_only",
+                        "message": "Solo il superadmin può agire sull'account superadmin"})
 
     def groups_payload():
         return [{"id": g["id"], "label": g["label"], "items": [{"key": k, "label": label} for k, label in g["items"]]} for g in PERMISSION_GROUPS]
 
     def require_admin_full(admin=Depends(core.get_current_admin)):
-        # Admin e superadmin hanno gli stessi poteri (Team, ruoli inclusi).
+        # Team e ruoli: solo superadmin e amministratore completo.
+        if not is_full_admin(admin):
+            raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Il tuo ruolo non comprende questa azione"})
         return admin
 
     router = APIRouter()
@@ -249,6 +271,7 @@ def register_admin_permissions(app, core, security):
         role = role_of(admin)
         return {"role": admin.get("role"),
                 "is_owner": admin.get("role") == "superadmin",
+                "is_full_admin": is_full_admin(admin),
                 "admin_role": {"id": role["id"], "name": role["name"]} if role else None,
                 "permissions": effective(admin), "groups": groups_payload()}
 

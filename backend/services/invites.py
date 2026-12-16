@@ -100,9 +100,18 @@ def register_invites(app, core, security, site_url: str):
         if users.find_one({"email": email}):
             raise HTTPException(status_code=409, detail="Esiste già un account con questa email: usa «Link di accesso» dalla sua scheda")
         if data.role == "admin":
-            if admin.get("role") != "superadmin":
-                raise HTTPException(status_code=403, detail="Solo il superadmin può invitare amministratori")
-            # Admin nominato = accesso completo: il ruolo è solo un'etichetta, default «completo».
+            # Solo superadmin e amministratore completo invitano amministratori;
+            # editor/supporto/lettura no (authorize blocca già chi non ha users_create).
+            rid = admin.get("admin_role_id")
+            full = admin.get("role") == "superadmin" or (admin.get("role") == "admin" and (not rid or rid == "completo"))
+            if not full:
+                # Ruolo personalizzato con tutti i permessi = amministratore completo.
+                role = db["admin_roles"].find_one({"id": rid}, {"_id": 0, "permissions": 1}) if rid else None
+                perms = (role or {}).get("permissions") or {}
+                full = admin.get("role") == "admin" and bool(perms) and all(perms.values())
+            if not full:
+                raise HTTPException(status_code=403, detail="Il tuo ruolo non comprende questa azione")
+            # Senza ruolo esplicito l'admin nominato è «completo», come il superadmin.
             if not data.admin_role_id:
                 data.admin_role_id = "completo"
             if not db["admin_roles"].find_one({"id": data.admin_role_id}):

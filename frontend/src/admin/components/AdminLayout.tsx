@@ -49,9 +49,9 @@ export const ADMIN_SECTIONS = [
     label: 'Persone',
     items: [
       { text: 'Utenti', short: 'Utenti', icon: PeopleAltRoundedIcon, path: 'users', hint: 'Account, inviti e accessi', perm: 'users_view' },
-      { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: 'users_view' },
+      { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: 'full_admin' },
       { text: 'Assistenza', short: 'Ticket', icon: SupportAgentRoundedIcon, path: 'tickets', hint: 'Richieste e messaggi degli utenti', perm: 'tickets_view' },
-      { text: 'Richieste titoli', short: 'Richieste', icon: PlaylistAddRoundedIcon, path: 'richieste-titoli', hint: 'Film e serie chiesti dagli utenti', perm: 'tickets_view', badge: 'titleRequestsPending' },
+      { text: 'Richieste titoli', short: 'Richieste', icon: PlaylistAddRoundedIcon, path: 'richieste-titoli', hint: 'Film e serie chiesti dagli utenti', perm: 'title_requests_view', badge: 'titleRequestsPending' },
       { text: 'Telegram', short: 'Telegram', icon: SendRoundedIcon, path: 'telegram', hint: 'Canale automatico delle novità', perm: 'telegram_view' },
     ],
   },
@@ -62,7 +62,7 @@ export const ADMIN_SECTIONS = [
       { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video YouTube collegati al pulsante «Guarda»', perm: 'catalog_view' },
       { text: 'Studio', short: 'Studio', icon: SmartDisplayRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: 'catalog_view' },
       { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
-      { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro' },
+      { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro', perm: 'security_view' },
     ],
   },
 ];
@@ -78,12 +78,14 @@ const AdminLayout: React.FC = () => {
   const isPhone = useMediaQuery('(max-width:1023px)');
   const [sheetOpen, setSheetOpen] = useState(false);
   const basePath = adminSessionBase(adminSession);
-  // Admin nominato = tutte le sezioni e funzioni come il superadmin, Team inclusa:
-  // nessuna sezione nascosta per ruolo. Il server protegge solo l'account proprietario.
-  const [access, setAccess] = useState({ role: user?.role || null, permissions: null, mfaMissing: false });
+  // Superadmin e amministratore completo vedono tutto; gli altri ruoli
+  // (editor/redazione inclusi) solo le sezioni dei loro permessi. Finché i
+  // permessi non arrivano, le sezioni riservate restano nascoste: niente
+  // Utenti/Team che compaiono e spariscono.
+  const [access, setAccess] = useState({ role: user?.role || null, permissions: null, isFullAdmin: false, mfaMissing: false });
   useEffect(() => {
     const refresh = () => {
-      api('/api/admin/permissions/me').then((d) => setAccess((a) => ({ ...a, role: d.role, permissions: d.permissions || {} }))).catch(() => {});
+      api('/api/admin/permissions/me').then((d) => setAccess((a) => ({ ...a, role: d.role, permissions: d.permissions || {}, isFullAdmin: Boolean(d.is_full_admin) }))).catch(() => setAccess((a) => ({ ...a, permissions: {} })));
       api('/api/auth/security').then((d) => setAccess((a) => ({ ...a, mfaMissing: Boolean(d.required && !d.mfa_enabled) }))).catch(() => {});
     };
     refresh();
@@ -93,7 +95,9 @@ const AdminLayout: React.FC = () => {
   // Badge «Richieste titoli»: quante sono in attesa (pending). Si aggiorna
   // all'apertura, ogni minuto e subito dopo una modifica nella sezione.
   const [titleRequestsPending, setTitleRequestsPending] = useState(0);
+  const canTitleRequests = Boolean(access.permissions?.title_requests_view);
   useEffect(() => {
+    if (!canTitleRequests) { setTitleRequestsPending(0); return undefined; }
     let cancelled = false;
     const refresh = () => {
       api('/api/admin/title-requests?status=pending')
@@ -104,9 +108,14 @@ const AdminLayout: React.FC = () => {
     const id = window.setInterval(refresh, 60000);
     window.addEventListener('flixit-title-requests-changed', refresh);
     return () => { cancelled = true; window.clearInterval(id); window.removeEventListener('flixit-title-requests-changed', refresh); };
-  }, []);
+  }, [canTitleRequests]);
   const badgeValue = (item) => (item.badge === 'titleRequestsPending' ? titleRequestsPending : 0);
-  const allowed = () => true;
+  const allowed = (item) => {
+    if (!item?.perm) return true;
+    if (!access.permissions) return false;
+    if (item.perm === 'full_admin') return access.isFullAdmin;
+    return Boolean(access.permissions[item.perm]);
+  };
   const sections = ADMIN_SECTIONS.map((group) => ({ ...group, items: group.items.filter(allowed) })).filter((group) => group.items.length);
   const TABS = TAB_CANDIDATES.filter((path) => allowed(ALL.find((item) => item.path === path))).slice(0, 4);
 

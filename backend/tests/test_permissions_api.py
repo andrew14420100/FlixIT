@@ -18,9 +18,9 @@ def test_mappa_dei_permessi():
 
 
 def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
-    """Le rotte admin senza permesso storico devono essere quelle volute: una rotta nuova
-    finita qui per dimenticanza fa fallire il test, invece di restare chiusa o aperta in silenzio.
-    Admin e superadmin hanno comunque gli stessi poteri su tutte."""
+    """Le rotte admin senza permesso devono essere quelle volute: una rotta nuova
+    finita qui per dimenticanza fa fallire il test. Sono riservate a superadmin e
+    amministratore completo, non a editor e altri ruoli limitati."""
     import server
 
     expected_admin_full = (
@@ -44,10 +44,10 @@ def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
     assert unexpected == [], "rotte admin senza permesso deciso: " + ", ".join(unexpected)
 
 
-def test_admin_uguale_superadmin_ruoli_e_team(api, core, make_user):
-    """Admin = superadmin: stessi poteri su ruoli, team e pannello."""
+def test_admin_completo_uguale_superadmin_ruoli_e_team(api, core, make_user):
+    """Amministratore completo = superadmin: stessi poteri su ruoli, team e pannello."""
     _, superadmin = make_user(role="superadmin")
-    _, admin = make_user(role="admin", admin_role_id="lettura")  # ruolo storico ridotto: non limita più
+    _, admin = make_user(role="admin", admin_role_id="completo")
     assert api.get("/api/admin/roles", token=admin).status_code == 200
     roles = api.get("/api/admin/roles", token=superadmin).json()
     assert {"completo", "redazione", "supporto", "lettura"} <= {r["id"] for r in roles["items"]}
@@ -71,21 +71,33 @@ def test_admin_uguale_superadmin_ruoli_e_team(api, core, make_user):
     assert api.get("/api/admin/admins", token=admin).status_code == 200
 
 
-def test_i_permessi_non_limitano_piu_gli_admin(api, make_user):
+def test_editor_e_ruoli_limitati_non_vedono_sezioni_riservate(api, make_user):
+    """Editor/redazione: home sì, Utenti/Team/Sicurezza no. Lettura: vede, non modifica."""
+    _, editor = make_user(role="admin", admin_role_id="redazione")
     _, reader = make_user(role="admin", admin_role_id="lettura")
-    _, nobody = make_user(role="admin")  # amministratore senza ruolo storico
+    _, nobody = make_user(role="admin")  # senza ruolo storico: amministratore completo
     menu_item = {"name": "Prova permessi", "path": "/prova-permessi", "order": 99, "active": False}
+    me = api.get("/api/admin/permissions/me", token=editor).json()
+    assert me["is_full_admin"] is False
+    assert me["permissions"]["home_view"] is True and me["permissions"]["users_view"] is False
+    assert api.get("/api/admin/hero", token=editor).status_code == 200
+    assert api.get("/api/admin/menu", token=editor).status_code == 200
+    for path in ("/api/admin/users", "/api/admin/admins", "/api/admin/roles", "/api/admin/security/summary"):
+        r = api.get(path, token=editor)
+        assert r.status_code == 403, path
+        assert r.json()["detail"]["message"] == "Il tuo ruolo non comprende questa azione"
     assert api.get("/api/admin/menu", token=reader).status_code == 200
-    assert api.post("/api/admin/menu", token=reader, json=menu_item).status_code == 200
-    assert api.get("/api/admin/users", token=reader).status_code == 200
+    assert api.post("/api/admin/menu", token=reader, json=menu_item).status_code == 403
+    assert api.get("/api/admin/users", token=reader).status_code == 200  # sola lettura: users_view sì
+    assert api.get("/api/admin/admins", token=reader).status_code == 403  # Team: solo completi
     assert api.get("/api/admin/users", token=nobody).status_code == 200
     assert api.get("/api/admin/me", token=nobody).status_code == 200
 
 
 def test_admin_agisce_su_altri_admin_ma_non_sul_superadmin(api, core, make_user):
     owner, owner_token = make_user(role="superadmin")
-    _, admin = make_user(role="admin", admin_role_id="supporto")
-    other_admin, other_token = make_user(role="admin")
+    _, admin = make_user(role="admin", admin_role_id="completo")
+    # Amministratore completo su un altro admin: stessi poteri del superadmin.
     # Su un altro admin: stessi poteri del superadmin.
     assert api.post(f"/api/admin/users/{other_admin['id']}/revoke-sessions", token=admin).status_code == 200
     assert api.get("/api/auth/me", token=other_token).status_code == 401
