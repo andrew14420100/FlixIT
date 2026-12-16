@@ -2,7 +2,8 @@
 /**
  * Pulsante «Scarica» secondo piano: Pro download 1080p, Unlimited/admin 4K,
  * Base/free upsell Premium, titolo in accesso anticipato upsell Unlimited.
- * L'autorizzazione vera è del backend (/api/premium/download/...).
+ * L'autorizzazione vera è del backend (/api/premium/download/...): il click
+ * avvia il download fisico del file MP4, nessun link viene mostrato/copiato.
  */
 import { useState } from "react";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
@@ -11,7 +12,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { useCurrentUser } from "src/hooks/useCurrentUser";
 import { useAuthModal } from "src/store/authModal";
 import {
-  isEarlyAccessActive, planEntitlements, requestDownload,
+  EARLY_LABEL_UNLIMITED, isEarlyAccessActive, planEntitlements, requestDownload,
 } from "src/utils/premiumAccess";
 import "./download-button.css";
 
@@ -34,7 +35,7 @@ export default function DownloadButton({
     ? ""
     : allowed && qualityLabel ? `Scarica ${qualityLabel}` : "Scarica";
   const ariaLabel = earlyLocked
-    ? `Scarica ${title}: accesso anticipato Unlimited`.trim()
+    ? `Scarica ${title}: ${EARLY_LABEL_UNLIMITED.toLowerCase()} con Unlimited`.trim()
     : allowed
       ? `Scarica ${title}${qualityLabel ? ` in ${qualityLabel}` : ""}`.trim()
       : `Scarica ${title}: incluso in Pro e Unlimited`.trim();
@@ -84,8 +85,8 @@ export default function DownloadButton({
             : <LockRoundedIcon aria-hidden="true" />}
         {label ? <span>{label}</span> : null}
       </button>
-      {error && variant !== "episode" ? (
-        <span className="dg-download-error" role="alert">{error}</span>
+      {error ? (
+        <span className={`dg-download-error dg-download-error--${variant}`} role="alert">{error}</span>
       ) : null}
     </span>
   );

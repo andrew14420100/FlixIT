@@ -54,11 +54,11 @@ HOUSE_ADS = [
     {"id": "house-pro", "kind": "house", "name": "Passa a Pro: niente pubblicità",
      "text": "Con Pro guardi fino a 1080p su 2 dispositivi, senza interruzioni e con download 1080p.",
      "click_url": "/premium", "duration_seconds": 10},
-    {"id": "house-unlimited", "kind": "house", "name": "Unlimited: 4K e accesso anticipato",
-     "text": "Qualità e download fino a 4K, dispositivi illimitati, zero pubblicità e novità 24 ore prima.",
+    {"id": "house-unlimited", "kind": "house", "name": "Unlimited: 4K e novità subito",
+     "text": "Qualità e download fino a 4K, dispositivi illimitati, zero pubblicità e novità subito, prime 24 ore solo per te.",
      "click_url": "/premium", "duration_seconds": 10},
     {"id": "house-premium", "kind": "house", "name": "Il cinema è più bello senza pause",
-     "text": "Scopri i piani Premium: da 4,99 € al mese, disdici quando vuoi.",
+     "text": "Scopri i piani Premium: da 3,99 € al mese con lo Sconto Natale, disdici quando vuoi.",
      "click_url": "/premium", "duration_seconds": 10},
 ]
 
@@ -402,7 +402,7 @@ def register_ad_service(app, db, get_current_admin, log_admin_action):
                 if window and window["active"]:
                     raise HTTPException(status_code=403, detail={
                         "code": "early_access",
-                        "message": "Accesso anticipato Unlimited",
+                        "message": "Novità subito, prime 24 ore solo per Unlimited",
                         "available_at": window["available_at"]})
             except HTTPException:
                 raise

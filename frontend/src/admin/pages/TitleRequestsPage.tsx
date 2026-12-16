@@ -304,12 +304,12 @@ export default function TitleRequestsPage() {
                 data-testid="title-request-status-select"
                 sx={{
                   borderRadius: '16px', bgcolor: 'rgba(255,255,255,.055)', color: '#fff', fontWeight: 650,
-                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,.14)' },
-                  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(229,9,20,.6)' },
-                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(229,9,20,.8)' },
-                  '& .MuiSelect-icon': { color: 'rgba(255,255,255,.7)' },
+                  '& .DgOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,.14)' },
+                  '&:hover .DgOutlinedInput-notchedOutline': { borderColor: 'rgba(229,9,20,.6)' },
+                  '&.Mui-focused .DgOutlinedInput-notchedOutline': { borderColor: 'rgba(229,9,20,.8)' },
+                  '& .DgSelect-icon': { color: 'rgba(255,255,255,.7)' },
                 }}
-                MenuProps={{ PaperProps: { sx: { bgcolor: '#1a1a20', color: '#fff', border: '1px solid rgba(255,255,255,.14)', borderRadius: '18px', mt: 0.6, '& .MuiMenuItem-root': { borderRadius: '12px', mx: 0.6, fontWeight: 600 }, '& .Mui-selected': { bgcolor: 'rgba(229,9,20,.18) !important' } } } }}
+                MenuProps={{ PaperProps: { sx: { bgcolor: '#1a1a20', color: '#fff', border: '1px solid rgba(255,255,255,.14)', borderRadius: '18px', mt: 0.6, '& .DgMenuItem-root': { borderRadius: '12px', mx: 0.6, fontWeight: 600 }, '& .Mui-selected': { bgcolor: 'rgba(229,9,20,.18) !important' } } } }}
               >
                 {TITLE_REQUEST_STATUSES.map((s) => (
                   <MenuItem key={s.key} value={s.key} data-testid={`title-request-status-${s.key}`}>

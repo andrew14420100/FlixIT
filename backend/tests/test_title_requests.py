@@ -255,6 +255,39 @@ def test_elenco_pubblico_e_sostegno(env):
     assert http.get("/api/title-requests", headers=H("u2")).json()["total"] == 0
 
 
+def test_elenco_pubblico_ospite_e_statistiche(env):
+    http, db, _ = env
+    item = create(http, note="nota privata", tmdb_id=1, media_type="movie").json()
+    create(http, user="u2", title="Una serie", media_type="tv")
+    http.post(f"/api/title-requests/{item['id']}/support", headers=H("u2"))
+    seed(db, title="Già aggiunta", status="added", support_count=3,
+         supporters=["a", "b", "c"])
+
+    # Ospite (nessun header) e token non valido: lista visibile, vista ospite.
+    for headers in ({}, {"x-user": "sconosciuto"}):
+        res = http.get("/api/title-requests", headers=headers)
+        assert res.status_code == 200, res.text
+        listing = res.json()
+        assert listing["total"] == 2  # solo aperte di default
+        for shown in listing["items"]:
+            assert "note" not in shown and "user_email" not in shown
+            assert "user_id" not in shown and "supporters" not in shown
+            assert shown["is_mine"] is False and shown["supported_by_me"] is False
+        stats = listing["stats"]
+        assert stats["open"] == 2 and stats["added"] == 1 and stats["total"] == 3
+        assert stats["total_support"] == 4  # 1 sostegno + 3 sulla aggiunta
+        assert stats["counts"]["pending"] == 2 and stats["counts"]["added"] == 1
+
+    # Con login la stessa lista dice mia/sostenuta; filtro stato chiuse ok.
+    mine_view = http.get("/api/title-requests", headers=H("u2")).json()["items"]
+    dune = next(i for i in mine_view if i["id"] == item["id"])
+    assert dune["supported_by_me"] is True and dune["is_mine"] is False
+    added = http.get("/api/title-requests?status=added").json()
+    assert added["total"] == 1 and added["items"][0]["title"] == "Già aggiunta"
+    # Sostenere resta riservato agli account.
+    assert http.post(f"/api/title-requests/{item['id']}/support").status_code == 401
+
+
 def test_rate_limit(env):
     http, db, _ = env
     for i in range(5):

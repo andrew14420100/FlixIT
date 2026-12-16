@@ -9,7 +9,7 @@ import ExpandMore from "@mui/icons-material/ExpandMoreRounded";
 import Close from "@mui/icons-material/CloseRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import DownloadButton from "src/components/DownloadButton";
-import { formatAvailableAt, isEarlyAccessActive } from "src/utils/premiumAccess";
+import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED, formatAvailableAt, isEarlyAccessActive } from "src/utils/premiumAccess";
 import "./episodes.css";
 
 const STILL_BASE = "https://image.tmdb.org/t/p/";
@@ -242,7 +242,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                   type="button"
                   className={"dce__episode" + (current ? " is-current" : "") + (earlyLocked ? " is-early-locked" : "")}
                   aria-label={earlyLocked
-                    ? `Episodio ${number} · ${title}: accesso anticipato Unlimited, per il tuo piano ${formatAvailableAt(earlyUntil)}. Passa a Unlimited per guardarlo ora`
+                    ? `Episodio ${number} · ${title}: ${EARLY_LABEL_UNLIMITED.toLowerCase()} con Unlimited, per il tuo piano ${EARLY_LABEL_AFTER.toLowerCase()}, ${formatAvailableAt(earlyUntil)}. Passa a Unlimited per guardarlo ora`
                     : `Guarda stagione ${selected}, episodio ${number} · ${title}${current ? " · riprendi da dove eri rimasto" : ""}`}
                   onClick={() => onPlayEpisode(selected, number)}
                 >
@@ -280,7 +280,7 @@ export default function CinematicEpisodes({ mediaId, detail, progressItem, initi
                       {earlyActive ? (
                         <span className="dce__chip dce__chip--early" data-testid="episode-early-badge">
                           <LockRoundedIcon aria-hidden="true" />
-                          Accesso anticipato Unlimited
+                          {EARLY_LABEL_UNLIMITED}
                         </span>
                       ) : null}
                       {current ? (

@@ -46,7 +46,7 @@
     box-shadow: rgba(0, 0, 0, .45) 10px 20px 32px 0 !important;
     box-sizing: border-box !important;
     color: #fff !important;
-    background: #111 !important;
+    background: transparent !important;
     font-family: "Helvetica Neue", "Segoe UI", Roboto, Ubuntu, sans-serif !important;
   }
 
@@ -72,7 +72,7 @@
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer {
     opacity: 0 !important;
     overflow: hidden !important;
-    background: #000 !important;
+    background: transparent !important;
     transform: none !important;
     transition: opacity 420ms cubic-bezier(.4,0,.2,1) !important;
   }
@@ -90,8 +90,10 @@
     transform-origin: center center !important;
   }
 
+  /* La copertina resta opaca sotto il trailer: spegnerla in crossfade
+     produceva il fotogramma nero a metà dissolvenza. */
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard.flixit-hero-video-playing [data-testid="hero-backdrop"] {
-    opacity: 0 !important;
+    opacity: 1 !important;
   }
 
   [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard.flixit-hero-video-playing .netflix-home-video-layer {
@@ -464,5 +466,5 @@
   opacity: 1 !important;
 }
 [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard:has(.netflix-home-video-layer[data-playing="true"]) [data-testid="hero-backdrop"] {
-  opacity: 0 !important;
+  opacity: 1 !important;
 }

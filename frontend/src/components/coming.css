@@ -126,15 +126,16 @@ html body .netflix-standard-card-root:has(.resume-glass) .dg-uhd { display: none
 /* Badge accesso anticipato Unlimited sulle locandine (prime 24 ore). */
 html body .dg-early-badge {
   position: absolute; top: 8px; left: 8px; z-index: 4;
-  display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+  display: inline-flex; align-items: center; min-height: 24px; padding: 3px 10px;
+  max-width: calc(100% - 16px); line-height: 1.25;
   border-radius: 999px; font-size: 11px; font-weight: 850; letter-spacing: .02em;
   color: #1a1200; background: linear-gradient(145deg, #ffe08a, #f5b301 58%, #c47f02);
   border: 1px solid rgba(255, 224, 138, .8);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
-  pointer-events: none; white-space: nowrap;
+  pointer-events: none; white-space: normal;
 }
 html body .dg-early-badge.is-stacked { top: 40px; }
 @media (max-width: 899px) {
-  html body .dg-early-badge { top: 6px; left: 6px; height: 21px; font-size: 10px; padding: 0 8px; }
+  html body .dg-early-badge { top: 6px; left: 6px; min-height: 21px; font-size: 10px; padding: 2px 8px; max-width: calc(100% - 12px); }
   html body .dg-early-badge.is-stacked { top: 34px; }
 }

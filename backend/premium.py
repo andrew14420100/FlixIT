@@ -35,7 +35,7 @@ PAYPAL_BASE = "https://api-m.sandbox.paypal.com" if os.environ.get("PAYPAL_MODE"
 
 DEFAULT_PLANS = [
     {"id": "mensile", "name": "Mensile", "description": "Accesso completo alle sezioni Premium, rinnovo manuale ogni mese.", "price_cents": 499, "currency": "EUR", "interval": "month", "duration_days": 30, "badge": "", "features": ["Prime Visioni", "Cinema d'Autore", "Nessuna pubblicità"], "active": True, "order": 1},
-    {"id": "annuale", "name": "Annuale", "description": "12 mesi di Premium al prezzo di 8.", "price_cents": 3999, "currency": "EUR", "interval": "year", "duration_days": 365, "badge": "Più scelto", "features": ["Tutto il piano Mensile", "Risparmi il 33%", "Accesso anticipato alle novità"], "active": True, "order": 2},
+    {"id": "annuale", "name": "Annuale", "description": "12 mesi di Premium al prezzo di 8.", "price_cents": 3999, "currency": "EUR", "interval": "year", "duration_days": 365, "badge": "Più scelto", "features": ["Tutto il piano Mensile", "Novità dopo 24 ore"], "active": True, "order": 2},
     {"id": "a-vita", "name": "A vita", "description": "Un solo pagamento, Premium per sempre.", "price_cents": 9900, "currency": "EUR", "interval": "lifetime", "duration_days": None, "badge": "Per sempre", "features": ["Tutto il piano Annuale", "Nessuna scadenza", "Badge Fondatore"], "active": True, "order": 3},
 ]
 
@@ -58,28 +58,45 @@ DEFAULT_MENU = [
 ]
 
 
+# Diciture novità (testi utente, uguali ovunque): Unlimited guarda subito,
+# Base/Pro/free dopo 24 ore.
+EARLY_LABEL_UNLIMITED = "Novità subito, prime 24 ore solo per te"
+EARLY_LABEL_AFTER = "Novità dopo 24 ore"
+
+# Sconto Natale SOLO sul piano da 1 mese: Base 3,99 invece di 4,99, Pro 6,49
+# invece di 7,99, Unlimited 9,99 invece di 11,99. Le durate 3/6/12 mesi
+# restano invariate. price_cents del mensile è già il prezzo scontato (è
+# quello addebitato al checkout); compare_at_price_cents tiene l'originale
+# da mostrare barrato. Le percentuali di risparmio delle durate lunghe si
+# calcolano sul mensile scontato, quindi risultano più basse di prima.
+CHRISTMAS_PROMO_LABEL = "Sconto Natale"
+CHRISTMAS_MONTHLY_PROMO = {  # livello: (prezzo originale, prezzo Natale)
+    "base": (499, 399),
+    "pro": (799, 649),
+    "unlimited": (1199, 999),
+}
+
 # Catalogo Premium venduto sulla pagina /premium: tre livelli x quattro durate.
 # price_cents è SEMPRE il totale una tantum del periodo (checkout Stripe/PayPal),
-# mai la tariffa mensile. Sconti coerenti con il Base già in produzione
-# (4,99/mese, 19,99 per 6 mesi, 39,99 per 12): 3 mesi circa -15%, 6 e 12 mesi
-# circa -33%, totali arrotondati a ,99.
+# mai la tariffa mensile.
 PLAN_CATALOG = [
     # chiave, nome, descrizione, badge, ordine, qualità, dispositivi, pubblicità,
     # download, accesso anticipato, priorità,
     # prezzi totali per durata (1, 3, 6, 12 mesi) — mensili approvati da
-    # Andrea il 15 dicembre 2026: Base 4,99 €, Pro 7,99 €, Unlimited 11,99 €.
+    # Andrea il 15 dicembre 2026: Base 4,99 €, Pro 7,99 €, Unlimited 11,99 €,
+    # con Sconto Natale sul solo mensile (3,99 / 6,49 / 9,99 €).
     ("base", "Base", "L'essenziale per guardare tutto il catalogo doveguardarlo.", "", 10,
      "Fino a 720p", "1 dispositivo", "1 pubblicità a contenuto",
-     "Senza download", "", "Priorità livello 3",
-     (499, 1299, 1999, 3999)),
+     "Senza download", EARLY_LABEL_AFTER, "Priorità livello 3",
+     (399, 1299, 1999, 3999)),
     ("pro", "Pro", "Qualità fino a 1080p, download e nessuna pubblicità.", "Più scelto", 20,
      "Fino a 1080p", "2 dispositivi", "Senza pubblicità",
-     "Download fino a 1080p", "", "Priorità livello 2",
-     (799, 1999, 3199, 6399)),
-    ("unlimited", "Unlimited", "La massima libertà: 4K, download 4K e accesso anticipato.", "", 30,
+     "Download fino a 1080p", EARLY_LABEL_AFTER, "Priorità livello 2",
+     (649, 1999, 3199, 6399)),
+    ("unlimited", "Unlimited", "La massima libertà: 4K, download 4K e novità subito.", "", 30,
      "Fino a 4K", "Dispositivi illimitati", "Senza pubblicità",
-     "Download fino a 4K", "Accesso anticipato 24 ore ai nuovi contenuti", "Priorità livello 1",
-     (1199, 3099, 4799, 9599)),
+     "Download fino a 4K", EARLY_LABEL_UNLIMITED, "Priorità livello 1",
+     (999, 3099, 4799, 9599)),
 ]
 PLAN_DURATIONS = [
     # chiave id, etichetta, giorni, interval, mesi
@@ -126,6 +143,7 @@ def catalog_plan_docs(ts: str) -> list:
     for key, label, description, badge, order, quality, devices, ads, download, early, priority, prices in PLAN_CATALOG:
         for index, (duration_key, duration_label, days, interval, months) in enumerate(PLAN_DURATIONS):
             total = prices[index]
+            promo = CHRISTMAS_MONTHLY_PROMO.get(key) if duration_key == "mensile" else None
             docs.append({
                 "id": f"{key}-{duration_key}",
                 "name": f"{label} · {duration_label}",
@@ -144,6 +162,9 @@ def catalog_plan_docs(ts: str) -> list:
                     f"{MONTHLY_META_PREFIX}{round(total / months)}",
                 ],
                 "active": True,
+                # Sconto Natale: solo mensile, prezzo barrato + badge.
+                "compare_at_price_cents": promo[0] if promo else None,
+                "promo_label": CHRISTMAS_PROMO_LABEL if promo else "",
                 "order": order + index,
                 "createdAt": ts,
                 "updatedAt": ts,
@@ -163,7 +184,8 @@ _SPEC_PATTERNS = (
     ("devices", lambda f: f.lower() in ("1 dispositivo", "2 dispositivi", "dispositivi illimitati")),
     ("ads", lambda f: f.lower() in ("1 pubblicità a contenuto", "senza pubblicità", "nessuna pubblicità")),
     ("download", lambda f: f.lower().startswith(("download", "senza download", "nessun download"))),
-    ("early", lambda f: "accesso anticipato" in f.lower()),
+    ("early", lambda f: "accesso anticipato" in f.lower()
+     or "novità subito" in f.lower() or "novità dopo 24 ore" in f.lower()),
     ("priority", lambda f: f.lower().startswith("priorità livello")),
 )
 
@@ -178,10 +200,10 @@ def _spec_key(feature: str):
 def refresh_seeded_plan_features(plans, ts: str) -> int:
     """Allinea le specifiche dei soli piani seedati (id deterministici).
 
-    Qualità/dispositivi/pubblicità/download/accesso anticipato/priorità dei
+    Qualità/dispositivi/pubblicità/download/novità/priorità dei
     piani creati dal seeding vengono portati ai valori approvati da Andrea
     (Base 720p senza download, Pro 1080p con download 1080p, Unlimited 4K
-    con download 4K e accesso anticipato), aggiungendo le righe mancanti.
+    con download 4K e novità subito), aggiungendo le righe mancanti.
     Prezzi, nome, durata, stato attivo, meta mensile e righe libere restano
     intatti; i piani creati dall'admin (id diversi) non vengono mai toccati.
     Idempotente e sicuro a ogni avvio.
@@ -209,8 +231,8 @@ def refresh_seeded_plan_features(plans, ts: str) -> int:
                 seen.add(key)
                 new_features.append(approved[key])
             elif key:
-                # Specifica non prevista per questo piano (es. accesso
-                # anticipato su Base/Pro): via, non è un valore approvato.
+                # Specifica non prevista per questo piano: via, non è un
+                # valore approvato.
                 continue
             else:
                 new_features.append(feature)
@@ -228,6 +250,43 @@ def refresh_seeded_plan_features(plans, ts: str) -> int:
     if updated:
         logger.info(f"premium plans refresh: {updated} piani seedati aggiornati (specifiche approvate)")
     return updated
+
+def apply_christmas_monthly_promo(plans, ts: str) -> int:
+    """Sconto Natale sui piani mensili già esistenti, senza distruggere nulla.
+
+    Tocca solo i piani da 1 mese il cui prezzo è ancora il default noto del
+    livello (Base 499, Pro 799, Unlimited 1199): li porta al prezzo Natale
+    (399/649/999, quello addebitato al checkout) e registra originale
+    barrato + etichetta promo. Prezzi diversi scelti dall'admin, durate
+    3/6/12 mesi e piani già in promo restano intatti. Idempotente.
+    """
+    updated = 0
+    for plan in list(plans.find({})):
+        if _plan_duration_key(plan) != "mensile":
+            continue
+        promo = CHRISTMAS_MONTHLY_PROMO.get(_plan_tier(plan.get("name")) or "")
+        if not promo:
+            continue
+        original, christmas = promo
+        if int(plan.get("price_cents") or 0) != original:
+            continue
+        features = [
+            f"{MONTHLY_META_PREFIX}{christmas}"
+            if str(f) == f"{MONTHLY_META_PREFIX}{original}" else f
+            for f in (plan.get("features") or [])
+        ]
+        plans.update_one({"id": plan["id"]}, {"$set": {
+            "price_cents": christmas,
+            "compare_at_price_cents": original,
+            "promo_label": CHRISTMAS_PROMO_LABEL,
+            "features": features,
+            "updatedAt": ts,
+        }})
+        updated += 1
+    if updated:
+        logger.info(f"premium christmas promo: {updated} piani mensili scontati")
+    return updated
+
 
 def seed_premium_plans(plans, ts: str) -> int:
     """Crea i piani del catalogo mancanti, senza mai toccare quelli esistenti.
@@ -254,6 +313,7 @@ def seed_premium_plans(plans, ts: str) -> int:
     if created:
         logger.info(f"premium plans seeded: {created} piani del catalogo creati")
     refresh_seeded_plan_features(plans, ts)
+    apply_christmas_monthly_promo(plans, ts)
     return created
 
 
@@ -385,6 +445,8 @@ class PlanIn(BaseModel):
     features: List[str] = []
     active: bool = True
     order: int = 0
+    compare_at_price_cents: Optional[int] = None
+    promo_label: str = ""
 
 
 class PremiumGrant(BaseModel):

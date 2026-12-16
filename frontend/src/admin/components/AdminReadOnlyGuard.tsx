@@ -44,11 +44,11 @@ export default function AdminReadOnlyGuard({ editPermission, children }) {
       <Box
         sx={{
           position: 'relative',
-          '& button, & input, & textarea, & [role="button"], & .MuiSwitch-root, & .MuiSelect-select': {
+          '& button, & input, & textarea, & [role="button"], & .DgSwitch-root, & .DgSelect-select': {
             pointerEvents: 'none !important',
           },
-          '& button, & .MuiSwitch-root': { opacity: '.46 !important' },
-          '& input, & textarea, & .MuiSelect-select': { opacity: '.72 !important' },
+          '& button, & .DgSwitch-root': { opacity: '.46 !important' },
+          '& input, & textarea, & .DgSelect-select': { opacity: '.72 !important' },
         }}
       >
         {children}

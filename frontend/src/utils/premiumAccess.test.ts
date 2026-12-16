@@ -1,5 +1,8 @@
 // @ts-nocheck
-import { formatAvailableAt, isEarlyAccessActive, planEntitlements } from "./premiumAccess";
+import {
+  formatAvailableAt, isEarlyAccessActive, isSafeDownloadPath,
+  planEntitlements, requestDownload,
+} from "./premiumAccess";
 
 const premium = (plan_name) => ({ role: "user", is_premium: true, premium: { plan_name } });
 
@@ -48,4 +51,55 @@ test("accesso anticipato attivo solo fino alla scadenza", () => {
   const localNow = new Date(2026, 11, 15, 23, 0).getTime();
   const localUntil = new Date(2026, 11, 16, 21, 30).toISOString();
   expect(formatAvailableAt(localUntil, localNow)).toBe("domani alle 21:30");
+});
+
+test("solo il percorso backend firmato è un download valido", () => {
+  expect(isSafeDownloadPath("/api/premium/download/file/abc.def-123_~")).toBe(true);
+  // Mai link diretti Bunny/HLS da mostrare o copiare.
+  expect(isSafeDownloadPath("https://vz-demo.b-cdn.net/x/play_1080p.mp4")).toBe(false);
+  expect(isSafeDownloadPath("https://vz-demo.b-cdn.net/x/playlist.m3u8")).toBe(false);
+  expect(isSafeDownloadPath("/api/premium/download/file/x?y=1")).toBe(false);
+  expect(isSafeDownloadPath(null)).toBe(false);
+});
+
+test("requestDownload clicca il percorso backend senza nuova scheda", async () => {
+  const clicks = [];
+  const originalCreate = document.createElement.bind(document);
+  jest.spyOn(document, "createElement").mockImplementation((tag) => {
+    const el = originalCreate(tag);
+    if (tag === "a") el.click = () => clicks.push(el);
+    return el;
+  });
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      download_url: "/api/premium/download/file/token-monouso",
+      filename: "Film 1080p.mp4", quality_label: "1080p", height: 1080,
+      kind: "mp4", size_bytes: 123,
+    }),
+  }));
+  try {
+    const result = await requestDownload({ mediaType: "movie", tmdbId: 123 });
+    expect(clicks).toHaveLength(1);
+    expect(clicks[0].getAttribute("href")).toBe("/api/premium/download/file/token-monouso");
+    expect(clicks[0].download).toBe("Film 1080p.mp4");
+    expect(clicks[0].target).toBe("");
+    // Il token non viene restituito al chiamante: niente da mostrare/copiare.
+    expect(result).not.toHaveProperty("download_url");
+    expect(result.quality_label).toBe("1080p");
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
+
+test("requestDownload rifiuta un URL diretto Bunny/HLS dal backend", async () => {
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      url: "https://vz-demo.b-cdn.net/x/playlist.m3u8",
+      download_url: "https://vz-demo.b-cdn.net/x/playlist.m3u8",
+    }),
+  }));
+  await expect(requestDownload({ mediaType: "movie", tmdbId: 123 }))
+    .rejects.toThrow(/Download non disponibile/);
 });

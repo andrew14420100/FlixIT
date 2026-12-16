@@ -6,7 +6,7 @@
 // (startLevel), restando adattiva in discesa se la rete cala.
 // The cap is applied to ABR and manual level changes, not only to the UI.
 import Hls from "hls.js";
-import { levelWithinQualityCap, qualityClassHeight } from "src/utils/qualityClass";
+import { abrFloorMinBitrate, levelWithinQualityCap, qualityClassHeight } from "src/utils/qualityClass";
 
 const PATCH_FLAG = "__flixitPlanQualityPatched";
 const SOURCE_FLAG = "__flixitPlanStartApplied";
@@ -68,6 +68,40 @@ function bestAllowedIndex(hls, requestedIndex = null) {
   return lowest;
 }
 
+function bufferAheadSec(hls) {
+  const media = hls?.media;
+  if (!media?.buffered) return 0;
+  const now = Number(media.currentTime) || 0;
+  let ahead = 0;
+  try {
+    for (let i = 0; i < media.buffered.length; i += 1) {
+      if (media.buffered.start(i) <= now + 0.2 && media.buffered.end(i) > now) {
+        ahead = Math.max(ahead, media.buffered.end(i) - now);
+      }
+    }
+  } catch {}
+  return ahead;
+}
+
+// Pavimento ABR condizionato: con banda e buffer sani l'ABR non scende
+// sotto il gradino inferiore al massimo del piano (vedi abrFloorMinBitrate).
+// La scelta manuale dell'utente non viene mai scavalcata.
+function updateAbrFloor(hls) {
+  if (!hls?.config) return;
+  let next = 0;
+  if (!hls.__dgTrailer && !hls.__flixitManualQuality && hls.levels?.length) {
+    next = abrFloorMinBitrate(
+      hls.levels,
+      bestAllowedIndex(hls),
+      Number(hls.bandwidthEstimate) || 0,
+      bufferAheadSec(hls),
+      Boolean(hls.__flixitAbrFloored),
+    );
+  }
+  hls.__flixitAbrFloored = next > 0;
+  if (hls.config.minAutoBitrate !== next) hls.config.minAutoBitrate = next;
+}
+
 function applyCap(hls) {
   if (!hls) return;
   const levels = Array.isArray(hls.levels) ? hls.levels : [];
@@ -102,6 +136,13 @@ function applyCap(hls) {
   // dal frammento successivo sale al massimo ora consentito. Una scelta
   // manuale più bassa dell'utente non viene mai scavalcata.
   const previousCap = hls.__flixitAppliedCap;
+  // Tetto cambiato (login/logout/piano riconosciuto): il pavimento ABR del
+  // vecchio piano potrebbe stare sopra il nuovo tetto, va azzerato subito;
+  // si riattiva da solo al prossimo frammento se banda e buffer lo reggono.
+  if (previousCap !== undefined && cap !== previousCap) {
+    hls.__flixitAbrFloored = false;
+    if (hls.config) hls.config.minAutoBitrate = 0;
+  }
   const capRaised = previousCap !== undefined
     && (cap === 0 ? previousCap !== 0 : previousCap !== 0 && cap > previousCap);
   if (capRaised && !hls.__flixitManualQuality && allowed >= 0) {
@@ -181,6 +222,8 @@ if (!Hls.prototype[PATCH_FLAG]) {
     this[SOURCE_FLAG] = false;
     this.__flixitManualQuality = false;
     this.__flixitAppliedCap = undefined;
+    this.__flixitAbrFloored = false;
+    if (this.config) this.config.minAutoBitrate = 0;
     INSTANCES.add(this);
     if (!this.__flixitPlanManifestHook && typeof this.on === "function") {
       this.__flixitPlanManifestHook = true;
@@ -195,6 +238,9 @@ if (!Hls.prototype[PATCH_FLAG]) {
           this[SOURCE_FLAG] = true;
         }
       });
+      // A ogni frammento in buffer rivaluta il pavimento ABR con la banda
+      // misurata e il buffer reale (mai la stima iniziale ottimistica).
+      this.on(Hls.Events.FRAG_BUFFERED, () => updateAbrFloor(this));
     }
     return originalLoadSource.call(this, url);
   };

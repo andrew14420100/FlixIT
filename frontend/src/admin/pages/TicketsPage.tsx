@@ -58,7 +58,7 @@ const TicketsPage: React.FC = () => {
           })}
         </Box>
         <TextField size="small" placeholder="Cerca oggetto o email" value={q} onChange={(e) => setQ(e.target.value)} inputProps={{ 'data-testid': 'tickets-search-input' }}
-          InputProps={{ startAdornment: <SearchIcon sx={{ color: 'grey.600', mr: 1, fontSize: 20 }} /> }} sx={{ '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.04)', borderRadius: 2 } }} />
+          InputProps={{ startAdornment: <SearchIcon sx={{ color: 'grey.600', mr: 1, fontSize: 20 }} /> }} sx={{ '& .DgOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.04)', borderRadius: 2 } }} />
 
         <Box data-testid="admin-tickets-list" sx={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.8, pr: 0.3 }}>
           {!data ? <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={26} sx={{ color: '#e50914' }} /></Box>
@@ -86,7 +86,7 @@ const TicketsPage: React.FC = () => {
           <TicketThread key={selected} ticketId={selected} token={localStorage.getItem('admin_token')} mine="admin" endpoint="/api/admin/tickets" categories={data?.categories || []} onChanged={load}
             extraHeader={(ticket) => (
               <Select size="small" value={ticket.status} onChange={(e) => setTicketStatus(ticket.id, e.target.value)} data-testid="admin-ticket-status-select"
-                sx={{ fontSize: 13, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.05)', color: '#fff', '& .MuiSelect-select': { py: 0.7 } }}>
+                sx={{ fontSize: 13, borderRadius: 2, bgcolor: 'rgba(255,255,255,0.05)', color: '#fff', '& .DgSelect-select': { py: 0.7 } }}>
                 {Object.entries(STATUS_META).map(([k, m]) => <MenuItem key={k} value={k}>{m.label}</MenuItem>)}
               </Select>
             )} />
