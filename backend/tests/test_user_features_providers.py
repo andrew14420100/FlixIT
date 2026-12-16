@@ -6,7 +6,7 @@ Netflix. I canali («HBO Max Amazon Channel») e i vecchi nomi («Disney Plus»,
 «Max») devono confluire nella piattaforma canonica, e l'id TMDB noto vince
 sul nome.
 """
-from services.user_features import platform_name, provider_platform
+from services.user_features import KNOWN_PLATFORMS, platform_name, provider_platform
 
 
 def test_piani_con_pubblicita_confluiscono_nella_piattaforma():
@@ -31,3 +31,8 @@ def test_id_tmdb_vince_sul_nome():
     assert provider_platform({"provider_id": 1796, "provider_name": "Netflix basic with Ads"}) == "Netflix"
     # Id sconosciuto (canale/variante): decide il nome normalizzato.
     assert provider_platform({"provider_id": 99999, "provider_name": "HBO Max Amazon Channel"}) == "HBO Max"
+
+
+def test_solo_piattaforme_canoniche_note():
+    assert {"Netflix", "TIMVISION", "HBO Max", "NOW", "Paramount+", "Sky Go"} <= KNOWN_PLATFORMS
+    assert provider_platform({"provider_id": 99998, "provider_name": "Provider Sconosciuto"}) not in KNOWN_PLATFORMS
