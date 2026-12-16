@@ -36,7 +36,7 @@ jobs:
           - { codice: ramo, profilo: rampa, durata: 0, crawler: 0.5, utenti: 0, rampa: "90:2,90:5,90:10,90:20,90:35,120:2" }
     services:
       mongo:
-        image: mongo:7
+        image: public.ecr.aws/docker/library/mongo:7
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
