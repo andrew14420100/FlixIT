@@ -1,0 +1,221 @@
+/* Dropdown profilo: vetro scuro con accento rosso, come la home.
+   Poche voci, icone outline monocrome senza riquadri colorati.
+   Selettori con .lh-menu--profile per vincere sulle regole generiche
+   di liquid-header.css senza doverle riscrivere. */
+
+.lh-pop.lh-menu.lh-menu--profile {
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  border-radius: 24px;
+  gap: 4px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(229, 9, 20, 0.16), transparent 55%),
+    linear-gradient(165deg, rgba(24, 24, 30, 0.92), rgba(12, 12, 16, 0.94)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 32px 80px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Testata identità: solo chi sei, nessuna azione duplicata. */
+.lh-menu--profile .pm-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 12px;
+}
+.lh-menu--profile .pm-avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  padding: 2px;
+  border: 1.5px solid rgba(229, 9, 20, 0.65);
+  background: rgba(255, 255, 255, 0.06);
+}
+.lh-menu--profile .pm-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #222;
+}
+.lh-menu--profile .pm-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.lh-menu--profile .pm-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lh-menu--profile .pm-email {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lh-menu--profile .pm-badge {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 90, 99, 0.4);
+  background: rgba(229, 9, 20, 0.16);
+  color: #ff8a91;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Voci: una colonna pulita, niente gruppi in stile iOS. */
+.lh-menu--profile .pm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lh-menu--profile .pm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.lh-menu--profile .pm-row:hover,
+.lh-menu--profile .pm-row:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+  outline: 0;
+}
+.lh-menu--profile .pm-row:focus-visible {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.lh-menu--profile .pm-row:active {
+  background: rgba(255, 255, 255, 0.12);
+}
+.lh-menu--profile .pm-icon {
+  flex: none;
+  width: 24px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.72);
+  transition: color 0.18s ease;
+}
+.lh-menu--profile .pm-icon svg {
+  font-size: 22px;
+}
+.lh-menu--profile .pm-row:hover .pm-icon,
+.lh-menu--profile .pm-row:focus-visible .pm-icon {
+  color: #fff;
+}
+.lh-menu--profile .pm-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.lh-menu--profile .pm-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.lh-menu--profile .pm-hint {
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Premium: l'unica voce in evidenza, vetro rosso come gli accenti home. */
+.lh-menu--profile .pm-row--premium {
+  margin-bottom: 6px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-color: rgba(255, 90, 99, 0.32);
+  background: linear-gradient(135deg, rgba(229, 9, 20, 0.3), rgba(229, 9, 20, 0.1));
+}
+.lh-menu--profile .pm-row--premium:hover,
+.lh-menu--profile .pm-row--premium:focus-visible {
+  background: linear-gradient(135deg, rgba(229, 9, 20, 0.4), rgba(229, 9, 20, 0.16));
+}
+.lh-menu--profile .pm-row--premium .pm-icon {
+  color: #ff8a91;
+}
+.lh-menu--profile .pm-row--premium:hover .pm-icon {
+  color: #ffb3b8;
+}
+.lh-menu--profile .pm-row--premium .pm-label {
+  font-weight: 700;
+}
+.lh-menu--profile .pm-row--premium .pm-hint {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Esci: separato, stessa geometria delle altre voci. */
+.lh-menu--profile .pm-foot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.lh-menu--profile .pm-row--logout {
+  color: #ff8a91;
+}
+.lh-menu--profile .pm-row--logout .pm-icon {
+  color: #ff8a91;
+}
+.lh-menu--profile .pm-row--logout:hover,
+.lh-menu--profile .pm-row--logout:focus-visible {
+  background: rgba(229, 9, 20, 0.14);
+}
+.lh-menu--profile .pm-row--logout:hover .pm-icon {
+  color: #ffb3b8;
+}
+
+/* Telefono: stessa gerarchia, bersagli tattili pieni, niente sfocatura
+   costosa (fondo quasi pieno, a vista identico). */
+@media (max-width: 899px) {
+  .lh-pop.lh-menu.lh-menu--profile {
+    width: min(320px, calc(100vw - 24px));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(229, 9, 20, 0.16), transparent 55%),
+      linear-gradient(165deg, rgba(22, 22, 28, 0.98), rgba(12, 12, 16, 0.99)) !important;
+  }
+  .lh-menu--profile .pm-row {
+    min-height: 50px;
+  }
+  .lh-menu--profile .pm-avatar {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lh-menu--profile .pm-row,
+  .lh-menu--profile .pm-icon {
+    transition: none;
+  }
+}

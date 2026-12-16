@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { activeNavIndex, isHeroRoute } from "./navActive";
+import { activeNavIndex, isHeroRoute, mobileNavItems } from "./navActive";
 
 const MENU = [
   { id: "home", path: "/" },
@@ -64,5 +64,34 @@ describe("isHeroRoute", () => {
     expect(isHeroRoute("/piattaforme")).toBe(false);
     expect(isHeroRoute("/privacy")).toBe(false);
     expect(isHeroRoute("/account")).toBe(false);
+  });
+});
+
+describe("mobileNavItems", () => {
+  it("Richiedi tra le voci principali, Premium ultimo, etichette corte", () => {
+    const menu = [
+      { id: "home", name: "Home", path: "/" },
+      { id: "film", name: "Film", path: "/film" },
+      { id: "serie", name: "Serie TV", path: "/serie-tv" },
+      { id: "premium", name: "Premium", path: "/premium" },
+      { id: "catalogo", name: "Catalogo", path: "/archivio" },
+      { id: "richiedi", name: "Richiedi un titolo", path: "/richiedi-un-titolo" },
+    ];
+    const items = mobileNavItems(menu);
+    expect(items.map((i) => i.id)).toEqual(["home", "film", "serie", "catalogo", "richiedi", "premium"]);
+    expect(items.map((i) => i.shortLabel)).toEqual(["Home", "Film", "Serie", "Catalogo", "Richiedi", "Premium"]);
+    // Etichetta intera conservata per aria-label/burger.
+    expect(items[4].name).toBe("Richiedi un titolo");
+  });
+
+  it("voci extra dopo le principali, nascoste escluse", () => {
+    const items = mobileNavItems([
+      { id: "extra", name: "Extra", path: "/extra" },
+      { id: "richiedi", name: "Richiedi un titolo", path: "/richiedi-un-titolo" },
+      { id: "home", name: "Home", path: "/" },
+      { id: "off", name: "Off", path: "/off", visible: false },
+    ]);
+    expect(items.map((i) => i.id)).toEqual(["home", "richiedi", "extra"]);
+    expect(mobileNavItems(null)).toEqual([]);
   });
 });

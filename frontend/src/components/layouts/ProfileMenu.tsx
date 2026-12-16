@@ -1,55 +1,86 @@
 // @ts-nocheck
-import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
-import { openMyPlatforms } from "src/components/myPlatforms/MyPlatforms";
 import Popover from "@mui/material/Popover";
-import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import BookmarkRoundedIcon from "@mui/icons-material/BookmarkRounded";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
-import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
-import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
-import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
-import { openWelcome } from "src/components/WelcomeDialog";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
+import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
+import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
+import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import { premiumLabel } from "src/hooks/useCurrentUser";
 import { openAdminPanel } from "src/utils/adminSession";
-import { latestVisibleVersion, openReleaseNotes } from "src/config/release";
+import "./profile-menu.css";
 
-const ROWS = [
-  { id: "account", label: "Il mio account", hint: "Profilo, avatar, password", Icon: PersonRoundedIcon, color: "#0a84ff", to: "/account" },
-  { id: "my-list", label: "La mia lista", hint: "Titoli salvati", Icon: BookmarkRoundedIcon, color: "#ff375f", to: "/account?section=list" },
-  { id: "continue", label: "Continua a guardare", hint: "Riprendi da dove eri", Icon: PlayArrowRoundedIcon, color: "#ff9f0a", to: "/account?section=watching" },
-  { id: "subscription", label: "Abbonamento", hint: "Stato Premium e pagamenti", Icon: WorkspacePremiumRoundedIcon, color: "#c9932e", to: "/account?section=subscription" },
-  { id: "platforms", label: "Le mie piattaforme", hint: "Abbonamenti e avvisi su Telegram", Icon: TuneRoundedIcon, color: "#30d158", platforms: true },
-  { id: "guide", label: "Guida al sito", hint: "Funzioni, pagine e account", Icon: MenuBookRoundedIcon, color: "#e5193f", guide: true },
-];
+/**
+ * Voci del dropdown profilo: solo quelle importanti e reali.
+ * - Premium compare una volta sola, come azione principale (mai banner +
+ *   riga "Abbonamento" duplicati). Per admin/superadmin non serve: hanno
+ *   Premium illimitato e il badge in testata lo dice già.
+ * - Niente "Gestisci" (= Account), Continua a guardare, Le mie piattaforme,
+ *   Guida o versione: hanno già il loro posto altrove (home, pillola
+ *   piattaforme, menu mobile, campanella novità).
+ */
+export function profileMenuItems(user) {
+  const isAdmin = Boolean(user?.is_admin);
+  const items = [];
 
-function Row({ id, label, hint, Icon, color, onClick }) {
-  return (
-    <button type="button" className="lh-acc__row" onClick={onClick} data-testid={"menu-" + id}>
-      <span className="lh-acc__tile" style={{ background: color }}><Icon /></span>
-      <span className="lh-acc__text">
-        <span className="lh-acc__label">{label}</span>
-        {hint ? <span className="lh-acc__hint">{hint}</span> : null}
-      </span>
-      <ChevronRightRoundedIcon className="lh-acc__chev" />
-    </button>
+  if (!isAdmin) {
+    items.push(
+      user?.is_premium
+        ? {
+            id: "premium",
+            testId: "profile-menu-premium-status",
+            label: "Premium",
+            hint: premiumLabel(user),
+            Icon: WorkspacePremiumOutlinedIcon,
+            to: "/account?section=subscription",
+            primary: true,
+          }
+        : {
+            id: "premium",
+            testId: "menu-upgrade",
+            label: "Passa a Premium",
+            hint: "Piani e vantaggi",
+            Icon: WorkspacePremiumOutlinedIcon,
+            to: "/premium",
+            primary: true,
+          }
+    );
+  }
+
+  items.push(
+    { id: "account", label: "Account", Icon: PersonOutlineIcon, to: "/account" },
+    { id: "my-list", label: "La mia lista", Icon: BookmarkBorderIcon, to: "/account?section=list" },
+    { id: "settings", label: "Impostazioni", Icon: SettingsOutlinedIcon, to: "/account?section=settings" }
   );
+
+  if (isAdmin) {
+    items.push({
+      id: "admin",
+      label: "Pannello admin",
+      Icon: AdminPanelSettingsOutlinedIcon,
+      admin: true,
+    });
+  }
+
+  return items;
+}
+
+/** Badge ruolo in testata: solo per chi amministra (per gli altri lo stato
+ *  Premium è già la voce principale del menu, niente doppioni). */
+export function profileRoleBadge(user) {
+  if (user?.role === "superadmin") return "Superadmin";
+  if (user?.is_admin) return "Admin";
+  return null;
 }
 
 export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNavigate, onLogout }) {
-  const isPremium = Boolean(user?.is_premium);
-  const canUpgrade = !isPremium && user?.role !== "superadmin";
-  const version = latestVisibleVersion();
+  const items = profileMenuItems(user);
+  const badge = profileRoleBadge(user);
 
   const goAdmin = () => {
     onClose();
     openAdminPanel();
   };
-
-  const rows = user?.is_admin
-    ? ROWS.concat([{ id: "admin", label: "Pannello admin", hint: user.role === "superadmin" ? "Superadmin" : "Amministratore", Icon: AdminPanelSettingsRoundedIcon, color: "#8e5cf7", admin: true }])
-    : ROWS;
 
   return (
     <Popover
@@ -60,48 +91,46 @@ export default function ProfileMenu({ anchorEl, onClose, user, avatarImage, onNa
       transformOrigin={{ vertical: "top", horizontal: "right" }}
       transitionDuration={{ enter: 0, exit: 280 }}
       TransitionProps={{ onEnter: (node) => node?.classList?.remove("lh-pop--out"), onExit: (node) => node?.classList?.add("lh-pop--out") }}
-      PaperProps={{ className: "lh-pop lh-menu", "data-testid": "profile-menu", "aria-label": "Account" }}
+      PaperProps={{ className: "lh-pop lh-menu lh-menu--profile", "data-testid": "profile-menu", "aria-label": "Account" }}
     >
-      <div className="lh-acc__head lh-mi" data-testid="profile-menu-header">
-        <span className="lh-acc__avatar"><img src={avatarImage} alt="" /></span>
-        <span className="lh-acc__who">
-          <span className="lh-acc__name" data-testid="profile-menu-name">{user?.name || "Profilo"}</span>
-          <span className="lh-acc__email" data-testid="profile-menu-email">{user?.email || ""}</span>
+      <div className="pm-head lh-mi" data-testid="profile-menu-header">
+        <span className="pm-avatar"><img src={avatarImage} alt="" /></span>
+        <span className="pm-who">
+          <span className="pm-name" data-testid="profile-menu-name">{user?.name || "Profilo"}</span>
+          {user?.email ? (
+            <span className="pm-email" data-testid="profile-menu-email">{user.email}</span>
+          ) : null}
         </span>
-        <button type="button" className="lh-acc__manage" onClick={() => onNavigate("/account")} data-testid="menu-manage">Gestisci</button>
+        {badge ? <span className="pm-badge" data-testid="profile-menu-badge">{badge}</span> : null}
       </div>
 
-      {canUpgrade ? (
-        <button type="button" className="lh-acc__premium lh-mi" style={{ animationDelay: ".06s" }} onClick={() => onNavigate("/premium")} data-testid="menu-upgrade">
-          <span className="lh-acc__crown"><WorkspacePremiumRoundedIcon /></span>
-          <span className="lh-acc__text">
-            <span className="lh-acc__ptitle">Passa a Premium</span>
-            <span className="lh-acc__psub">Sblocca le sezioni esclusive</span>
-          </span>
-          <span className="lh-acc__cta">Scopri</span>
-        </button>
-      ) : (
-        <button type="button" className="lh-acc__status lh-mi" style={{ animationDelay: ".06s" }} onClick={() => onNavigate("/account?section=subscription")} data-testid="profile-menu-premium-status">
-          <WorkspacePremiumRoundedIcon />
-          <span>{premiumLabel(user)}</span>
-        </button>
-      )}
+      <nav className="pm-list" aria-label="Menu account">
+        {items.map((item, index) => {
+          const Icon = item.Icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={"pm-row lh-mi" + (item.primary ? " pm-row--premium" : "")}
+              style={{ animationDelay: 0.04 + index * 0.04 + "s" }}
+              onClick={() => (item.admin ? goAdmin() : onNavigate(item.to))}
+              data-testid={item.testId || "menu-" + item.id}
+            >
+              <span className="pm-icon" aria-hidden="true"><Icon /></span>
+              <span className="pm-text">
+                <span className="pm-label">{item.label}</span>
+                {item.hint ? <span className="pm-hint">{item.hint}</span> : null}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
 
-      <div className="lh-acc__group lh-mi" style={{ animationDelay: ".12s" }}>
-        {rows.map((row) => (
-          <Row key={row.id} {...row} onClick={() => (row.admin ? goAdmin() : row.guide ? (onClose(), openWelcome()) : row.platforms ? (onClose(), openMyPlatforms()) : onNavigate(row.to))} />
-        ))}
-      </div>
-
-      <div className="lh-acc__foot lh-mi" style={{ animationDelay: ".18s" }}>
-        <button type="button" className="lh-acc__logout" onClick={onLogout} data-testid="menu-logout">
-          <LogoutRoundedIcon />Esci
+      <div className="pm-foot lh-mi" style={{ animationDelay: 0.04 + items.length * 0.04 + "s" }}>
+        <button type="button" className="pm-row pm-row--logout" onClick={onLogout} data-testid="menu-logout">
+          <span className="pm-icon" aria-hidden="true"><LogoutOutlinedIcon /></span>
+          <span className="pm-text"><span className="pm-label">Esci</span></span>
         </button>
-        {version ? (
-          <button type="button" className="lh-acc__ver" onClick={() => { onClose(); openReleaseNotes(version); }} data-testid="menu-version">
-            {"doveguardarlo " + version}
-          </button>
-        ) : null}
       </div>
     </Popover>
   );

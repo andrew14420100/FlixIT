@@ -174,19 +174,17 @@
     transition: opacity .25s ease, transform .3s ease;
   }
 
+  /* Tutte le voci principali entrano senza scorrere: barra a tutta
+     larghezza, voci a fette uguali, etichette corte (Richiedi, Serie). */
   html:root body nav.dgb .dgb__bar {
-    display: inline-flex !important;
+    display: flex !important;
     pointer-events: auto;
+    width: 100%;
     max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: hidden;
     padding: 5px;
     gap: 0;
     background: rgba(18, 18, 22, .72);
-  }
-
-  html:root body nav.dgb .dgb__bar::-webkit-scrollbar {
-    display: none;
   }
 
   html:root body nav.dgb .dgb__ind {
@@ -208,12 +206,36 @@
 
   html:root body nav.dgb .lh-nav__link {
     transition: color .3s ease, transform .2s ease;
-    padding: 0 clamp(9px, 2.9vw, 14px);
-    font-size: clamp(13px, 3.6vw, 14.5px);
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 0 2px;
+    font-size: clamp(11.5px, 3.4vw, 13.5px);
+    letter-spacing: -.01em;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     user-select: none;
   }
+
+  html:root body nav.dgb .dgb__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Gerarchia: «Richiedi» è l'azione (puntino rosso), Premium è oro. */
+  html:root body nav.dgb .lh-nav__link.is-richiedi:not(.is-active) { color: #ffb3b9; }
+  html:root body nav.dgb .lh-nav__link.is-richiedi .dgb__label::before {
+    content: "";
+    display: inline-block;
+    width: 5px; height: 5px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: #e50914;
+    vertical-align: 2px;
+  }
+  html:root body nav.dgb .lh-nav__link.is-premium:not(.is-active) { color: #f5c518; }
 
   /* ---------- Hero in evidenza ---------- */
   .dgh {
@@ -640,7 +662,6 @@
   html:root body nav.dgb .dgb__bar {
     background: rgba(16, 16, 21, .97) !important;
     border-color: rgba(255, 255, 255, .16);
-    scroll-padding-inline: 6px;
   }
   html:root body nav.dgb .lh-nav__link { color: rgba(255, 255, 255, .88); }
   html:root body nav.dgb .lh-nav__link.is-active { color: #0a0a0a; }

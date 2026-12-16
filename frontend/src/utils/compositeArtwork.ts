@@ -89,12 +89,14 @@ async function buildComposite(backdropUrl, logoUrl) {
   return blob ? URL.createObjectURL(blob) : null;
 }
 
-const BADGE_VERSION = "appena-aggiunto-v2-discreto";
+const BADGE_VERSION = "appena-aggiunto-v3-gerarchia";
 
 export function badgePlacement(canvasWidth, canvasHeight, stacked = false) {
-  // Discreto nell'angolo: circa l'8% della larghezza poster, niente alone.
+  // Secondario e discreto nell'angolo, ma leggibile sul telefono: poster
+  // mostrato ~164 px da canvas 500 => badge ~20 px, testo ~9,5 px (la
+  // qualità HTML resta più grande: 23 px). Niente alone.
   const margin = Math.round(canvasWidth * 0.035);
-  const height = Math.round(canvasWidth * (canvasHeight > canvasWidth ? 0.082 : 0.06));
+  const height = Math.round(canvasWidth * (canvasHeight > canvasWidth ? 0.125 : 0.075));
   return { x: margin, y: stacked ? margin + height + Math.round(canvasWidth * 0.03) : margin, height };
 }
 

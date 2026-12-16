@@ -6,7 +6,7 @@ import "./coming.css";
 import RecentlyAddedBadge from "./RecentlyAddedBadge";
 import { isRecentlyAdded, parseAddedAt, RECENTLY_ADDED_DAYS } from "src/utils/recentlyAdded";
 import { badgedCoverUrl } from "src/utils/compositeArtwork";
-import { EARLY_LABEL_UNLIMITED, isEarlyAccessActive } from "src/utils/premiumAccess";
+import { EARLY_BADGE_LABEL, EARLY_LABEL_UNLIMITED, isEarlyAccessActive } from "src/utils/premiumAccess";
 
 interface Props {
   imageUrl?: string | null;
@@ -153,13 +153,18 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     const timer = window.setTimeout(() => setRecent(false), Math.min(msLeft, 2147483647));
     return () => window.clearTimeout(timer);
   }, [addedAt]);
+  // Gerarchia badge: la qualità reale è l'informazione principale, la
+  // novità è secondaria. In anteprima Unlimited il badge breve «Solo
+  // Unlimited» sostituisce «Appena aggiunto»: mai entrambi sulla card.
+  const earlyActive = isEarlyAccessActive(earlyUntil);
+  const showRecent = recent && !earlyActive;
   const [badgedSrc, setBadgedSrc] = useState(null);
   const [badgeFailed, setBadgeFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     setBadgedSrc(null);
     setBadgeFailed(false);
-    if (near && recent && src) {
+    if (near && showRecent && src) {
       const source = tmdbSized(src, portrait ? "w500" : "w780") || src;
       badgedCoverUrl(source, portrait, !!comingBadge).then((url) => {
         if (cancelled) return;
@@ -168,7 +173,7 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
       });
     }
     return () => { cancelled = true; };
-  }, [near, recent, src, portrait, comingBadge]);
+  }, [near, showRecent, src, portrait, comingBadge]);
 
   useEffect(() => {
     const img = imgRef.current;
@@ -207,8 +212,8 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
     >
       <a
         href={href}
-        aria-label={title + (recent ? ", appena aggiunto" : "")
-          + (isEarlyAccessActive(earlyUntil) ? ", " + EARLY_LABEL_UNLIMITED.toLowerCase() : "")}
+        aria-label={title + (showRecent ? ", appena aggiunto" : "")
+          + (earlyActive ? ", " + EARLY_LABEL_UNLIMITED.toLowerCase() : "")}
         data-uia="standard-card"
         className="netflix-standard-card-link"
         onClick={onClick}
@@ -262,21 +267,26 @@ const NetflixStandardCard = forwardRef<HTMLDivElement, Props>(function NetflixSt
               </div>
             ) : null}
 
-            {recent && badgeFailed ? (
+            {showRecent && badgeFailed ? (
               <RecentlyAddedBadge addedAt={addedAt} stacked={!!comingBadge} />
             ) : null}
 
-            {isEarlyAccessActive(earlyUntil) ? (
+            {earlyActive ? (
               <span
-                className={"dg-early-badge" + (recent || comingBadge ? " is-stacked" : "")}
+                className={"dg-early-badge" + (comingBadge ? " is-stacked" : "")}
                 data-testid="early-access-badge"
+                title={EARLY_LABEL_UNLIMITED}
               >
-                {EARLY_LABEL_UNLIMITED}
+                {EARLY_BADGE_LABEL}
               </span>
             ) : null}
 
             {mark}
-            {heightLabel ? <span className="dg-uhd" title="Risoluzione massima disponibile">{heightLabel === 2160 ? "4K UHD" : heightLabel + "p"}</span> : null}
+            {heightLabel ? (
+              <span className="dg-uhd" data-testid="quality-badge" title="Risoluzione massima disponibile">
+                {heightLabel === 2160 ? <><b>4K</b><small>UHD</small></> : heightLabel + "p"}
+              </span>
+            ) : null}
             {watch && percent > 0 && (
               <>
               <div className="resume-glass">
