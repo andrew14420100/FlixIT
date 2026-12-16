@@ -1,15 +1,75 @@
 import { heroWarmUrls } from "src/utils/heroImage";
-// Netflix-style illustrated profile avatars (ids match the legacy color ids stored in profileImage)
-export const AVATARS = [
-  { id: "red", label: "Mostro", src: "/avatars/red.webp", color: "#e50914" },
-  { id: "blue", label: "Robot", src: "/avatars/blue.webp", color: "#0071eb" },
-  { id: "green", label: "Alieno", src: "/avatars/green.webp", color: "#2bb535" },
-  { id: "yellow", label: "Gatto", src: "/avatars/yellow.webp", color: "#f5c518" },
-  { id: "purple", label: "Ninja", src: "/avatars/purple.webp", color: "#8b5cf6" },
-  { id: "orange", label: "Volpe", src: "/avatars/orange.webp", color: "#f97316" },
-  { id: "pink", label: "Panda", src: "/avatars/pink.webp", color: "#ec4899" },
-  { id: "teal", label: "Astronauta", src: "/avatars/teal.webp", color: "#14b8a6" },
+
+/**
+ * Catalogo avatar profilo (48 icone): 8 classiche storiche (id colore già
+ * salvati sugli account) + 40 nuove originali SVG generate da
+ * scripts/generate_profile_avatars.py. Gli id devono restare allineati con
+ * backend/services/profile.py, che li valida al salvataggio.
+ */
+export type ProfileAvatar = { id: string; label: string; src: string; color: string; category: string };
+
+const svg = (id: string, label: string, category: string, color: string): ProfileAvatar => ({
+  id, label, category, color, src: `/avatars/${id}.svg`,
+});
+
+export const AVATARS: ProfileAvatar[] = [
+  { id: "red", label: "Mostro", src: "/avatars/red.webp", color: "#e50914", category: "Classici" },
+  { id: "blue", label: "Robot", src: "/avatars/blue.webp", color: "#0071eb", category: "Classici" },
+  { id: "green", label: "Alieno", src: "/avatars/green.webp", color: "#2bb535", category: "Classici" },
+  { id: "yellow", label: "Gatto", src: "/avatars/yellow.webp", color: "#f5c518", category: "Classici" },
+  { id: "purple", label: "Ninja", src: "/avatars/purple.webp", color: "#8b5cf6", category: "Classici" },
+  { id: "orange", label: "Volpe", src: "/avatars/orange.webp", color: "#f97316", category: "Classici" },
+  { id: "pink", label: "Panda", src: "/avatars/pink.webp", color: "#ec4899", category: "Classici" },
+  { id: "teal", label: "Astronauta", src: "/avatars/teal.webp", color: "#14b8a6", category: "Classici" },
+  svg("gufo", "Gufo", "Animali", "#312e81"),
+  svg("coniglio", "Coniglio", "Animali", "#f472b6"),
+  svg("orso", "Orso", "Animali", "#78350f"),
+  svg("rana", "Rana", "Animali", "#14532d"),
+  svg("pinguino", "Pinguino", "Animali", "#0c4a6e"),
+  svg("leone", "Leone", "Animali", "#f59e0b"),
+  svg("tigre", "Tigre", "Animali", "#7c2d12"),
+  svg("koala", "Koala", "Animali", "#475569"),
+  svg("scimmia", "Scimmia", "Animali", "#365314"),
+  svg("cane", "Cane", "Animali", "#1d4ed8"),
+  svg("maialino", "Maialino", "Animali", "#fb7185"),
+  svg("elefante", "Elefante", "Animali", "#6366f1"),
+  svg("giraffa", "Giraffa", "Animali", "#f59e0b"),
+  svg("zebra", "Zebra", "Animali", "#27272a"),
+  svg("bradipo", "Bradipo", "Animali", "#134e4a"),
+  svg("procione", "Procione", "Animali", "#111827"),
+  svg("polpo", "Polpo", "Mare", "#701a75"),
+  svg("balena", "Balena", "Mare", "#0369a1"),
+  svg("tartaruga", "Tartaruga", "Mare", "#065f46"),
+  svg("squalo", "Squalo", "Mare", "#155e75"),
+  svg("granchio", "Granchio", "Mare", "#991b1b"),
+  svg("medusa", "Medusa", "Mare", "#155e75"),
+  svg("cavalluccio", "Cavalluccio", "Mare", "#a16207"),
+  svg("foca", "Foca", "Mare", "#334155"),
+  svg("drago", "Drago", "Personaggi", "#7f1d1d"),
+  svg("unicorno", "Unicorno", "Personaggi", "#a21caf"),
+  svg("fantasma", "Fantasma", "Personaggi", "#1e293b"),
+  svg("dinosauro", "Dinosauro", "Personaggi", "#166534"),
+  svg("mago", "Mago", "Personaggi", "#4c1d95"),
+  svg("supereroe", "Supereroe", "Personaggi", "#b91c1c"),
+  svg("pirata", "Pirata", "Personaggi", "#0f766e"),
+  svg("robot-oro", "Robot d'oro", "Personaggi", "#713f12"),
+  svg("marziano", "Marziano", "Spazio", "#052e16"),
+  svg("cosmonauta", "Cosmonauta", "Spazio", "#1e3a8a"),
+  svg("pianeta", "Pianeta", "Spazio", "#581c87"),
+  svg("stella", "Stella", "Spazio", "#172554"),
+  svg("luna", "Luna", "Spazio", "#111827"),
+  svg("sole", "Sole", "Spazio", "#0369a1"),
+  svg("cometa", "Cometa", "Spazio", "#164e63"),
+  svg("razzo", "Razzo", "Spazio", "#7f1d1d"),
 ];
+
+export const AVATAR_CATEGORIES = ["Tutti", ...Array.from(new Set(AVATARS.map((a) => a.category)))];
+
+export const avatarById = (profileImage?: string | null): ProfileAvatar | null =>
+  AVATARS.find((a) => a.id === profileImage) || null;
+
+/** Colore ambientale dell'avatar scelto (hero account/onboarding). */
+export const avatarColor = (profileImage?: string | null) => avatarById(profileImage)?.color || "#e50914";
 
 export const DEFAULT_AVATAR = "/avatars/default.webp";
 

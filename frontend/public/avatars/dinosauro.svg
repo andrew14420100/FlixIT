@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Dinosauro">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#166534"/><stop offset="1" stop-color="#052e16"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#g)"/>
+<circle cx="28" cy="36" r="5" fill="#ffffff" opacity="0.16"/><circle cx="64" cy="20" r="5" fill="#ffffff" opacity="0.16"/><circle cx="196" cy="30" r="5" fill="#ffffff" opacity="0.16"/><circle cx="216" cy="78" r="5" fill="#ffffff" opacity="0.16"/><circle cx="24" cy="150" r="5" fill="#ffffff" opacity="0.16"/><circle cx="212" cy="168" r="5" fill="#ffffff" opacity="0.16"/><circle cx="52" cy="214" r="5" fill="#ffffff" opacity="0.16"/><circle cx="188" cy="216" r="5" fill="#ffffff" opacity="0.16"/><circle cx="120" cy="18" r="5" fill="#ffffff" opacity="0.16"/>
+<path d="M70 62 l14 -26 l14 26 Z" fill="#fef9c3"/><path d="M106 48 l14 -26 l14 26 Z" fill="#fef9c3"/><path d="M142 62 l14 -26 l14 26 Z" fill="#fef9c3"/>
+<circle cx="120" cy="126" r="72" fill="#86efac"/>
+<ellipse cx="120" cy="182" rx="42" ry="30" fill="#fef9c3" opacity="0.85"/>
+
+<circle cx="92" cy="118" r="9" fill="#1c1917"/><circle cx="148" cy="118" r="9" fill="#1c1917"/><circle cx="95" cy="114" r="3" fill="#fff"/><circle cx="151" cy="114" r="3" fill="#fff"/><path d="M90 146 Q120 172 150 146 Q120 158 90 146 Z" fill="#1c1917"/><path d="M100 152 L106 152 L103 164 Z M134 152 L140 152 L137 164 Z" fill="#ffffff"/>
+
+
+</svg>

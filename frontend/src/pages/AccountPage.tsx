@@ -4,7 +4,6 @@ import { fetchMyList } from "src/utils/userLibrary";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import Avatar from "@mui/material/Avatar";
 import CircularProgress from "@mui/material/CircularProgress";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
@@ -22,7 +21,10 @@ import SecurityPanel from "src/components/security/SecurityPanel";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel, fmtDate } from "src/hooks/useCurrentUser";
-import { AVATARS, avatarSrc } from "src/config/avatars";
+import { avatarColor, avatarSrc } from "src/config/avatars";
+import ProfileAvatarPicker from "src/components/profile/ProfileAvatarPicker";
+import { needsProfileSetup, saveProfile } from "src/utils/profile";
+import "./account-page.css";
 import { MAIN_PATH } from "src/constant";
 import { openAdminPanel } from "src/utils/adminSession";
 import { deviceHeaders, logoutEverywhere } from "src/utils/device";
@@ -33,10 +35,10 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || "";
 const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
 const authHeaders = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${userToken()}` });
 const NAV = [
-  { id: "profile", label: "Il mio profilo", hint: "Avatar e dati", Icon: PersonOutlineIcon },
+  { id: "profile", label: "Il mio profilo", hint: "Nome e icona", Icon: PersonOutlineIcon },
   { id: "list", label: "La mia lista", hint: "Titoli salvati", Icon: BookmarkBorderIcon },
   { id: "watching", label: "Continua a guardare", hint: "Riprendi da dove eri", Icon: PlayCircleOutlineIcon },
-  { id: "settings", label: "Impostazioni account", hint: "Nome e password", Icon: SettingsOutlinedIcon },
+  { id: "settings", label: "Impostazioni", hint: "Password e qualità video", Icon: SettingsOutlinedIcon },
   { id: "security", label: "Sicurezza", hint: "Verifica in due passaggi e sessioni", Icon: ShieldOutlinedIcon },
   { id: "notifications", label: "Notifiche", hint: "Preferenze e avvisi", Icon: NotificationsNoneIcon },
   { id: "subscription", label: "Abbonamento", hint: "Stato Premium e pagamenti", Icon: WorkspacePremiumIcon },
@@ -49,13 +51,17 @@ export const btnSx = { height: 46, px: 3, borderRadius: "12px", border: "none", 
 const rowSx = { display: "flex", alignItems: "center", gap: 1.5, width: "100%", px: 1.5, py: 1.2, border: "none", borderRadius: "12px", cursor: "pointer", textAlign: "left", bgcolor: "transparent", color: "#fff", fontFamily: "'Inter', sans-serif", transition: "background-color 160ms ease, transform 160ms ease", "&:hover": { bgcolor: "rgba(255,255,255,0.07)", transform: "translateX(2px)" } };
 
 function SectionTitle({ children, sub }) {
-  return (<Box sx={{ mb: 3 }}><Typography sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 20, md: 24 }, color: "#fff" }}>{children}</Typography>{sub && <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 0.5 }}>{sub}</Typography>}</Box>);
+  return (
+    <div className="acc-card__head">
+      <h2 className="acc-card__title">{children}</h2>
+      {sub ? <p className="acc-card__sub">{sub}</p> : null}
+    </div>
+  );
 }
 
 function Notice({ kind, text }) {
   if (!text) return null;
-  const ok = kind === "success";
-  return <Box role="alert" data-testid={`account-${kind}`} sx={{ mb: 2, px: 2, py: 1.2, borderRadius: "10px", fontSize: 14, color: ok ? "#4ade80" : "#ff6b72", bgcolor: ok ? "rgba(34,197,94,0.12)" : "rgba(229,9,20,0.15)", border: `1px solid ${ok ? "rgba(34,197,94,0.3)" : "rgba(229,9,20,0.4)"}` }}>{text}</Box>;
+  return <div role="alert" data-testid={`account-${kind}`} className={`acc-notice acc-notice--${kind === "success" ? "success" : "error"}`}>{text}</div>;
 }
 
 function PosterGrid({ items, empty, onOpen, progress }) {
@@ -76,35 +82,50 @@ function PosterGrid({ items, empty, onOpen, progress }) {
 }
 
 function ProfileSection({ user, onSaved }) {
-  const [avatar, setAvatar] = useState(user.profileImage);
+  const [name, setName] = useState(user.name || "");
+  const [avatar, setAvatar] = useState(user.profileImage || "red");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const dirty = name.trim() !== (user.name || "") || avatar !== (user.profileImage || "red");
   const save = async () => {
-    setSaving(true);
-    const res = await fetch(`${API_URL}/api/auth/profile`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ profileImage: avatar }) });
-    setSaving(false);
-    setMsg(res.ok ? ["success", "Avatar aggiornato"] : ["error", "Salvataggio non riuscito"]);
-    if (res.ok) onSaved();
+    setSaving(true); setMsg(null);
+    try {
+      await saveProfile({ name: name.trim(), profileImage: avatar, completeSetup: true });
+      setMsg(["success", "Profilo aggiornato: nome e icona sono già attivi in alto a destra."]);
+      onSaved(true);
+    } catch (err) {
+      setMsg(["error", err.message || "Salvataggio non riuscito"]);
+    } finally {
+      setSaving(false);
+    }
   };
   return (
-    <Box sx={cardSx} data-testid="account-section-profile">
-      <SectionTitle sub="Scegli l'avatar che ti rappresenta.">Il mio profilo</SectionTitle>
+    <section className="acc-card" data-testid="account-section-profile" style={{ "--acc-color": avatarColor(avatar) }}>
+      <SectionTitle sub="Nome e icona del tuo profilo: compaiono nel menu in alto a destra e qui in Account.">Il mio profilo</SectionTitle>
       <Notice kind={msg?.[0]} text={msg?.[1]} />
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-        {AVATARS.map((a) => (
-          <Box key={a.id} component="button" type="button" onClick={() => setAvatar(a.id)} data-testid={`avatar-option-${a.id}`} aria-pressed={avatar === a.id}
-            sx={{ p: 0.4, borderRadius: "14px", cursor: "pointer", bgcolor: "transparent", border: `2px solid ${avatar === a.id ? "#E50914" : "transparent"}`, transition: "transform 150ms ease, border-color 150ms ease", "&:hover": { transform: "scale(1.06)" } }}>
-            <Avatar variant="rounded" src={a.src} sx={{ width: 64, height: 64, borderRadius: "11px" }} />
-          </Box>
-        ))}
-      </Box>
-      <Box component="button" type="button" onClick={save} disabled={saving || avatar === user.profileImage} data-testid="avatar-save" sx={{ ...btnSx, mt: 3 }}>{saving ? "Salvataggio…" : "Salva avatar"}</Box>
-    </Box>
+      <div className="acc-profile__top">
+        <img className="acc-profile__preview" src={avatarSrc(avatar)} alt="" data-testid="profile-preview-avatar" />
+        <div className="acc-profile__name">
+          <label className="acc-label" htmlFor="acc-profile-name">Nome profilo</label>
+          <input id="acc-profile-name" className="acc-input" type="text" value={name} maxLength={40}
+            autoComplete="nickname" placeholder="Come vuoi farti chiamare?" data-testid="profile-name-input"
+            onChange={(e) => setName(e.target.value)} />
+          <small>È il nome che vedono gli altri nel menu del tuo account. L'email resta {user.email}.</small>
+        </div>
+      </div>
+      <span className="acc-label">La tua icona</span>
+      <ProfileAvatarPicker value={avatar} onChange={setAvatar} />
+      <div className="acc-profile__actions">
+        <button type="button" className="acc-btn" onClick={save} disabled={saving || !dirty || !name.trim()} data-testid="avatar-save">
+          {saving ? "Salvataggio…" : "Salva profilo"}
+        </button>
+        {dirty ? <span className="acc-profile__dirty">Hai modifiche non salvate.</span> : null}
+      </div>
+    </section>
   );
 }
 
 function SettingsSection({ user, onSaved }) {
-  const [name, setName] = useState(user.name || "");
   const [pwd, setPwd] = useState({ current: "", next: "", confirm: "" });
   const [msg, setMsg] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -118,15 +139,10 @@ function SettingsSection({ user, onSaved }) {
     setMsg(["success", okText]); onSaved();
   };
   return (
-    <Box sx={cardSx} data-testid="account-section-settings">
-      <SectionTitle sub="Aggiorna il nome visualizzato o cambia la password.">Impostazioni account</SectionTitle>
+    <Box className="acc-card" data-testid="account-section-settings">
+      <SectionTitle sub="Password e accesso. Nome e icona si cambiano in «Il mio profilo».">Impostazioni</SectionTitle>
       <Notice kind={msg?.[0]} text={msg?.[1]} />
-      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Nome</Typography>
-      <Box sx={{ display: "flex", gap: 1.5, flexDirection: { xs: "column", sm: "row" } }}>
-        <Box component="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Il tuo nome" data-testid="settings-name-input" sx={inputSx} />
-        <Box component="button" type="button" disabled={saving || !name.trim() || name === user.name} onClick={() => submit({ name: name.trim() }, "Nome aggiornato")} data-testid="settings-name-save" sx={{ ...btnSx, flexShrink: 0 }}>Salva nome</Box>
-      </Box>
-      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mt: 4, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Cambia password</Typography>
+      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Cambia password</Typography>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
         <Box component="input" type="password" autoComplete="current-password" aria-label="Password attuale" value={pwd.current} onChange={(e) => setPwd({ ...pwd, current: e.target.value })} placeholder="Password attuale" data-testid="settings-password-current" sx={{ ...inputSx, gridColumn: { md: "1 / -1" } }} />
         <Box component="input" type="password" autoComplete="new-password" aria-label="Nuova password" value={pwd.next} onChange={(e) => setPwd({ ...pwd, next: e.target.value })} placeholder="Nuova password (almeno 8 caratteri)" data-testid="settings-password-input" sx={inputSx} />
@@ -153,7 +169,7 @@ function VideoQualitySection() {
     return () => window.removeEventListener(QUALITY_EVENT, onChange);
   }, []);
   return (
-    <Box sx={cardSx} data-testid="account-section-video-quality">
+    <Box className="acc-card" data-testid="account-section-video-quality">
       <SectionTitle sub="Vale per i trailer e i video delle schede, su tutti i tuoi dispositivi.">Qualità dei trailer</SectionTitle>
       <Box role="radiogroup" aria-label="Qualità dei trailer" sx={{ display: "grid", gap: 1.2 }}>
         {QUALITY_OPTIONS.map(([value, label, hint]) => {
@@ -180,7 +196,7 @@ function NotificationsSection() {
   const toggle = (k) => { const n = { ...prefs, [k]: !prefs[k] }; setPrefs(n); localStorage.setItem("flixit_notif_prefs", JSON.stringify(n)); };
   const OPTS = [["news", "Novità e uscite", "Nuovi titoli e sezioni consigliate"], ["premium", "Abbonamento", "Scadenze, rinnovi e ricevute"], ["tickets", "Assistenza", "Risposte ai tuoi ticket"]];
   return (
-    <Box sx={cardSx} data-testid="account-section-notifications">
+    <Box className="acc-card" data-testid="account-section-notifications">
       <SectionTitle sub="Scegli cosa vuoi ricevere nella campanella.">Notifiche e preferenze</SectionTitle>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         {OPTS.map(([k, l, h]) => (
@@ -208,7 +224,7 @@ function SubscriptionSection({ user }) {
   useEffect(() => { fetch(`${API_URL}/api/premium/payments`, { headers: authHeaders() }).then((r) => (r.ok ? r.json() : { items: [] })).then((d) => setPayments(d.items || [])).catch(() => {}); }, []);
   const active = user.is_premium;
   return (
-    <Box sx={cardSx} data-testid="account-section-subscription">
+    <Box className="acc-card" data-testid="account-section-subscription">
       <SectionTitle sub="Il tuo piano e lo storico dei pagamenti.">Abbonamento</SectionTitle>
       <Box sx={{ p: 2.5, borderRadius: "16px", background: active ? "linear-gradient(135deg, rgba(229,9,20,0.3), rgba(229,9,20,0.05))" : "rgba(255,255,255,0.03)", border: `1px solid ${active ? "rgba(229,9,20,0.4)" : "rgba(255,255,255,0.08)"}`, display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
         <Box sx={{ width: 52, height: 52, borderRadius: "14px", display: "grid", placeItems: "center", bgcolor: active ? "#E50914" : "rgba(255,255,255,0.08)" }}><WorkspacePremiumIcon sx={{ color: "#fff", fontSize: 28 }} /></Box>
@@ -295,7 +311,7 @@ export function Component() {
   if (user === undefined) return <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><CircularProgress sx={{ color: "#E50914" }} /></Box>;
   if (!user) return (
     <Box data-testid="account-login-prompt" sx={{ minHeight: "100vh", display: "grid", placeItems: "center", px: 2, bgcolor: "#09090c" }}>
-      <Box sx={{ ...cardSx, maxWidth: 440, textAlign: "left" }}>
+      <Box className="acc-card" sx={{ maxWidth: 440, textAlign: "left" }}>
         <Typography sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 24, color: "#fff" }}>Accedi al tuo account</Typography>
         <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3 }}>Per gestire profilo, lista e abbonamento devi essere loggato.</Typography>
         <Box component="button" type="button" onClick={() => openAuthModal("login")} data-testid="account-login-button" sx={btnSx}>Accedi</Box>
@@ -309,59 +325,98 @@ export function Component() {
   const openItem = (it) => navigate(`/${MAIN_PATH.browse}/${it.media_type}/${it.media_id}`);
   const resume = (it) => navigate(`/${MAIN_PATH.watch}/${it.media_type}/${it.tmdb_id}${it.season ? `?season=${it.season}&episode=${it.episode}` : ""}`);
 
-  return (
-    <Box data-testid="account-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: 11, md: 14 }, pb: 10, px: { xs: "18px", sm: "var(--dg-page-gutter)" }, position: "relative", overflow: "hidden" }}>
-      <Box sx={{ position: "absolute", top: -120, right: "-5%", width: 500, height: 500, borderRadius: "50%", bgcolor: "rgba(229,9,20,0.12)", filter: "blur(120px)", pointerEvents: "none" }} />
-      <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: "320px 1fr" }, alignItems: "start", position: "relative" }}>
-        <Box sx={{ ...cardSx, p: 1.5, position: { md: "sticky" }, top: { md: 96 } }} data-testid="account-sidebar">
-          <Box data-testid="account-header" sx={{ position: "relative", p: 2.5, borderRadius: "16px", overflow: "hidden", background: "linear-gradient(135deg, rgba(229,9,20,0.3) 0%, rgba(229,9,20,0.06) 60%, transparent 100%)", border: "1px solid rgba(229,9,20,0.2)" }}>
-            <Box sx={{ position: "absolute", right: -30, top: -30, width: 120, height: 120, borderRadius: "50%", bgcolor: "rgba(229,9,20,0.3)", filter: "blur(30px)" }} />
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.8, position: "relative" }}>
-              <Avatar variant="rounded" src={avatarSrc(user.profileImage)} data-testid="account-avatar" sx={{ width: 60, height: 60, borderRadius: "14px", bgcolor: "#222", boxShadow: "0 8px 22px rgba(0,0,0,0.5)" }} />
-              <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap data-testid="account-name" sx={{ color: "#fff", fontWeight: 700, fontSize: 17, fontFamily: "var(--flixit-font)", lineHeight: 1.2 }}>{user.name || "Profilo"}</Typography>
-                <Typography noWrap data-testid="account-email" sx={{ color: "rgba(255,255,255,0.6)", fontSize: 12.5, mt: 0.3 }}>{user.email}</Typography>
-                <Typography data-testid="account-premium-badge" sx={{ display: "inline-block", mt: 0.8, px: 1, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: user.is_premium ? "#fff" : "#A3A3A3", bgcolor: user.is_premium ? "#E50914" : "rgba(255,255,255,0.08)" }}>{user.role === "superadmin" ? "Superadmin" : user.role === "admin" ? "Admin" : user.is_premium ? "Premium" : "Free"}</Typography>
-              </Box>
-            </Box>
-          </Box>
-          <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 0.25 }}>
-            {NAV.map(({ id, label, hint, Icon }) => (
-              <Box key={id} component="button" type="button" onClick={() => setSection(id)} data-testid={`account-nav-${id}`} aria-current={section === id} sx={{ ...rowSx, bgcolor: section === id ? "rgba(255,255,255,0.08)" : "transparent" }}>
-                <Box sx={{ width: 36, height: 36, borderRadius: "10px", display: "grid", placeItems: "center", bgcolor: section === id ? "rgba(229,9,20,0.2)" : "rgba(255,255,255,0.06)", flexShrink: 0 }}><Icon sx={{ fontSize: 20, color: section === id ? "#ff5a63" : "rgba(255,255,255,0.85)" }} /></Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.2 }}>{label}</Typography><Typography noWrap sx={{ fontSize: 12, color: "rgba(255,255,255,0.45)", mt: 0.2 }}>{hint}</Typography></Box>
-                <ChevronRightIcon sx={{ fontSize: 18, color: "rgba(255,255,255,0.3)", opacity: section === id ? 1 : 0 }} />
-              </Box>
-            ))}
-            {user.is_admin && (
-              <Box component="button" type="button" onClick={goAdmin} data-testid="account-nav-admin" sx={{ ...rowSx, color: "#fbbf24" }}>
-                <Box sx={{ width: 36, height: 36, borderRadius: "10px", display: "grid", placeItems: "center", bgcolor: "rgba(251,191,36,0.14)", flexShrink: 0 }}><AdminPanelSettingsOutlinedIcon sx={{ fontSize: 20, color: "#fbbf24" }} /></Box>
-                <Box sx={{ flex: 1 }}><Typography sx={{ fontSize: 14, fontWeight: 600 }}>Pannello admin</Typography><Typography sx={{ fontSize: 12, color: "rgba(255,255,255,0.45)" }}>Gestione piattaforma</Typography></Box>
-              </Box>
-            )}
-          </Box>
-          <Box sx={{ height: "1px", bgcolor: "rgba(255,255,255,0.07)", mx: 1.5, my: 1 }} />
-          <Box component="button" type="button" onClick={logout} data-testid="account-logout" sx={{ ...rowSx, color: "#ff5a63", "&:hover": { bgcolor: "rgba(229,9,20,0.12)" } }}>
-            <Box sx={{ width: 36, height: 36, borderRadius: "10px", display: "grid", placeItems: "center", bgcolor: "rgba(229,9,20,0.15)", flexShrink: 0 }}><LogoutIcon sx={{ fontSize: 19, color: "#ff5a63" }} /></Box>
-            <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Esci</Typography>
-          </Box>
-          <Box component={RouterLink} to="/privacy" data-testid="account-privacy" sx={{ display: "block", px: 1.5, pt: 1.5, pb: 0.5, fontSize: 12.5, color: "rgba(255,255,255,0.5)", textDecoration: "underline", textUnderlineOffset: "3px", "&:hover": { color: "rgba(255,255,255,0.85)" } }}>
-            Privacy e cookie
-          </Box>
-        </Box>
+  const planBadge = user.role === "superadmin" ? ["Superadmin", "acc-badge--admin"]
+    : user.role === "admin" ? ["Admin", "acc-badge--admin"]
+    : user.is_premium ? ["Premium", "acc-badge--premium"] : ["Gratuito", ""];
 
-        <Box sx={{ minWidth: 0 }}>
+  return (
+    <main data-testid="account-page" className="acc" style={{ "--acc-color": avatarColor(user.profileImage) }}>
+      <div className="acc__glow" aria-hidden="true" />
+
+      <header className="acc-hero" data-testid="account-header">
+        <img className="acc-hero__avatar" src={avatarSrc(user.profileImage)} alt="" data-testid="account-avatar" />
+        <div className="acc-hero__who">
+          <span className="acc-hero__eyebrow">Il tuo account</span>
+          <h1 className="acc-hero__name" data-testid="account-name">{user.name || "Profilo"}</h1>
+          <span className="acc-hero__email" data-testid="account-email">{user.email}</span>
+          <div className="acc-hero__badges">
+            <span className={`acc-badge ${planBadge[1]}`} data-testid="account-premium-badge">{planBadge[0]}</span>
+            <span className="acc-badge" data-testid="account-plan-label">{premiumLabel(user)}</span>
+          </div>
+        </div>
+        <div className="acc-hero__stats">
+          <button type="button" className="acc-stat" data-testid="account-stat-list" onClick={() => setSection("list")}>
+            <span className="acc-stat__value">{list.length}</span>
+            <span className="acc-stat__label">Nella mia lista</span>
+          </button>
+          <button type="button" className="acc-stat" data-testid="account-stat-watching" onClick={() => setSection("watching")}>
+            <span className="acc-stat__value">{(watchItems || []).length}</span>
+            <span className="acc-stat__label">Da continuare</span>
+          </button>
+          <button type="button" className="acc-stat" data-testid="account-stat-plan" onClick={() => setSection("subscription")}>
+            <span className="acc-stat__value">{user.is_premium || user.is_admin ? "Premium" : "Free"}</span>
+            <span className="acc-stat__label">Il tuo piano</span>
+          </button>
+        </div>
+      </header>
+
+      {needsProfileSetup(user) ? (
+        <div className="acc-setup-banner" data-testid="account-setup-banner">
+          <div className="acc-setup-banner__text">
+            <strong>Completa il tuo profilo</strong>
+            <span>Scegli nome e icona: ci vogliono pochi secondi.</span>
+          </div>
+          <button type="button" className="acc-btn" data-testid="account-setup-cta" onClick={() => navigate("/benvenuto?next=/account")}>
+            Crea il profilo
+          </button>
+        </div>
+      ) : null}
+
+      <div className="acc-layout">
+        <nav className="acc-nav" data-testid="account-sidebar" aria-label="Sezioni account">
+          {NAV.map(({ id, label, hint, Icon }) => (
+            <button key={id} type="button" onClick={() => setSection(id)} data-testid={`account-nav-${id}`}
+              aria-current={section === id ? "page" : undefined}
+              className={"acc-nav__item" + (section === id ? " is-active" : "")}>
+              <span className="acc-nav__icon"><Icon sx={{ fontSize: 20 }} /></span>
+              <span className="acc-nav__text">
+                <span className="acc-nav__label">{label}</span>
+                <span className="acc-nav__hint">{hint}</span>
+              </span>
+              <ChevronRightIcon className="acc-nav__chev" sx={{ fontSize: 18 }} />
+            </button>
+          ))}
+          {user.is_admin ? (
+            <button type="button" onClick={goAdmin} data-testid="account-nav-admin" className="acc-nav__item acc-nav__item--admin">
+              <span className="acc-nav__icon"><AdminPanelSettingsOutlinedIcon sx={{ fontSize: 20 }} /></span>
+              <span className="acc-nav__text">
+                <span className="acc-nav__label">Pannello admin</span>
+                <span className="acc-nav__hint">Gestione piattaforma</span>
+              </span>
+            </button>
+          ) : null}
+          <div className="acc-nav__sep" aria-hidden="true" />
+          <button type="button" onClick={logout} data-testid="account-logout" className="acc-nav__item acc-nav__item--logout">
+            <span className="acc-nav__icon"><LogoutIcon sx={{ fontSize: 19 }} /></span>
+            <span className="acc-nav__text"><span className="acc-nav__label">Esci</span></span>
+          </button>
+          <RouterLink to="/privacy" data-testid="account-privacy" className="acc-nav__privacy">
+            Privacy e cookie
+          </RouterLink>
+        </nav>
+
+        <div className="acc-main">
           {section === "profile" && <ProfileSection user={user} onSaved={refresh} />}
-          {section === "list" && <Box sx={cardSx} data-testid="account-section-list"><SectionTitle sub={`${list.length} titoli salvati`}>La mia lista</SectionTitle><PosterGrid items={list} empty="Non hai ancora salvato nessun titolo." onOpen={openItem} /></Box>}
-          {section === "watching" && <Box sx={cardSx} data-testid="account-section-watching"><SectionTitle sub="Riprendi la visione da dove l'avevi lasciata.">Continua a guardare</SectionTitle><PosterGrid progress items={(watchItems || []).map((w) => ({ ...w, media_id: w.tmdb_id }))} empty="Nessuna visione in corso." onOpen={resume} /></Box>}
+          {section === "list" && <Box className="acc-card" data-testid="account-section-list"><SectionTitle sub={`${list.length} titoli salvati`}>La mia lista</SectionTitle><PosterGrid items={list} empty="Non hai ancora salvato nessun titolo." onOpen={openItem} /></Box>}
+          {section === "watching" && <Box className="acc-card" data-testid="account-section-watching"><SectionTitle sub="Riprendi la visione da dove l'avevi lasciata.">Continua a guardare</SectionTitle><PosterGrid progress items={(watchItems || []).map((w) => ({ ...w, media_id: w.tmdb_id }))} empty="Nessuna visione in corso." onOpen={resume} /></Box>}
           {section === "settings" && <Box sx={{ display: "grid", gap: 2.5 }}><SettingsSection user={user} onSaved={refresh} /><VideoQualitySection /></Box>}
-          {section === "security" && <Box sx={cardSx} data-testid="account-section-security"><SectionTitle sub="Proteggi l'accesso al tuo account.">Sicurezza</SectionTitle><SecurityPanel /></Box>}
+          {section === "security" && <Box className="acc-card" data-testid="account-section-security"><SectionTitle sub="Proteggi l'accesso al tuo account.">Sicurezza</SectionTitle><SecurityPanel /></Box>}
           {section === "notifications" && <NotificationsSection />}
           {section === "subscription" && <SubscriptionSection user={user} />}
-          {section === "support" && <Box sx={cardSx} data-testid="account-section-support"><SectionTitle sub="Apri un ticket o segui le risposte dell'assistenza.">Assistenza</SectionTitle><TicketsPanel token={userToken()} /></Box>}
-        </Box>
-      </Box>
-    </Box>
+          {section === "support" && <Box className="acc-card" data-testid="account-section-support"><SectionTitle sub="Apri un ticket o segui le risposte dell'assistenza.">Assistenza</SectionTitle><TicketsPanel token={userToken()} /></Box>}
+        </div>
+      </div>
+    </main>
   );
 }
 

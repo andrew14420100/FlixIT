@@ -1,0 +1,123 @@
+/* Picker avatar + onboarding profilo: stesso linguaggio della home
+   (fondo #09090c, rosso #e50914, vetro scuro, raggi ampi, luce ambientale). */
+
+.pap { display: grid; gap: 14px; }
+.pap__cats {
+  display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.pap__cats::-webkit-scrollbar { display: none; }
+.pap__cat {
+  flex: 0 0 auto; height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #d4d4d8;
+  font: 600 13px/1 var(--flixit-font, "Inter", sans-serif); transition: all .16s ease;
+}
+.pap__cat:hover { border-color: rgba(255,255,255,.35); color: #fff; }
+.pap__cat.is-active { background: #fff; border-color: #fff; color: #09090c; }
+
+.pap__grid {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+.pap--compact .pap__grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; }
+.pap__item {
+  position: relative; display: grid; gap: 7px; justify-items: center;
+  padding: 8px 6px 9px; border-radius: 18px; cursor: pointer; text-align: center;
+  border: 2px solid transparent; background: rgba(255,255,255,.03); color: #a3a3a3;
+  font: 600 12px/1.15 var(--flixit-font, "Inter", sans-serif);
+  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, color .16s ease;
+}
+.pap__item img {
+  width: 100%; aspect-ratio: 1; object-fit: cover; display: block;
+  border-radius: 14px; background: #18181d; pointer-events: none;
+}
+.pap__item:hover { transform: translateY(-3px) scale(1.03); color: #fff; background: rgba(255,255,255,.06); }
+.pap__item:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pap__item.is-selected {
+  border-color: #fff; color: #fff; background: rgba(255,255,255,.08);
+  box-shadow: 0 14px 34px rgba(0,0,0,.55), 0 0 0 4px color-mix(in srgb, var(--pap-color) 45%, transparent);
+}
+.pap__check {
+  position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; background: #e50914; color: #fff;
+  box-shadow: 0 6px 16px rgba(229,9,20,.5);
+}
+.pap__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Onboarding /benvenuto ---------- */
+.pob {
+  position: relative; min-height: 100dvh; overflow: hidden; isolation: isolate;
+  color: #fff; background: #09090c; font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  padding: clamp(20px, 4vw, 44px) var(--dg-page-gutter, 20px) 48px;
+  box-sizing: border-box;
+}
+.pob *, .pob *::before, .pob *::after { box-sizing: border-box; }
+.pob__glow {
+  position: absolute; inset: -20% -10% auto; height: 70vh; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(46% 60% at 50% 0%, color-mix(in srgb, var(--pob-color, #e50914) 42%, transparent), transparent 70%),
+    radial-gradient(34% 44% at 12% 24%, rgba(229,9,20,.20), transparent 70%),
+    radial-gradient(34% 44% at 88% 18%, rgba(64,24,96,.34), transparent 70%);
+  filter: blur(8px); transition: background .5s ease;
+}
+.pob__brand { align-self: flex-start; display: inline-flex; }
+.pob__card { width: min(880px, 100%); margin-top: clamp(18px, 5vh, 52px); display: grid; gap: 22px; }
+.pob__head { text-align: center; display: grid; justify-items: center; gap: 10px; }
+.pob__eyebrow {
+  font: 700 12px/1 var(--flixit-font, "Inter", sans-serif); letter-spacing: .18em;
+  text-transform: uppercase; color: #ff5a63;
+}
+.pob__title {
+  margin: 0; font: 800 clamp(34px, 6vw, 58px)/1.04 var(--flixit-font, "Inter", sans-serif);
+  letter-spacing: -.03em;
+}
+.pob__sub { margin: 0; color: #a3a3a3; font-size: 16px; max-width: 520px; line-height: 1.5; }
+.pob__preview { display: grid; justify-items: center; gap: 12px; }
+.pob__preview-img {
+  width: clamp(112px, 18vw, 152px); aspect-ratio: 1; object-fit: cover; border-radius: 26px;
+  border: 2px solid rgba(255,255,255,.85); background: #18181d;
+  box-shadow: 0 24px 60px rgba(0,0,0,.65), 0 0 64px color-mix(in srgb, var(--pob-color, #e50914) 55%, transparent);
+  transition: box-shadow .4s ease;
+}
+.pob__preview-name {
+  font: 700 20px/1.2 var(--flixit-font, "Inter", sans-serif); min-height: 24px;
+}
+.pob__field { display: grid; gap: 8px; width: min(440px, 100%); margin: 0 auto; }
+.pob__field label { font: 700 12px/1 var(--flixit-font, "Inter", sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #a3a3a3; }
+.pob__field input {
+  height: 54px; padding: 0 18px; border-radius: 14px; color: #fff; font-size: 17px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); outline: none;
+  text-align: center; transition: border-color .16s ease, box-shadow .16s ease;
+}
+.pob__field input:focus { border-color: #e50914; box-shadow: 0 0 0 3px rgba(229,9,20,.28); }
+.pob__field small { color: #737373; font-size: 12.5px; text-align: center; }
+.pob__panel {
+  padding: clamp(16px, 3vw, 26px); border-radius: 24px;
+  background: rgba(15,15,18,.82); border: 1px solid rgba(255,255,255,.09);
+  backdrop-filter: blur(24px);
+}
+.pob__panel h2 { margin: 0 0 14px; font: 700 18px/1.25 var(--flixit-font, "Inter", sans-serif); }
+.pob__actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.pob__continue, .pob__skip {
+  height: 52px; padding: 0 34px; border-radius: 14px; cursor: pointer;
+  font: 700 15px/1 var(--flixit-font, "Inter", sans-serif); transition: all .16s ease;
+}
+.pob__continue { border: none; background: #e50914; color: #fff; box-shadow: 0 14px 34px rgba(229,9,20,.35); }
+.pob__continue:hover:not(:disabled) { background: #f6121d; transform: translateY(-1px); }
+.pob__continue:disabled { opacity: .5; cursor: not-allowed; }
+.pob__skip { border: 1px solid rgba(255,255,255,.18); background: transparent; color: #d4d4d8; }
+.pob__skip:hover:not(:disabled) { border-color: rgba(255,255,255,.45); color: #fff; }
+.pob__error {
+  padding: 12px 16px; border-radius: 12px; text-align: center; font-size: 14px;
+  color: #ff8a90; background: rgba(229,9,20,.14); border: 1px solid rgba(229,9,20,.4);
+}
+@media (max-width: 640px) {
+  .pap__grid { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 9px; }
+  .pap__item { padding: 6px 4px 7px; border-radius: 15px; font-size: 11px; }
+  .pob__actions > button { flex: 1 1 140px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pap__item, .pob__continue { transition: none; }
+  .pap__item:hover { transform: none; }
+}

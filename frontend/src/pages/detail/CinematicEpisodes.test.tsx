@@ -26,6 +26,11 @@ test("Guarda apre l'episodio scelto nella stagione selezionata dal pannello", ()
     expect(host.querySelectorAll(".dce__episode")).toHaveLength(1);
     expect(host.textContent).toContain("2 episodi disponibili");
     expect(host.querySelector(".dce__quality").textContent).toBe("1440p");
+    // Numero episodio grande a sinistra dell'immagine (ordine nel DOM per la griglia CSS).
+    const episodeButton = host.querySelector(".dce__episode");
+    expect(episodeButton.querySelector(".dce__num").textContent).toBe("9");
+    expect(episodeButton.firstElementChild.classList.contains("dce__num")).toBe(true);
+    expect(episodeButton.querySelector(".dce__num").compareDocumentPosition(episodeButton.querySelector(".dce__thumb")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const picker = host.querySelector('[data-testid="detail-season-picker"]');
     expect(picker.textContent).toContain("Stagione 1");
     expect(host.querySelector('[data-testid="detail-season-panel"]')).toBeNull();
@@ -59,7 +64,13 @@ test("Il pannello stagioni regge 25 stagioni e si chiude con Esc", () => {
     const availableEpisodes = Object.fromEntries(seasons.map((s) => [s.season_number, [1, 2]]));
     root = render(host, { mediaId: 200, availableEpisodes, detail: { seasons }, onPlayEpisode: jest.fn() });
     act(() => { host.querySelector('[data-testid="detail-season-picker"]').click(); });
-    expect(host.querySelectorAll('[data-testid="detail-season-option"]')).toHaveLength(25);
+    const options = host.querySelectorAll('[data-testid="detail-season-option"]');
+    expect(options).toHaveLength(25);
+    // Ogni tessera della griglia resta leggibile: numero, titolo e conteggio episodi.
+    expect(options[24].querySelector(".dce__season-num").textContent).toBe("25");
+    expect(options[24].textContent).toContain("Stagione 25");
+    expect(options[24].textContent).toContain("2 episodi");
+    expect(options[0].getAttribute("aria-selected")).toBe("true");
     act(() => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
     expect(host.querySelector('[data-testid="detail-season-panel"]')).toBeNull();
   } finally {

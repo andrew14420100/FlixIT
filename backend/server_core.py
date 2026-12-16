@@ -18,6 +18,7 @@ import asyncio
 import time
 from services.bounded_cache import BoundedCache, json_weight
 from services import devices as device_rules  # limite dispositivi Premium
+from services import profile as profile_rules  # avatar catalogo + onboarding profilo
 import random
 import json
 import ssl
@@ -2011,6 +2012,7 @@ class UserUpdate(BaseModel):
     password: Optional[str] = None
     current_password: Optional[str] = None
     profileImage: Optional[str] = None
+    profile_setup_completed: Optional[bool] = None
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Verify JWT token and return user (any role)"""
@@ -2051,7 +2053,7 @@ def register_login_device(request: Request, user: dict) -> Optional[str]:
 
 def public_user(user: dict) -> dict:
     return _premium.attach_status({
-        "id": user["id"], "email": user["email"], "name": user.get("name"), "profileImage": user.get("profileImage"),
+        "id": user["id"], "email": user["email"], **profile_rules.public_profile_fields(user),
         "role": user.get("role", "user"), "must_reset_password": bool(user.get("must_reset_password")), "premium": user.get("premium"),
     })
 
@@ -2078,8 +2080,11 @@ def register_user(data: UserRegister, request: Request):
         "id": str(uuid.uuid4()),
         "email": data.email.lower(),
         "password": hashed.decode(),
-        "name": sanitize_string(data.name) or data.email.split("@")[0],
+        "name": profile_rules.normalize_profile_name(data.name, data.email.split("@")[0]),
         "profileImage": None,
+        # Prima registrazione: il frontend mostra «scegli nome e icona».
+        # Gli account esistenti non hanno il campo e non vengono bloccati.
+        "profile_setup_completed": False,
         "role": "user",
         "banned": False,
         "must_reset_password": False,
@@ -2120,7 +2125,9 @@ def remove_my_device(device_id: str, user = Depends(get_current_user)):
 @app.get("/api/auth/me")
 def get_user_profile(user = Depends(get_current_user)):
     """Get current user profile (with role + premium status)"""
-    return _premium.attach_status(dict(user))
+    payload = dict(user)
+    payload.update(profile_rules.public_profile_fields(user))
+    return _premium.attach_status(payload)
 
 @app.put("/api/auth/profile")
 def update_user_profile(data: UserUpdate, request: Request, user = Depends(get_current_user)):
@@ -2136,7 +2143,10 @@ def update_user_profile(data: UserUpdate, request: Request, user = Depends(get_c
             raise HTTPException(status_code=401, detail={"code": "current_password_invalid", "message": "La password attuale non è corretta"})
     
     if data.name is not None:
-        update_data["name"] = sanitize_string(data.name)
+        name = profile_rules.normalize_profile_name(data.name)
+        if not name:
+            raise HTTPException(status_code=400, detail="Il nome profilo non può essere vuoto")
+        update_data["name"] = name
     
     if data.email is not None:
         existing = users.find_one({"email": data.email.lower(), "id": {"$ne": user["id"]}})
@@ -2156,7 +2166,15 @@ def update_user_profile(data: UserUpdate, request: Request, user = Depends(get_c
         update_data["must_reset_password"] = False
     
     if data.profileImage is not None:
-        update_data["profileImage"] = data.profileImage
+        try:
+            update_data["profileImage"] = profile_rules.normalize_avatar(data.profileImage)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Avatar non valido: scegli un'icona dal catalogo")
+
+    if data.profile_setup_completed is not None:
+        update_data["profile_setup_completed"] = bool(data.profile_setup_completed)
+        if data.profile_setup_completed:
+            update_data["profile_setup_completed_at"] = datetime.now(timezone.utc).isoformat()
     
     users.update_one({"id": user["id"]}, {"$set": update_data})
     if data.password is not None:
@@ -2165,6 +2183,7 @@ def update_user_profile(data: UserUpdate, request: Request, user = Depends(get_c
     elif "email" in update_data:
         account_security.record("email_changed", user, {"new_email": update_data["email"]})
     updated = users.find_one({"id": user["id"]}, {"_id": 0, "password": 0})
+    updated.update(profile_rules.public_profile_fields(updated))
     if data.password is not None:
         updated["token"] = issue_user_token(updated, register_login_device(request, updated))
     return updated

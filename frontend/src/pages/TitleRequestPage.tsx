@@ -1,15 +1,15 @@
 // @ts-nocheck
 /**
- * «Richiedi un titolo» a tutta larghezza, stile home: hero con locandine
- * dei già richiesti sullo sfondo e cerca/scegli/invia subito in vista,
- * poi le mie richieste (stato) e la lista «già richiesti» con sostegni.
- * Niente statistiche/muri di testo: poche informazioni, gerarchia chiara.
+ * «Richiedi un titolo» rifatta da zero, ordinata e comprensibile subito:
+ * una sola azione principale in alto (cerca → scegli → invia), sotto i
+ * titoli già richiesti con un chiaro «Sostieni». Niente collage, passi,
+ * statistiche, filtri multipli o muri di testo: le opzioni secondarie
+ * (scrittura a mano, nota, ordinamento) restano chiuse o discrete.
  * Per inviare e sostenere serve l'account; la lista è pubblica.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthModal } from "src/store/authModal";
 import {
-  TITLE_REQUEST_STATUSES,
   apiErrorMessage,
   buildCommunityQuery,
   buildTitleRequestPayload,
@@ -38,12 +38,6 @@ function Poster({ path, title, large }) {
     </span>
   );
 }
-
-const fmtDate = (iso) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
-};
 
 function StatusBadge({ status }) {
   const meta = statusMeta(status);
@@ -185,7 +179,7 @@ export function Component() {
           if (searchSeq.current !== seq) return;
           const items = (Array.isArray(data?.results) ? data.results : Array.isArray(data?.items) ? data.items : [])
             .filter((item) => ["movie", "tv"].includes(item.media_type || item.type))
-            .slice(0, 12);
+            .slice(0, 8);
           setResults(items);
           setSearched(true);
         })
@@ -214,7 +208,7 @@ export function Component() {
     setBanner(null);
   };
 
-  const clearSelected = () => setSelected(null);
+  const clearSelected = () => { setSelected(null); setTitle(""); setYear(""); setQuery(""); };
   // Modificare a mano titolo/anno/tipo scollega la scheda TMDB: niente id incoerenti.
   const editTitle = (value) => { setTitle(value); if (selected && value.trim() !== selected.title) setSelected(null); };
   const editYear = (value) => { setYear(value); if (selected && value.trim() !== selected.year) setSelected(null); };
@@ -317,100 +311,89 @@ export function Component() {
     }
   };
 
-  // Locandine reali dei già richiesti come sfondo hero (niente immagini finte).
-  const backdropPosters = [...new Set((community || []).map((item) => item.poster_path).filter(Boolean))].slice(0, 12);
   const manualVisible = manualOpen || (searched && !results.length && !selected);
+  const hasTitle = payload.title.length >= 2;
+  const sendHint = duplicate
+    ? "È già tra le tue richieste qui sotto."
+    : alreadyRequested
+      ? "È già stato richiesto: sostenerlo è la strada più veloce."
+      : selected
+        ? "Titolo scelto: invia la richiesta."
+        : hasTitle
+          ? "Controlla il titolo e invia."
+          : "Cerca un titolo e scegli il risultato giusto.";
 
   return (
     <main className="trq" data-testid="title-request-page">
-      {/* Hero a tutta larghezza: locandine dei già richiesti sullo sfondo,
-          luce rossa, titolo grande e cerca/invia subito in vista. */}
-      <section className="trq__hero">
-        <div className="trq__backdrop" aria-hidden="true">
-          {backdropPosters.map((path, i) => (
-            <img key={path} className="trq__backdrop-poster" src={posterUrl(path, "w342")} alt=""
-              loading="lazy" decoding="async" style={{ "--i": i }} />
-          ))}
-          <span className="trq__glow trq__glow--red" />
-          <span className="trq__glow trq__glow--violet" />
-        </div>
+      <div className="trq__shell">
+        <header className="trq__head">
+          <p className="trq__kicker">Richiedi un titolo</p>
+          <h1>Manca un film o una serie?</h1>
+          <p className="trq__lead">Cercalo, scegli il risultato e invia la richiesta.</p>
+        </header>
 
-        <div className="trq__hero-inner">
-          <div className="trq__hero-copy">
-            <p className="trq__kicker">Richiedi un titolo</p>
-            <h1>Manca un film<br />o una serie?</h1>
-            <p className="trq__lead">
-              Cercalo, invia la richiesta e segui lo stato. Se è già stato chiesto,
-              sostienilo: i più sostenuti salgono in cima.
-            </p>
-            <ol className="trq__steps" aria-label="Come funziona">
-              <li><span aria-hidden="true">1</span>Cerca e scegli</li>
-              <li><span aria-hidden="true">2</span>Invia</li>
-              <li><span aria-hidden="true">3</span>Segui lo stato</li>
-            </ol>
-            {communityTotal > 0 ? (
-              <a className="trq__already-link" href="#gia-richiesti">
-                {communityTotal === 1 ? "1 titolo già richiesto" : `${communityTotal} titoli già richiesti`}
-                <span aria-hidden="true"> ↓</span>
-              </a>
-            ) : null}
+        {/* Unica azione principale: cerca → scegli → invia. */}
+        <section className="trq__card" id="nuova-richiesta" aria-label="Nuova richiesta">
+          <div className="trq__step-head">
+            <span className="trq__step-num" aria-hidden="true">1</span>
+            <h2>Cerca e scegli</h2>
+          </div>
+          <label className="trq__label trq__sr" htmlFor="trq-search">Cerca film o serie TV</label>
+          <div className="trq__search">
+            <svg className="trq__search-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+              fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
+            </svg>
+            <input
+              id="trq-search" className="trq__input trq__input--search" value={query} autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Scrivi il titolo, es. Dune…" data-testid="title-request-search"
+            />
+            {searching ? <span className="trq__spin" aria-hidden="true" /> : null}
           </div>
 
-          <section className="trq__card trq__form-card" id="nuova-richiesta" aria-label="Nuova richiesta">
-            <h2>Cerca il titolo</h2>
-            <label className="trq__label trq__sr" htmlFor="trq-search">Cerca film o serie TV</label>
-            <div className="trq__search">
-              <svg className="trq__search-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
-                fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" />
-              </svg>
-              <input
-                id="trq-search" className="trq__input trq__input--search" value={query} autoComplete="off"
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Es. Dune, Breaking Bad…" data-testid="title-request-search"
-              />
-              {searching ? <span className="trq__spin" aria-hidden="true" /> : null}
-            </div>
-            {searched && !searching ? (
-              results.length ? (
-                <div className="trq__results" data-testid="title-request-results">
-                  {results.map((result) => {
-                    const type = result.type || result.media_type || "movie";
-                    const resultYear = String(result.release_date || result.first_air_date || "").slice(0, 4);
-                    return (
-                      <button
-                        type="button" key={`${type}-${result.tmdbId ?? result.id}`} className="trq__result"
-                        onClick={() => pick(result)} data-testid={`title-request-result-${result.tmdbId ?? result.id}`}
-                      >
-                        <Poster path={result.poster_path} title={result.title || result.name} />
-                        <span className="trq__result-info">
-                          <span className="trq__result-title">{result.title || result.name}</span>
-                          <span className="trq__meta">{[resultYear, mediaTypeLabel(type)].filter(Boolean).join(" · ")}</span>
-                        </span>
-                        <span className="trq__chip">{type === "tv" ? "Serie" : "Film"}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="trq__empty" data-testid="title-request-no-results">
-                  Nessun risultato per «{query.trim()}»: scrivilo a mano qui sotto.
-                </p>
-              )
-            ) : null}
-
-            {selected ? (
-              <div className="trq__selected" data-testid="title-request-selected">
-                <Poster path={selected.poster_path} title={selected.title} large />
-                <div className="trq__selected-info">
-                  <strong>{selected.title}</strong>
-                  <span className="trq__meta">{[selected.year, mediaTypeLabel(selected.type)].filter(Boolean).join(" · ")}</span>
-                </div>
-                <button type="button" className="trq__clear" onClick={clearSelected} data-testid="title-request-clear-selected">Cambia</button>
+          {searched && !searching ? (
+            results.length ? (
+              <div className="trq__results" data-testid="title-request-results">
+                {results.map((result) => {
+                  const type = result.type || result.media_type || "movie";
+                  const resultYear = String(result.release_date || result.first_air_date || "").slice(0, 4);
+                  return (
+                    <button
+                      type="button" key={`${type}-${result.tmdbId ?? result.id}`} className="trq__result"
+                      onClick={() => pick(result)} data-testid={`title-request-result-${result.tmdbId ?? result.id}`}
+                    >
+                      <Poster path={result.poster_path} title={result.title || result.name} />
+                      <span className="trq__result-info">
+                        <span className="trq__result-title">{result.title || result.name}</span>
+                        <span className="trq__meta">{[resultYear, mediaTypeLabel(type)].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <span className="trq__chip">Scegli</span>
+                    </button>
+                  );
+                })}
               </div>
-            ) : null}
+            ) : (
+              <p className="trq__empty" data-testid="title-request-no-results">
+                Nessun risultato per «{query.trim()}». Scrivilo a mano qui sotto.
+              </p>
+            )
+          ) : null}
 
-            <form onSubmit={submit}>
+          {selected ? (
+            <div className="trq__selected" data-testid="title-request-selected">
+              <Poster path={selected.poster_path} title={selected.title} large />
+              <div className="trq__selected-info">
+                <span className="trq__selected-label">Hai scelto</span>
+                <strong>{selected.title}</strong>
+                <span className="trq__meta">{[selected.year, mediaTypeLabel(selected.type)].filter(Boolean).join(" · ")}</span>
+              </div>
+              <button type="button" className="trq__clear" onClick={clearSelected} data-testid="title-request-clear-selected">Cambia</button>
+            </div>
+          ) : null}
+
+          <form onSubmit={submit}>
+            {!selected ? (
               <details className="trq__manual" open={manualVisible}
                 onToggle={(e) => setManualOpen(e.currentTarget.open)}>
                 <summary>Non lo trovi? Scrivilo a mano</summary>
@@ -436,57 +419,62 @@ export function Component() {
                     onClick={() => editType("tv")} data-testid="title-request-type-tv">Serie TV</button>
                 </div>
               </details>
+            ) : null}
 
-              <label className="trq__label" htmlFor="trq-note">Note (facoltative)</label>
-              <textarea id="trq-note" className="trq__textarea" value={note} maxLength={500}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Es. stagione 3, in italiano, qualità 4K…" data-testid="title-request-note" />
+            {hasTitle ? (
+              <details className="trq__note-toggle">
+                <summary>Aggiungi una nota (facoltativo)</summary>
+                <label className="trq__label trq__sr" htmlFor="trq-note">Note facoltative</label>
+                <textarea id="trq-note" className="trq__textarea" value={note} maxLength={500}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Es. stagione 3, in italiano, qualità 4K…" data-testid="title-request-note" />
+              </details>
+            ) : null}
 
-              {duplicate ? (
-                <p className="trq__banner trq__banner--warn" role="status" data-testid="title-request-duplicate">
-                  Hai già richiesto «{duplicate.title}» ({statusMeta(duplicate.status).label.toLowerCase()}):
-                  la trovi tra le tue richieste qui sotto.
-                </p>
-              ) : null}
-              {alreadyRequested ? (
-                <div className="trq__banner trq__banner--warn trq__already" role="status" data-testid="title-request-already">
-                  <span>
-                    «{alreadyRequested.title}» è già stato richiesto ({supportLabel(alreadyRequested.support_count).toLowerCase()}):
-                    sostenerlo vale più di una seconda richiesta uguale.
-                  </span>
-                  <button type="button" className="trq__support-btn trq__support--inline"
-                    disabled={supportingId === alreadyRequested.id}
-                    aria-pressed={Boolean(alreadyRequested.supported_by_me)}
-                    onClick={() => toggleSupport(alreadyRequested)}
-                    data-testid="title-request-already-support">
-                    <HeartIcon filled={Boolean(alreadyRequested.supported_by_me)} />
-                    {alreadyRequested.supported_by_me ? "Sostenuto" : loggedIn ? "Sostieni" : "Accedi e sostieni"}
-                  </button>
+            {duplicate ? (
+              <p className="trq__banner trq__banner--warn" role="status" data-testid="title-request-duplicate">
+                Hai già richiesto «{duplicate.title}» ({statusMeta(duplicate.status).label.toLowerCase()}).
+              </p>
+            ) : null}
+            {alreadyRequested ? (
+              <div className="trq__banner trq__banner--warn trq__already" role="status" data-testid="title-request-already">
+                <span>«{alreadyRequested.title}» è già stato richiesto: {supportLabel(alreadyRequested.support_count).toLowerCase()}.</span>
+                <button type="button" className="trq__support-btn trq__support--inline"
+                  disabled={supportingId === alreadyRequested.id}
+                  aria-pressed={Boolean(alreadyRequested.supported_by_me)}
+                  onClick={() => toggleSupport(alreadyRequested)}
+                  data-testid="title-request-already-support">
+                  <HeartIcon filled={Boolean(alreadyRequested.supported_by_me)} />
+                  {alreadyRequested.supported_by_me ? "Sostenuto" : loggedIn ? "Sostieni" : "Accedi e sostieni"}
+                </button>
+              </div>
+            ) : null}
+            {banner ? (
+              <p className={`trq__banner trq__banner--${banner.kind}`} role="status" data-testid="title-request-banner">{banner.text}</p>
+            ) : null}
+
+            <div className="trq__send">
+              <div className="trq__step-head trq__step-head--send">
+                <span className="trq__step-num" aria-hidden="true">2</span>
+                <div>
+                  <h2>Invia</h2>
+                  <p className="trq__send-hint" aria-live="polite">{sendHint}</p>
                 </div>
-              ) : null}
-              {banner ? (
-                <p className={`trq__banner trq__banner--${banner.kind}`} role="status" data-testid="title-request-banner">{banner.text}</p>
-              ) : null}
-
+              </div>
               {loggedIn ? (
                 <button type="submit" className="trq__submit" disabled={!canSend} data-testid="title-request-submit">
                   {sending ? "Invio in corso…" : "Invia la richiesta"}
                 </button>
               ) : (
-                <div className="trq__guest" data-testid="title-request-guest">
-                  <p className="trq__hint">Per inviare serve un account: così segui lo stato e sai quando arriva.</p>
-                  <button type="button" className="trq__login" onClick={() => openAuthModal("login")} data-testid="title-request-login">
-                    Accedi per richiedere
-                  </button>
-                </div>
+                <button type="button" className="trq__submit" onClick={() => openAuthModal("login")} data-testid="title-request-login">
+                  Accedi per inviare
+                </button>
               )}
-            </form>
-          </section>
-        </div>
-      </section>
+            </div>
+          </form>
+        </section>
 
-      <div className="trq__body">
-        {loggedIn ? (
+        {loggedIn && (mine === null || mineError || mine.length > 0) ? (
           <section className="trq__mine-section" aria-label="Le mie richieste">
             <div className="trq__section-head">
               <h2>Le mie richieste</h2>
@@ -499,35 +487,24 @@ export function Component() {
                 {mineError}{" "}
                 <button type="button" className="trq__retry" onClick={loadMine}>Riprova</button>
               </div>
-            ) : !mine.length ? (
-              <p className="trq__empty trq__empty--box" data-testid="title-request-mine-empty">
-                Non hai ancora richiesto nessun titolo: cerca qui sopra, oppure sostieni un titolo già richiesto.
-              </p>
             ) : (
               <div className="trq__mine" data-testid="title-request-mine">
-                {mine.map((item) => {
-                  const support = Number(item.support_count || 0);
-                  return (
-                    <article key={item.id} className="trq__mine-item" data-testid={`title-request-mine-${item.id}`}>
-                      <Poster path={item.poster_path} title={item.title} large />
-                      <div className="trq__mine-info">
-                        <div className="trq__mine-top">
-                          <span className="trq__mine-title">{item.title}</span>
-                          <StatusBadge status={item.status} />
-                        </div>
-                        <span className="trq__meta">
-                          {[item.year, mediaTypeLabel(item.media_type), fmtDate(item.created_at) && `richiesto il ${fmtDate(item.created_at)}`].filter(Boolean).join(" · ")}
-                        </span>
-                        <p className="trq__support-line">
-                          <HeartIcon filled={support > 0} /> {supportLabel(support)}
-                        </p>
-                        {item.public_note ? (
-                          <p className="trq__note"><strong>Nota:</strong> {item.public_note}</p>
-                        ) : null}
+                {mine.map((item) => (
+                  <article key={item.id} className="trq__mine-item" data-testid={`title-request-mine-${item.id}`}>
+                    <Poster path={item.poster_path} title={item.title} large />
+                    <div className="trq__mine-info">
+                      <div className="trq__mine-top">
+                        <span className="trq__mine-title">{item.title}</span>
+                        <StatusBadge status={item.status} />
                       </div>
-                    </article>
-                  );
-                })}
+                      <span className="trq__meta">{[item.year, mediaTypeLabel(item.media_type)].filter(Boolean).join(" · ")}</span>
+                      <p className="trq__support-line">
+                        <HeartIcon filled={Number(item.support_count || 0) > 0} /> {supportLabel(item.support_count)}
+                      </p>
+                      {item.public_note ? <p className="trq__note">{item.public_note}</p> : null}
+                    </div>
+                  </article>
+                ))}
               </div>
             )}
           </section>
@@ -537,11 +514,7 @@ export function Component() {
           <div className="trq__section-head">
             <div>
               <h2>Già richiesti</h2>
-              <p className="trq__hint trq__hint--flush">
-                {loggedIn
-                  ? "Sostieni i titoli che vuoi anche tu: i più sostenuti salgono in cima."
-                  : "Accedi per sostenerli e farli salire in cima."}
-              </p>
+              <p className="trq__hint">Sostieni i titoli che vuoi anche tu: i più sostenuti salgono in cima.</p>
             </div>
             {community !== null && !communityError ? (
               <span className="trq__count" aria-live="polite" data-testid="title-request-community-count">
@@ -551,41 +524,29 @@ export function Component() {
           </div>
 
           <div className="trq__toolbar">
+            <div className="trq__segment trq__segment--status" role="group" aria-label="Quali richieste mostrare">
+              <button type="button" className={filters.status === "open" ? "is-on" : ""}
+                aria-pressed={filters.status === "open"}
+                onClick={() => setFilters((f) => ({ ...f, status: "open" }))}
+                data-testid="title-request-community-open">Da sostenere</button>
+              <button type="button" className={filters.status === "added" ? "is-on" : ""}
+                aria-pressed={filters.status === "added"}
+                onClick={() => setFilters((f) => ({ ...f, status: "added" }))}
+                data-testid="title-request-community-added">In catalogo</button>
+            </div>
             <div className="trq__toolbar-search">
-              <label className="trq__label" htmlFor="trq-community-q">Cerca tra i già richiesti</label>
+              <label className="trq__label trq__sr" htmlFor="trq-community-q">Cerca tra i già richiesti</label>
               <input id="trq-community-q" className="trq__input" value={filters.q} autoComplete="off"
                 onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-                placeholder="Cerca un titolo…" data-testid="title-request-community-search" />
+                placeholder="Cerca tra i già richiesti…" data-testid="title-request-community-search" />
             </div>
-            <div>
-              <label className="trq__label" htmlFor="trq-community-status">Stato</label>
-              <select id="trq-community-status" className="trq__select" value={filters.status}
-                onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-                data-testid="title-request-community-status">
-                <option value="open">Da sostenere (in attesa, accettate, in lavorazione)</option>
-                {TITLE_REQUEST_STATUSES.map((status) => (
-                  <option key={status.key} value={status.key}>{status.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="trq__label" htmlFor="trq-community-type">Tipo</label>
-              <select id="trq-community-type" className="trq__select" value={filters.mediaType}
-                onChange={(e) => setFilters((f) => ({ ...f, mediaType: e.target.value }))}
-                data-testid="title-request-community-type">
-                <option value="all">Film e serie TV</option>
-                <option value="movie">Solo film</option>
-                <option value="tv">Solo serie TV</option>
-              </select>
-            </div>
-            <div>
-              <label className="trq__label" htmlFor="trq-community-sort">Ordina per</label>
+            <div className="trq__toolbar-sort">
+              <label className="trq__label trq__sr" htmlFor="trq-community-sort">Ordina per</label>
               <select id="trq-community-sort" className="trq__select" value={filters.sort}
                 onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
                 data-testid="title-request-community-sort">
                 <option value="popular">Più sostenuti</option>
                 <option value="recent">Più recenti</option>
-                <option value="oldest">Più vecchi</option>
                 <option value="title">Titolo A–Z</option>
               </select>
             </div>
@@ -606,15 +567,15 @@ export function Component() {
             </div>
           ) : !community.length ? (
             <div className="trq__empty trq__empty--box" data-testid="title-request-community-empty">
-              {filters.q || filters.status !== "open" || filters.mediaType !== "all" ? (
+              {filters.q || filters.status !== "open" ? (
                 <>
-                  <p>Nessun titolo già richiesto con questi filtri.</p>
+                  <p>Nessun titolo qui{ filters.q ? ` per «${filters.q}»` : ""}.</p>
                   <button type="button" className="trq__retry" onClick={() => setFilters(DEFAULT_FILTERS)}>
-                    Mostra tutte le richieste aperte
+                    Mostra quelli da sostenere
                   </button>
                 </>
               ) : (
-                <p>Ancora nessuna richiesta aperta: sii la prima persona a chiedere un titolo qui sopra.</p>
+                <p>Ancora nessuna richiesta: cerca un titolo qui sopra e invia la prima.</p>
               )}
             </div>
           ) : (
@@ -634,17 +595,11 @@ export function Component() {
                           <span className="trq__mine-title">{item.title}</span>
                           <StatusBadge status={item.status} />
                         </div>
-                        <span className="trq__meta">
-                          {[item.year, mediaTypeLabel(item.media_type),
-                            fmtDate(item.created_at) && `richiesto il ${fmtDate(item.created_at)}`]
-                            .filter(Boolean).join(" · ")}
-                        </span>
+                        <span className="trq__meta">{[item.year, mediaTypeLabel(item.media_type)].filter(Boolean).join(" · ")}</span>
                         <p className="trq__support-line">
                           <HeartIcon filled={support > 0} /> {supportLabel(support)}
                         </p>
-                        {item.public_note ? (
-                          <p className="trq__note"><strong>Nota:</strong> {item.public_note}</p>
-                        ) : null}
+                        {item.public_note ? <p className="trq__note">{item.public_note}</p> : null}
                         <div className="trq__community-action">
                           {action === "mine" ? (
                             <span className="trq__mine-tag">La tua richiesta</span>

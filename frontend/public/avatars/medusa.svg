@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Medusa">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#155e75"/><stop offset="1" stop-color="#164e63"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#g)"/>
+<circle cx="34" cy="52" r="10" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/><circle cx="58" cy="28" r="6" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/><circle cx="202" cy="44" r="8" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/><circle cx="216" cy="96" r="5" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/><circle cx="26" cy="110" r="6" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/><circle cx="196" cy="196" r="10" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/><circle cx="52" cy="208" r="7" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.35"/>
+
+<path d="M62 176 q-6 26 8 34 q12 -10 8 -34 Z" fill="#67e8f9"/><path d="M92 176 q-6 26 8 34 q12 -10 8 -34 Z" fill="#67e8f9"/><path d="M122 176 q-6 26 8 34 q12 -10 8 -34 Z" fill="#67e8f9"/><path d="M152 176 q-6 26 8 34 q12 -10 8 -34 Z" fill="#67e8f9"/><path d="M48 178 V118 A72 72 0 0 1 192 118 V178 Z" fill="#67e8f9"/>
+
+
+<path d="M76 118 Q92 130 108 118 M132 118 Q148 130 164 118" fill="none" stroke="#1c1917" stroke-width="8" stroke-linecap="round"/><path d="M96 148 Q120 170 144 148" fill="none" stroke="#1c1917" stroke-width="8" stroke-linecap="round"/>
+<ellipse cx="72" cy="146" rx="13" ry="8" fill="#f472b6" opacity="0.55"/><ellipse cx="168" cy="146" rx="13" ry="8" fill="#f472b6" opacity="0.55"/>
+<path d="M172 52 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2 Z" fill="#ecfeff"/>
+</svg>

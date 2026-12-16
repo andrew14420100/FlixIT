@@ -1,8 +1,10 @@
 // @ts-nocheck
 /**
- * Campanella delle notifiche (sito e pannello admin).
- * Numero delle non lette, notifiche raggruppate per giorno, non lette in evidenza,
- * tempo trascorso sempre aggiornato. Sul sito include una notifica per ogni versione.
+ * Centro notifiche di doveguardarlo (home e pannello admin, stessa campanella).
+ * Gerarchia chiara: testata con stato e chiusura, poi le azioni (filtro
+ * Tutte/Da leggere e «Segna tutto come letto» come azione principale),
+ * la scheda dell'ultima versione del sito e i messaggi personali con le
+ * non lette per prime. Tempo trascorso sempre aggiornato.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -15,6 +17,7 @@ import LockResetRoundedIcon from "@mui/icons-material/LockResetRounded";
 import NewReleasesRoundedIcon from "@mui/icons-material/NewReleasesRounded";
 import DoneAllRoundedIcon from "@mui/icons-material/DoneAllRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import {
   RELEASE_LINK,
   visibleChanges,
@@ -99,9 +102,28 @@ function plainText(text) {
 // Compatibilita' con chi importava lo stile del vecchio pannello.
 export const bellPaperSx = {};
 
+/** Messaggi personali: prima le non lette, poi dal più recente. */
+export function sortPersonalNotifications(items) {
+  return [...(items || [])].sort((a, b) => {
+    if (Boolean(a.read) !== Boolean(b.read)) return a.read ? 1 : -1;
+    return toTime(b.created_at) - toTime(a.created_at);
+  });
+}
+
+/** Conteggi del centro: le versioni del sito valgono come una sola scheda. */
+export function notificationCounts(items, unread) {
+  const list = items || [];
+  const hasRelease = list.some((item) => item.type === "version");
+  return {
+    total: list.filter((item) => item.type !== "version").length + (hasRelease ? 1 : 0),
+    unread: Math.max(0, Number(unread || 0)),
+  };
+}
+
 // Campanella condivisa (sito + admin). onOpenLink decide dove porta una notifica.
 export function BellPopover({ items, unread, markRead, onOpenLink, testId = "notifications", footer = null }) {
   const [anchor, setAnchor] = useState(null);
+  const [filter, setFilter] = useState("all"); // "all" | "unread"
   const now = useNow(anchor ? 15000 : 60000);
   const count = Math.max(0, Number(unread || 0));
   const open = Boolean(anchor);
@@ -122,9 +144,17 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
 
   // Le versioni del sito diventano una sola scheda; il resto sono messaggi personali.
   const releaseItems = useMemo(() => (items || []).filter((item) => item.type === "version"), [items]);
-  const personal = useMemo(() => (items || []).filter((item) => item.type !== "version"), [items]);
-  const latestRelease = releaseItems[0] || null;
+  const personalAll = useMemo(
+    () => sortPersonalNotifications((items || []).filter((item) => item.type !== "version")),
+    [items]
+  );
+  const latestReleaseAll = releaseItems[0] || null;
   const olderUnread = releaseItems.slice(1).filter((item) => !item.read).length;
+  const counts = notificationCounts(items, unread);
+  const onlyUnread = filter === "unread";
+  const latestRelease = latestReleaseAll && (!onlyUnread || !latestReleaseAll.read) ? latestReleaseAll : null;
+  const personal = onlyUnread ? personalAll.filter((item) => !item.read) : personalAll;
+  const nothingToShow = !latestRelease && personal.length === 0;
 
   const openItem = (item) => {
     if (!item.read) markRead([item.id]);
@@ -159,23 +189,60 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         transitionDuration={{ enter: 0, exit: 280 }}
         TransitionProps={{ onEnter: (node) => node?.classList?.remove("nb-paper--out"), onExit: (node) => node?.classList?.add("nb-paper--out") }}
-        PaperProps={{ className: "nb-paper", "data-testid": testId + "-menu", role: "dialog", "aria-label": "Notifiche" }}
+        PaperProps={{ className: "nb-paper", "data-testid": testId + "-menu", role: "dialog", "aria-label": "Centro notifiche" }}
       >
         <div className="nb">
           <header className="nb__head">
             <div className="nb__heading">
-              <h2 className="nb__title">Notifiche</h2>
+              <h2 className="nb__title">Centro notifiche</h2>
               <span className={"nb__status" + (count ? " is-unread" : "")}>
                 {count ? (count === 1 ? "1 da leggere" : count + " da leggere") : "Hai letto tutto"}
               </span>
             </div>
+            <button
+              type="button"
+              className="nb__close"
+              onClick={() => setAnchor(null)}
+              aria-label="Chiudi le notifiche"
+              data-testid={testId + "-close"}
+            >
+              <CloseRoundedIcon sx={{ fontSize: 20 }} />
+            </button>
+          </header>
+
+          <div className="nb__actions">
+            <div className="nb__filter" role="group" aria-label="Mostra notifiche">
+              <button
+                type="button"
+                className={!onlyUnread ? "is-active" : ""}
+                aria-pressed={!onlyUnread}
+                onClick={() => setFilter("all")}
+                data-testid={testId + "-filter-all"}
+              >
+                Tutte <span>{counts.total}</span>
+              </button>
+              <button
+                type="button"
+                className={onlyUnread ? "is-active" : ""}
+                aria-pressed={onlyUnread}
+                onClick={() => setFilter("unread")}
+                data-testid={testId + "-filter-unread"}
+              >
+                Da leggere <span>{counts.unread}</span>
+              </button>
+            </div>
             {count ? (
-              <button type="button" className="nb__readall" onClick={() => markRead(null)} data-testid={testId + "-mark-all"}>
+              <button
+                type="button"
+                className="nb__readall"
+                onClick={() => { markRead(null); setFilter("all"); }}
+                data-testid={testId + "-mark-all"}
+              >
                 <DoneAllRoundedIcon sx={{ fontSize: 18 }} />
                 Segna tutto come letto
               </button>
             ) : null}
-          </header>
+          </div>
 
           <div className="nb__scroll">
             {latestRelease ? (
@@ -213,16 +280,27 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
               </section>
             ) : null}
 
-            <section className="nb__section" aria-label={latestRelease ? "Per te" : "Messaggi"}>
-              <h3 className="nb__section-title">{latestRelease ? "Per te" : "Messaggi"}</h3>
+            <section className="nb__section" aria-label={latestReleaseAll ? "Per te" : "Messaggi"}>
+              <h3 className="nb__section-title">{latestReleaseAll ? "Per te" : "Messaggi"}</h3>
               {personal.length === 0 ? (
                 <div className="nb__empty" data-testid={testId + "-empty"}>
                   <span className="nb__empty-icon"><DoneAllRoundedIcon sx={{ fontSize: 22 }} /></span>
-                  <span><b>Nessun messaggio per te.</b> Qui arrivano le risposte dell'assistenza e gli avvisi sul tuo account.</span>
+                  <span>
+                    {onlyUnread ? (
+                      <><b>Niente da leggere.</b> Hai già visto tutti i messaggi per te.</>
+                    ) : (
+                      <><b>Nessun messaggio per te.</b> Qui arrivano le risposte dell'assistenza e gli avvisi sul tuo account.</>
+                    )}
+                    {onlyUnread && nothingToShow ? (
+                      <button type="button" className="nb__showall" onClick={() => setFilter("all")} data-testid={testId + "-show-all"}>
+                        Mostra tutte le notifiche
+                      </button>
+                    ) : null}
+                  </span>
                 </div>
               ) : (
                 <ul className="nb__list">
-                  {personal.map((item) => {
+                  {personal.map((item, index) => {
                     const kind = KINDS[item.type] || FALLBACK_KIND;
                     const Icon = kind.Icon;
                     return (
@@ -230,6 +308,7 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
                         <button
                           type="button"
                           className={"nb-item" + (item.read ? "" : " is-unread")}
+                          style={{ animationDelay: 0.05 + index * 0.04 + "s" }}
                           onClick={() => openItem(item)}
                           data-testid={"notification-" + item.id}
                           data-read={item.read ? "true" : "false"}
@@ -239,12 +318,16 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
                             <span className="nb-item__title">{item.title}</span>
                             {item.body ? <span className="nb-item__text">{item.body}</span> : null}
                             <span className="nb-item__meta">
+                              {!item.read ? <span className="nb-item__new">Nuova</span> : null}
                               <span>{kind.label}</span>
                               <span aria-hidden="true">·</span>
                               <time dateTime={item.created_at} title={fullDate(item.created_at)}>{timeAgo(item.created_at, now)}</time>
                             </span>
                           </span>
-                          {!item.read ? <span className="nb-item__dot" aria-label="Da leggere" /> : null}
+                          <span className="nb-item__side" aria-hidden="true">
+                            {!item.read ? <span className="nb-item__dot" /> : null}
+                            <ChevronRightRoundedIcon className="nb-item__chev" sx={{ fontSize: 19 }} />
+                          </span>
                         </button>
                       </li>
                     );

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Pinguino">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c4a6e"/><stop offset="1" stop-color="#082f49"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#g)"/>
+<circle cx="28" cy="36" r="5" fill="#ffffff" opacity="0.16"/><circle cx="64" cy="20" r="5" fill="#ffffff" opacity="0.16"/><circle cx="196" cy="30" r="5" fill="#ffffff" opacity="0.16"/><circle cx="216" cy="78" r="5" fill="#ffffff" opacity="0.16"/><circle cx="24" cy="150" r="5" fill="#ffffff" opacity="0.16"/><circle cx="212" cy="168" r="5" fill="#ffffff" opacity="0.16"/><circle cx="52" cy="214" r="5" fill="#ffffff" opacity="0.16"/><circle cx="188" cy="216" r="5" fill="#ffffff" opacity="0.16"/><circle cx="120" cy="18" r="5" fill="#ffffff" opacity="0.16"/>
+
+<circle cx="120" cy="126" r="72" fill="#1f2937"/>
+<ellipse cx="120" cy="182" rx="42" ry="30" fill="#ffffff" opacity="0.85"/>
+
+<circle cx="92" cy="118" r="9" fill="#1c1917"/><circle cx="148" cy="118" r="9" fill="#1c1917"/><circle cx="95" cy="114" r="3" fill="#fff"/><circle cx="151" cy="114" r="3" fill="#fff"/><path d="M104 142 L136 142 L120 164 Z" fill="#f59e0b"/>
+
+<rect x="62" y="182" width="116" height="26" rx="13" fill="#e50914"/><rect x="146" y="198" width="26" height="34" rx="8" fill="#b91c1c"/>
+</svg>

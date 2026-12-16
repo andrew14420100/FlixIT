@@ -630,14 +630,15 @@ const handlePlay = () => {
     navigate(`/${MAIN_PATH.browse}/${typeSlug}/${featuredId}`);
   };
 
-  // Telefono: niente scatola rettangolare. Copertina orizzontale intera
-  // (logo incorporato) a tutta larghezza in un riquadro 16/9 con fondo
-  // curvo, trailer in dissolvenza dopo 3,5 s nello stesso riquadro, luce
-  // ambientale dietro tutto e meta/pulsanti sotto la copertina: il logo
-  // incorporato non viene mai coperto da testo o pulsanti.
+  // Telefono come desktop, in modalità mobile: card inset arrotondata,
+  // copertina orizzontale intera (logo incorporato) in alto senza tagli,
+  // trailer dopo 3,5 s nello stesso riquadro 16/9, luce ambientale dietro
+  // la card e meta/pulsanti in basso, mai sopra il logo. La copertina si
+  // mostra subito dal primo candidato noto (come desktop): aspettare la
+  // sonda lasciava il primo stato nero e il logo invisibile.
   if (isPhone) {
     const posterSrc = posterUrl;
-    const mobileImage = heroLayers.current;
+    const mobileImage = heroLayers.current || heroCandidates[0] || null;
     const mobileIsPoster = !!mobileImage && mobileImage === posterSrc;
     const mobileTitled = !!mobileImage && !!titledUrl && mobileImage === titledUrl;
     const chips = attributes.filter((attribute: any) => !attribute.age).slice(0, 4);
@@ -645,7 +646,7 @@ const handlePlay = () => {
     return (
       <section className="dgh" data-testid="mobile-hero" aria-label={`In evidenza: ${displayTitle}`}>
        <div className="dg-hero-wrap">
-        <HeroAmbient variant="mobile" active={videoActive} fallbackImage={mobileImage || titledUrl || backdropUrl} />
+        <HeroAmbient variant="mobile" active={videoActive} fallbackImage={mobileImage} />
         <div className={"dgh__card" + (mobileTitled ? " is-titled" : "")} data-titled={mobileTitled ? "true" : "false"}>
          <div className="dgh__media" data-testid="mobile-hero-media">
           <div className="dg-hero-placeholder" aria-hidden="true" data-letter={(displayTitle || "D").trim().charAt(0).toUpperCase()} />
@@ -687,7 +688,6 @@ const handlePlay = () => {
             </div>
           ) : null}
           <div className="dgh__shade" aria-hidden="true" />
-          <span className="dgh__badge">In evidenza</span>
           {trailerKey ? (
             <button
               type="button"
@@ -701,7 +701,7 @@ const handlePlay = () => {
           ) : null}
          </div>
           <div className="dgh__body">
-            {mobileTitled ? (
+            {mobileTitled && !videoActive ? (
               <h1 className="dg-sr-only">{displayTitle || "In evidenza"}</h1>
             ) : (
               <h1 className="dgh__title">{displayTitle || "In evidenza"}</h1>
@@ -739,7 +739,7 @@ const handlePlay = () => {
   const heroTitled = !!displayBackdrop && !!titledUrl && displayBackdrop === titledUrl;
   return (
    <div className="dg-hero-wrap">
-    <HeroAmbient active={videoActive} fallbackImage={titledUrl || backdropUrl} />
+    <HeroAmbient active={videoActive} fallbackImage={displayBackdrop} />
     <Box
       component="section"
       data-uia="billboard"
