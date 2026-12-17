@@ -1,8 +1,8 @@
 """Pagamento Premium in criptovalute gestito dall'admin.
 
 Fake DB in memoria: settings persistenti in app_settings, lettura pubblica
-solo campi pubblici se attivo, scrittura solo admin (superadmin/admin
-completo via rotta "__admin__" di admin_permissions), validazione https,
+solo campi pubblici se attivo, lettura admin con permesso payments_view e
+scrittura solo superadmin/admin completo, validazione https,
 mai segreti salvati, avvio pagamento = transazione pending sul link admin.
 """
 import pytest
@@ -108,9 +108,10 @@ ADMIN = {"Authorization": "Bearer admin-token"}
 USER = {"Authorization": "Bearer user-token"}
 
 
-def test_rotta_admin_riservata_a_superadmin_e_admin_completo():
-    # Fuori dai prefissi granulari: "__admin__" = superadmin/admin completo.
-    assert required_permission("/api/admin/crypto-payment", "GET") == "__admin__"
+def test_permessi_rotta_admin_crypto_payment():
+    # Lettura coerente con la sezione Pagamenti; modifica della destinazione
+    # dei fondi riservata a superadmin/amministratore completo.
+    assert required_permission("/api/admin/crypto-payment", "GET") == "payments_view"
     assert required_permission("/api/admin/crypto-payment", "PUT") == "__admin__"
 
 
