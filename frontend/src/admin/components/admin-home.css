@@ -1459,3 +1459,61 @@ html.dg-admin-html:root body .dg-admin-menu__row.is-active {
   .dg-admin.dg-admin .dg-dash-stat { min-height: 146px; padding: 18px; }
   .dg-admin.dg-admin .dg-dash-stat strong { font-size: 36px; }
 }
+
+/* ==========================================================================
+   LAYOUT ORDINATO (v2.48.8, richiesta Andrea): stesso stile vetro/glow,
+   cambia solo la disposizione. Gruppi logici (Home, Contenuti, Persone,
+   Premium e pagamenti, Sistema), rail desktop compatta a una riga per
+   voce così le 14 sezioni stanno senza scorrere, hint completo nel
+   foglio «Altro» e nel dropdown sezioni. Criptovalute con accento
+   arancione Bitcoin, evidente nel gruppo pagamenti.
+   ========================================================================== */
+.dg-admin.dg-admin .dg-admin-layout { grid-template-columns: 264px minmax(0, 1fr); }
+.dg-admin.dg-admin .dg-admin-rail { padding: 14px 10px 10px; }
+.dg-admin.dg-admin .dg-admin-nav { gap: 14px; }
+.dg-admin.dg-admin .dg-admin-nav__group + .dg-admin-nav__group {
+  padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07);
+}
+.dg-admin.dg-admin .dg-admin-nav__label {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 6px; padding: 0 10px;
+}
+.dg-admin.dg-admin .dg-admin-nav__label em {
+  font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: 0;
+  min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center;
+  border-radius: 999px; background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .55);
+  font-variant-numeric: tabular-nums;
+}
+/* Rail: una riga per voce (titolo + icona), niente hint che allunga. */
+.dg-admin.dg-admin .dg-admin-nav--rail .dg-admin-nav__item {
+  min-height: 46px; padding: 5px 10px 5px 6px; border-radius: 16px; gap: 10px;
+}
+.dg-admin.dg-admin .dg-admin-nav--rail .dg-admin-nav__icon { width: 34px; height: 34px; border-radius: 11px; }
+.dg-admin.dg-admin .dg-admin-nav--rail .dg-admin-nav__text small { display: none; }
+.dg-admin.dg-admin .dg-admin-nav--rail .dg-admin-nav__text strong { font-size: 14.5px; }
+/* Foglio «Altro» (telefono): hint visibile, gruppi separati come la rail. */
+.dg-admin.dg-admin .dg-admin-nav--sheet { gap: 16px; }
+.dg-admin.dg-admin .dg-admin-nav--sheet .dg-admin-nav__item { min-height: 58px; }
+/* Criptovalute: icona Bitcoin arancione, riconoscibile a colpo d'occhio. */
+.dg-admin.dg-admin .dg-admin-nav__item.is-crypto .dg-admin-nav__icon,
+html.dg-admin-html .dg-admin-menu__row.is-crypto .dg-admin-menu__icon {
+  color: #f7931a; background: rgba(247, 147, 26, .14); border-color: rgba(247, 147, 26, .4);
+}
+.dg-admin.dg-admin .dg-admin-nav__item.is-crypto:hover .dg-admin-nav__icon { color: #ffb04a; }
+.dg-admin.dg-admin .dg-admin-nav__item.is-crypto.is-active .dg-admin-nav__icon,
+html.dg-admin-html .dg-admin-menu__row.is-crypto.is-active .dg-admin-menu__icon {
+  background: linear-gradient(135deg, #ffb04a, #f7931a 60%, #c46a00);
+  border-color: transparent; color: #fff;
+  box-shadow: 0 10px 28px rgba(247, 147, 26, .45), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+@media (max-width: 1279px) {
+  .dg-admin.dg-admin .dg-admin-layout { grid-template-columns: 240px minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .dg-admin.dg-admin .dg-admin-layout { grid-template-columns: minmax(0, 1fr); }
+  /* Barra telefono: 4 tab + Altro, etichette corte sempre leggibili. */
+  .dg-admin.dg-admin .dg-admin-tabs__bar { max-width: calc(100vw - 16px); }
+  .dg-admin.dg-admin .dg-admin-tabs__bar button { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+  .dg-admin.dg-admin .dg-admin-tabs__bar button span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}

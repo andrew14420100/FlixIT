@@ -12,6 +12,19 @@
 
 export const RELEASES = [
   {
+    version: "2.48.8",
+    releasedAt: "2026-12-17T01:58:44Z",
+    title: "Admin riordinato, sezione Criptovalute e Account nuovo",
+    changes: [
+      { text: "**Admin riordinato**: stesso stile, ma menu e sezioni disposti in gruppi chiari — **Home, Contenuti, Persone, Premium e pagamenti, Sistema**.", kind: "improve" },
+      { text: "Via dall'admin **Pagine speciali**, **Menu del sito** e **Sezioni home**, che non gestivano nulla.", kind: "fix" },
+      { text: "Nuova sezione **Criptovalute** ben visibile in admin: link di pagamento, rete, valuta, indirizzo pubblico e attivazione, con le richieste crypto in attesa. Anche **Pagamenti** è di nuovo raggiungibile.", kind: "major" },
+      { text: "Sezione **Hero** dell'admin rifatta: anteprima grande come in home, scelta del titolo con locandine, personalizzazione con anteprima dal vivo e pubblicazione evidente.", kind: "major" },
+      { text: "**Account** rifatto in layout e stile: testata profilo grande, sezioni ordinate e colori **rosso e bianco** come la home.", kind: "major" },
+      { text: "**Catalogo** con i colori del sito: via il viola, restano **rosso, bianco e nero**.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.7",
     releasedAt: "2026-12-17T01:14:02Z",
     title: "Hero grande, admin evidente e pagamenti crypto",

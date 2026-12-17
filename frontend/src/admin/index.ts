@@ -23,6 +23,7 @@ export { default as AdsPage } from './pages/AdsPage';
 export { default as PremiumPagesPage } from './pages/PremiumPagesPage';
 export { default as ComingSoonAdminPage } from './pages/ComingSoonAdminPage';
 export { default as PaymentsPage } from './pages/PaymentsPage';
+export { default as CryptoPage } from './pages/CryptoPage';
 export { adminAPI } from './services/api';
 export { netflixArtworkAPI } from './services/netflixArtwork';
 export { tmdbService } from './services/tmdb';
