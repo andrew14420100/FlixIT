@@ -78,8 +78,8 @@
    nessuna deformazione, nessun salto quando parte il trailer (stessa
    geometria e stesso object-position per immagine e video). */
 html body .netflix-home-billboard {
-  aspect-ratio: 16 / 9;
-  width: min(calc(100% - (var(--hero-gutter, 60px) * 2)), calc((100svh - 120px) * 16 / 9));
+  /* Geometria finale in fondo al file (Hero grande): qui niente vincolo
+     16:9 legato all'altezza viewport, che la rimpiccioliva. */
   margin-inline: auto;
   max-height: none;
 }
@@ -229,9 +229,7 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
    geometria è vincolata alla copertina intera e testo/meta restano sopra. */
 @media (min-width: 900px) {
   html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard {
-    aspect-ratio: 16 / 9 !important;
-    width: min(calc(100vw - 120px), calc((100svh - 120px) * 16 / 9)) !important;
-    max-width: calc(100vw - 120px) !important;
+    /* Larghezza/altezza: vedi blocco finale «Hero grande» in fondo. */
     margin-inline: auto !important;
     isolation: isolate !important;
     background:
@@ -457,4 +455,87 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
 }
 @media (prefers-reduced-motion: reduce) {
   .dg-ambient .dg-ambient__blob { animation: none !important; }
+}
+
+/* ============================================================
+   Hero GRANDE (finale, vince sui vecchi fogli NetflixHero* /
+   ScHomeViewportTuning / HomeHeroRuntimeFixes).
+   Desktop: quasi tutta la larghezza viewport e altezza
+   importante, NON più il riquadro 16:9 limitato dall'altezza
+   (width: (100svh-120px)*16/9) che la rimpiccioliva e la
+   lasciava galleggiare al centro. La copertina orizzontale
+   resta intera (contain, logo incorporato mai tagliato):
+   le bande laterali quando il riquadro è più largo di 16:9
+   le riempie la stessa copertina sfocata (.dg-hero-fill),
+   come la luce ambientale LED dietro la card. Trailer dopo
+   3,5 s nello stesso riquadro, contain e senza zoom: le
+   vecchie regole scale(1.10) tagliavano i bordi del video.
+   Esempi: 1920×1080 → 1834×940; 1440×900 → 1375×804;
+   1366×768 → 1305×672; 1280×720 → 1222×624.
+   ============================================================ */
+@media (min-width: 900px) {
+  html body [data-testid="home-page"] .dg-hero-wrap {
+    width: min(calc(100vw - clamp(40px, 4.5vw, 88px)), 2440px);
+    margin-inline: auto;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard {
+    width: 100% !important;
+    max-width: 2440px !important;
+    height: clamp(460px, calc(100svh - 96px), 940px) !important;
+    min-height: 460px !important;
+    max-height: 940px !important;
+    aspect-ratio: auto !important;
+    margin: 10px auto 36px !important;
+    border-radius: 28px !important;
+  }
+  /* Copertina sfocata a tutto riquadro dietro quella intera:
+     niente bande vuote ai lati, colori veri del contenuto. */
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .dg-hero-fill {
+    position: absolute !important; inset: 0 !important; z-index: 0 !important;
+    width: 100% !important; height: 100% !important;
+    object-fit: cover !important; object-position: 50% 42% !important;
+    filter: blur(34px) saturate(1.45) brightness(.62) !important;
+    transform: scale(1.22) !important;
+    pointer-events: none !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-backdrop"],
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer video,
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer iframe {
+    object-fit: contain !important;
+    object-position: 50% 50% !important;
+    transform: none !important;
+  }
+  /* Alone LED più ampio, proporzionato alla card grande. */
+  html body .dg-hero-wrap > .dg-ambient:not(.dg-ambient--mobile) {
+    inset: -110px -72px -140px;
+  }
+}
+
+/* Telefono: card grande e proporzionata, non la scatola ~1:1
+   da 362px. Occupa quasi tutta l'altezza utile tra header e
+   barra in basso (390×844 → card 370×600; 375×667 → 355×525):
+   copertina 16/9 intera in alto a tutta larghezza (logo mai
+   tagliato), trailer nello stesso riquadro dopo 3,5 s, fondo
+   di copertina sfocata + luce ambientale, meta/pulsanti in
+   basso. In orizzontale/schermi bassi resta il tetto svh. */
+@media (max-width: 899px) {
+  html body .dgh { padding: 8px 10px 20px; }
+  html body .dgh__card,
+  html body .dgh__card.is-titled {
+    aspect-ratio: auto;
+    height: min(600px, calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 6px));
+    min-height: 0;
+    max-height: none;
+    border-radius: 30px;
+  }
+  html body .dgh__body,
+  html body .dgh__card.is-titled .dgh__body { padding: 22px; gap: 12px; }
+  html body .dgh__title { font-size: clamp(28px, 8vw, 36px); }
+  html body .dgh__btn { height: 54px; }
+}
+@media (max-width: 899px) and (max-height: 500px) {
+  html body .dgh__card,
+  html body .dgh__card.is-titled {
+    height: calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 12px);
+  }
 }

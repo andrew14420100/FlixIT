@@ -1278,3 +1278,184 @@ html.dg-admin-html .nb__title,
 html.dg-admin-html .nb-release__title {
   font-family: "Sora", "Inter", sans-serif !important;
 }
+
+/* ==========================================================================
+   STRATO EVIDENTE (post v2.48.6, segnalazione Andrea: «quasi niente
+   cambiato»). Cause trovate:
+   1) Le pagine contenuto restano MUI con ~1050 sx e stessa struttura:
+      cambiare solo shell/token scuri su scuro si nota poco.
+   2) flixit-ui.css (globale, importato in routes/index) schiacciava i
+      portali admin: .DgPopover-paper:not(.lh-pop):not([class*="nb-"])
+      :not([class*="rn-"]) ha specificità 0,4,0 con !important, contro
+      html.dg-admin-html :is(...).dg-admin-pop = 0,3,1. Dropdown/menu
+      admin uscivano quindi col vetro generico, senza glow rosso.
+   Qui: glow ambientale forte, isole/rail/card con bordo gradiente e
+   alone, testata pagina a banda (anche inline in AdminLayout), tabelle
+   e form marcati, portali con specificità 0,4,2 che vince su flixit-ui.
+   ========================================================================== */
+
+/* Fondo: luce ambientale rossa/viola ben visibile, come dietro l'hero. */
+html.dg-admin-html:root body:not(#dg-admin-none) {
+  background-image:
+    radial-gradient(1200px 680px at 4% -14%, rgba(229, 9, 20, .30), transparent 62%),
+    radial-gradient(1000px 620px at 106% -10%, rgba(168, 18, 127, .22), transparent 60%),
+    radial-gradient(900px 720px at 50% 120%, rgba(94, 92, 230, .14), transparent 70%) !important;
+}
+.dg-admin.dg-admin .dg-admin-ambient span:first-child {
+  width: 760px; height: 760px; top: -320px; right: -180px;
+  background: radial-gradient(circle, rgba(229, 9, 20, .48), rgba(229, 9, 20, 0) 68%);
+}
+.dg-admin.dg-admin .dg-admin-ambient span:last-child {
+  width: 680px; height: 680px; bottom: -340px; left: 6%;
+  background: radial-gradient(circle, rgba(168, 18, 127, .36), rgba(168, 18, 127, 0) 68%);
+}
+
+/* Isole testata: vetro più chiaro, bordo luminoso, alone rosso. */
+.dg-admin.dg-admin .dg-admin-island {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05));
+  border-color: rgba(255, 255, 255, .26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 20px 48px rgba(0, 0, 0, .5), 0 8px 30px rgba(229, 9, 20, .22);
+}
+.dg-admin.dg-admin .dg-admin-brand,
+.dg-admin.dg-admin .dg-admin-switcher,
+.dg-admin.dg-admin .dg-admin-account { height: 60px; }
+.dg-admin.dg-admin .dg-admin-bell { width: 60px; height: 60px; border-radius: 50%; }
+.dg-admin.dg-admin .dg-admin-switcher:hover,
+.dg-admin.dg-admin .dg-admin-account:hover {
+  border-color: rgba(255, 90, 99, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 20px 48px rgba(0, 0, 0, .5), 0 12px 38px rgba(229, 9, 20, .42);
+}
+
+/* Rail: pannello vetro con alone, voci più grandi, attiva a pillola
+   bianca con icona gradiente e ombra colorata. */
+.dg-admin.dg-admin .dg-admin-rail {
+  border-color: rgba(255, 255, 255, .2);
+  background:
+    radial-gradient(420px 280px at 0% 0%, rgba(229, 9, 20, .26), transparent 70%),
+    radial-gradient(380px 280px at 100% 100%, rgba(168, 18, 127, .18), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 34%),
+    rgba(16, 16, 22, .92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 34px 80px rgba(0, 0, 0, .58), 0 14px 44px rgba(229, 9, 20, .2);
+}
+.dg-admin.dg-admin .dg-admin-nav__item { min-height: 58px; border-radius: 20px; }
+.dg-admin.dg-admin .dg-admin-nav__item:hover {
+  background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .16);
+}
+.dg-admin.dg-admin .dg-admin-nav__item.is-active {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .5), 0 10px 32px rgba(229, 9, 20, .38), inset 0 -2px 5px rgba(0, 0, 0, .08);
+  transform: scale(1.015);
+}
+.dg-admin.dg-admin .dg-admin-nav__label { color: #ff8a93; }
+
+/* Testata pagina (banda inline in AdminLayout): tipografia grande. */
+.dg-admin.dg-admin .dg-admin-pagehead h1 { font-size: clamp(34px, 4vw, 52px); }
+.dg-admin.dg-admin .dg-admin-pagehead__eyebrow {
+  display: inline-flex; padding: 4px 11px; border-radius: 999px;
+  border: 1px solid rgba(255, 90, 99, .5); background: rgba(229, 9, 20, .18);
+  color: #ffb4b9; margin-bottom: 10px;
+}
+.dg-admin.dg-admin .dg-admin-pagehead__hint { color: rgba(255, 255, 255, .78); }
+
+/* Contenuto: ogni Paper/Card è una scheda vetro home con filo gradiente
+   in alto e alone; niente più pannelli piatti uguali a prima. */
+.dg-admin.dg-admin .dg-admin-main :is(.MuiPaper-root, .DgPaper-root):not(:is(.MuiAlert-root, .DgAlert-root)):not(:is(.MuiSnackbarContent-root, .DgSnackbarContent-root)),
+.dg-admin.dg-admin .dg-admin-main :is(.MuiCard-root, .DgCard-root) {
+  background:
+    linear-gradient(90deg, #ff3d4f, #e50914 55%, #a8127f) top / 100% 3px no-repeat,
+    radial-gradient(560px 260px at 88% -12%, rgba(229, 9, 20, .16), transparent 70%),
+    radial-gradient(480px 240px at 0% 110%, rgba(168, 18, 127, .1), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, .08), transparent 50%),
+    rgba(18, 18, 24, .94) !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important;
+  border-radius: 28px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 32px 76px rgba(0, 0, 0, .58), 0 12px 40px rgba(229, 9, 20, .16) !important;
+}
+
+/* Dashboard: numeri grandi a gradiente, icone in chip colorati. */
+.dg-admin.dg-admin .dg-dash-stat { min-height: 168px; padding: 24px; border-color: rgba(255, 255, 255, .18); }
+.dg-admin.dg-admin .dg-dash-stat svg {
+  width: 46px; height: 46px; padding: 11px; border-radius: 15px; color: #fff;
+  background: linear-gradient(135deg, #ff3d4f, #e50914 55%, #a8127f);
+  box-shadow: 0 12px 30px rgba(229, 9, 20, .48), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.dg-admin.dg-admin .dg-dash-stats .dg-dash-stat:nth-child(2) svg { background: linear-gradient(135deg, #f59e0b, #b91c1c); }
+.dg-admin.dg-admin .dg-dash-stats .dg-dash-stat:nth-child(3) svg { background: linear-gradient(135deg, #a8127f, #5b21b6); }
+.dg-admin.dg-admin .dg-dash-stats .dg-dash-stat:nth-child(4) svg { background: linear-gradient(135deg, #2563eb, #5b21b6); }
+.dg-admin.dg-admin .dg-dash-stat strong {
+  font-size: 44px;
+  background: linear-gradient(180deg, #fff 30%, #ffb4b9);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.dg-admin.dg-admin .dg-dash-card,
+.dg-admin.dg-admin .dg-dash-hero { border-color: rgba(255, 255, 255, .2); }
+
+/* Bottoni/form/tabelle: pillole e righe marcate, non MUI piatto. */
+.dg-admin.dg-admin .dg-admin-main :is(.MuiButton-contained, .DgBtn-contained):not(:is(.MuiButton-containedError, .DgBtn-containedError)) {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 8px 28px rgba(229, 9, 20, .3) !important;
+}
+.dg-admin.dg-admin .dg-admin-main :is(.MuiOutlinedInput-root, .DgOutlinedInput-root) {
+  background: rgba(255, 255, 255, .08) !important; border-radius: 18px !important;
+}
+.dg-admin.dg-admin .dg-admin-main :is(.MuiTableHead-root, .DgTableHead-root) :is(.MuiTableCell-root, .DgTableCell-root),
+.dg-admin.dg-admin .dg-admin-main table th {
+  background: linear-gradient(90deg, rgba(229, 9, 20, .28), rgba(168, 18, 127, .18)), rgba(22, 22, 28, .96) !important;
+  color: #ffb4b9 !important;
+}
+.dg-admin.dg-admin .dg-admin-main :is(.MuiTableBody-root, .DgTableBody-root) :is(.MuiTableRow-root, .DgTableRow-root):hover,
+.dg-admin.dg-admin .dg-admin-main table tbody tr:hover td {
+  background: linear-gradient(90deg, rgba(229, 9, 20, .16), rgba(168, 18, 127, .08)) !important;
+}
+
+/* Portali: specificità 0,4,2 > flixit-ui.css 0,4,0. Dropdown sezioni/
+   account, menu select, autocomplete e modali tornano vetro home con
+   glow rosso/viola anche arrivando dalla home (CSS globale già carico). */
+html.dg-admin-html:root body :is(.MuiPopover-paper, .DgPopover-paper).dg-admin-pop,
+html.dg-admin-html:root body :is(.MuiPopover-paper, .DgPopover-paper):not(.nb-paper),
+html.dg-admin-html:root body :is(.MuiMenu-paper, .DgMenu-paper),
+html.dg-admin-html:root body :is(.MuiAutocomplete-popper, .DgAutocomplete-popper) :is(.MuiPaper-root, .DgPaper-root),
+html.dg-admin-html:root body :is(.MuiDialog-paper, .DgDialog-paper) {
+  background:
+    radial-gradient(420px 220px at 100% 0%, rgba(229, 9, 20, .26), transparent 58%),
+    radial-gradient(380px 220px at 0% 100%, rgba(168, 18, 127, .18), transparent 60%),
+    linear-gradient(165deg, rgba(30, 30, 38, .96), rgba(12, 12, 17, .97)) !important;
+  background-image:
+    radial-gradient(420px 220px at 100% 0%, rgba(229, 9, 20, .26), transparent 58%),
+    radial-gradient(380px 220px at 0% 100%, rgba(168, 18, 127, .18), transparent 60%),
+    linear-gradient(165deg, rgba(30, 30, 38, .96), rgba(12, 12, 17, .97)) !important;
+  border: 1px solid rgba(255, 120, 130, .34) !important;
+  border-radius: 28px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 44px 100px rgba(0, 0, 0, .74), 0 16px 48px rgba(229, 9, 20, .4) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
+  backdrop-filter: blur(30px) saturate(185%);
+  color: #fff !important;
+}
+html.dg-admin-html:root body .dg-admin-menu__row.is-active {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 8px 28px rgba(229, 9, 20, .36);
+}
+
+/* Telefono: barra in basso più grande e luminosa, foglio Altro evidente. */
+.dg-admin.dg-admin .dg-admin-tabs__bar {
+  height: 70px; padding: 6px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04)), rgba(18, 18, 24, .94);
+  border-color: rgba(255, 120, 130, .4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 26px 60px rgba(0, 0, 0, .62), 0 14px 44px rgba(229, 9, 20, .45);
+}
+.dg-admin.dg-admin .dg-admin-tabs__bar button.is-active {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .45), 0 8px 28px rgba(229, 9, 20, .4), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.dg-admin.dg-admin .dg-admin-sheet__panel {
+  border-color: rgba(255, 120, 130, .38);
+  background:
+    radial-gradient(520px 260px at 50% 0%, rgba(229, 9, 20, .3), transparent 70%),
+    radial-gradient(420px 240px at 100% 100%, rgba(168, 18, 127, .2), transparent 70%),
+    rgba(16, 16, 22, .98);
+}
+@media (max-width: 1023px) {
+  .dg-admin.dg-admin .dg-admin-brand,
+  .dg-admin.dg-admin .dg-admin-switcher,
+  .dg-admin.dg-admin .dg-admin-account { height: 56px; }
+  .dg-admin.dg-admin .dg-admin-bell { width: 56px; height: 56px; }
+  .dg-admin.dg-admin .dg-admin-pagehead h1 { font-size: 34px; }
+  .dg-admin.dg-admin .dg-dash-stat { min-height: 146px; padding: 18px; }
+  .dg-admin.dg-admin .dg-dash-stat strong { font-size: 36px; }
+}

@@ -10,14 +10,14 @@ const fmt = (n) => new Intl.NumberFormat("it-IT").format(n || 0);
 
 function ResultsHeader({ total, loaded, sort, sorts, onSort, isFetching }) {
   return (
-    <Box data-testid="archive-results-header" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5, mt: 3, mb: 3 }}>
+    <Box data-testid="archive-results-header" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5, mt: 3.5, mb: 3 }}>
       <Typography data-testid="archive-results-count" sx={{ color: "rgba(255,255,255,0.85)", fontSize: 15 }}>
         <Box component="strong" sx={{ color: "#fff", fontWeight: 700 }}>{total > loaded ? `≈ ${fmt(total)}` : fmt(loaded)}</Box> titoli
       </Typography>
       <Box sx={{ width: "1px", height: 16, bgcolor: "rgba(255,255,255,0.18)" }} />
       <Typography component="label" htmlFor="archive-sort" sx={{ color: "rgba(255,255,255,0.6)", fontSize: 15 }}>ordina per:</Typography>
       <Box component="select" id="archive-sort" value={sort} onChange={(e) => onSort(e.target.value)} data-testid="archive-sort-select"
-        sx={{ bgcolor: "transparent", color: "#fff", border: "none", fontFamily: "'Inter', sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer", outline: "none", pr: 0.5,
+        sx={{ bgcolor: "rgba(255,255,255,0.07)", color: "#fff", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", height: 40, px: 2, fontFamily: "'Inter', sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer", outline: "none",
           "& option": { bgcolor: "#09090c", color: "#fff", fontWeight: 500 } }}>
         {sorts.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </Box>
@@ -45,8 +45,8 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
       <ResultsHeader total={total} loaded={items.length} sort={sort} sorts={sorts} onSort={onSort} isFetching={isFetching && !isPending} />
 
       {isPending ? (
-        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(5,minmax(0,1fr))", lg: "repeat(7,minmax(0,1fr))", xl: "repeat(8,minmax(0,1fr))" }, columnGap: { xs: 1.5, sm: 2 }, rowGap: 3, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
-          {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "6px", bgcolor: "#09090c", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
+        <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))", lg: "repeat(6,minmax(0,1fr))", xl: "repeat(7,minmax(0,1fr))" }, columnGap: { xs: 1.75, sm: 2.25, md: 2.5 }, rowGap: { xs: 3.5, md: 4.5 }, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
+          {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "12px", bgcolor: "#17171d", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
         </Box>
       ) : items.length === 0 ? (
         <Box data-testid="archive-empty" sx={{ py: 12, textAlign: "center", border: "1px dashed rgba(255,255,255,0.12)", borderRadius: "14px" }}>
@@ -54,7 +54,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
           <Typography sx={{ color: "rgba(255,255,255,0.55)" }}>Prova ad allargare i filtri o a cambiare la ricerca.</Typography>
         </Box>
       ) : (
-        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(5,minmax(0,1fr))", lg: "repeat(7,minmax(0,1fr))", xl: "repeat(8,minmax(0,1fr))" }, columnGap: { xs: 1.5, sm: 2 }, rowGap: { xs: 3, sm: 3.5 }, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
+        <Box data-testid="archive-grid" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))", lg: "repeat(6,minmax(0,1fr))", xl: "repeat(7,minmax(0,1fr))" }, columnGap: { xs: 1.75, sm: 2.25, md: 2.5 }, rowGap: { xs: 3.5, md: 4.5 }, justifyContent: "center", width: "100%", minWidth: 0, boxSizing: "border-box" }}>
           {items.filter((i) => i.backdrop_path || i.poster_path).map((item, idx) => (
             <Box
               key={`${item.type}-${item.tmdbId}-${idx}`}

@@ -325,10 +325,32 @@ const AdminLayout: React.FC = () => {
         ) : null}
 
         <div className="dg-admin-body">
-          <div className="dg-admin-pagehead">
-            <p className="dg-admin-pagehead__eyebrow">{current.group}</p>
-            <h1>{current.text}</h1>
-            <p className="dg-admin-pagehead__hint">{current.hint}</p>
+          {/* Testata pagina in stile home: banda di vetro con glow rosso/viola
+              e icona di sezione. Stile inline di proposito: resta evidente
+              anche se un foglio globale vince sulle classi (vedi admin-home.css). */}
+          <div
+            className="dg-admin-pagehead"
+            data-testid="admin-pagehead"
+            style={{
+              position: 'relative', overflow: 'hidden', borderRadius: 30,
+              border: '1px solid rgba(255,90,99,.38)',
+              background: 'radial-gradient(560px 260px at 0% 0%, rgba(229,9,20,.34), transparent 62%), radial-gradient(520px 260px at 100% 0%, rgba(168,18,127,.26), transparent 60%), linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.02) 55%), rgba(18,18,24,.92)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,.22), 0 30px 70px rgba(0,0,0,.55), 0 14px 44px rgba(229,9,20,.30)',
+              padding: isPhone ? '20px 18px' : '26px 30px',
+              marginBottom: 20,
+            }}
+          >
+            <span aria-hidden="true" style={{ position: 'absolute', inset: '0 auto 0 0', width: 5, background: 'linear-gradient(180deg,#ff3d4f,#e50914 55%,#a8127f)', boxShadow: '0 0 24px rgba(229,9,20,.8)' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <span aria-hidden="true" style={{ flex: 'none', width: isPhone ? 52 : 64, height: isPhone ? 52 : 64, borderRadius: 20, display: 'grid', placeItems: 'center', color: '#fff', background: 'linear-gradient(135deg,#ff3d4f,#e50914 55%,#a8127f)', boxShadow: '0 14px 38px rgba(229,9,20,.5), inset 0 1px 0 rgba(255,255,255,.4)' }}>
+                <CurrentIcon style={{ fontSize: isPhone ? 28 : 34 }} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <p className="dg-admin-pagehead__eyebrow">{current.group} · Pannello admin</p>
+                <h1>{current.text}</h1>
+                <p className="dg-admin-pagehead__hint">{current.hint}</p>
+              </div>
+            </div>
           </div>
           <main className="dg-admin-main" key={location.pathname}>
             {access.mfaMissing ? <SecurityPage forced /> : <Outlet />}

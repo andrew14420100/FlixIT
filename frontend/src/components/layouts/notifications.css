@@ -320,3 +320,88 @@
   .nb-release, .nb-item, .nb-item__chev, .nb__footbtn, .nb__showall { transition: none !important; }
   .nb-item:hover, .nb-release:hover, .nb__readall:hover, .nb__footbtn:hover { transform: none !important; }
 }
+
+/* ==========================================================================
+   STRATO EVIDENTE (post v2.48.6, segnalazione Andrea: «notifiche niente
+   cambiato»). Il pannello era già vetro scuro come prima: qui diventa
+   inconfondibile — banda gradiente in testata, glow rosso/viola, non
+   lette con barra e alone, azioni grandi, telefono a tutto schermo.
+   Specificità doppia .nb-paper.nb-paper: vince su tema MUI/Emotion e
+   sui fogli globali senza dipendere dall'ordine di import.
+   ========================================================================== */
+:is(.MuiPopover-paper, .DgPopover-paper).nb-paper.nb-paper {
+  width: 448px;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 120, 130, .42);
+  background:
+    radial-gradient(460px 240px at 100% 0%, rgba(229, 9, 20, .3), transparent 58%),
+    radial-gradient(420px 260px at 0% 100%, rgba(168, 18, 127, .22), transparent 62%),
+    linear-gradient(165deg, rgba(30, 30, 38, .96), rgba(11, 11, 16, .97)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 48px 110px rgba(0, 0, 0, .76), 0 18px 54px rgba(229, 9, 20, .44) !important;
+}
+.nb-paper .nb__head {
+  align-items: center; gap: 14px; padding: 20px 20px 10px;
+  background: linear-gradient(90deg, rgba(229, 9, 20, .2), rgba(168, 18, 127, .12) 60%, transparent);
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+.nb-paper .nb__title { font-size: 25px; letter-spacing: -.03em; }
+.nb-paper .nb__status.is-unread {
+  background: linear-gradient(135deg, #ff3d4f, #e50914 55%, #a8127f);
+  border-color: transparent; color: #fff; font-weight: 850;
+  box-shadow: 0 8px 26px rgba(229, 9, 20, .5);
+}
+.nb-paper .nb__actions { padding: 14px 20px 8px; }
+.nb-paper .nb__filter { padding: 5px; border-color: rgba(255, 255, 255, .22); }
+.nb-paper .nb__filter button { min-height: 42px; padding: 0 18px; font-size: 14px; }
+.nb-paper .nb__readall {
+  min-height: 50px; padding: 0 20px; font-size: 14.5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 8px 28px rgba(229, 9, 20, .34), inset 0 -2px 5px rgba(0, 0, 0, .08);
+}
+.nb-paper .nb__section-title { color: #ff8a93; font-size: 12.5px; }
+.nb-paper .nb-release {
+  border-radius: 24px; padding: 18px;
+  border-color: rgba(255, 120, 130, .4);
+  background:
+    radial-gradient(380px 180px at 0% 0%, rgba(229, 9, 20, .3), transparent 65%),
+    linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 22px 52px rgba(0, 0, 0, .5), 0 12px 38px rgba(229, 9, 20, .3);
+}
+.nb-paper .nb-release__title { font-size: 18px; }
+.nb-paper .nb-item { border-radius: 20px; padding: 14px; }
+.nb-paper .nb-item.is-unread {
+  background: linear-gradient(90deg, rgba(229, 9, 20, .2), rgba(168, 18, 127, .08) 70%, rgba(255, 255, 255, .04));
+  border-color: rgba(255, 120, 130, .42);
+  box-shadow: inset 4px 0 0 #e50914, inset 0 1px 0 rgba(255, 255, 255, .12), 0 14px 36px rgba(0, 0, 0, .42), 0 8px 28px rgba(229, 9, 20, .24);
+}
+.nb-paper .nb-item.is-unread:hover {
+  background: linear-gradient(90deg, rgba(229, 9, 20, .28), rgba(168, 18, 127, .12) 70%, rgba(255, 255, 255, .05));
+  border-color: rgba(255, 120, 130, .62);
+}
+.nb-paper .nb-item__icon { width: 46px; height: 46px; border-radius: 15px; }
+.nb-paper .nb__footbtn {
+  min-height: 52px; font-size: 15px;
+  border-color: rgba(255, 120, 130, .36);
+  background: linear-gradient(90deg, rgba(229, 9, 20, .18), rgba(168, 18, 127, .12)), rgba(255, 255, 255, .06);
+}
+/* Campanella: alone rosso quando ci sono non lette, ovunque (home/admin). */
+.nb-bell.has-unread { box-shadow: 0 0 0 1px rgba(255, 120, 130, .45), 0 8px 28px rgba(229, 9, 20, .4); }
+
+/* Telefono: centro notifiche a TUTTO schermo (prima era un popover
+   quasi pieno ancorato alla campanella, facile da confondere col vecchio).
+   !important su posizione/dimensioni: MUI Popover scrive top/left inline. */
+@media (max-width: 560px) {
+  :is(.MuiPopover-paper, .DgPopover-paper).nb-paper.nb-paper {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important; max-width: 100vw !important;
+    height: 100dvh !important; max-height: 100dvh !important;
+    margin: 0 !important; border-radius: 0; border: 0;
+  }
+  .nb-paper .nb { height: 100dvh; }
+  .nb-paper .nb__head { padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 12px; }
+  .nb-paper .nb__title { font-size: 26px; }
+  .nb-paper .nb__close { width: 46px; height: 46px; }
+  .nb-paper .nb__actions { padding: 14px 18px 8px; }
+  .nb-paper .nb__scroll { padding: 12px 14px 16px; }
+  .nb-paper .nb__foot { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -29,19 +29,20 @@ import { activeNavIndex, isHeroRoute, mobileNavItems } from "./navActive";
 import "./liquid-header.css";
 
 const API_URL = "";
-const MENU_CACHE_KEY = "flixit_public_menu_v5_richiedi";
+const MENU_CACHE_KEY = "flixit_public_menu_v6_senza_film_serie";
 const USER_CACHE_KEY = "flixit_current_user_v1";
 const MENU_CACHE_MS = 30 * 60 * 1000;
 const ME_MEMO_MS = 60 * 1000;
 
+// Gerarchia menu: Home, Catalogo, Richiedi, Premium. Film e Serie TV non
+// sono più voci di menu (le pagine /film e /serie-tv restano raggiungibili).
 const NAV_ITEMS = [
   { id: "home", name: "Home", path: "/" },
-  { id: "film", name: "Film", path: "/film" },
-  { id: "serie", name: "Serie TV", path: "/serie-tv" },
-  { id: "premium", name: "Premium", path: "/premium" },
   { id: "catalogo", name: "Catalogo", path: "/archivio" },
   { id: "richiedi", name: "Richiedi un titolo", path: "/richiedi-un-titolo" },
+  { id: "premium", name: "Premium", path: "/premium" },
 ];
+const NAV_ORDER = ["/", "/archivio", "/richiedi-un-titolo", "/premium"];
 const isPremiumPath = (p) => (p || "").startsWith("/p/");
 
 function normalizeMenuItems(items) {
@@ -64,15 +65,19 @@ function normalizeMenuItems(items) {
         return null;
       }
 
-      if (id === "cinema" || name === "cinema" || path === "/cinema") {
-        return { ...item, id: "film", name: "Film", label: "Film", path: "/film", link: "/film" };
-      }
+      // Film/Serie TV fuori dal menu anche se arrivano da API o da una
+      // cache vecchia: si filtrano qui, lato client, in ogni superficie
+      // (header desktop, burger, barra in basso via headerMenuItems).
       if (
-        id === "serie" || id === "serie-tv" ||
-        name === "serie" || name === "serie tv" ||
-        path === "/serie" || path === "/serie-tv"
+        id === "film" || id === "cinema" || id === "serie" || id === "serie-tv" ||
+        name === "film" || name === "cinema" || name === "serie" || name === "serie tv" ||
+        path === "/film" || path === "/cinema" || path === "/serie" || path === "/serie-tv" ||
+        path === "/browse/genre/movie" || path === "/browse/genre/tv"
       ) {
-        return { ...item, id: "serie", name: "Serie TV", label: "Serie TV", path: "/serie-tv", link: "/serie-tv" };
+        return null;
+      }
+      if (id === "catalogo" || name === "catalogo" || path === "/archivio") {
+        return { ...item, id: "catalogo", name: "Catalogo", label: "Catalogo", path: "/archivio", link: "/archivio" };
       }
       if (id === "premium" || name === "premium" || path === "/premium") {
         return { ...item, id: "premium", name: "Premium", label: "Premium", path: "/premium", link: "/premium" };
@@ -83,6 +88,12 @@ function normalizeMenuItems(items) {
       return item;
     })
     .filter(Boolean);
+
+  const ensure = (path, item) => {
+    if (!normalized.some((entry) => String(entry?.path || entry?.link || "").toLowerCase() === path)) normalized.push(item);
+  };
+  ensure("/", { id: "home", name: "Home", label: "Home", path: "/", link: "/", active: true, visible: true });
+  ensure("/archivio", { id: "catalogo", name: "Catalogo", label: "Catalogo", path: "/archivio", link: "/archivio", active: true, visible: true });
 
   const hasPremium = normalized.some((item) => String(item?.path || item?.link || "").toLowerCase() === "/premium");
   if (!hasPremium) {
@@ -99,7 +110,16 @@ function normalizeMenuItems(items) {
     normalized.push({ id: "richiedi", name: "Richiedi un titolo", label: "Richiedi un titolo", path: "/richiedi-un-titolo", link: "/richiedi-un-titolo", active: true, visible: true });
   }
 
-  return normalized;
+  // Ordine gerarchico sempre: Home, Catalogo, Richiedi, Premium; eventuali
+  // voci extra (admin/account/piattaforme) dopo, nel loro ordine originale.
+  const rank = (item) => {
+    const index = NAV_ORDER.indexOf(String(item?.path || item?.link || "").toLowerCase());
+    return index >= 0 ? index : NAV_ORDER.length;
+  };
+  return normalized
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+    .map(({ item }) => item);
 }
 
 let menuMemo: { at: number; promise: Promise<any> } | null = null;

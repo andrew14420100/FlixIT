@@ -750,6 +750,12 @@ const handlePlay = () => {
       className="netflix-home-billboard"
     >
       <div className="dg-hero-placeholder" aria-hidden="true" data-letter={(displayTitle || "D").trim().charAt(0).toUpperCase()} />
+      {/* Stessa copertina sfocata a tutto riquadro: la Hero è grande e più
+          larga di 16:9, la copertina intera (contain, logo incorporato)
+          sta sopra senza tagli e senza bande vuote ai lati. */}
+      {displayBackdrop ? (
+        <img className="dg-hero-fill" src={displayBackdrop} alt="" aria-hidden="true" decoding="async" />
+      ) : null}
       {heroLayers.previous ? (
         <Box
           component="img"

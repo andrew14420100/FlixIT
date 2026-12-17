@@ -63,13 +63,18 @@ def _install_trailer_registration_hook():
             install_performance_api(app)
         except Exception as exc:
             print(f"[performance-api] registration skipped: {exc}")
+        # Separate guards: a failure in the fast variant must not hide the
+        # canonical route (and vice versa), otherwise the home gets a 404.
         try:
             from services.home_bootstrap import install_home_bootstrap
             install_home_bootstrap(app)
+        except Exception as exc:
+            print(f"[home-bootstrap] registration skipped: {exc}")
+        try:
             from services.home_bootstrap_fast import install_home_bootstrap_fast
             install_home_bootstrap_fast(app)
         except Exception as exc:
-            print(f"[home-bootstrap] registration skipped: {exc}")
+            print(f"[home-bootstrap-fast] registration skipped: {exc}")
         return result
 
     register_with_trailers._flixit_trailer_hook = True

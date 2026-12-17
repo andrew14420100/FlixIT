@@ -88,6 +88,9 @@ ROUTES = [
     ("/api/admin/plans", "plans_view", "plans_manage"),
     ("/api/admin/premium-pages", "plans_view", "plans_manage"),
     ("/api/admin/payments", "payments_view", "refunds_manage"),
+    # Impostazioni crypto: chi vede i pagamenti può leggerle, ma link e
+    # indirizzo di destinazione li cambia solo superadmin/admin completo.
+    ("/api/admin/crypto-payment", "payments_view", "__admin__"),
     ("/api/admin/ads", "ads_view", None),  # modifiche: vedi _ads
     ("/api/admin/contents", "catalog_view", "catalog_edit"),
     ("/api/admin/import-from-tmdb", "catalog_edit", "catalog_edit"),

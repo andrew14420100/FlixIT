@@ -12,6 +12,20 @@
 
 export const RELEASES = [
   {
+    version: "2.48.7",
+    releasedAt: "2026-12-17T01:14:02Z",
+    title: "Hero grande, admin evidente e pagamenti crypto",
+    changes: [
+      { text: "**Hero di nuovo grande** su desktop e telefono: copertina intera con logo, trailer dopo pochi secondi e luce ambientale che si muove con i colori del contenuto.", kind: "major" },
+      { text: "Nella **Top 10** i numeri sono **ancora più piccoli delle card**, ben visibili a sinistra con solo una piccola parte sotto il poster.", kind: "fix" },
+      { text: "**Admin e centro notifiche** davvero in stile home: glow rosso e viola, vetro luminoso, dropdown coerenti e notifiche a tutto schermo sul telefono.", kind: "major" },
+      { text: "**Richiedi un titolo** arricchita ai lati con locandine ed effetti della home, restando chiarissimo che è la pagina per **richiedere un titolo**.", kind: "improve" },
+      { text: "Corretto il bug **Premium**: selezionando un piano le altre card **non scompaiono più**.", kind: "fix" },
+      { text: "Nuovi **pagamenti in criptovalute**: dall'admin si impostano link, rete, valuta e indirizzo pubblico, e in Premium compare l'opzione **Crypto**.", kind: "major" },
+      { text: "**Catalogo** più bello e ordinato, con poster più grandi e filtri leggibili; dal menu via **Film** e **Serie TV**.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.48.6",
     releasedAt: "2026-12-16T22:26:12Z",
     title: "Admin, profilo e pagine rifatti",

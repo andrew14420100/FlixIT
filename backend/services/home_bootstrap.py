@@ -79,12 +79,26 @@ def _as_utc(value: Any) -> datetime | None:
 
 
 def _route_endpoint(app, path: str):
-    for route in reversed(getattr(app, "routes", [])):
-        if getattr(route, "path", None) != path:
+    # Newer FastAPI versions keep include_router() routes nested inside a
+    # lazy included-router object (its own .path is None), so recurse.
+    stack = list(getattr(app, "routes", []) or [])
+    seen = set()
+    while stack:
+        route = stack.pop()
+        if id(route) in seen:
             continue
-        methods = set(getattr(route, "methods", set()) or set())
-        if not methods or "GET" in methods:
-            return getattr(route, "endpoint", None)
+        seen.add(id(route))
+        if getattr(route, "path", None) == path:
+            methods = set(getattr(route, "methods", set()) or set())
+            if not methods or "GET" in methods:
+                return getattr(route, "endpoint", None)
+        nested = getattr(route, "routes", None)
+        if nested:
+            stack.extend(nested)
+        router = getattr(route, "router", None)
+        nested = getattr(router, "routes", None) if router is not None else None
+        if nested:
+            stack.extend(nested)
     return None
 
 
@@ -442,20 +456,45 @@ def _schedule_refresh(app, core) -> None:
     task.add_done_callback(_refresh_tasks.discard)
 
 
-def install_home_bootstrap(app) -> bool:
-    if getattr(app.state, "flixit_home_bootstrap_registered", False):
+def _prioritize_exact_route(app, path: str) -> None:
+    """Keep the exact public route reachable even if a wildcard was added first."""
+    routes = getattr(app, "routes", None)
+    if not isinstance(routes, list):
+        return
+    exact = [
+        route for route in routes
+        if getattr(route, "path", None) == path or _route_endpoint(route, path)
+    ]
+    if not exact:
+        return
+    rest = [route for route in routes if route not in exact]
+    wildcard_at = next(
+        (index for index, route in enumerate(rest) if "{" in str(getattr(route, "path", ""))),
+        len(rest),
+    )
+    routes[:] = rest[:wildcard_at] + exact + rest[wildcard_at:]
+
+
+def install_home_bootstrap(app, core=None) -> bool:
+    path = "/api/public/home-bootstrap"
+    state = getattr(app, "state", None)
+    if getattr(state, "flixit_home_bootstrap_registered", False) and _route_endpoint(app, path):
+        _prioritize_exact_route(app, path)
+        return True
+    if _route_endpoint(app, path):
+        _prioritize_exact_route(app, path)
+        if state is not None:
+            state.flixit_home_bootstrap_registered = True
         return True
 
-    import server_core as core
+    if core is None:
+        import server_core as core
 
     try:
         core.db["home_snapshots"].create_index("key", unique=True)
     except Exception as exc:
         _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
-    router = APIRouter()
-
-    @router.get("/api/public/home-bootstrap", tags=["catalog"])
     async def public_home_bootstrap():
         payload, generated = _read_snapshot(core)
         now = _now()
@@ -501,12 +540,29 @@ def install_home_bootstrap(app) -> bool:
         ):
             _schedule_refresh(app, core)
 
-    @app.on_event("startup")
-    async def _warm_home_snapshot_on_startup():
-        asyncio.create_task(warm_after_startup())
+    # Startup warming is optional: older/minimal app objects used by tests or
+    # compatibility harnesses may not expose on_event, but the route must exist.
+    on_event = getattr(app, "on_event", None)
+    if callable(on_event):
+        try:
+            @on_event("startup")
+            async def _warm_home_snapshot_on_startup():
+                asyncio.create_task(warm_after_startup())
+        except Exception as exc:
+            _log.warning("home: warmup non registrato (%s)", exc.__class__.__name__)
 
-    app.include_router(router)
-    app.state.flixit_home_bootstrap_registered = True
+    # Register directly on the app: include_router() is lazy/nested in newer
+    # FastAPI and a previously-registered wildcard could shadow it with 404.
+    add_api_route = getattr(app, "add_api_route", None)
+    if callable(add_api_route):
+        add_api_route(path, public_home_bootstrap, methods=["GET"], tags=["catalog"])
+    else:
+        router = APIRouter()
+        router.add_api_route(path, public_home_bootstrap, methods=["GET"], tags=["catalog"])
+        app.include_router(router)
+    _prioritize_exact_route(app, path)
+    if state is not None:
+        state.flixit_home_bootstrap_registered = True
     return True
 
 

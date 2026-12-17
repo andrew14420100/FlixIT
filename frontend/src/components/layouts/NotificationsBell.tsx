@@ -193,7 +193,12 @@ export function BellPopover({ items, unread, markRead, onOpenLink, testId = "not
       >
         <div className="nb">
           <header className="nb__head">
-            <div className="nb__heading">
+            {/* Chip gradiente inline: testata evidente stile home anche se
+                un foglio globale dovesse vincere sulle classi nb-*. */}
+            <span aria-hidden="true" data-testid={testId + "-head-icon"} style={{ flex: "none", width: 48, height: 48, borderRadius: 16, display: "grid", placeItems: "center", color: "#fff", background: "linear-gradient(135deg,#ff3d4f,#e50914 55%,#a8127f)", boxShadow: "0 12px 32px rgba(229,9,20,.5), inset 0 1px 0 rgba(255,255,255,.4)" }}>
+              <NotificationsRoundedIcon sx={{ fontSize: 26 }} />
+            </span>
+            <div className="nb__heading" style={{ flex: 1 }}>
               <h2 className="nb__title">Centro notifiche</h2>
               <span className={"nb__status" + (count ? " is-unread" : "")}>
                 {count ? (count === 1 ? "1 da leggere" : count + " da leggere") : "Hai letto tutto"}

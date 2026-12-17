@@ -9,7 +9,13 @@ jest.mock("react-router-dom", () => ({
   Link: () => null,
   NavLink: () => null,
 }));
-import { notificationCounts, sortPersonalNotifications, timeAgo } from "./NotificationsBell";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { unstable_ClassNameGenerator as ClassNameGenerator } from "@mui/material/className";
+import { BellPopover, notificationCounts, sortPersonalNotifications, timeAgo } from "./NotificationsBell";
+
+// Stessa rinomina classi del sito (CustomClassNameSetup): Mui* -> Dg*.
+ClassNameGenerator.configure((name) => name.replace("Mui", "Dg").replace("Button", "Btn"));
 
 describe("centro notifiche: gerarchia e conteggi", () => {
   it("messaggi personali: non lette prime, poi dal più recente", () => {
@@ -46,5 +52,36 @@ describe("centro notifiche: gerarchia e conteggi", () => {
     expect(timeAgo("2026-12-16T11:59:40Z", now)).toBe("adesso");
     expect(timeAgo("2026-12-16T11:30:00Z", now)).toBe("30 min fa");
     expect(timeAgo("", now)).toBe("");
+  });
+});
+
+describe("centro notifiche: render reale nel DOM", () => {
+  it("apre il pannello nb-paper sul Paper DgPopover-paper con chip testata", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const previous = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const root = createRoot(host);
+    const items = [{ id: "t1", type: "ticket_reply", title: "Risposta assistenza", body: "Ciao", created_at: new Date().toISOString(), read: false }];
+    try {
+      await act(async () => {
+        root.render(<BellPopover items={items} unread={1} markRead={() => {}} onOpenLink={() => {}} />);
+      });
+      const bell = host.querySelector('[data-testid="notifications-bell"]');
+      expect(bell.className).toContain("has-unread");
+      await act(async () => { bell.click(); });
+      const paper = document.querySelector('[data-testid="notifications-menu"]');
+      expect(paper).toBeTruthy();
+      // Classi reali a cui agganciano notifications.css e lo strato evidente.
+      expect(paper.className).toContain("DgPopover-paper");
+      expect(paper.className).toContain("nb-paper");
+      expect(paper.querySelector('[data-testid="notifications-head-icon"]')).toBeTruthy();
+      expect(paper.querySelector(".nb-item.is-unread")).toBeTruthy();
+      expect(paper.textContent).toContain("Centro notifiche");
+    } finally {
+      await act(async () => { root.unmount(); });
+      host.remove();
+      globalThis.IS_REACT_ACT_ENVIRONMENT = previous;
+    }
   });
 });
