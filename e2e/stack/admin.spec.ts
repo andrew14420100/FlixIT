@@ -34,7 +34,11 @@ test("superadmin: 2FA, ruoli, invito di un amministratore, permessi applicati", 
   const visits = admin.getByTestId("visits-panel");
   await expect(visits).toBeVisible();
   await expect(visits.getByText("google.com")).toBeVisible();
-  await expect(visits.locator(".axv__totals dd").first()).not.toHaveText("0");
+  // Totale visite: selettore stabile nel nuovo admin, classi vecchie/nuove per la
+  // compatibilità incrociata (frontend produzione e nuovo, backend produzione e nuovo).
+  const visitsTotal = visits.locator('[data-testid="visits-total"], .axv__totals dd, .dg-visits__totals dd').first();
+  await expect(visitsTotal).toBeVisible();
+  await expect(visitsTotal).not.toHaveText("0");
   await admin.getByTestId("nav-team").click();
   await expect(admin.getByTestId("admin-team-page")).toBeVisible();
   await admin.getByTestId("team-invite-admin").click();
