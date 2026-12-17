@@ -50,6 +50,25 @@ function heroArtworkUrl(value: any, size: string) {
   return null;
 }
 
+function artworkIdentity(value: any) {
+  const raw = typeof value === "string" ? value : typeof value?.url === "string" ? value.url : "";
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  try {
+    const url = new URL(text, "https://doveguardarlo.eu");
+    const tmdb = url.pathname.match(/\/t\/p\/[^/]+\/(.+)$/);
+    return decodeURIComponent(tmdb?.[1] || url.pathname).replace(/^\/+/, "").toLowerCase();
+  } catch {
+    return text.split(/[?#]/)[0].replace(/^\/+/, "").toLowerCase();
+  }
+}
+
+function sameArtwork(a: any, b: any) {
+  const left = artworkIdentity(a);
+  const right = artworkIdentity(b);
+  return !!left && !!right && left === right;
+}
+
 function cachePrefetchedStream(typeSlug: string, id: number, data: any) {
   if (!data?.success || !data?.stream || typeof window === "undefined") return;
   const season = typeSlug === "tv" ? 1 : 0;
@@ -307,7 +326,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
       });
       return response.ok ? response.json() : null;
     },
-    enabled: !skipQueries && !knownLogo && !heroSettings?.customTitle,
+    enabled: !skipQueries,
     staleTime: 24 * 60 * 60 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -392,11 +411,13 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     () =>
       heroArtworkUrl(
         inlineAssets?.titled_backdrop_path ||
+          inlineAssets?.titled_backdrop_url ||
           automaticAssets?.titled_backdrop_path ||
-          detailData?.titled_backdrop_path,
+          detailData?.titled_backdrop_path ||
+          detailData?.titled_backdrop_url,
         heroBackdropSize()
       ),
-    [inlineAssets?.titled_backdrop_path, automaticAssets?.titled_backdrop_path, detailData?.titled_backdrop_path]
+    [inlineAssets?.titled_backdrop_path, inlineAssets?.titled_backdrop_url, automaticAssets?.titled_backdrop_path, detailData?.titled_backdrop_path, detailData?.titled_backdrop_url]
   );
 
   const backdropUrl = useMemo(() => {
@@ -607,7 +628,6 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   const [failedLogoUrls, setFailedLogoUrls] = useState<string[]>([]);
   useEffect(() => { setFailedLogoUrls([]); }, [featuredId, typeSlug]);
   const logoCandidates = useMemo(() => {
-    if (heroSettings?.customTitle) return [];
     const raw = [
       automaticAssets?.logo_path,
       automaticAssets?.fallback_logo_path,
@@ -717,14 +737,14 @@ const handlePlay = () => {
     const posterSrc = posterUrl;
     const mobileImage = heroLayers.current || heroCandidates[0] || null;
     const mobileIsPoster = !!mobileImage && mobileImage === posterSrc;
-    const mobileTitled = !!mobileImage && !!titledUrl && mobileImage === titledUrl;
+    const mobileTitled = !!mobileImage && !!titledUrl && sameArtwork(mobileImage, titledUrl);
     const chips = attributes.filter((attribute: any) => !attribute.age).slice(0, 4);
     const age = attributes.find((attribute: any) => attribute.age);
     return (
       <section className="dgh" data-testid="mobile-hero" aria-label={`In evidenza: ${displayTitle}`}>
        <div className="dg-hero-wrap">
         <HeroAmbient variant="mobile" active={videoActive} fallbackImage={mobileImage} />
-        <div className={"dgh__card" + (mobileTitled ? " is-titled" : "")} data-titled={mobileTitled ? "true" : "false"}>
+        <div className={"dgh__card" + (mobileTitled ? " is-titled" : "")} data-titled={mobileTitled ? "true" : "false"} data-logo={logoUrl ? "official" : "fallback"} data-video-active={videoActive ? "true" : "false"}>
          <div className="dgh__media" data-testid="mobile-hero-media">
           <div className="dg-hero-placeholder" aria-hidden="true" data-letter={(displayTitle || "D").trim().charAt(0).toUpperCase()} />
           {mobileImage ? (
@@ -827,14 +847,14 @@ const handlePlay = () => {
   // Mostra subito il primo candidato noto: aspettare la sonda Image lasciava
   // il primo stato scuro anche quando la copertina titolata era già disponibile.
   const displayBackdrop = heroLayers.current || heroCandidates[0] || null;
-  const heroTitled = !!displayBackdrop && !!titledUrl && displayBackdrop === titledUrl;
+  const heroTitled = !!displayBackdrop && !!titledUrl && sameArtwork(displayBackdrop, titledUrl);
   return (
    <div className="dg-hero-wrap">
     <HeroAmbient active={videoActive} fallbackImage={displayBackdrop} />
     <Box
       component="section"
       data-uia="billboard"
-      data-titled={heroTitled ? "true" : "false"}
+      data-titled={heroTitled ? "true" : "false"} data-logo={logoUrl ? "official" : "fallback"} data-video-active={videoActive ? "true" : "false"}
       aria-label={`Contenuti consigliati: ${displayTitle}`}
       data-testid="hero-section"
       data-compact={infoTarget ? "true" : "false"}

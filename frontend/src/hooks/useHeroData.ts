@@ -97,6 +97,14 @@ function normalizeHero(value: any, extraArtwork: any = null, mediaAssets: any = 
   const normalizedAssets = {
     ...media,
     ...assets,
+    titled_backdrop_path:
+      assets?.titled_backdrop_path ||
+      assets?.titled_backdrop_url ||
+      media?.titled_backdrop_path ||
+      media?.titled_backdrop_url ||
+      official?.titled_backdrop_path ||
+      official?.titled_backdrop_url ||
+      null,
     logo_path: scLogo,
     logo_url: scLogo,
     fallback_logo_path: null,
@@ -164,12 +172,24 @@ function heroFromItem(item: any, mediaType: 'movie' | 'tv') {
       itemAssets?.hero_backdrop_path ||
       item?.hero_backdrop_path ||
       null,
+    titled_backdrop_path:
+      itemAssets?.titled_backdrop_path ||
+      itemAssets?.titled_backdrop_url ||
+      item?.titled_backdrop_path ||
+      item?.titled_backdrop_url ||
+      null,
+    logo_path:
+      itemAssets?.logo_path ||
+      itemAssets?.logo_url ||
+      item?.logo_path ||
+      item?.logo_url ||
+      null,
   };
 
   return normalizeHero({
     contentId: String(id),
     mediaType,
-    customTitle: item?.title || item?.name || item?.original_title || item?.original_name || null,
+    customTitle: null,
     customDescription: item?.overview || item?.description || null,
     customBackdrop: heroArtworkUrl(
       item?.customBackdrop,

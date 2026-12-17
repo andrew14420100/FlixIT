@@ -186,9 +186,25 @@ test("CSS: touch grandi, safe-area, z-index sopra header/bottom nav, niente oro 
   expect(css).toMatch(/\.dg-download--hero\s*\{[^}]*min-height:\s*58px/s);
   expect(css).toMatch(/\.dg-download--episode\s*\{[^}]*width:\s*52px;[^}]*height:\s*52px/s);
   expect(css).toMatch(/\.dg-download--player\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px/s);
-  expect(css).toMatch(/\.dg-download-menu\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*30001/s);
+  expect(css).toMatch(/\.dg-download-menu\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*100000/s);
   expect(css).toMatch(/\.dg-download-menu\.is-sheet\s*\{[^}]*safe-area-inset-left[^}]*safe-area-inset-right[^}]*100dvh/s);
   expect(css).toMatch(/@media \(max-width: 700px\)[\s\S]*\.dg-download-option\s*\{[^}]*min-height:\s*74px/);
   expect(css).not.toContain("#f5b301");
   expect(css).not.toContain("linear-gradient(135deg,rgba(229,9,20,.92)");
+});
+
+test("desktop scheda Dune: menu ribaltato sopra, altezza esplicita e 720p dentro", async () => {
+  setViewport(1440, 900);
+  const { host, root } = await renderButton();
+  const button = host.querySelector('[data-testid="detail-download"]');
+  button.getBoundingClientRect = () => ({ left: 520, right: 760, top: 650, bottom: 708, width: 240, height: 58, x: 520, y: 650, toJSON: () => {} });
+  await act(async () => { button.click(); });
+  const menu = document.querySelector('[data-testid="download-quality-menu"]');
+  expect(menu.parentElement).toBe(document.body);
+  expect(menu.dataset.placement).toBe("above");
+  expect(Number.parseFloat(menu.style.top)).toBeGreaterThanOrEqual(12);
+  expect(Number.parseFloat(menu.style.top) + Number.parseFloat(menu.style.height)).toBeLessThanOrEqual(640);
+  expect(menu.style.zIndex).toBe("100000");
+  expect(menu.querySelector('[data-testid="download-quality-720"]')).not.toBeNull();
+  await act(async () => { root.unmount(); });
 });

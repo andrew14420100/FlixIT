@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.49.3",
+    releasedAt: "2026-12-17T19:10:54Z",
+    title: "Logo Hero e menu download corretti davvero",
+    changes: [
+      { text: "Nella **Hero** il **logo ufficiale** resta visibile sopra trailer e backdrop su telefono e computer; a fine trailer la copertina titolata non crea più **doppioni** con il nome scritto.", kind: "fix" },
+      { text: "Il menu **Scarica** su computer si ribalta e si adatta allo schermo: **720p, 1080p, 2K e 4K UHD MKV** restano interamente sopra Trailer, cast e altre sezioni.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.49.2",
     releasedAt: "2026-12-17T18:12:52Z",
     title: "Pulsante Scarica, qualità e logo Hero corretti",
