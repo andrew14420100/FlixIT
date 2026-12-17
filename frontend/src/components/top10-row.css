@@ -1,4 +1,4 @@
-/* Top 10 in Italia: fila nativa, numeri grandi con il contorno come su Netflix.
+/* Top 10 in Italia: fila nativa, numeri con il contorno come su Netflix.
    Poster della stessa larghezza delle altre file home: su desktop la fila
    standard mostra 5,25 / 6,3 / 7,3 card (HomepageSlider) in una lista larga
    96vw + 3,5px con 7px di padding per card (ScHomeScreenshotExact.css),
@@ -11,33 +11,31 @@
 .t10__title { margin: 0 0 .6em; padding: 0 var(--t10-gutter); color: #e8e8e8; font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
   font-size: var(--sc-row-title, clamp(18px, 1.4vw, 24px)); font-weight: 700; letter-spacing: -.014em; line-height: 1.12; }
 .t10__rail { position: relative; }
-.t10__track { display: flex; gap: clamp(22px, 2.2vw, 44px); margin: 0; padding: 14px var(--t10-gutter) 42px calc(var(--t10-gutter) + 8px); list-style: none;
-  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 var(--t10-gutter);
+.t10__track { display: flex; gap: clamp(16px, 1.7vw, 32px); margin: 0; padding: 14px var(--t10-gutter) 42px calc(var(--t10-gutter) + 10px); list-style: none;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 var(--t10-gutter) 0 calc(var(--t10-gutter) + 10px);
   overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .t10__track::-webkit-scrollbar { display: none; }
 .t10__item { position: relative; flex: none; display: flex; align-items: flex-end;
   height: calc(var(--t10-poster) * 1.5); scroll-snap-align: start; }
-/* Numero esattamente alto quanto la card (poster 2:3 = 1,5×larghezza):
-   inizio e fine del numero toccano alto e basso della card, mai oltre,
-   su desktop e telefono. Calcolo: cap-height Arial/Helvetica = 0,716em;
-   font 2,05×poster => glifo 1,468×poster + contorno 0,032×poster
-   (metà sopra, metà sotto) = 1,5×poster. line-height 0,716 = cap-height.
-   Il margine negativo fa coprire il numero dal poster (z-index superiore)
-   senza mai rimpicciolire il poster, largo --t10-poster come le altre file.
-   Senza text-box il glifo Arial sta 0,080×poster troppo in basso dentro la
-   sua riga: translateY lo riporta a filo; con text-box (trim a cap-height)
-   basta metà contorno. */
-.t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.42); margin-bottom: 0;
+/* Numero più piccolo della card: alto l'82% del poster (poster 2:3 =
+   1,5×larghezza, numero 1,23×larghezza), allineato in basso. Calcolo:
+   cap-height Arial/Helvetica = 0,716em; font 1,68×poster => glifo
+   1,203×poster + contorno 0,026×poster = 1,229×poster ≈ 82% di 1,5.
+   Solo una piccola parte finale finisce sotto il poster (margine
+   negativo -0,14×poster): il numero resta quasi tutto visibile a
+   sinistra, anche l'1, senza appiccicarsi al bordo della fila e senza
+   mai rimpicciolire il poster, largo --t10-poster come le altre file. */
+.t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.14); margin-bottom: 0;
   font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-weight: 900;
-  font-size: calc(var(--t10-poster) * 2.05); line-height: .716; letter-spacing: -.04em;
-  transform: translateY(calc(var(--t10-poster) * -.08));
-  color: #000; -webkit-text-stroke: calc(var(--t10-poster) * .032) #fff; paint-order: stroke fill;
+  font-size: calc(var(--t10-poster) * 1.68); line-height: .716; letter-spacing: -.04em;
+  height: calc(var(--t10-poster) * 1.23); display: flex; align-items: center; overflow: visible; transform: none;
+  color: #000; -webkit-text-stroke: calc(var(--t10-poster) * .026) #fff; paint-order: stroke fill;
   user-select: none; pointer-events: none; }
 @supports (text-box: trim-both cap alphabetic) {
   .t10__num { text-box: trim-both cap alphabetic;
-    transform: translateY(calc(var(--t10-poster) * -.016)); }
+    transform: none; }
 }
-.t10__item.is-ten .t10__num { letter-spacing: -.13em; margin-right: calc(var(--t10-poster) * -.38); }
+.t10__item.is-ten .t10__num { letter-spacing: -.1em; margin-right: calc(var(--t10-poster) * -.18); }
 .t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }
 
 html body .t10__poster .netflix-standard-card-root,
@@ -70,7 +68,7 @@ html body .t10__poster .netflix-standard-card-image { width: 100% !important; he
   .t10 { margin: 0 0 22px; --t10-gutter: var(--dgm-gutter, 16px);
     --t10-poster: clamp(148px, var(--dgm-card, 42vw), 212px); }
   .t10__title { font-family: "Inter", "Helvetica Neue", sans-serif; font-size: 18px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 10px; color: #fff; }
-  .t10__track { gap: 16px; padding-top: 10px; padding-bottom: 38px; padding-left: calc(var(--t10-gutter) + 6px); }
+  .t10__track { gap: 14px; padding-top: 10px; padding-bottom: 38px; padding-left: calc(var(--t10-gutter) + 8px); scroll-padding-left: calc(var(--t10-gutter) + 8px); }
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-link,
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-frame,
   html body .t10__poster .netflix-standard-card-root .netflix-standard-card-image-wrap { border-radius: 10px !important; }

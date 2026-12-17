@@ -8,8 +8,8 @@ import { createTheme } from '@mui/material/styles';
  * (MuiButton -> DgBtn); gli stati restano Mui-selected/Mui-checked/Mui-focused.
  * I selettori annidati qui sotto usano quindi .Dg*-*, non .Mui*-*: con .Mui
  * non matchavano e restavano solo i token piatti del tema.
- * Il grosso del restyle (shell, hover, animazioni, responsive, portali) sta in
- * components/admin-design.css, che con specificità maggiore vince sugli sx.
+ * Shell, hover, animazioni, responsive e portali stanno in
+ * components/admin-home.css, che con specificità maggiore vince sugli sx.
  */
 const inter = '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif';
 const sora = '"Sora", "Inter", sans-serif';

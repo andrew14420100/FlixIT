@@ -28,7 +28,7 @@ export function boostColor({ r, g, b }: Rgb): Rgb {
   const max = Math.max(r, g, b, 1);
   const min = Math.min(r, g, b);
   const saturation = max === 0 ? 0 : (max - min) / max;
-  const factor = Math.min(2.2, Math.max(1, 150 / max)) * (1 + saturation * 0.35);
+  const factor = Math.min(2.8, Math.max(1, 185 / max)) * (1 + saturation * 0.55);
   const clamp = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
   return { r: clamp(r * factor), g: clamp(g * factor), b: clamp(b * factor) };
 }

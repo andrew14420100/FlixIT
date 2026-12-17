@@ -10,7 +10,8 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 50px 120px rgba(0, 0, 0, .7) !important;
 }
 .rn {
-  position: relative; padding: 30px 30px 26px; max-height: calc(100dvh - 24px); overflow-y: auto; overflow-x: hidden;
+  position: relative; display: flex; flex-direction: column;
+  padding: 30px 30px 26px; max-height: calc(100dvh - 24px); overflow: hidden;
   font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;
 }
 .rn, .rn * { box-sizing: border-box; }
@@ -95,3 +96,9 @@
 .rn__group--major .rn__dot { background: #ff6b78; }
 .rn__admin { flex: none; align-self: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 750; color: #fcd34d; background: rgba(252, 211, 77, .12); border: 1px solid rgba(252, 211, 77, .25); }
 @media (prefers-reduced-motion: reduce) { .rn__group { animation: none; } }
+
+/* Solo le voci scorrono: navigazione e «Ho capito» restano sempre visibili,
+   anche a 1920×959 e con molte note. */
+.rn__head, .rn__title, .rn__nav, .rn__cta { flex: none; }
+.rn__groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
+.rn__nav, .rn__cta { position: relative; z-index: 2; }

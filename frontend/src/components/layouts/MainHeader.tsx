@@ -172,9 +172,9 @@ function fetchMenuShared() {
   return promise;
 }
 
-function fetchMeShared(token: string) {
+function fetchMeShared(token: string, force = false) {
   const now = Date.now();
-  if (meMemo?.token === token && now - meMemo.at < ME_MEMO_MS) return meMemo.promise;
+  if (!force && meMemo?.token === token && now - meMemo.at < ME_MEMO_MS) return meMemo.promise;
   const promise = fetch(`${API_URL}/api/auth/me`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     cache: "no-store",
@@ -232,15 +232,21 @@ const MainHeader = () => {
       }
     }
 
-    const token = localStorage.getItem("user_token");
-    if (token) {
-      fetchMeShared(token).then((data) => {
+    const loadMe = (force = false) => {
+      const token = localStorage.getItem("user_token");
+      if (!token) return;
+      fetchMeShared(token, force === true).then((data) => {
         if (!cancelled && data) setUserInfo(data);
       });
-    }
+    };
+    loadMe();
+    // Cambio nome/icona da Account o onboarding: header aggiornato subito.
+    const onAuthChanged = () => loadMe(true);
+    window.addEventListener("flixit-auth-changed", onAuthChanged);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("flixit-auth-changed", onAuthChanged);
       if (timer) window.clearTimeout(timer);
       if (idleId != null && "cancelIdleCallback" in window) {
         (window as any).cancelIdleCallback(idleId);

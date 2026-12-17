@@ -15,7 +15,6 @@ import { adminSessionBase } from 'src/utils/adminSession';
 import { adminAPI } from '../services/api';
 import { APP_VERSION } from 'src/config/release';
 import VisitsPanel from './VisitsPanel';
-import './dashboard-v2.css';
 
 async function overview() {
   const token = adminAPI.getToken();
@@ -43,34 +42,34 @@ export default function DashboardPage() {
 
   const go = (path) => navigate(`${base}/${path}`);
 
-  if (error) return <div className="axd-empty">{error}</div>;
-  if (!data) return <div className="axd-empty"><CircularProgress sx={{ color: '#e50914' }} /></div>;
+  if (error) return <div className="dg-dash-empty">{error}</div>;
+  if (!data) return <div className="dg-dash-empty"><CircularProgress sx={{ color: '#e50914' }} /></div>;
 
   const hero = data.hero || {};
   const tg = data.telegram || {};
 
   return (
-    <div className="axd" data-testid="dashboard-page">
-      <section className="axd-stats">
-        <button type="button" className="axd-stat" onClick={() => go('users')}>
+    <div className="dg-dash" data-testid="dashboard-page">
+      <section className="dg-dash-stats">
+        <button type="button" className="dg-dash-stat" onClick={() => go('users')}>
           <PeopleAltRoundedIcon />
           <strong>{data.users}</strong>
           <span>Utenti registrati</span>
           <em>{data.users_week ? `+${data.users_week} questa settimana` : 'nessun nuovo utente questa settimana'}</em>
         </button>
-        <button type="button" className={'axd-stat' + (data.tickets_open ? ' is-alert' : '')} onClick={() => go('tickets')}>
+        <button type="button" className={'dg-dash-stat' + (data.tickets_open ? ' is-alert' : '')} onClick={() => go('tickets')}>
           <SupportAgentRoundedIcon />
           <strong>{data.tickets_open}</strong>
           <span>Richieste aperte</span>
           <em>{data.tickets_open ? 'da leggere in Assistenza' : 'tutto risposto'}</em>
         </button>
-        <button type="button" className="axd-stat" onClick={() => go('plans')}>
+        <button type="button" className="dg-dash-stat" onClick={() => go('plans')}>
           <WorkspacePremiumRoundedIcon />
           <strong>{data.premium_users}</strong>
           <span>Utenti Premium</span>
-          <em>pagina Premium ancora chiusa</em>
+          <em>piani e vantaggi Premium</em>
         </button>
-        <button type="button" className={'axd-stat' + (tg.enabled ? '' : ' is-muted')} onClick={() => go('telegram')}>
+        <button type="button" className={'dg-dash-stat' + (tg.enabled ? '' : ' is-muted')} onClick={() => go('telegram')}>
           <SendRoundedIcon />
           <strong>{tg.posted}</strong>
           <span>Post su Telegram</span>
@@ -80,20 +79,20 @@ export default function DashboardPage() {
 
       <VisitsPanel />
 
-      <section className="axd-hero" onClick={() => go('hero')} role="button" tabIndex={0}>
+      <section className="dg-dash-hero" onClick={() => go('hero')} role="button" tabIndex={0}>
         {hero.backdrop_path ? <img src={`https://image.tmdb.org/t/p/w780${hero.backdrop_path}`} alt="" /> : null}
-        <div className="axd-hero__shade" />
-        <div className="axd-hero__body">
+        <div className="dg-dash-hero__shade" />
+        <div className="dg-dash-hero__body">
           <span>In evidenza ora nella home</span>
           <strong>{hero.title || 'Nessun titolo scelto'}</strong>
           <em>Tocca per cambiarlo: nella pagina Hero trovi i titoli consigliati di oggi.</em>
         </div>
       </section>
 
-      <section className="axd-grid">
-        <div className="axd-card">
+      <section className="dg-dash-grid">
+        <div className="dg-dash-card">
           <h2>Azioni rapide</h2>
-          <div className="axd-actions">
+          <div className="dg-dash-actions">
             <button type="button" onClick={() => go('hero')}><ViewCarouselRoundedIcon /> Cambia la hero</button>
             <button type="button" onClick={() => go('sections')}><ViewAgendaRoundedIcon /> Ordina le sezioni della home</button>
             <button type="button" onClick={() => go('menu')}><MenuOpenRoundedIcon /> Modifica il menu</button>
@@ -101,10 +100,10 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="axd-card">
+        <div className="dg-dash-card">
           <h2>Ultime modifiche</h2>
           {data.logs?.length ? (
-            <ul className="axd-logs">
+            <ul className="dg-dash-logs">
               {data.logs.map((log, index) => (
                 <li key={index}>
                   <span>{ACTION_LABEL(log)}</span>
@@ -113,13 +112,13 @@ export default function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="axd-muted">Ancora nessuna modifica registrata.</p>
+            <p className="dg-dash-muted">Ancora nessuna modifica registrata.</p>
           )}
-          <button type="button" className="axd-link" onClick={() => go('logs')}>Vedi tutto il registro</button>
+          <button type="button" className="dg-dash-link" onClick={() => go('logs')}>Vedi tutto il registro</button>
         </div>
       </section>
 
-      <p className="axd-version">Sito alla versione {APP_VERSION}</p>
+      <p className="dg-dash-version">Sito alla versione {APP_VERSION}</p>
     </div>
   );
 }

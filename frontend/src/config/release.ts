@@ -12,6 +12,21 @@
 
 export const RELEASES = [
   {
+    version: "2.48.6",
+    releasedAt: "2026-12-16T22:26:12Z",
+    title: "Admin, profilo e pagine rifatti",
+    changes: [
+      { text: "**Admin rifatto da zero** nello stile della home: nuova testata e navigazione di vetro, dropdown animati, barra mobile e tutte le sezioni coerenti.", kind: "major" },
+      { text: "**Richiedi un titolo** è semplice e ordinata: **cerca e scegli**, poi **invia**; sotto trovi i titoli già richiesti da sostenere.", kind: "major" },
+      { text: "Nella **Top 10** i numeri sono più piccoli delle card e ben visibili a sinistra, con solo una piccola parte sotto il poster; il numero **1** non è più nascosto.", kind: "fix" },
+      { text: "La **Hero** ha la luce ambientale viva che si muove con i colori del contenuto e del trailer; sul telefono è come sul desktop in modalità mobile, con copertina intera e logo visibile.", kind: "major" },
+      { text: "**Centro notifiche** rifatto e ordinato, con le notifiche da leggere in evidenza.", kind: "improve" },
+      { text: "**Account e profilo** rifatti: alla prima registrazione scegli **nome e icona** come su Netflix, con **48 avatar** disponibili.", kind: "major" },
+      { text: "Scheda serie: **dropdown stagioni** a griglia leggibile anche con **25 stagioni** e numeri episodio grandi a sinistra dell'immagine.", kind: "improve" },
+      { text: "La finestra **Novità** tiene sempre visibile il pulsante **Ho capito**.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.5",
     releasedAt: "2026-12-16T19:09:50Z",
     title: "Richiedi un titolo, Hero mobile e card più chiare",

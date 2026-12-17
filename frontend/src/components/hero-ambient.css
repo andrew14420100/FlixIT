@@ -221,3 +221,240 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
 @media (prefers-reduced-motion: reduce) {
   html body .dgh__trailer { transition: none; }
 }
+
+
+/* v2.48.6 — Hero desktop leggibile dal primo fotogramma.
+   Le vecchie regole 2,18:1 tagliavano la copertina 16/9 (logo incorporato
+   compreso) e la sinossi veniva collassata durante il trailer. Qui la
+   geometria è vincolata alla copertina intera e testo/meta restano sopra. */
+@media (min-width: 900px) {
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard {
+    aspect-ratio: 16 / 9 !important;
+    width: min(calc(100vw - 120px), calc((100svh - 120px) * 16 / 9)) !important;
+    max-width: calc(100vw - 120px) !important;
+    margin-inline: auto !important;
+    isolation: isolate !important;
+    background:
+      radial-gradient(90% 80% at 82% 18%, rgba(229, 9, 20, .42), transparent 58%),
+      linear-gradient(135deg, #3a1720, #211a2e 46%, #12121a) !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .dg-hero-placeholder {
+    z-index: 0 !important; opacity: 1 !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-backdrop"] {
+    z-index: 1 !important; opacity: 1 !important; animation: none !important;
+    object-fit: cover !important; object-position: 50% 50% !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer {
+    z-index: 2 !important; opacity: 0 !important; background: transparent !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer[data-playing="true"] {
+    opacity: 1 !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-shade {
+    z-index: 3 !important; pointer-events: none !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-content"] {
+    z-index: 5 !important; opacity: 1 !important; visibility: visible !important; color: #fff !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-title-fallback,
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-attributes,
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-overview"] {
+    opacity: 1 !important; visibility: visible !important; color: #fff !important;
+    text-shadow: 0 2px 12px rgba(0,0,0,.82), 0 10px 34px rgba(0,0,0,.6) !important;
+  }
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard.flixit-hero-copy-collapsed [data-testid="hero-overview"],
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard[data-compact="true"] [data-testid="hero-overview"] {
+    height: 56px !important; max-height: 56px !important; margin-top: 12px !important; opacity: 1 !important;
+  }
+}
+
+/* ============================================================
+   Hero LED vivo + telefono come desktop (dopo v2.48.6).
+   Desktop: alone dietro la card, sopra lo sfondo della home,
+   colori dal contenuto/trailer e deriva sempre in movimento.
+   Telefono: stessa card inset arrotondata del desktop, in
+   verticale: copertina 16/9 intera in alto (logo mai tagliato
+   né coperto), trailer nello stesso riquadro, meta e pulsanti
+   proporzionati in basso. Niente primo stato nero.
+   ============================================================ */
+.dg-hero-wrap { position: relative; isolation: isolate; }
+.dg-hero-wrap > .dg-ambient { z-index: 0; }
+.dg-hero-wrap > .netflix-home-billboard,
+.dg-hero-wrap > .dgh__card { position: relative; z-index: 1; }
+
+@keyframes dg-ambient-drift {
+  from { transform: translate3d(-2.4%, -1%, 0) scale(1); }
+  to { transform: translate3d(2.4%, 2.4%, 0) scale(1.1); }
+}
+.dg-ambient__blob {
+  filter: blur(64px) saturate(1.55);
+  transition: background-color 650ms ease, opacity 650ms ease;
+}
+.dg-ambient .dg-ambient__blob {
+  animation: dg-ambient-drift 8s ease-in-out infinite alternate;
+}
+.dg-ambient.is-active:not(.is-live) .dg-ambient__blob { animation-duration: 5.5s; }
+.dg-ambient.is-live .dg-ambient__blob { animation-duration: 11s; }
+.dg-ambient .dg-ambient__blob--right,
+.dg-ambient .dg-ambient__blob--bottom { animation-direction: alternate-reverse; }
+
+@media (min-width: 900px) {
+  html body .dg-hero-wrap > .dg-ambient:not(.dg-ambient--mobile) {
+    inset: -96px -64px -124px;
+    mix-blend-mode: screen;
+  }
+  html body .dg-ambient:not(.dg-ambient--mobile) .dg-ambient__blob { opacity: .66; }
+  html body .dg-ambient:not(.dg-ambient--mobile).is-active .dg-ambient__blob { opacity: .8; }
+  html body .dg-ambient:not(.dg-ambient--mobile).is-live .dg-ambient__blob { opacity: .86; }
+  html body .dg-ambient__blob--left { left: -2%; top: 4%; width: 52%; height: 92%; }
+  html body .dg-ambient__blob--right { right: -2%; top: 4%; width: 52%; height: 92%; }
+  html body .dg-ambient__blob--top { left: 14%; top: -20%; width: 72%; height: 58%; }
+  html body .dg-ambient__blob--bottom { left: 10%; bottom: -26%; width: 80%; height: 62%; }
+  /* Copertina e trailer interi: contain nel riquadro 16/9, mai tagli
+     ai lati sul logo incorporato; dietro resta il gradiente brand. */
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-backdrop"],
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer video,
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard .netflix-home-video-layer iframe {
+    object-fit: contain !important;
+    object-position: 50% 50% !important;
+  }
+}
+
+@media (max-width: 899px) {
+  html body .dgh {
+    width: 100%;
+    margin: 0;
+    padding: 10px 14px 22px;
+    box-sizing: border-box;
+  }
+  html body .dgh .dg-hero-wrap { width: 100%; }
+  html body .dgh__card,
+  html body .dgh__card.is-titled {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    min-height: min(360px, calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 18px));
+    max-height: min(520px, calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 18px));
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 28px;
+    background:
+      radial-gradient(90% 62% at 82% 8%, rgba(229, 9, 20, .4), transparent 60%),
+      radial-gradient(80% 70% at 8% 96%, rgba(109, 40, 217, .38), transparent 62%),
+      linear-gradient(160deg, #2a1620, #1b1826 52%, #12121a);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+  html body .dgh__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: inherit;
+    background: transparent;
+    box-shadow: none;
+  }
+  html body .dgh__fill {
+    position: absolute; inset: 0; z-index: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    filter: blur(30px) saturate(1.4) brightness(.6);
+    transform: scale(1.22);
+  }
+  html body .dgh__card .dg-hero-placeholder { z-index: 0; }
+  /* Copertina intera in alto: 16/9 a tutta larghezza, contain, logo
+     incorporato sempre visibile per intero dal primo fotogramma. */
+  html body .dgh__image,
+  html body .dgh__card.is-titled .dgh__image {
+    position: absolute;
+    top: 0; left: 0; z-index: 1;
+    width: 100%; height: auto; aspect-ratio: 16 / 9;
+    object-fit: contain;
+    object-position: 50% 0%;
+    opacity: 1;
+  }
+  html body .dgh__image.is-poster {
+    height: 74%; aspect-ratio: auto;
+    object-fit: contain;
+    object-position: 50% 0%;
+  }
+  /* Trailer nello stesso riquadro 16/9 della copertina: nessun salto. */
+  html body .dgh__trailer {
+    position: absolute;
+    top: 0; left: 0; z-index: 2;
+    width: 100%; height: auto; aspect-ratio: 16 / 9;
+    pointer-events: none;
+    transition: opacity 420ms ease-out;
+  }
+  html body .dgh__trailer video,
+  html body .dgh__trailer iframe {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    object-position: 50% 50%;
+  }
+  html body .dgh__shade {
+    position: absolute; inset: 0; z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(9, 9, 12, .22) 0%, rgba(9, 9, 12, 0) 22%),
+      linear-gradient(0deg, rgba(9, 9, 12, .94) 0%, rgba(9, 9, 12, .78) 30%, rgba(9, 9, 12, .28) 52%, rgba(9, 9, 12, 0) 68%);
+  }
+  html body .dgh__sound {
+    position: absolute; top: 14px; right: 14px; z-index: 5;
+    width: 40px; height: 40px;
+  }
+  /* Meta e pulsanti in basso, allineati a sinistra come desktop. */
+  html body .dgh__body,
+  html body .dgh__card.is-titled .dgh__body {
+    position: absolute;
+    left: 0; right: 0; bottom: 0; z-index: 4;
+    display: flex; flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 10px;
+    padding: 20px;
+  }
+  html body .dgh__title {
+    margin: 0;
+    font-size: clamp(26px, 7.4vw, 33px);
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  html body .dgh__meta {
+    margin: 0;
+    justify-content: flex-start;
+    font-size: 14px;
+  }
+  html body .dgh__actions {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  html body .dgh__btn {
+    height: 52px;
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  html body .dg-ambient--mobile { inset: -36px -16px -50px; mix-blend-mode: screen; }
+  html body .dg-ambient--mobile .dg-ambient__blob { filter: blur(52px) saturate(1.55); opacity: .56; }
+  html body .dg-ambient--mobile.is-active .dg-ambient__blob { opacity: .7; }
+  html body .dg-ambient--mobile.is-live .dg-ambient__blob { opacity: .76; }
+}
+@media (max-width: 899px) and (max-height: 500px) {
+  html body .dgh__card,
+  html body .dgh__card.is-titled {
+    aspect-ratio: auto;
+    height: calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 12px);
+    min-height: 0;
+    max-height: none;
+  }
+  html body .dgh__body { padding: 14px 16px; gap: 8px; }
+  html body .dgh__btn { height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-ambient .dg-ambient__blob { animation: none !important; }
+}

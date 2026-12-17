@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => { jest.restoreAllMocks(); });
 
-test("ospite: hero cerca/invia senza statistiche né muri di testo, già richiesti con login per sostenere", async () => {
+test("ospite: una sola azione cerca/scegli/invia, niente muri, già richiesti chiari con Sostieni", async () => {
   global.fetch = jest.fn(async (url) => {
     if (String(url).startsWith("/api/title-requests?")) {
       return jsonResponse({ items: [communityItem], total: 1, stats });
@@ -55,14 +55,22 @@ test("ospite: hero cerca/invia senza statistiche né muri di testo, già richies
   });
   const { host, cleanup } = await renderPage();
   try {
-    // Vista principale essenziale: cerca/scegli/invia subito, niente
-    // statistiche, FAQ o legenda stati.
+    // Una sola azione principale in alto: cerca, poi invia. Niente
+    // collage di locandine, passi, statistiche, FAQ, legenda o filtri
+    // multipli (stato/tipo/ordinamento) che confondono.
     expect(host.querySelector('[data-testid="title-request-search"]')).not.toBeNull();
-    expect(host.querySelector('[data-testid="title-request-login"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="title-request-login"]').textContent).toContain("Accedi per inviare");
+    expect(host.querySelector(".trq__backdrop-poster")).toBeNull();
+    expect(host.querySelector(".trq__steps")).toBeNull();
     expect(host.textContent).not.toContain("Cosa significano gli stati");
     expect(host.textContent).not.toContain("Richieste aperte");
-    // Locandina reale del già richiesto anche sullo sfondo hero.
-    expect(host.querySelector(".trq__backdrop-poster")?.getAttribute("src")).toContain("/dune.jpg");
+    expect(host.querySelector('[data-testid="title-request-community-status"]')).toBeNull();
+    expect(host.querySelector('[data-testid="title-request-community-type"]')).toBeNull();
+    // Già richiesti: due scelte chiare, ricerca e ordinamento discreto.
+    expect(host.querySelector('[data-testid="title-request-community-open"]').textContent).toContain("Da sostenere");
+    expect(host.querySelector('[data-testid="title-request-community-added"]').textContent).toContain("In catalogo");
+    expect(host.querySelector('[data-testid="title-request-community-search"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="title-request-community-sort"]')).not.toBeNull();
     const card = host.querySelector('[data-testid="title-request-community-r1"]');
     expect(card.textContent).toContain("Dune - Parte due");
     expect(card.textContent).toContain("In lavorazione");
@@ -111,5 +119,43 @@ test("lista pubblica in errore: messaggio e pulsante Riprova", async () => {
     const error = host.querySelector('[data-testid="title-request-community-error"]');
     expect(error.textContent).toContain("Servizio non disponibile");
     expect(error.querySelector("button").textContent).toContain("Riprova");
+  } finally { cleanup(); }
+});
+
+test("con account: cerca, scegli il risultato e invia (pulsante attivo solo dopo la scelta)", async () => {
+  localStorage.setItem("user_token", "token-di-prova");
+  global.fetch = jest.fn(async (url, opts = {}) => {
+    const path = String(url);
+    if (path.startsWith("/api/tmdb/search/multi")) {
+      return jsonResponse({ results: [{ id: 438631, media_type: "movie", title: "Dune", release_date: "2021-09-15", poster_path: "/dune1.jpg" }] });
+    }
+    if (path === "/api/title-requests" && opts.method === "POST") {
+      return jsonResponse({ item: { id: "r2", title: "Dune", support_count: 1 } }, 201);
+    }
+    if (path.startsWith("/api/title-requests/mine")) return jsonResponse({ items: [], total: 0 });
+    if (path.startsWith("/api/title-requests?")) return jsonResponse({ items: [], total: 0, stats });
+    return jsonResponse({}, 404);
+  });
+  const { host, cleanup } = await renderPage();
+  try {
+    const submit = host.querySelector('[data-testid="title-request-submit"]');
+    expect(submit.disabled).toBe(true);
+    const search = host.querySelector('[data-testid="title-request-search"]');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+    await act(async () => {
+      setter.call(search, "Dune");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    });
+    const result = host.querySelector('[data-testid="title-request-result-438631"]');
+    expect(result).not.toBeNull();
+    expect(result.textContent).toContain("Scegli");
+    await act(async () => { result.click(); });
+    expect(host.querySelector('[data-testid="title-request-selected"]').textContent).toContain("Dune");
+    expect(host.querySelector('[data-testid="title-request-submit"]').disabled).toBe(false);
+    await act(async () => { host.querySelector('[data-testid="title-request-submit"]').click(); });
+    const post = global.fetch.mock.calls.find(([url, opts]) => String(url) === "/api/title-requests" && opts?.method === "POST");
+    expect(JSON.parse(post[1].body)).toMatchObject({ title: "Dune", media_type: "movie", tmdb_id: 438631 });
+    expect(host.querySelector('[data-testid="title-request-banner"]').textContent).toContain("Richiesta inviata");
   } finally { cleanup(); }
 });

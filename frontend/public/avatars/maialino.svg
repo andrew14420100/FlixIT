@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Maialino">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#fb7185"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#g)"/>
+<circle cx="28" cy="36" r="5" fill="#ffffff" opacity="0.16"/><circle cx="64" cy="20" r="5" fill="#ffffff" opacity="0.16"/><circle cx="196" cy="30" r="5" fill="#ffffff" opacity="0.16"/><circle cx="216" cy="78" r="5" fill="#ffffff" opacity="0.16"/><circle cx="24" cy="150" r="5" fill="#ffffff" opacity="0.16"/><circle cx="212" cy="168" r="5" fill="#ffffff" opacity="0.16"/><circle cx="52" cy="214" r="5" fill="#ffffff" opacity="0.16"/><circle cx="188" cy="216" r="5" fill="#ffffff" opacity="0.16"/><circle cx="120" cy="18" r="5" fill="#ffffff" opacity="0.16"/>
+<path d="M58 84 L66 34 L102 62 Z" fill="#fbcfe8"/><path d="M182 84 L174 34 L138 62 Z" fill="#fbcfe8"/><path d="M68 74 L72 50 L90 64 Z" fill="#f472b6"/><path d="M172 74 L168 50 L150 64 Z" fill="#f472b6"/>
+<circle cx="120" cy="126" r="72" fill="#fbcfe8"/>
+
+
+<path d="M76 122 Q92 104 108 122 M132 122 Q148 104 164 122" fill="none" stroke="#1c1917" stroke-width="8" stroke-linecap="round"/><ellipse cx="120" cy="152" rx="24" ry="17" fill="#f472b6"/><circle cx="111" cy="152" r="4.5" fill="#1c1917"/><circle cx="129" cy="152" r="4.5" fill="#1c1917"/>
+<ellipse cx="72" cy="146" rx="13" ry="8" fill="#f472b6" opacity="0.55"/><ellipse cx="168" cy="146" rx="13" ry="8" fill="#f472b6" opacity="0.55"/>
+<path d="M164 58 L196 40 Q204 66 196 88 Z M164 58 L134 42 Q128 68 136 88 Z" fill="#e50914"/><circle cx="165" cy="64" r="11" fill="#b91c1c"/>
+</svg>
