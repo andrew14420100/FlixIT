@@ -92,7 +92,7 @@ function sheetBottom(variant, button) {
   return "calc(12px + env(safe-area-inset-bottom, 0px))";
 }
 
-function computePosition(button, variant, desiredHeight = 500) {
+function computePosition(button, variant, desiredHeight = 560) {
   const rect = button.getBoundingClientRect();
   const viewport = viewportBox();
   const sheet = window.matchMedia?.(SHEET_QUERY).matches || viewport.width <= 700;
@@ -117,15 +117,17 @@ function computePosition(button, variant, desiredHeight = 500) {
 
   const spaceBelow = viewport.top + viewport.height - rect.bottom - gap - edge;
   const spaceAbove = rect.top - viewport.top - gap - edge;
-  const wanted = Math.min(Math.max(desiredHeight || 500, 300), 620);
+  const wanted = Math.min(Math.max(desiredHeight || 560, 420), 680);
+  // Flip completo: sotto solo se ci sta tutto il menu; altrimenti sopra
+  // quando sopra c'è più spazio. Mai metà menu appoggiata sulle sezioni.
   const preferAbove = variant === "player" || (spaceBelow < wanted && spaceAbove > spaceBelow);
   const placement = preferAbove && spaceAbove > 180 ? "above" : "below";
   const available = placement === "above" ? spaceAbove : spaceBelow;
-  const maxHeight = Math.max(220, Math.min(wanted, available, viewport.height - edge * 2));
+  const height = Math.max(220, Math.min(wanted, available, viewport.height - edge * 2));
   const top =
     placement === "above"
-      ? Math.max(viewport.top + edge, rect.top - gap - maxHeight)
-      : Math.min(rect.bottom + gap, viewport.top + viewport.height - edge - maxHeight);
+      ? Math.max(viewport.top + edge, rect.top - gap - height)
+      : Math.min(rect.bottom + gap, viewport.top + viewport.height - edge - height);
 
   return {
     sheet: false,
@@ -133,7 +135,8 @@ function computePosition(button, variant, desiredHeight = 500) {
     left: Math.round(left),
     top: Math.round(Math.max(viewport.top + edge, top)),
     width: Math.round(width),
-    maxHeight: Math.round(maxHeight),
+    height: Math.round(height),
+    maxHeight: Math.round(height),
   };
 }
 
@@ -201,7 +204,7 @@ export default function DownloadButton({
     const button = buttonRef.current;
     if (!button) return;
     const menu = menuRef.current;
-    const desiredHeight = menu ? Math.min(menu.scrollHeight || 500, 620) : 500;
+    const desiredHeight = menu ? Math.min(Math.max(menu.scrollHeight || 560, 560), 680) : 560;
     const next = computePosition(button, variant, desiredHeight);
     setPosition((previous) => {
       if (
@@ -211,7 +214,7 @@ export default function DownloadButton({
         previous.left === next.left &&
         previous.top === next.top &&
         previous.width === next.width &&
-        previous.maxHeight === next.maxHeight &&
+        previous.maxHeight === next.maxHeight && previous.height === next.height &&
         previous.bottom === next.bottom
       ) {
         return previous;
@@ -354,7 +357,7 @@ export default function DownloadButton({
     keyboardOpenRef.current = event.detail === 0;
     setError("");
     setPortalTarget(portalTargetFor(buttonRef.current));
-    setPosition(computePosition(buttonRef.current, variant, 500));
+    setPosition(computePosition(buttonRef.current, variant, 560));
     window.dispatchEvent(new CustomEvent(MENU_EVENT, { detail: menuId }));
     setOpen(true);
     loadOptions();
@@ -394,7 +397,9 @@ export default function DownloadButton({
           left: position.left,
           top: position.top,
           width: position.width,
+          height: position.height,
           maxHeight: position.maxHeight,
+          zIndex: 100000,
         }
       : undefined;
 

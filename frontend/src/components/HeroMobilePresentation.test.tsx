@@ -5,6 +5,7 @@ import path from "path";
 const hero = fs.readFileSync(path.join(__dirname, "HeroSection.tsx"), "utf8");
 const ambient = fs.readFileSync(path.join(__dirname, "HeroAmbient.tsx"), "utf8");
 const css = fs.readFileSync(path.join(__dirname, "hero-ambient.css"), "utf8");
+const heroData = fs.readFileSync(path.join(__dirname, "../hooks/useHeroData.ts"), "utf8");
 
 test("hero telefono come desktop: card inset, copertina cover a tutto spazio, meta/pulsanti in basso", () => {
   // Blocco finale v2.48.10: è quello che vince in cascata, quindi le
@@ -112,4 +113,13 @@ test("hero logo ufficiale: asset visibile mobile/desktop, testo solo senza logo"
   expect(css).toContain("v2.49.2 — logo ufficiale Hero come asset reale");
   expect(css).toMatch(/html body \.dgh__logo \{[^}]*display: block;[^}]*max-width: min\(72vw, 300px\);[^}]*max-height: 112px;[^}]*object-fit: contain/s);
   expect(css).toMatch(/\[data-testid="hero-logo"\]\.netflix-home-logo \{[^}]*display: block !important;[^}]*max-width: min\(34vw, 560px\) !important;[^}]*max-height: clamp\(120px, 22vh, 225px\) !important;[^}]*object-fit: contain !important/s);
+});
+
+test("hero Endgame v2.49.3: titolo riga non diventa customTitle e copertina titolata riconosciuta", () => {
+  expect(heroData).toContain("customTitle: null");
+  expect(heroData).toContain("titled_backdrop_path:");
+  expect(hero).not.toContain("if (heroSettings?.customTitle) return []");
+  expect(hero).toContain("sameArtwork(mobileImage, titledUrl)");
+  expect(hero).toContain("sameArtwork(displayBackdrop, titledUrl)");
+  expect(hero).toContain("enabled: !skipQueries,");
 });
