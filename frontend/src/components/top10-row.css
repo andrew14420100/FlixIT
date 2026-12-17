@@ -17,27 +17,31 @@
 .t10__track::-webkit-scrollbar { display: none; }
 .t10__item { position: relative; flex: none; display: flex; align-items: flex-end;
   height: calc(var(--t10-poster) * 1.5); scroll-snap-align: start; }
-/* Numero nettamente più piccolo della card: alto il 58% del poster
-   (poster 2:3 = 1,5×larghezza, numero 0,87×larghezza), allineato in
-   basso a sinistra. Calcolo: cap-height Arial/Helvetica = 0,716em;
-   font 1,19×poster => glifo 0,852×poster + contorno 0,02×poster =
-   0,872×poster ≈ 58% di 1,5. Solo una piccola parte finale finisce
-   sotto il poster (margine negativo -0,08×poster): il numero resta
-   quasi tutto visibile a sinistra, anche l'1 (primo della fila, con
-   il padding sinistro della track), senza mai rimpicciolire il
-   poster, largo --t10-poster come le altre file. */
-.t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.08); margin-bottom: 0;
+/* Numero davvero piccolo rispetto alla card: alto circa il 47%
+   dell'altezza poster (poster 2:3 = 1,5×larghezza, numero
+   0,70×larghezza), allineato in basso a sinistra. Calcolo:
+   cap-height Arial/Helvetica = 0,716em; font 0,96×poster =>
+   glifo 0,687×poster + contorno 0,016×poster = 0,703×poster,
+   cioè il 46,9% di 1,5. Selettore rafforzato e !important sulle
+   misure: fogli home globali caricati dopo non possono più
+   riportarlo quasi all'altezza del poster. Solo una piccola
+   parte finale finisce sotto il poster (margine -0,05×poster):
+   il numero resta quasi tutto visibile, anche l'1. */
+html body [data-testid="home-page"] .t10 .t10__item .t10__num,
+html body .t10 .t10__item .t10__num { flex: none; position: relative; z-index: 1; margin-right: calc(var(--t10-poster) * -.05); margin-bottom: 0;
   font-family: Arial, "Helvetica Neue", Helvetica, sans-serif; font-weight: 900;
-  font-size: calc(var(--t10-poster) * 1.19); line-height: .716; letter-spacing: -.04em;
-  height: calc(var(--t10-poster) * .87); display: flex; align-items: center; overflow: visible; transform: none;
-  color: #000; -webkit-text-stroke: calc(var(--t10-poster) * .02) #fff; paint-order: stroke fill;
+  font-size: calc(var(--t10-poster) * .96) !important; line-height: .716 !important; letter-spacing: -.04em;
+  height: calc(var(--t10-poster) * .70) !important; max-height: calc(var(--t10-poster) * .70) !important;
+  display: flex; align-items: center; overflow: visible; transform: none !important; scale: 1 !important;
+  color: #000; -webkit-text-stroke: calc(var(--t10-poster) * .016) #fff; paint-order: stroke fill;
   user-select: none; pointer-events: none; }
 @supports (text-box: trim-both cap alphabetic) {
-  .t10__num { text-box: trim-both cap alphabetic;
-    transform: none; }
+  html body [data-testid="home-page"] .t10 .t10__item .t10__num,
+  html body .t10 .t10__item .t10__num { text-box: trim-both cap alphabetic;
+    transform: none !important; }
 }
-.t10__item.is-ten .t10__num { letter-spacing: -.1em; margin-right: calc(var(--t10-poster) * -.1); }
-.t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster); }
+html body .t10 .t10__item.is-ten .t10__num { letter-spacing: -.1em; margin-right: calc(var(--t10-poster) * -.07); }
+.t10__poster { position: relative; z-index: 2; flex: none; width: var(--t10-poster) !important; }
 
 html body .t10__poster .netflix-standard-card-root,
 html body .t10__poster .netflix-standard-card-root.is-portrait.is-portrait.is-portrait {

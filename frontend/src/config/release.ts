@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.48.9",
+    releasedAt: "2026-12-17T02:19:00Z",
+    title: "Numeri Top 10 davvero piccoli e titolo Catalogo grande",
+    changes: [
+      { text: "Nella **Top 10** i numeri sono ora **davvero piccoli**, circa **metà altezza del poster**, ben visibili a sinistra senza coprire la locandina.", kind: "fix" },
+      { text: "Il titolo **Catalogo** è grande e coerente anche aprendo la pagina **direttamente**, non solo arrivando dal menu.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.48.8",
     releasedAt: "2026-12-17T01:58:44Z",
     title: "Admin riordinato, sezione Criptovalute e Account nuovo",
