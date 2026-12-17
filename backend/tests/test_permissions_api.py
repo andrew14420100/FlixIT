@@ -12,6 +12,8 @@ def test_mappa_dei_permessi():
     assert required_permission("/api/admin/telegram/run", "POST") == "telegram_manage"
     assert required_permission("/api/admin/ads", "POST") == "ads_create"
     assert required_permission("/api/admin/ads/1", "DELETE") == "ads_delete"
+    assert required_permission("/api/admin/crypto-payment", "GET") == "payments_view"
+    assert required_permission("/api/admin/crypto-payment", "PUT") == "__admin__"
     assert required_permission("/api/admin/roles", "GET") == "__admin__"
     # Una rotta che nessuno ha previsto è per admin/superadmin, non aperta a tutti.
     assert required_permission("/api/admin/qualcosa-di-nuovo", "GET") == "__admin__"
@@ -29,6 +31,9 @@ def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
         "/api/admin/cleanup-uploads", "/api/admin/performance",
         "/api/admin/health",  # stato interno di memoria e cache: admin/superadmin
     )
+    # Eccezioni decise per singolo metodo: la lettura crypto usa payments_view,
+    # mentre la modifica della destinazione dei fondi è solo admin completo.
+    expected_admin_full_methods = {("PUT", "/api/admin/crypto-payment")}
     unexpected = []
     for route in server.app.routes:
         path = getattr(route, "path", "")
@@ -36,7 +41,8 @@ def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
             continue
         for method in sorted(getattr(route, "methods", []) or []):
             needed = required_permission(path.replace("{", "x").replace("}", ""), method)
-            if needed == "__admin__" and not path.startswith(expected_admin_full):
+            if needed == "__admin__" and not path.startswith(expected_admin_full) \
+                    and (method, path) not in expected_admin_full_methods:
                 unexpected.append(f"{method} {path}")
             if needed not in (None, "__admin__"):
                 assert needed in ALL_PERMISSIONS, (path, needed)
@@ -91,6 +97,32 @@ def test_editor_e_ruoli_limitati_non_vedono_sezioni_riservate(api, make_user):
     assert api.get("/api/admin/admins", token=reader).status_code == 403  # Team: solo completi
     assert api.get("/api/admin/users", token=nobody).status_code == 200
     assert api.get("/api/admin/me", token=nobody).status_code == 200
+
+
+def test_crypto_payment_lettura_pagamenti_modifica_solo_admin_completo(api, make_user):
+    """Supporto ha payments_view: legge le impostazioni crypto, non le cambia.
+    Amministratore completo e superadmin possono anche modificarle."""
+    _, support = make_user(role="admin", admin_role_id="supporto")
+    _, full_admin = make_user(role="admin", admin_role_id="completo")
+    _, superadmin = make_user(role="superadmin")
+    payload = {
+        "enabled": True,
+        "payment_url": "https://pay.example.com/crypto/andrea",
+        "network": "Tron (TRC20)",
+        "currency": "USDT",
+        "address": "TXYZabc1234567890publicAddress",
+        "instructions": "Indica il riferimento nella nota.",
+    }
+
+    assert api.get("/api/admin/crypto-payment", token=support).status_code == 200
+    denied = api.request("PUT", "/api/admin/crypto-payment", token=support, json=payload)
+    assert denied.status_code == 403
+    assert denied.json()["detail"]["message"] == "Il tuo ruolo non comprende questa azione"
+
+    assert api.request("PUT", "/api/admin/crypto-payment", token=full_admin, json=payload).status_code == 200
+    assert api.get("/api/admin/crypto-payment", token=full_admin).json()["address"] == payload["address"]
+    assert api.request("PUT", "/api/admin/crypto-payment", token=superadmin,
+                       json={**payload, "enabled": False}).status_code == 200
 
 
 def test_admin_agisce_su_altri_admin_ma_non_sul_superadmin(api, core, make_user):

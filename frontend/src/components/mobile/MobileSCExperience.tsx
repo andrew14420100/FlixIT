@@ -9,9 +9,7 @@ import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import MovieCreationOutlinedIcon from "@mui/icons-material/MovieCreationOutlined";
-import LiveTvOutlinedIcon from "@mui/icons-material/LiveTvOutlined";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import GridViewRoundedIcon from "@mui/icons-material/GridViewRounded";
 import LocalMoviesOutlinedIcon from "@mui/icons-material/LocalMoviesOutlined";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import BookmarkBorderRoundedIcon from "@mui/icons-material/BookmarkBorderRounded";
@@ -135,8 +133,6 @@ export default function MobileSCExperience() {
   const drawerItems = useMemo(
     () => [
       { label: "Home", path: "/", icon: HomeRoundedIcon },
-      { label: "Serie TV", path: "/serie", icon: LiveTvOutlinedIcon },
-      { label: "Film", path: "/film", icon: GridViewRoundedIcon },
       { label: "Catalogo", path: "/archivio", icon: CategoryOutlinedIcon },
       { label: "Prime Visioni", path: "/p/prime-visioni", icon: LocalMoviesOutlinedIcon },
       { label: "Cinema d'Autore", path: "/p/cinema-d-autore", icon: MovieCreationOutlinedIcon },

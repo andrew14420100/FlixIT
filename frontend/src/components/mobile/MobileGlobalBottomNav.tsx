@@ -13,8 +13,8 @@ function prefetchPath(path: string) {
   prefetched.add(path);
   const run = () => {
     if (path === "/") import("src/pages/HomePage").catch(() => prefetched.delete(path));
-    else if (path === "/film") import("src/pages/FilmPage").catch(() => prefetched.delete(path));
-    else if (path === "/serie-tv") import("src/pages/SeriePage").catch(() => prefetched.delete(path));
+    else if (path === "/archivio") import("src/pages/ArchivePage").catch(() => prefetched.delete(path));
+    else if (path === "/richiedi-un-titolo") import("src/pages/TitleRequestPage").catch(() => prefetched.delete(path));
     else if (path === "/account") import("src/pages/AccountPage").catch(() => prefetched.delete(path));
   };
   if ((window as any).requestIdleCallback) {
@@ -32,8 +32,8 @@ export default function MobileGlobalBottomNav() {
   const previousIndexRef = useRef(0);
 
   // Stesse voci del menu del sito su computer, riordinate per il telefono:
-  // Home, Film, Serie, Catalogo, Richiedi, Premium — tutte visibili nella
-  // barra senza scorrere (etichette corte, vedi mobileNavItems/mobile-dg.css).
+  // Home, Catalogo, Richiedi, Premium — tutte visibili nella barra senza
+  // scorrere (etichette corte, vedi mobileNavItems/mobile-dg.css).
   const items = useMemo(
     () => mobileNavItems(headerMenuItems()).map((item) => ({
       label: item.name || item.label,

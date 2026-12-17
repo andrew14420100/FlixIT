@@ -11,14 +11,13 @@ import { Wordmark } from "../Logo";
 import { TELEGRAM_CHANNEL, TELEGRAM_CHAT, TelegramPlane } from "src/components/telegram/telegramLinks";
 import "./footer.css";
 
+// Stessa gerarchia del menu principale, senza Film/Serie TV.
 const EXPLORE_LINKS = [
   { label: "Home", to: "/" },
-  { label: "Film", to: "/film" },
-  { label: "Serie TV", to: "/serie-tv" },
   { label: "Catalogo", to: "/archivio" },
-  { label: "Piattaforme", to: "/piattaforme" },
-  { label: "Premium", to: "/premium" },
   { label: "Richiedi un titolo", to: "/richiedi-un-titolo" },
+  { label: "Premium", to: "/premium" },
+  { label: "Piattaforme", to: "/piattaforme" },
 ];
 
 const HELP_LINKS = [

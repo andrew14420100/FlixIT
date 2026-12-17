@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { Component as TitleRequestPage } from "./TitleRequestPage";
+import { Component as TitleRequestPage, railPosters } from "./TitleRequestPage";
 
 const mockOpenModal = jest.fn();
 jest.mock("src/store/authModal", () => ({
@@ -157,5 +157,45 @@ test("con account: cerca, scegli il risultato e invia (pulsante attivo solo dopo
     const post = global.fetch.mock.calls.find(([url, opts]) => String(url) === "/api/title-requests" && opts?.method === "POST");
     expect(JSON.parse(post[1].body)).toMatchObject({ title: "Dune", media_type: "movie", tmdb_id: 438631 });
     expect(host.querySelector('[data-testid="title-request-banner"]').textContent).toContain("Richiesta inviata");
+  } finally { cleanup(); }
+});
+
+test("locandine laterali: reali da già richiesti + catalogo, deduplicate, azione in primo piano", async () => {
+  expect(railPosters(
+    [{ poster_path: "/catalogo.jpg" }, { poster_path: "/dune.jpg" }, {}],
+    [{ poster_path: "/dune.jpg" }],
+  )).toEqual([
+    "https://image.tmdb.org/t/p/w342/dune.jpg",
+    "https://image.tmdb.org/t/p/w342/catalogo.jpg",
+  ]);
+  global.fetch = jest.fn(async (url) => {
+    const path = String(url);
+    if (path.startsWith("/api/public/archive")) {
+      return jsonResponse({ items: [
+        { poster_path: "/uno.jpg" }, { poster_path: "/due.jpg" },
+        { poster_path: "/tre.jpg" }, { poster_path: "/quattro.jpg" },
+      ] });
+    }
+    if (path.startsWith("/api/title-requests?")) {
+      return jsonResponse({ items: [communityItem], total: 1, stats });
+    }
+    return jsonResponse({}, 404);
+  });
+  const { host, cleanup } = await renderPage();
+  try {
+    for (const side of ["left", "right"]) {
+      const rail = host.querySelector(`[data-testid="title-request-rail-${side}"]`);
+      expect(rail).not.toBeNull();
+      expect(rail.getAttribute("aria-hidden")).toBe("true");
+      const imgs = [...rail.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+      expect(imgs.length).toBeGreaterThan(3);
+      expect(imgs.some((src) => src.includes("/dune.jpg") || src.includes("/uno.jpg"))).toBe(true);
+    }
+    // Striscia telefono presente e scopo/azione chiarissimi in alto.
+    expect(host.querySelector('[data-testid="title-request-strip"]')).not.toBeNull();
+    expect(host.querySelector("h1").textContent).toContain("Manca un film o una serie?");
+    expect(host.querySelector('[data-testid="title-request-search"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="title-request-support-r1"]').textContent)
+      .toContain("sostieni");
   } finally { cleanup(); }
 });

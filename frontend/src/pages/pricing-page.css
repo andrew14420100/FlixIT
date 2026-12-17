@@ -374,7 +374,11 @@
     var(--pr-surface-hi);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 34px 90px rgba(229, 9, 20, 0.3), 0 0 0 1px rgba(245, 196, 81, 0.22);
 }
-.pr-card.is-active { border-color: rgba(255, 255, 255, 0.75); }
+.pr-card.is-active {
+  border-color: rgba(245, 196, 81, 0.95); opacity: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 34px 90px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(245, 196, 81, 0.55), 0 0 64px rgba(245, 196, 81, 0.28);
+}
 .pr-card.is-unavailable { opacity: 0.72; }
 @media (min-width: 900px) {
   .pr-card:hover {
@@ -386,11 +390,6 @@
     transform: translateY(-24px) rotateX(2.4deg) rotateY(2.4deg);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 54px 120px rgba(229, 9, 20, 0.42), 0 0 72px rgba(245, 196, 81, 0.3);
   }
-  /* Il reveal usa transform: a fine animazione lascia spazio all'hover. */
-  .pr-card[data-reveal].is-in { transform: none; }
-  .pr-card.is-featured[data-reveal].is-in { transform: translateY(-14px); }
-  .pr-card[data-reveal].is-in:hover { transform: translateY(-10px) rotateX(2.4deg) rotateY(-2.4deg); }
-  .pr-card.is-featured[data-reveal].is-in:hover { transform: translateY(-24px) rotateX(2.4deg) rotateY(2.4deg); }
 }
 .pr-card__badge {
   position: absolute; top: 20px; right: 20px;
@@ -399,6 +398,12 @@
   font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
   box-shadow: 0 8px 26px rgba(245, 196, 81, 0.45);
 }
+.pr-card__badge--selected {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: linear-gradient(120deg, #16a34a, #4ade80); color: #052e12;
+  box-shadow: 0 8px 26px rgba(74, 222, 128, 0.45);
+}
+.pr-card__badge--selected svg { font-size: 15px; }
 .pr-card__name { margin: 0; font-size: clamp(30px, 3vw, 44px); font-weight: 900; letter-spacing: -0.024em; }
 .pr-card__subtitle { margin: 10px 0 0; color: var(--pr-muted); font-size: 15.5px; line-height: 1.55; min-height: 48px; }
 .pr-card__price { margin-top: 22px; display: flex; align-items: baseline; gap: 7px; }
@@ -503,6 +508,33 @@
 .pr-checkout__error { margin: 16px 0 0; color: #ff8b91; font-size: 14.5px; }
 .pr-checkout__actions { display: flex; flex-direction: column; gap: 12px; }
 .pr-checkout__actions .pr-btn { width: 100%; min-height: 58px; font-size: 16px; }
+.pr-btn--crypto { border-color: rgba(247, 147, 26, 0.55) !important; }
+.pr-crypto {
+  display: flex; flex-direction: column; gap: 12px; text-align: left;
+  padding: 20px; border-radius: 22px;
+  border: 1px solid rgba(247, 147, 26, 0.45);
+  background: radial-gradient(420px 200px at 50% -20%, rgba(247, 147, 26, 0.18), transparent 66%), rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 22px 54px rgba(0, 0, 0, 0.42);
+}
+.pr-crypto__amount { margin: 0; font-size: 16px; line-height: 1.55; color: rgba(255,255,255,0.92); }
+.pr-crypto__warn, .pr-crypto__instructions, .pr-crypto__reference {
+  margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--pr-muted);
+}
+.pr-crypto__address { display: flex; flex-direction: column; gap: 7px; }
+.pr-crypto__address span { font-size: 11.5px; font-weight: 900; letter-spacing: 0.09em; text-transform: uppercase; color: #f7931a; }
+.pr-crypto__address code {
+  padding: 12px 14px; border-radius: 14px; word-break: break-all;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.13);
+  font-size: 13px; line-height: 1.5; color: #fff;
+}
+.pr-crypto__copy {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(247, 147, 26, 0.55); background: rgba(247, 147, 26, 0.14);
+  color: #ffd9a8; font: inherit; font-size: 13px; font-weight: 800;
+}
+.pr-crypto__copy svg { font-size: 16px; }
+.pr-crypto__pay { width: 100%; min-height: 54px; font-size: 15.5px; text-decoration: none; }
 
 /* ---------- Confronto ---------- */
 .pr-table-wrap {

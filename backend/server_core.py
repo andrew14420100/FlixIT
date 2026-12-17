@@ -4194,6 +4194,18 @@ import support as _support  # noqa: E402
 import coming_soon as _coming_soon  # noqa: E402
 _support.register(app, db, get_current_user, get_current_admin, JWT_SECRET, log_admin_action, issue_user_token)
 _premium.register(app, db, get_current_user, get_current_admin, log_admin_action, fetch_tmdb_data, enrich_items, _support.notify)
+# Home bootstrap: registrazione esplicita e idempotente. In passato dipendeva
+# solo dall'hook in services/__init__ dentro premium.register: se quell'hook
+# non partiva o falliva prima, /api/public/home-bootstrap rispondeva 404.
+for _home_module, _home_installer in (
+    ("services.home_bootstrap", "install_home_bootstrap"),
+    ("services.home_bootstrap_fast", "install_home_bootstrap_fast"),
+):
+    try:
+        import importlib as _importlib
+        getattr(_importlib.import_module(_home_module), _home_installer)(app)
+    except Exception as _home_exc:  # l'altra variante deve comunque registrarsi
+        logger.error("registrazione %s non riuscita: %s", _home_module, _home_exc)
 # Sicurezza degli account, inviti monouso e ruoli admin: registrati qui, in modo esplicito
 # (in passato dipendevano da sitecustomize.py, che su Render non viene caricato).
 import sys as _sys  # noqa: E402

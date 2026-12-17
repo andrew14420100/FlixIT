@@ -1,0 +1,122 @@
+/* Catalogo (/archivio) nello stile della home: header compatto con luce
+   ambientale brand, filtri ordinati, poster grandi a tutta larghezza.
+   Solo presentazione: filtri, ordinamento e griglia restano quelli di
+   ArchiveFilters/ArchiveGrid. */
+
+.dg-archive {
+  position: relative;
+  isolation: isolate;
+}
+/* Alone ambientale dietro l'header, come la Hero home (rosso/viola). */
+.dg-archive::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 420px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(72% 90% at 84% 0%, rgba(229, 9, 20, .34), transparent 60%),
+    radial-gradient(64% 90% at 6% 0%, rgba(109, 40, 217, .3), transparent 62%),
+    linear-gradient(180deg, rgba(23, 18, 30, .9), rgba(9, 9, 12, 0));
+}
+
+.dg-archive__head {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 28px;
+  padding: clamp(22px, 3.4vw, 40px);
+  margin-bottom: 22px;
+  background:
+    radial-gradient(80% 130% at 88% 0%, rgba(229, 9, 20, .42), transparent 58%),
+    radial-gradient(70% 130% at 4% 110%, rgba(109, 40, 217, .38), transparent 60%),
+    linear-gradient(135deg, #2a1620, #1b1826 52%, #12121a);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.dg-archive__eyebrow {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, .72);
+  font: 800 12px/1 var(--flixit-font, "Inter", system-ui, sans-serif);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.dg-archive__title {
+  margin: 0;
+  color: #fff;
+  font-family: var(--flixit-font, "Inter", system-ui, sans-serif);
+  font-weight: 800;
+  font-size: clamp(34px, 4.6vw, 56px);
+  line-height: 1.02;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.dg-archive__sub {
+  margin: 12px 0 0;
+  max-width: 640px;
+  color: rgba(255, 255, 255, .78);
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.55;
+}
+.dg-archive__platforms {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  color: #0a0a0a;
+  background: #fff;
+  text-decoration: none;
+  font: 800 14.5px/1 var(--flixit-font, "Inter", system-ui, sans-serif);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .4);
+  transition: transform .3s cubic-bezier(.34, 1.4, .64, 1), background-color .2s ease;
+}
+.dg-archive__platforms:hover { background: rgba(255, 255, 255, .88); }
+.dg-archive__platforms:active { transform: scale(.96); }
+
+/* Filtri desktop: griglia ordinata a colonne uguali, pillole leggibili
+   a tutta cella (prima flex-wrap con larghezze a caso e vuoti). */
+.af--desk .af-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+.af--desk .af-grid > button {
+  width: 100%;
+  justify-content: space-between;
+  height: 46px !important;
+  padding-inline: 18px 14px !important;
+}
+.af--desk .af-grid > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af--desk .af-search { height: 56px; }
+
+/* Griglia: card grandi, angoli e ombra come le file home; il badge 4K
+   resta il più importante (gerarchia in coming.css), caption leggibile
+   sotto il poster senza sovrapposizioni. */
+[data-testid="archive-grid"] .netflix-standard-card-root.is-portrait {
+  border-radius: 12px !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+}
+[data-testid="archive-grid"] .netflix-standard-card-link,
+[data-testid="archive-grid"] .netflix-standard-card-frame,
+[data-testid="archive-grid"] .netflix-standard-card-image-wrap,
+[data-testid="archive-grid"] .netflix-standard-card-image {
+  border-radius: 12px !important;
+}
+[data-testid="archive-sort-select"] {
+  height: 40px;
+  padding: 0 14px !important;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  .dg-archive__head { border-radius: 24px; padding: 22px 20px; margin-bottom: 18px; }
+  .dg-archive__platforms { height: 42px; margin-top: 16px; }
+  .af--phone .af-open { height: 46px; padding: 0 20px; }
+}

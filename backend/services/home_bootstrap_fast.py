@@ -119,16 +119,20 @@ def _schedule_hot_reload(core, home) -> None:
     task.add_done_callback(_hot_reload_tasks.discard)
 
 
-def install_home_bootstrap_fast(app) -> bool:
-    if getattr(app.state, "flixit_home_bootstrap_fast_registered", False):
-        return True
-
-    import server_core as core
+def install_home_bootstrap_fast(app, core=None) -> bool:
     from services import home_bootstrap as home
 
-    router = APIRouter()
+    path = "/api/public/home-bootstrap-fast"
+    state = getattr(app, "state", None)
+    if home._route_endpoint(app, path):
+        home._prioritize_exact_route(app, path)
+        if state is not None:
+            state.flixit_home_bootstrap_fast_registered = True
+        return True
 
-    @router.get("/api/public/home-bootstrap-fast", tags=["catalog"])
+    if core is None:
+        import server_core as core
+
     async def public_home_bootstrap_fast():
         payload, generated = await asyncio.to_thread(_read_hot, core, home)
 
@@ -178,12 +182,25 @@ def install_home_bootstrap_fast(app) -> bool:
         except Exception as exc:
             _log.warning("home: operazione in background non riuscita (%s: %s)", exc.__class__.__name__, str(exc)[:160])
 
-    @app.on_event("startup")
-    async def _prime_fast_home_snapshot_on_startup():
-        asyncio.create_task(prime_hot_snapshot())
+    on_event = getattr(app, "on_event", None)
+    if callable(on_event):
+        try:
+            @on_event("startup")
+            async def _prime_fast_home_snapshot_on_startup():
+                asyncio.create_task(prime_hot_snapshot())
+        except Exception as exc:
+            _log.warning("home: warmup fast non registrato (%s)", exc.__class__.__name__)
 
-    app.include_router(router)
-    app.state.flixit_home_bootstrap_fast_registered = True
+    add_api_route = getattr(app, "add_api_route", None)
+    if callable(add_api_route):
+        add_api_route(path, public_home_bootstrap_fast, methods=["GET"], tags=["catalog"])
+    else:
+        router = APIRouter()
+        router.add_api_route(path, public_home_bootstrap_fast, methods=["GET"], tags=["catalog"])
+        app.include_router(router)
+    home._prioritize_exact_route(app, path)
+    if state is not None:
+        state.flixit_home_bootstrap_fast_registered = True
     return True
 
 

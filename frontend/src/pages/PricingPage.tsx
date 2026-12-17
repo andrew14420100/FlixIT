@@ -27,6 +27,9 @@ import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined
 import CreditCardOutlinedIcon from "@mui/icons-material/CreditCardOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import CardGiftcardRoundedIcon from "@mui/icons-material/CardGiftcardRounded";
+import CurrencyBitcoinRoundedIcon from "@mui/icons-material/CurrencyBitcoinRounded";
+import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel } from "src/hooks/useCurrentUser";
 import { Wordmark } from "src/components/Logo";
@@ -180,6 +183,23 @@ export function planQualityLabel(quality) {
   return `Qualità ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
+/**
+ * Opzione crypto visibile solo se l'admin l'ha attivata con link https:
+ * senza link o disattivata non si promette nessun pagamento crypto.
+ */
+export function cryptoOption(crypto) {
+  if (!crypto?.enabled) return null;
+  const url = String(crypto.payment_url || "");
+  if (!url.startsWith("https://")) return null;
+  return {
+    paymentUrl: url,
+    network: String(crypto.network || ""),
+    currency: String(crypto.currency || ""),
+    address: String(crypto.address || ""),
+    instructions: String(crypto.instructions || ""),
+  };
+}
+
 const FAQS = [
   {
     question: "Il piano si rinnova automaticamente?",
@@ -207,7 +227,7 @@ const FAQS = [
   },
   {
     question: "Come pago in sicurezza?",
-    answer: "Con carta sulle pagine protette di Stripe, oppure con PayPal quando è attivo. I dati della carta non passano dai nostri server e non vengono salvati da doveguardarlo.",
+    answer: "Con carta sulle pagine protette di Stripe, con PayPal quando è attivo, oppure in criptovalute quando l'opzione Crypto è attiva in questa pagina (pagamento diretto al link indicato, con rete, valuta e indirizzo mostrati prima di pagare; Premium si attiva dopo la verifica del pagamento). I dati della carta non passano dai nostri server e non vengono salvati da doveguardarlo.",
   },
   {
     question: "Cosa succede alla scadenza?",
@@ -237,7 +257,8 @@ function Snowfall({ reducedMotion }) {
     if (reducedMotion) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
-    const ctx = canvas.getContext("2d");
+    let ctx = null;
+    try { ctx = canvas.getContext("2d"); } catch { return undefined; }
     if (!ctx) return undefined;
     let width = 0;
     let height = 0;
@@ -386,7 +407,12 @@ function PosterMarquee({ posters, reverse = false }) {
   );
 }
 
-/* ---------- Card piano ---------- */
+/* ---------- Card piano ----------
+   NIENTE data-reveal sulle card piano: il reveal aggiunge .is-in via
+   IntersectionObserver fuori da React; alla selezione la className
+   cambia (is-active) e React riscrive l'attributo class cancellando
+   is-in -> opacity:0 e la card appena selezionata e quella prima
+   selezionata sparivano. Le card devono essere sempre visibili. */
 
 function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
   const plan = slot.adminPlan;
@@ -397,9 +423,9 @@ function PlanCard({ slot, duration, monthlyPlan, active, onSelect }) {
     <article
       className={`pr-card${slot.featured ? " is-featured" : ""}${active ? " is-active" : ""}${available ? "" : " is-unavailable"}`}
       data-testid={`premium-plan-${slot.key}`}
-      data-reveal
     >
-      {slot.featured ? <span className="pr-card__badge">Più scelto</span> : null}
+      {active ? <span className="pr-card__badge pr-card__badge--selected"><CheckRoundedIcon aria-hidden="true" /> Selezionato</span>
+        : slot.featured ? <span className="pr-card__badge">Più scelto</span> : null}
       <h3 className="pr-card__name">{slot.name}</h3>
       <p className="pr-card__subtitle">{slot.subtitle}</p>
 
@@ -457,6 +483,11 @@ export function Component() {
   const [plans, setPlans] = useState(null);
   const [plansError, setPlansError] = useState(null);
   const [paypalEnabled, setPaypalEnabled] = useState(false);
+  const [crypto, setCrypto] = useState(null);
+  const [cryptoOpen, setCryptoOpen] = useState(false);
+  const [cryptoResult, setCryptoResult] = useState(null);
+  const [cryptoError, setCryptoError] = useState(null);
+  const [addressCopied, setAddressCopied] = useState(false);
   const [durationKey, setDurationKey] = useState("month");
   const [selectedKey, setSelectedKey] = useState("pro");
   const [busy, setBusy] = useState(null);
@@ -475,6 +506,7 @@ export function Component() {
       const data = await response.json();
       setPlans(Array.isArray(data?.items) ? data.items : []);
       setPaypalEnabled(Boolean(data?.paypal_enabled));
+      setCrypto(cryptoOption(data?.crypto));
     } catch {
       setPlans([]);
       setPlansError("Non riusciamo a caricare i piani in questo momento. Controlla la connessione e riprova.");
@@ -512,6 +544,31 @@ export function Component() {
 
   const selectDuration = (key) => { setDurationKey(key); setError(null); };
   const selectPlan = (key) => { setSelectedKey(key); setError(null); };
+  // Cambiando piano/durata il riferimento crypto precedente non vale più.
+  useEffect(() => { setCryptoResult(null); setCryptoError(null); setAddressCopied(false); },
+    [selectedKey, durationKey]);
+
+  const startCrypto = async () => {
+    if (!crypto || !selectedPlan?.id) return;
+    if (!userToken()) { openAuthModal("login"); return; }
+    setBusy("crypto"); setCryptoError(null);
+    try {
+      const response = await fetch(`${API_URL}/api/payments/crypto/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${userToken()}` },
+        body: JSON.stringify({ plan_id: selectedPlan.id }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Pagamento crypto non avviato");
+      setCryptoResult(data);
+    } catch (e) { setCryptoError(e?.message || "Pagamento crypto non avviato"); }
+    finally { setBusy(null); }
+  };
+
+  const copyAddress = async () => {
+    try { await navigator.clipboard.writeText(crypto?.address || ""); setAddressCopied(true); }
+    catch { setAddressCopied(false); }
+  };
   const scrollToPlans = () => plansRef.current?.scrollIntoView?.({
     behavior: reducedMotion ? "auto" : "smooth", block: "start",
   });
@@ -573,7 +630,7 @@ export function Component() {
             <button type="button" className="pr-btn pr-btn--primary pr-btn--shimmer" onClick={scrollToPlans}>
               Scopri i piani di Natale
             </button>
-            <span className="pr-hero__note">Attivazione immediata · Carta{paypalEnabled ? " e PayPal" : ""}</span>
+            <span className="pr-hero__note">Attivazione immediata · Carta{paypalEnabled ? ", PayPal" : ""}{crypto ? " e Crypto" : ""}</span>
           </div>
           {user?.is_premium ? (
             <p className="pr-hero__status" role="status"><CheckRoundedIcon aria-hidden="true" /> {premiumLabel(user)}</p>
@@ -705,7 +762,7 @@ export function Component() {
               <ul className="pr-checkout__notes">
                 <li><CheckRoundedIcon aria-hidden="true" /> Attivazione immediata dopo la conferma del pagamento</li>
                 <li><CheckRoundedIcon aria-hidden="true" /> Nessun rinnovo automatico alla scadenza</li>
-                <li><LockOutlinedIcon aria-hidden="true" /> Pagamento sulle pagine protette di Stripe{paypalEnabled ? " o PayPal" : ""}</li>
+                <li><LockOutlinedIcon aria-hidden="true" /> Pagamento sulle pagine protette di Stripe{paypalEnabled ? " o PayPal" : ""}{crypto ? ", oppure Crypto diretto" : ""}</li>
               </ul>
               {!userToken() ? <p className="pr-checkout__login">Prima del pagamento ti verrà chiesto di accedere o registrarti.</p> : null}
               {error ? <p className="pr-checkout__error" role="alert">{error}</p> : null}
@@ -732,6 +789,71 @@ export function Component() {
                     ? <CircularProgress size={20} sx={{ color: "#fff" }} />
                     : <>Paga {selectedPlan?.id ? euro(selectedPricing.totalCents) : ""} con PayPal</>}
                 </button>
+              ) : null}
+              {crypto ? (
+                <button
+                  type="button"
+                  className="pr-btn pr-btn--glass pr-btn--crypto"
+                  disabled={!selectedPlan?.id || Boolean(busy)}
+                  aria-expanded={cryptoOpen}
+                  data-testid="premium-crypto-toggle"
+                  onClick={() => setCryptoOpen((v) => !v)}
+                >
+                  <CurrencyBitcoinRoundedIcon aria-hidden="true" /> Paga {selectedPlan?.id ? euro(selectedPricing.totalCents) : ""} con Crypto
+                </button>
+              ) : null}
+              {crypto && cryptoOpen ? (
+                <div className="pr-crypto" data-testid="premium-crypto-panel">
+                  <p className="pr-crypto__amount">
+                    <strong>{selectedSlot?.name} · {duration.label}</strong>: {euro(selectedPricing.totalCents)}
+                    {crypto.currency ? <> in <strong>{crypto.currency}</strong></> : null}
+                    {crypto.network ? <> su rete <strong>{crypto.network}</strong></> : null}
+                  </p>
+                  <p className="pr-crypto__warn">
+                    Invia solo {crypto.currency || "la valuta indicata"} sulla rete {crypto.network || "indicata"}:
+                    una rete diversa può far perdere i fondi. Il pagamento va diretto al link qui sotto;
+                    Premium si attiva dopo la verifica del pagamento.
+                  </p>
+                  {crypto.address ? (
+                    <div className="pr-crypto__address">
+                      <span>Indirizzo pubblico</span>
+                      <code data-testid="premium-crypto-address">{crypto.address}</code>
+                      <button type="button" className="pr-crypto__copy" onClick={copyAddress} data-testid="premium-crypto-copy">
+                        <ContentCopyRoundedIcon aria-hidden="true" /> {addressCopied ? "Copiato" : "Copia"}
+                      </button>
+                    </div>
+                  ) : null}
+                  {crypto.instructions ? <p className="pr-crypto__instructions">{crypto.instructions}</p> : null}
+                  {cryptoError ? <p className="pr-checkout__error" role="alert">{cryptoError}</p> : null}
+                  {cryptoResult ? (
+                    <>
+                      <p className="pr-crypto__reference" role="status" data-testid="premium-crypto-reference">
+                        Riferimento pagamento: <strong>{cryptoResult.reference}</strong>
+                        {" "}— indicalo nella nota del pagamento, se il servizio lo permette.
+                      </p>
+                      <a
+                        className="pr-btn pr-btn--pay pr-crypto__pay"
+                        href={cryptoResult.payment_url || crypto.paymentUrl}
+                        target="_blank" rel="noopener noreferrer"
+                        data-testid="premium-crypto-pay-link"
+                      >
+                        <OpenInNewRoundedIcon aria-hidden="true" /> Vai al pagamento crypto
+                      </a>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pr-btn pr-btn--pay pr-crypto__pay"
+                      disabled={!selectedPlan?.id || Boolean(busy)}
+                      onClick={startCrypto}
+                      data-testid="premium-crypto-start"
+                    >
+                      {busy === "crypto"
+                        ? <CircularProgress size={20} sx={{ color: "#111" }} />
+                        : <><CurrencyBitcoinRoundedIcon aria-hidden="true" /> Continua con Crypto</>}
+                    </button>
+                  )}
+                </div>
               ) : null}
             </div>
           </section>

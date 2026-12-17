@@ -18,20 +18,18 @@ export function normalizeNavPath(path) {
 
 /** Route che appartengono a una sezione anche se l'URL non inizia col suo path. */
 const SECTION_ALIASES = {
-  "/": ["/browse", "/browse/genre/movie", "/browse/genre/tv", "/browse/latest", "/browse/trending"],
-  "/film": ["/cinema"],
-  "/serie-tv": ["/serie"],
+  "/": ["/browse", "/browse/latest", "/browse/trending"],
   "/premium": [],
-  "/archivio": ["/archivio-locale", "/piattaforme"],
+  // Film/Serie TV non sono più voci di menu: le loro pagine (che restano)
+  // e i generi appartengono al Catalogo, così una voce resta attiva.
+  "/archivio": ["/archivio-locale", "/piattaforme", "/film", "/cinema", "/serie-tv", "/serie", "/browse/genre/movie", "/browse/genre/tv"],
   "/piattaforme": [],
 };
 
 /** Prefissi di route che appartengono a una sezione (schede, sottopagine). */
 const SECTION_PREFIXES = {
-  "/film": ["/browse/movie/"],
-  "/serie-tv": ["/browse/tv/"],
   "/premium": ["/p/"],
-  "/archivio": ["/piattaforma/"],
+  "/archivio": ["/piattaforma/", "/browse/movie/", "/browse/tv/"],
   "/piattaforme": ["/piattaforma/"],
 };
 
@@ -88,15 +86,16 @@ export function activeNavIndex(items, pathname) {
  * originale. `shortLabel` è l'etichetta compatta della barra in basso
  * (l'etichetta intera resta per aria-label e burger).
  */
-const MOBILE_NAV_ORDER = ["/", "/film", "/serie-tv", "/archivio", "/richiedi-un-titolo", "/premium"];
+const MOBILE_NAV_ORDER = ["/", "/archivio", "/richiedi-un-titolo", "/premium"];
 const MOBILE_SHORT_LABELS = {
-  "/serie-tv": "Serie",
   "/richiedi-un-titolo": "Richiedi",
 };
+/** Voci tolte dal menu: filtrate anche qui, se un menu vecchio le contiene. */
+const REMOVED_NAV_PATHS = ["/film", "/cinema", "/serie-tv", "/serie"];
 
 export function mobileNavItems(items) {
   const list = (Array.isArray(items) ? items : []).filter(
-    (item) => item && item.active !== false && item.visible !== false
+    (item) => item && item.active !== false && item.visible !== false && !REMOVED_NAV_PATHS.includes(itemPath(item))
   );
   const rank = (item) => {
     const index = MOBILE_NAV_ORDER.indexOf(itemPath(item));
