@@ -6,15 +6,20 @@ const hero = fs.readFileSync(path.join(__dirname, "HeroSection.tsx"), "utf8");
 const ambient = fs.readFileSync(path.join(__dirname, "HeroAmbient.tsx"), "utf8");
 const css = fs.readFileSync(path.join(__dirname, "hero-ambient.css"), "utf8");
 
-test("hero telefono come desktop: card inset, copertina intera in alto, meta/pulsanti in basso", () => {
-  // Card inset arrotondata grande e proporzionata (non la scatola ~1:1
-  // da 362px): quasi tutta l'altezza utile tra header e barra in basso.
-  expect(css).toMatch(/html body \.dgh \{ padding: 8px 10px 20px; \}/);
-  expect(css).toMatch(/html body \.dgh__card,\s*html body \.dgh__card\.is-titled \{[^}]*height: min\(600px, calc\(100svh - var\(--dgm-header, 60px\) - var\(--dgm-nav, 76px\) - 6px\)\);[^}]*border-radius: 30px/s);
-  // Copertina 16/9 intera in alto con contain: logo incorporato mai
-  // tagliato; poster verticale solo riserva intera su sfondo sfocato.
-  expect(css).toMatch(/html body \.dgh__image,\s*html body \.dgh__card\.is-titled \.dgh__image \{[^}]*aspect-ratio: 16 \/ 9;[^}]*object-fit: contain/s);
-  expect(css).toMatch(/html body \.dgh__image\.is-poster \{[^}]*object-fit: contain/s);
+test("hero telefono come desktop: card inset, copertina cover a tutto spazio, meta/pulsanti in basso", () => {
+  // Blocco finale v2.48.10: è quello che vince in cascata, quindi le
+  // asserzioni geometriche si fanno su di lui, non sui blocchi storici.
+  const finalCss = css.slice(css.lastIndexOf("Telefono (v2.48.10)"));
+  expect(finalCss.length).toBeGreaterThan(0);
+  // Card inset arrotondata grande e proporzionata: niente metà vuota.
+  expect(finalCss).toMatch(/html body \.dgh \{ padding: 8px 10px 20px; \}/);
+  expect(finalCss).toMatch(/html body \.dgh__card,\s*html body \.dgh__card\.is-titled \{[^}]*height: min\(540px, 146vw, calc\(100svh - var\(--dgm-header, 60px\) - var\(--dgm-nav, 76px\) - 6px\)\);[^}]*border-radius: 30px/s);
+  // Copertina a tutto riquadro in cover (non più fascia 16/9 in alto
+  // con vuoto grigio sotto); titolata ancorata al logo incorporato.
+  expect(finalCss).toMatch(/html body \.dgh__image,\s*html body \.dgh__card\.is-titled \.dgh__image \{[^}]*inset: 0; z-index: 1;[^}]*width: 100%; height: 100%;[^}]*object-fit: cover/s);
+  expect(finalCss).toMatch(/html body \.dgh__card\.is-titled \.dgh__image \{\s*object-position: 84% 36%;/s);
+  expect(finalCss).toMatch(/html body \.dgh__image\.is-poster \{[^}]*height: 100%;[^}]*object-fit: cover/s);
+  expect(finalCss).not.toContain("aspect-ratio: 16 / 9");
   expect(hero).toContain("const ordered = [titledUrl, backdropUrl, fallbackBackdropUrl, posterUrl];");
   expect(hero).toContain('className="dgh__fill"');
   // Meta/pulsanti in basso a sinistra come desktop, proporzionati,
@@ -33,12 +38,18 @@ test("hero telefono: copertina subito (niente nero/logo invisibile), trailer dop
   expect(hero).toContain('data-testid="mobile-hero-trailer"');
   expect(hero).toContain("playing={videoShouldPlay}");
   expect(hero).toContain("opacity: videoActive ? 1 : 0");
-  // Trailer nello stesso riquadro 16/9 della copertina: nessun salto.
-  expect(css).toMatch(/html body \.dgh__trailer \{[^}]*width: 100%; height: auto; aspect-ratio: 16 \/ 9/s);
+  // Trailer nello stesso riquadro pieno della copertina, cover:
+  // nessun salto e nessuna banda vuota quando parte.
+  const finalCss = css.slice(css.lastIndexOf("Telefono (v2.48.10)"));
+  expect(finalCss).toMatch(/html body \.dgh__trailer \{[^}]*inset: 0; z-index: 2;[^}]*width: 100%; height: 100%;[^}]*aspect-ratio: auto/s);
+  expect(finalCss).toMatch(/html body \.dgh__trailer video,\s*html body \.dgh__trailer iframe \{[^}]*object-fit: cover/s);
+  // Meta/pulsanti sopra l'immagine in basso, velo solo inferiore.
+  expect(finalCss).toMatch(/html body \.dgh__body,\s*html body \.dgh__card\.is-titled \.dgh__body \{[^}]*position: absolute;[^}]*bottom: 0; z-index: 4/s);
+  expect(finalCss).toMatch(/html body \.dgh__shade \{[^}]*z-index: 3;[^}]*linear-gradient\(0deg/s);
   // Durante il trailer il titolo testuale torna visibile (logo via).
   expect(hero).toContain("mobileTitled && !videoActive");
   expect(hero).toContain('<HeroAmbient variant="mobile" active={videoActive}');
-  expect(css).toMatch(/\.dg-ambient--mobile\.is-live \.dg-ambient__blob \{ opacity: \.76; \}/);
+  expect(finalCss).toMatch(/\.dg-ambient--mobile\.is-live \.dg-ambient__blob \{ opacity: \.82; \}/);
 });
 
 test("hero desktop: sfondo LED vivo dai colori del contenuto/trailer", () => {

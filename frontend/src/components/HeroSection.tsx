@@ -631,11 +631,11 @@ const handlePlay = () => {
   };
 
   // Telefono come desktop, in modalità mobile: card inset arrotondata,
-  // copertina orizzontale intera (logo incorporato) in alto senza tagli,
-  // trailer dopo 3,5 s nello stesso riquadro 16/9, luce ambientale dietro
-  // la card e meta/pulsanti in basso, mai sopra il logo. La copertina si
-  // mostra subito dal primo candidato noto (come desktop): aspettare la
-  // sonda lasciava il primo stato nero e il logo invisibile.
+  // copertina e trailer a tutto riquadro in cover (niente fascia 16/9
+  // in alto con metà card vuota sotto), trailer dopo 3,5 s, luce
+  // ambientale dietro la card e meta/pulsanti sopra l'immagine in
+  // basso. La copertina si mostra subito dal primo candidato noto
+  // (come desktop): aspettare la sonda lasciava il primo stato nero.
   if (isPhone) {
     const posterSrc = posterUrl;
     const mobileImage = heroLayers.current || heroCandidates[0] || null;

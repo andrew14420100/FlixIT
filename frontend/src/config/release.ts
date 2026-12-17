@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.48.10",
+    releasedAt: "2026-12-17T03:23:45Z",
+    title: "Hero del telefono a tutto spazio, niente metà vuota",
+    changes: [
+      { text: "Sul telefono la **Hero** è piena: copertina e trailer riempiono **tutta la card** con il logo visibile e la luce ambientale, senza più la **metà grigia vuota** sotto l'immagine.", kind: "fix" },
+      { text: "Meta e pulsanti **Guarda** e **Info** stanno sopra l'immagine in basso, leggibili grazie al velo scuro solo nella parte inferiore.", kind: "improve" },
+    ],
+  },
+  {
     version: "2.48.9",
     releasedAt: "2026-12-17T02:19:00Z",
     title: "Numeri Top 10 davvero piccoli e titolo Catalogo grande",

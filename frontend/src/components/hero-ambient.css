@@ -511,27 +511,105 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
   }
 }
 
-/* Telefono: card grande e proporzionata, non la scatola ~1:1
-   da 362px. Occupa quasi tutta l'altezza utile tra header e
-   barra in basso (390×844 → card 370×600; 375×667 → 355×525):
-   copertina 16/9 intera in alto a tutta larghezza (logo mai
-   tagliato), trailer nello stesso riquadro dopo 3,5 s, fondo
-   di copertina sfocata + luce ambientale, meta/pulsanti in
-   basso. In orizzontale/schermi bassi resta il tetto svh. */
+/* Telefono (v2.48.10): immagine e trailer riempiono TUTTA la card
+   in cover, non più la sola fascia 16:9 in alto con metà card
+   grigia/nera vuota sotto. Card grande ma proporzionata
+   (390×844 → 370×540): il ritaglio cover resta abbastanza largo
+   da tenere visibile il logo incorporato nelle copertine titolate
+   (ancorate verso destra, dove sta il logo nella foto di Andrea),
+   meta e pulsanti stanno sopra l'immagine in basso, con velo
+   scuro solo nella parte inferiore e luce ambientale dietro. */
 @media (max-width: 899px) {
   html body .dgh { padding: 8px 10px 20px; }
   html body .dgh__card,
   html body .dgh__card.is-titled {
     aspect-ratio: auto;
-    height: min(600px, calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 6px));
+    height: min(540px, 146vw, calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 6px));
     min-height: 0;
     max-height: none;
     border-radius: 30px;
   }
+  html body .dgh__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  /* Fondo della stessa copertina a tutto riquadro, vivo e non grigio:
+     si vede solo negli istanti di caricamento/dissolvenza. */
+  html body .dgh__fill {
+    position: absolute; inset: 0; z-index: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: 50% 42%;
+    filter: blur(18px) saturate(1.35) brightness(.82);
+    transform: scale(1.16);
+  }
+  /* Copertina a tutto spazio, cover: niente fascia vuota sotto. */
+  html body .dgh__image,
+  html body .dgh__card.is-titled .dgh__image {
+    position: absolute;
+    inset: 0; z-index: 1;
+    width: 100%; height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: 50% 42%;
+    opacity: 1;
+  }
+  /* Copertina titolata: ancora verso il logo incorporato così resta
+     visibile nel ritaglio verticale, non tagliato fuori campo. */
+  html body .dgh__card.is-titled .dgh__image {
+    object-position: 84% 36%;
+  }
+  html body .dgh__image.is-poster {
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: 50% 28%;
+  }
+  /* Trailer nello stesso riquadro pieno della copertina: cover,
+     nessun salto e nessuna banda vuota quando parte dopo 3,5 s. */
+  html body .dgh__trailer {
+    position: absolute;
+    inset: 0; z-index: 2;
+    width: 100%; height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 420ms ease-out;
+  }
+  html body .dgh__trailer video,
+  html body .dgh__trailer iframe {
+    object-fit: cover;
+    object-position: 50% 42%;
+  }
+  /* Velo solo dove serve: leggibilità meta/pulsanti in basso,
+     immagine libera e luminosa nel resto della card. */
+  html body .dgh__shade {
+    position: absolute; inset: 0; z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(9, 9, 12, .2) 0%, rgba(9, 9, 12, 0) 24%),
+      linear-gradient(0deg, rgba(9, 9, 12, .96) 0%, rgba(9, 9, 12, .72) 26%, rgba(9, 9, 12, .22) 48%, rgba(9, 9, 12, 0) 64%);
+  }
   html body .dgh__body,
-  html body .dgh__card.is-titled .dgh__body { padding: 22px; gap: 12px; }
+  html body .dgh__card.is-titled .dgh__body {
+    position: absolute;
+    left: 0; right: 0; bottom: 0; z-index: 4;
+    padding: 22px;
+    gap: 12px;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, .8);
+  }
+  html body .dgh__meta { opacity: 1; }
   html body .dgh__title { font-size: clamp(28px, 8vw, 36px); }
   html body .dgh__btn { height: 54px; }
+  html body .dg-ambient--mobile { inset: -34px -14px -48px; mix-blend-mode: screen; }
+  html body .dg-ambient--mobile .dg-ambient__blob { filter: blur(52px) saturate(1.6); opacity: .62; }
+  html body .dg-ambient--mobile.is-active .dg-ambient__blob { opacity: .76; }
+  html body .dg-ambient--mobile.is-live .dg-ambient__blob { opacity: .82; }
 }
 @media (max-width: 899px) and (max-height: 500px) {
   html body .dgh__card,
