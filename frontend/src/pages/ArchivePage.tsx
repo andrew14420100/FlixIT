@@ -50,7 +50,7 @@ export function Component() {
   const onMore = useCallback(() => { if (hasNextPage && !isFetching) fetchNextPage(); }, [hasNextPage, isFetching, fetchNextPage]);
 
   return (
-    <Box data-testid="archive-page" className="dg-archive" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: `${APP_BAR_HEIGHT + 10}px`, md: `${APP_BAR_HEIGHT + 24}px` }, pb: 8, px: { xs: "16px", sm: "var(--dg-page-gutter)" }, width: "100%", maxWidth: "100%", marginInline: "auto", boxSizing: "border-box", overflowX: "clip" }}>
+    <Box data-testid="archive-page" className="dg-archive" sx={{ minHeight: "100vh", bgcolor: "#0a0a0a", pt: { xs: `${APP_BAR_HEIGHT + 10}px`, md: `${APP_BAR_HEIGHT + 24}px` }, pb: 8, px: { xs: "16px", sm: "var(--dg-page-gutter)" }, width: "100%", maxWidth: "100%", marginInline: "auto", boxSizing: "border-box", overflowX: "clip" }}>
       {/* Header compatto in stile home (luce ambientale brand), non una
           seconda hero: titolo, una riga di spiegazione, scorciatoia. */}
       <Box component="header" className="dg-archive__head">

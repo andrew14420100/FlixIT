@@ -18,7 +18,7 @@ function ResultsHeader({ total, loaded, sort, sorts, onSort, isFetching }) {
       <Typography component="label" htmlFor="archive-sort" sx={{ color: "rgba(255,255,255,0.6)", fontSize: 15 }}>ordina per:</Typography>
       <Box component="select" id="archive-sort" value={sort} onChange={(e) => onSort(e.target.value)} data-testid="archive-sort-select"
         sx={{ bgcolor: "rgba(255,255,255,0.07)", color: "#fff", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "999px", height: 40, px: 2, fontFamily: "'Inter', sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer", outline: "none",
-          "& option": { bgcolor: "#09090c", color: "#fff", fontWeight: 500 } }}>
+          "& option": { bgcolor: "#0a0a0a", color: "#fff", fontWeight: 500 } }}>
         {sorts.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </Box>
       {isFetching && <CircularProgress size={16} sx={{ color: "#E50914", ml: 1 }} aria-label="Aggiornamento dei risultati" />}
@@ -46,7 +46,7 @@ export default function ArchiveGrid({ pages, total, sort, sorts, onSort, isFetch
 
       {isPending ? (
         <Box data-testid="archive-loading" sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", sm: "repeat(3,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))", lg: "repeat(6,minmax(0,1fr))", xl: "repeat(7,minmax(0,1fr))" }, columnGap: { xs: 1.75, sm: 2.25, md: 2.5 }, rowGap: { xs: 3.5, md: 4.5 }, width: "100%", minWidth: 0, boxSizing: "border-box" }}>
-          {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "12px", bgcolor: "#17171d", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
+          {Array.from({ length: 12 }).map((_, i) => <Box key={i} sx={{ aspectRatio: "2/3", borderRadius: "12px", bgcolor: "#171717", animation: "flixPulse 1.4s ease-in-out infinite" }} />)}
         </Box>
       ) : items.length === 0 ? (
         <Box data-testid="archive-empty" sx={{ py: 12, textAlign: "center", border: "1px dashed rgba(255,255,255,0.12)", borderRadius: "14px" }}>

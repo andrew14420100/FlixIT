@@ -25,9 +25,6 @@ import { useNotifications } from 'src/hooks/useNotifications';
 
 import SpaceDashboardRoundedIcon from '@mui/icons-material/SpaceDashboardRounded';
 import ViewCarouselRoundedIcon from '@mui/icons-material/ViewCarouselRounded';
-import ViewAgendaRoundedIcon from '@mui/icons-material/ViewAgendaRounded';
-import MenuOpenRoundedIcon from '@mui/icons-material/MenuOpenRounded';
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
@@ -45,20 +42,35 @@ import MovieCreationRoundedIcon from '@mui/icons-material/MovieCreationRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
+import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
+import CurrencyBitcoinRoundedIcon from '@mui/icons-material/CurrencyBitcoinRounded';
 import { api } from '../pages/shared';
 import { resolveFullAdmin } from '../access';
 import SecurityPage from '../pages/SecurityPage';
 import './admin-home.css';
 
+/**
+ * Disposizione ordinata (stile visivo invariato): prima ciò che si vede in
+ * home, poi contenuti, persone, soldi e infine sistema. Le vecchie voci
+ * «Sezioni home», «Menù del sito» e «Pagine speciali» non gestivano nulla
+ * e sono tolte dal menu (le rotte reindirizzano alla Panoramica).
+ * Pagamenti e Criptovalute sono voci vere: prima la rotta payments
+ * reindirizzava alla Panoramica e la card crypto era irraggiungibile.
+ */
 export const ADMIN_SECTIONS = [
   {
-    label: 'Sito',
+    label: 'Home',
     items: [
       { text: 'Panoramica', short: 'Home', icon: SpaceDashboardRoundedIcon, path: '', hint: 'Stato del sito e azioni rapide' },
       { text: 'Hero', short: 'Hero', icon: ViewCarouselRoundedIcon, path: 'hero', hint: 'Il titolo in evidenza in home', perm: 'home_view' },
-      { text: 'Sezioni home', short: 'Sezioni', icon: ViewAgendaRoundedIcon, path: 'sections', hint: 'Le file di titoli della home', perm: 'home_view' },
-      { text: 'Menu del sito', short: 'Menu', icon: MenuOpenRoundedIcon, path: 'menu', hint: 'Le voci in alto e in basso', perm: 'home_view' },
-      { text: 'Pagine speciali', short: 'Pagine', icon: AutoAwesomeRoundedIcon, path: 'premium-pages', hint: 'Pagine e raccolte speciali', perm: 'plans_view' },
+    ],
+  },
+  {
+    label: 'Contenuti',
+    items: [
+      { text: 'Studio', short: 'Studio', icon: MovieCreationRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: 'catalog_view' },
+      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video collegati al pulsante «Guarda»', perm: 'catalog_view' },
+      { text: 'Richieste titoli', short: 'Richieste', icon: PlaylistAddRoundedIcon, path: 'richieste-titoli', hint: 'Film e serie chiesti dagli utenti', perm: 'title_requests_view', badge: 'titleRequestsPending' },
     ],
   },
   {
@@ -67,16 +79,20 @@ export const ADMIN_SECTIONS = [
       { text: 'Utenti', short: 'Utenti', icon: PeopleAltRoundedIcon, path: 'users', hint: 'Account, inviti e accessi', perm: 'users_view' },
       { text: 'Team', short: 'Team', icon: BadgeRoundedIcon, path: 'team', hint: 'Amministratori, ruoli e permessi', perm: 'full_admin' },
       { text: 'Assistenza', short: 'Ticket', icon: SupportAgentRoundedIcon, path: 'tickets', hint: 'Richieste e messaggi degli utenti', perm: 'tickets_view' },
-      { text: 'Richieste titoli', short: 'Richieste', icon: PlaylistAddRoundedIcon, path: 'richieste-titoli', hint: 'Film e serie chiesti dagli utenti', perm: 'title_requests_view', badge: 'titleRequestsPending' },
       { text: 'Telegram', short: 'Telegram', icon: SendRoundedIcon, path: 'telegram', hint: 'Canale automatico delle novità', perm: 'telegram_view' },
     ],
   },
   {
-    label: 'Contenuti e sistema',
+    label: 'Premium e pagamenti',
     items: [
       { text: 'Premium', short: 'Premium', icon: WorkspacePremiumRoundedIcon, path: 'plans', hint: 'Piani, prezzi e vantaggi', perm: 'plans_view' },
-      { text: 'Video Guarda', short: 'Video', icon: SmartDisplayRoundedIcon, path: 'video-guarda', hint: 'Video collegati al pulsante «Guarda»', perm: 'catalog_view' },
-      { text: 'Studio', short: 'Studio', icon: MovieCreationRoundedIcon, path: 'studio', hint: 'Caricamento dei video autorizzati', perm: 'catalog_view' },
+      { text: 'Pagamenti', short: 'Pagamenti', icon: PaymentsRoundedIcon, path: 'payments', hint: 'Transazioni Stripe, PayPal e Crypto', perm: 'payments_view' },
+      { text: 'Criptovalute', short: 'Crypto', icon: CurrencyBitcoinRoundedIcon, path: 'crypto', hint: 'Link, rete e indirizzo per pagare in crypto', perm: 'payments_view', accent: 'crypto' },
+    ],
+  },
+  {
+    label: 'Sistema',
+    items: [
       { text: 'Registro attività', short: 'Registro', icon: HistoryRoundedIcon, path: 'logs', hint: 'Chi ha cambiato cosa', perm: 'logs_view' },
       { text: 'Sicurezza', short: 'Sicurezza', icon: ShieldRoundedIcon, path: 'security', hint: 'Verifica in due passaggi, accessi e registro', perm: 'security_view' },
     ],
@@ -84,7 +100,10 @@ export const ADMIN_SECTIONS = [
 ];
 
 const ALL = ADMIN_SECTIONS.flatMap((group) => group.items.map((item) => ({ ...item, group: group.label })));
-const TAB_CANDIDATES = ['', 'hero', 'users', 'tickets', 'telegram', 'security'];
+// Telefono: le quattro cose che si aprono più spesso + «Altro» con tutto il
+// resto. Se un permesso manca, subentra la candidata successiva.
+export const ADMIN_TAB_CANDIDATES = ['', 'hero', 'richieste-titoli', 'crypto', 'plans', 'users', 'tickets'];
+const TAB_CANDIDATES = ADMIN_TAB_CANDIDATES;
 
 /** Etichetta ruolo leggibile (il valore grezzo resta quello del backend). */
 export function adminRoleLabel(role, isFullAdmin) {
@@ -210,7 +229,7 @@ const AdminLayout: React.FC = () => {
     <nav className={`dg-admin-nav dg-admin-nav--${variant}`} aria-label="Sezioni admin">
       {sections.map((group) => (
         <section className="dg-admin-nav__group" key={group.label} aria-label={group.label}>
-          <h2 className="dg-admin-nav__label">{group.label}</h2>
+          <h2 className="dg-admin-nav__label"><span>{group.label}</span><em>{group.items.length}</em></h2>
           <ul className="dg-admin-nav__list">
             {group.items.map((item, index) => {
               const Icon = item.icon;
@@ -219,9 +238,11 @@ const AdminLayout: React.FC = () => {
                 <li key={item.text} style={{ '--dg-i': index }}>
                   <button
                     type="button"
-                    className={'dg-admin-nav__item' + (active ? ' is-active' : '')}
+                    className={'dg-admin-nav__item' + (active ? ' is-active' : '') + (item.accent ? ` is-${item.accent}` : '')}
                     onClick={() => go(item.path)}
                     aria-current={active ? 'page' : undefined}
+                    title={item.hint}
+                    data-path={item.path || 'dashboard'}
                     data-testid={`nav-${item.path || 'dashboard'}`}
                   >
                     <span className="dg-admin-nav__icon" aria-hidden="true"><Icon /></span>
@@ -380,7 +401,8 @@ const AdminLayout: React.FC = () => {
                   <button
                     type="button"
                     key={item.text}
-                    className={'dg-admin-menu__row' + (active ? ' is-active' : '')}
+                    className={'dg-admin-menu__row' + (active ? ' is-active' : '') + (item.accent ? ` is-${item.accent}` : '')}
+                    data-path={item.path || 'dashboard'}
                     style={{ animationDelay: `${0.03 + index * 0.03}s` }}
                     onClick={() => go(item.path)}
                     aria-current={active ? 'page' : undefined}
@@ -443,9 +465,14 @@ const AdminLayout: React.FC = () => {
                 const Icon = item.icon;
                 const active = isActive(path) && !sheetOpen;
                 return (
-                  <button type="button" key={path || 'home'} className={active ? 'is-active' : ''} onClick={() => go(path)} aria-current={active ? 'page' : undefined}>
+                  <button type="button" key={path || 'home'} className={active ? 'is-active' : ''} onClick={() => go(path)} aria-current={active ? 'page' : undefined} data-testid={`nav-tab-${path || 'dashboard'}`}>
                     <Icon aria-hidden="true" />
                     <span>{item.short}</span>
+                    {badgeValue(item) > 0 ? (
+                      <span className="dg-admin-tabs__badge" data-testid={`nav-badge-tab-${path}`} aria-label={`${badgeValue(item)} in attesa`}>
+                        {badgeValue(item) > 99 ? '99+' : badgeValue(item)}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -458,7 +485,7 @@ const AdminLayout: React.FC = () => {
               >
                 <GridViewRoundedIcon aria-hidden="true" />
                 <span>Altro</span>
-                {titleRequestsPending > 0 && !isActive('richieste-titoli') ? (
+                {titleRequestsPending > 0 && !TABS.includes('richieste-titoli') && !isActive('richieste-titoli') ? (
                   <span className="dg-admin-tabs__badge" data-testid="nav-badge-altro" aria-label={`${titleRequestsPending} richieste titoli in attesa`}>
                     {titleRequestsPending > 99 ? '99+' : titleRequestsPending}
                   </span>
