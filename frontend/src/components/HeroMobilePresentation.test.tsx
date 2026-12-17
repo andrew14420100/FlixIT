@@ -83,3 +83,33 @@ test("hero desktop grande: quasi full viewport, niente vincolo 16:9 sull'altezza
   expect(css).toMatch(/\.dg-hero-fill \{[^}]*object-fit: cover !important;[^}]*filter: blur\(34px\)/s);
   expect(css).toMatch(/\.netflix-home-video-layer video,[^}]*object-fit: contain !important;[^}]*transform: none !important/s);
 });
+
+test("hero logo ufficiale: asset visibile mobile/desktop, testo solo senza logo", () => {
+  // Causa v2.49.2: logo_path veniva raccolto ma mai renderizzato.
+  expect(hero).toContain('data-testid="mobile-hero-logo"');
+  expect(hero).toContain('data-testid="hero-logo"');
+  expect(hero).toContain('className="dgh__logo"');
+  expect(hero).toContain('className="netflix-home-logo"');
+  expect(hero).toContain("heroArtworkUrl(value, \"w500\")");
+  // Sorgenti reali: assets hero TMDB, artwork ufficiale e media-assets
+  // quando la Hero di riserva non ha assets inline.
+  expect(hero).toContain("inlineAssets?.logo_path");
+  expect(hero).toContain("automaticAssets?.logo_path");
+  expect(hero).toContain("mediaAssets?.logo_path");
+  expect(hero).toContain("`/api/public/media-assets/${typeSlug}/${featuredId}`");
+  // Copertina titolata visibile = logo incorporato, niente doppione;
+  // trailer attivo la copre, quindi torna l'asset logo, non il nome normale.
+  expect(hero).toContain("mobileTitled && !videoActive");
+  expect(hero).toContain("heroTitled && !videoActive");
+  expect(hero).toContain(") : logoUrl ? (");
+  expect(hero).toContain('data-testid="mobile-hero-title-fallback"');
+  expect(hero).toContain('data-testid="hero-title-fallback"');
+  // Logo rotto: candidato successivo o fallback testuale, mai immagine rotta.
+  expect(hero).toContain("handleLogoError(logoUrl)");
+  expect(hero).toContain("failedLogoUrls.includes(url)");
+  // Dimensioni contenute e visibili in entrambi i layout, senza toccare
+  // geometria piena di copertina/trailer già coperta dai test sopra.
+  expect(css).toContain("v2.49.2 — logo ufficiale Hero come asset reale");
+  expect(css).toMatch(/html body \.dgh__logo \{[^}]*display: block;[^}]*max-width: min\(72vw, 300px\);[^}]*max-height: 112px;[^}]*object-fit: contain/s);
+  expect(css).toMatch(/\[data-testid="hero-logo"\]\.netflix-home-logo \{[^}]*display: block !important;[^}]*max-width: min\(34vw, 560px\) !important;[^}]*max-height: clamp\(120px, 22vh, 225px\) !important;[^}]*object-fit: contain !important/s);
+});

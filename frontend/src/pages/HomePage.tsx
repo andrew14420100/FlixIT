@@ -78,7 +78,9 @@ function warmImage(url: any, priority: "high" | "auto" = "auto") {
 
 function warmCriticalHero(hero: any) {
   if (!hero) return;
-  warmImage(heroWarmUrls(hero).image, "high");
+  const warm = heroWarmUrls(hero);
+  warmImage(warm.image, "high");
+  warmImage(warm.logo, "high");
 }
 
 function itemKey(item) {
@@ -268,6 +270,7 @@ export function Component() {
 
   useEffect(() => {
     warmImage(heroWarm.image, "high");
+    warmImage(heroWarm.logo, "high");
   }, [heroWarm]);
 
 
@@ -277,7 +280,10 @@ export function Component() {
     const current = bootstrap?.hero;
     if (available.some(item => item.type === current?.mediaType && item.id === Number(current?.contentId))) return current;
     const first = available[0];
-    return first ? { contentId: String(first.id), mediaType: first.type, customTitle: first.title } : null;
+    // `title`, non `customTitle`: quest'ultimo è la personalizzazione admin
+    // e sopprime il logo ufficiale; il titolo di riserva deve invece
+    // lasciare che HeroSection mostri il logo reale del contenuto.
+    return first ? { contentId: String(first.id), mediaType: first.type, title: first.title } : null;
   }, [available, bootstrap?.hero]);
   // «Appena aggiunti»: il catalogo reale caricati (HLS/Bunny), dal più recente.
   // Le righe home-bootstrap sono liste TMDB (trending/now playing) filtrate sul

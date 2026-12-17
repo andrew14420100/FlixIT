@@ -337,29 +337,78 @@ async def _hydrate_hero_artwork(hero: dict | None) -> dict | None:
         from services.performance_api import _bundle
 
         detail = result.get("detail") if isinstance(result.get("detail"), dict) else {}
+        existing = result.get("assets") if isinstance(result.get("assets"), dict) else {}
+        # _bundle trasforma percorsi già noti in URL: senza passarli qui
+        # produceva sempre artwork inattivo e logo/copertina titolata
+        # presenti in detail/assets non venivano mai idratati nel bootstrap.
         identity = {
             "tmdbId": int(result.get("contentId")),
             "type": "tv" if result.get("mediaType") == "tv" else "movie",
-            "title": detail.get("name") or detail.get("title") or result.get("customTitle") or "",
-            "name": detail.get("name") or detail.get("title") or result.get("customTitle") or "",
+            "title": detail.get("name") or detail.get("title") or result.get("customTitle") or result.get("title") or "",
+            "name": detail.get("name") or detail.get("title") or result.get("customTitle") or result.get("title") or "",
             "original_title": detail.get("original_name") or detail.get("original_title") or "",
             "release_date": detail.get("release_date") or "",
             "first_air_date": detail.get("first_air_date") or "",
+            "backdrop_path": (
+                existing.get("hero_backdrop_path")
+                or existing.get("backdrop_path")
+                or existing.get("detail_backdrop_path")
+                or detail.get("backdrop_path")
+            ),
+            "hero_backdrop_path": (
+                existing.get("hero_backdrop_path")
+                or existing.get("backdrop_path")
+                or detail.get("backdrop_path")
+            ),
+            "poster_path": (
+                existing.get("poster_path")
+                or detail.get("poster_path")
+                or result.get("hero_poster_path")
+            ),
+            "titled_backdrop_path": (
+                existing.get("titled_backdrop_path")
+                or detail.get("titled_backdrop_path")
+            ),
+            "logo_path": (
+                existing.get("logo_path")
+                or existing.get("logo_url")
+                or existing.get("fallback_logo_path")
+                or detail.get("logo_path")
+                or detail.get("logo_url")
+                or result.get("logo_path")
+                or result.get("logoUrl")
+                or result.get("logo_url")
+            ),
         }
         artwork = _bundle(identity)
-        if isinstance(artwork, dict) and artwork.get("active"):
-            existing = result.get("assets") if isinstance(result.get("assets"), dict) else {}
+        # Anche un bundle con solo logo/copertina titolata (active=False
+        # perché mancano backdrop/poster) deve conservare quegli asset.
+        if isinstance(artwork, dict) and any(
+            artwork.get(key)
+            for key in (
+                "logo_url",
+                "titled_backdrop_path",
+                "titled_backdrop_url",
+                "hero_backdrop_url",
+                "detail_backdrop_url",
+                "backdrop_url",
+                "poster_url",
+            )
+        ):
             hero_backdrop = artwork.get("hero_backdrop_url") or artwork.get("detail_backdrop_url") or artwork.get("backdrop_url")
+            logo = artwork.get("logo_url") or existing.get("logo_path") or existing.get("logo_url")
             result["assets"] = {
                 **existing,
-                "logo_path": artwork.get("logo_url") or existing.get("logo_path"),
-                "fallback_logo_path": existing.get("fallback_logo_path"),
+                "logo_path": logo,
+                "logo_url": logo,
+                "fallback_logo_path": existing.get("fallback_logo_path") or logo,
                 "backdrop_path": hero_backdrop or existing.get("backdrop_path"),
                 "hero_backdrop_path": hero_backdrop or existing.get("hero_backdrop_path"),
                 "detail_backdrop_path": artwork.get("detail_backdrop_url") or hero_backdrop or existing.get("detail_backdrop_path"),
                 "poster_path": artwork.get("poster_url") or existing.get("poster_path"),
                 "logo_source": artwork.get("logo_source") or existing.get("logo_source"),
                 "titled_backdrop_path": artwork.get("titled_backdrop_path") or existing.get("titled_backdrop_path"),
+                "titled_backdrop_url": artwork.get("titled_backdrop_url") or existing.get("titled_backdrop_url"),
                 "hero_backdrop_source": artwork.get("hero_backdrop_source") or existing.get("hero_backdrop_source"),
             }
     except Exception as exc:

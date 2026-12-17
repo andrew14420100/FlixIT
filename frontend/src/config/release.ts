@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.49.2",
+    releasedAt: "2026-12-17T18:12:52Z",
+    title: "Pulsante Scarica, qualità e logo Hero corretti",
+    changes: [
+      { text: "Il pulsante **Scarica** è rifatto nello stile della home e della scheda: **vetro nero e bianco con accento rosso**, stessa altezza delle altre azioni su film e serie, tessera grande sugli episodi e controllo coerente nel player.", kind: "improve" },
+      { text: "La scelta qualità **720p, 1080p, 2K e 4K UHD MKV** si apre sempre sopra pagina, header e barra inferiore: sul telefono è un foglio grande e toccabile sopra la barra, su computer un pannello ancorato che non esce dallo schermo, anche nel player a schermo intero.", kind: "fix" },
+      { text: "Nella **Hero** torna il **logo ufficiale del titolo** su telefono e computer, anche sopra il trailer; il nome scritto normale resta solo quando il logo non esiste, senza doppioni.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.49.1",
     releasedAt: "2026-12-17T16:05:03Z",
     title: "Download 2K reale per Unlimited",

@@ -617,3 +617,42 @@ html body .netflix-home-billboard .netflix-home-video-layer iframe {
     height: calc(100svh - var(--dgm-header, 60px) - var(--dgm-nav, 76px) - 12px);
   }
 }
+
+/* v2.49.2 — logo ufficiale Hero come asset reale.
+   Copertina titolata visibile: logo già incorporato, nessun doppione.
+   Backdrop pulito/trailer attivo: questo logo sostituisce il nome normale;
+   il testo resta solo se nessun asset logo esiste o carica. Geometria
+   copertina/trailer invariata: il logo sta nel blocco titolo esistente. */
+@media (min-width: 900px) {
+  html body [data-testid="home-page"] [data-testid="hero-section"].netflix-home-billboard [data-testid="hero-logo"].netflix-home-logo {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: min(34vw, 560px) !important;
+    max-height: clamp(120px, 22vh, 225px) !important;
+    margin: 0 !important;
+    object-fit: contain !important;
+    object-position: left bottom !important;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .55)) !important;
+  }
+}
+@media (max-width: 899px) {
+  html body .dgh__logo-wrap {
+    margin: 0;
+    line-height: 0;
+  }
+  html body .dgh__logo {
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    width: auto;
+    height: auto;
+    max-width: min(72vw, 300px);
+    max-height: 112px;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .55));
+  }
+}
