@@ -21,6 +21,25 @@ async function loadVisits(days) {
 
 const dayLabel = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
 
+// Compatibilità con backend di produzione e nuovo: se una risposta è parziale (campi
+// mancanti durante un aggiornamento), i totali devono comunque comparire invece di
+// far sparire il pannello.
+function normalizeVisits(raw) {
+  const totals = raw?.totals || {};
+  const visits = Number(totals.visits) || 0;
+  const views = Number(totals.views) || 0;
+  const days = Array.isArray(raw?.days) && raw.days.length
+    ? raw.days.map((d) => ({ day: d?.day || new Date().toISOString().slice(0, 10), visits: Number(d?.visits) || 0, views: Number(d?.views) || 0 }))
+    : [{ day: new Date().toISOString().slice(0, 10), visits, views }];
+  return {
+    days,
+    totals: { visits, views },
+    devices: raw?.devices || {},
+    pages: Array.isArray(raw?.pages) ? raw.pages : [],
+    referrers: Array.isArray(raw?.referrers) ? raw.referrers : [],
+  };
+}
+
 export default function VisitsPanel() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
@@ -29,7 +48,7 @@ export default function VisitsPanel() {
   useEffect(() => {
     let alive = true;
     setError('');
-    loadVisits(days).then((d) => alive && setData(d)).catch((e) => alive && setError(e.message));
+    loadVisits(days).then((d) => alive && setData(normalizeVisits(d))).catch((e) => alive && setError(e.message));
     return () => { alive = false; };
   }, [days]);
 
@@ -52,8 +71,8 @@ export default function VisitsPanel() {
 
       {error ? <p className="dg-dash-muted">{error}</p> : !data ? <p className="dg-dash-muted">Caricamento…</p> : (
         <>
-          <dl className="dg-visits__totals">
-            <div><dt>Visite</dt><dd>{nf.format(data.totals.visits)}</dd></div>
+          <dl className="dg-visits__totals" data-testid="visits-totals">
+            <div><dt>Visite</dt><dd data-testid="visits-total">{nf.format(data.totals.visits)}</dd></div>
             <div><dt>Pagine viste</dt><dd>{nf.format(data.totals.views)}</dd></div>
             <div><dt>Pagine per visita</dt><dd>{data.totals.visits ? (data.totals.views / data.totals.visits).toLocaleString('it-IT', { maximumFractionDigits: 1 }) : '–'}</dd></div>
           </dl>
