@@ -39,7 +39,11 @@ const PLAN_TYPES = {
     defaults: { quality: '1080p', devices: '2', ads: 'none', priority: '2' },
   },
   unlimited: {
-    key: 'unlimited', label: 'Unlimited', description: 'Fino a 4K, download 4K, dispositivi illimitati e novità subito, prime 24 ore solo per te.', badge: '', order: 30,
+    key: 'unlimited', label: 'Unlimited', description: 'Streaming fino a 4K, download fino a 2K, dispositivi illimitati e novità subito, prime 24 ore solo per te.', badge: '', order: 30,
+    defaults: { quality: '4k', devices: 'unlimited', ads: 'none', priority: '1' },
+  },
+  cinema: {
+    key: 'cinema', label: 'Unlimited Cinema', description: 'Opzione aggiuntiva per Unlimited attivo: download 4K UHD MKV originale.', badge: 'Add-on', order: 40,
     defaults: { quality: '4k', devices: 'unlimited', ads: 'none', priority: '1' },
   },
 };
@@ -77,6 +81,7 @@ const visibleFeatures = (features = []) => (features || []).filter((f) => !Strin
 
 function inferPlanType(plan) {
   const name = normalize(plan?.name);
+  if (plan?.kind === 'addon_unlimited_cinema' || name.includes('unlimited cinema')) return 'cinema';
   if (name.includes('unlimited') || name.includes('illimitato')) return 'unlimited';
   if (name.includes('pro') || name.includes('standard')) return 'pro';
   return 'base';
@@ -102,7 +107,7 @@ function monthlyMeta(plan) {
 }
 
 function isConfiguratorPlan(plan) {
-  return /^(Base|Pro|Unlimited)\s*·\s*/i.test(String(plan?.name || '').trim());
+  return /^(Base|Pro|Unlimited|Unlimited Cinema)\s*·\s*/i.test(String(plan?.name || '').trim());
 }
 
 function monthlyPriceForPlan(plan) {
@@ -133,15 +138,16 @@ function inferFeatureSelections(plan, planType) {
 }
 
 function featureStrings(form) {
-  const download = form.planType === 'pro' ? 'Download fino a 1080p'
-    : form.planType === 'unlimited' ? 'Download fino a 4K' : 'Senza download';
+  const download = form.planType === 'cinema' ? 'Download 4K UHD MKV originale'
+    : form.planType === 'pro' ? 'Download fino a 1080p'
+    : form.planType === 'unlimited' ? 'Download fino a 2K · 4K UHD MKV con Unlimited Cinema' : 'Senza download';
   return [
     'Tutto il catalogo Film e Serie TV',
     optionLabel(QUALITY_OPTIONS, form.quality),
     optionLabel(DEVICE_OPTIONS, form.devices),
     optionLabel(ADS_OPTIONS, form.ads),
     download,
-    form.planType === 'unlimited' ? 'Novità subito, prime 24 ore solo per te' : 'Novità dopo 24 ore',
+    form.planType === 'cinema' ? 'Richiede Unlimited attivo' : form.planType === 'unlimited' ? 'Novità subito, prime 24 ore solo per te' : 'Novità dopo 24 ore',
     `Priorità ${optionLabel(PRIORITY_OPTIONS, form.priority).toLowerCase()}`,
   ].filter(Boolean);
 }
@@ -183,6 +189,8 @@ function payloadFromForm(form) {
     order: type.order,
     compare_at_price_cents: promo ? compareAt : null,
     promo_label: promo ? (form.promo_label || 'Sconto Natale') : '',
+    kind: form.planType === 'cinema' ? 'addon_unlimited_cinema' : 'plan',
+    requires_tier: form.planType === 'cinema' ? 'unlimited' : null,
   };
 }
 
@@ -199,7 +207,7 @@ function existingPlanPayload(plan, overrides = {}) {
     active: Boolean(plan.active),
     order: Number(plan.order) || 0,
     compare_at_price_cents: plan.compare_at_price_cents ?? null,
-    promo_label: plan.promo_label || '',
+    promo_label: plan.promo_label || '', kind: plan.kind || 'plan', requires_tier: plan.requires_tier || null,
     ...overrides,
   };
 }

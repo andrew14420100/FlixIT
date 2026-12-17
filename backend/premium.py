@@ -20,6 +20,10 @@ from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 ctx = {}
+try:
+    from services import solana_crypto
+except Exception:  # pragma: no cover - import diretto nei test legacy
+    import solana_crypto  # type: ignore
 
 ADMIN_ROLES = ("admin", "superadmin")
 ROLES = ("user", "admin", "superadmin")
@@ -95,9 +99,9 @@ PLAN_CATALOG = [
      "Fino a 1080p", "2 dispositivi", "Senza pubblicità",
      "Download fino a 1080p", EARLY_LABEL_AFTER, "Priorità livello 2",
      (649, 1999, 3199, 6399)),
-    ("unlimited", "Unlimited", "La massima libertà: 4K, download 4K e novità subito.", "", 30,
+    ("unlimited", "Unlimited", "La massima libertà: streaming 4K, download fino a 2K e novità subito.", "", 30,
      "Fino a 4K", "Dispositivi illimitati", "Senza pubblicità",
-     "Download fino a 4K", EARLY_LABEL_UNLIMITED, "Priorità livello 1",
+     "Download fino a 2K · 4K UHD MKV con Unlimited Cinema", EARLY_LABEL_UNLIMITED, "Priorità livello 1",
      (999, 3099, 4799, 9599)),
 ]
 PLAN_DURATIONS = [
@@ -108,6 +112,29 @@ PLAN_DURATIONS = [
     ("annuale", "Annuale", 365, "year", 12),
 ]
 MONTHLY_META_PREFIX = "__monthly_price_cents="
+ADDON_CINEMA_ID_PREFIX = "unlimited-cinema-"
+ADDON_CINEMA_PRICES = (299, 799, 1499, 2499)  # 1/3/6/12 mesi, scelta Muse
+
+
+def is_cinema_addon_plan(plan: dict) -> bool:
+    return bool(plan) and (plan.get("kind") == "addon_unlimited_cinema" or str(plan.get("id") or "").startswith(ADDON_CINEMA_ID_PREFIX))
+
+
+def addon_plan_docs(ts: str) -> list:
+    docs = []
+    for index, (duration_key, duration_label, days, interval, months) in enumerate(PLAN_DURATIONS):
+        total = ADDON_CINEMA_PRICES[index]
+        docs.append({
+            "id": f"{ADDON_CINEMA_ID_PREFIX}{duration_key}", "kind": "addon_unlimited_cinema",
+            "requires_tier": "unlimited", "name": f"Unlimited Cinema · {duration_label}",
+            "description": "Opzione aggiuntiva per Unlimited attivo: download 4K UHD MKV originale, qualità e audio surround migliori quando il file MKV è disponibile.",
+            "price_cents": total, "currency": "EUR", "interval": interval, "duration_days": days,
+            "badge": "Add-on", "features": ["Richiede Unlimited attivo", "Download 4K UHD MKV originale",
+            "720p, 1080p e 2K restano inclusi in Unlimited", "Rinnovo manuale, nessun addebito automatico",
+            f"{MONTHLY_META_PREFIX}{round(total / months)}"], "active": True,
+            "compare_at_price_cents": None, "promo_label": "", "order": 40 + index,
+            "createdAt": ts, "updatedAt": ts})
+    return docs
 
 
 def _plan_tier(name: str):
@@ -300,6 +327,8 @@ def seed_premium_plans(plans, ts: str) -> int:
     """
     existing = set()
     for plan in plans.find({}):
+        if is_cinema_addon_plan(plan):
+            continue
         tier, duration_key = _plan_tier(plan.get("name")), _plan_duration_key(plan)
         if tier and duration_key:
             existing.add((tier, duration_key))
@@ -314,6 +343,10 @@ def seed_premium_plans(plans, ts: str) -> int:
             created += 1
     if created:
         logger.info(f"premium plans seeded: {created} piani del catalogo creati")
+    for doc in addon_plan_docs(ts):
+        result = plans.update_one({"id": doc["id"]}, {"$setOnInsert": doc}, upsert=True)
+        if getattr(result, "upserted_id", None) is not None:
+            created += 1
     refresh_seeded_plan_features(plans, ts)
     apply_christmas_monthly_promo(plans, ts)
     return created
@@ -340,6 +373,18 @@ def premium_status(user: dict) -> dict:
     return {"active": active, "expiresAt": exp, "lifetime": lifetime, "plan_id": p.get("plan_id"), "plan_name": p.get("plan_name"), "source": p.get("source")}
 
 
+def cinema_addon_status(user: dict) -> dict:
+    addon = user.get("unlimited_cinema") or {}
+    exp = addon.get("expiresAt")
+    active = bool(addon.get("active")) and (exp is None or datetime.fromisoformat(exp) > now())
+    return {"active": active, "expiresAt": exp, "plan_id": addon.get("plan_id"),
+            "plan_name": addon.get("plan_name"), "source": addon.get("source")}
+
+
+def has_active_unlimited(user: dict) -> bool:
+    return premium_status(user)["active"] and _plan_tier((user.get("premium") or {}).get("plan_name")) == "unlimited"
+
+
 def is_premium(user: dict) -> bool:
     # Admin e superadmin sono uguali: Premium illimitato senza restrizioni.
     return user.get("role") in ADMIN_ROLES or premium_status(user)["active"]
@@ -350,6 +395,7 @@ def attach_status(user: dict) -> dict:
     user["premium"] = premium_status(user)
     user["is_premium"] = is_premium(user)
     user["is_admin"] = user["role"] in ADMIN_ROLES
+    user["unlimited_cinema"] = cinema_addon_status(user)
     # Diritti effettivi del piano, calcolati server-side: il player applica
     # il tetto qualità ai livelli HLS (free/Base 720p, Pro 1080p, Unlimited
     # 4K, admin/co-admin senza limite); download e accesso anticipato
@@ -384,11 +430,97 @@ def grant_premium(user_id: str, duration_days: Optional[int], plan: Optional[dic
     return doc
 
 
+def grant_cinema_addon(user_id: str, duration_days: Optional[int], plan: Optional[dict], source: str, transaction_id: Optional[str] = None, expires_at: Optional[str] = None):
+    u = col("users").find_one({"id": user_id})
+    if not u:
+        return None
+    if expires_at is not None:
+        new_exp = expires_at
+    elif duration_days is None:
+        new_exp = None
+    else:
+        cur = cinema_addon_status(u)
+        base = datetime.fromisoformat(cur["expiresAt"]) if cur["active"] and cur["expiresAt"] else now()
+        new_exp = (max(base, now()) + timedelta(days=duration_days)).isoformat()
+    doc = {"active": True, "expiresAt": new_exp, "plan_id": (plan or {}).get("id"),
+           "plan_name": (plan or {}).get("name") or "Unlimited Cinema", "source": source,
+           "transaction_id": transaction_id, "activated_at": now_iso()}
+    col("users").update_one({"id": user_id}, {"$set": {"unlimited_cinema": doc, "updatedAt": now_iso()}})
+    return doc
+
+
+def revoke_cinema_addon(user_id: str):
+    col("users").update_one({"id": user_id}, {"$set": {"unlimited_cinema.active": False,
+        "unlimited_cinema.revoked_at": now_iso(), "updatedAt": now_iso()}})
+
+
 def revoke_premium(user_id: str):
     col("users").update_one({"id": user_id}, {"$set": {"premium.active": False, "premium.revoked_at": now_iso(), "updatedAt": now_iso()}})
 
 
+def premium_expiry_notifications_job():
+    """Avvisi 7/3/1 giorni prima, una volta per scadenza/soglia."""
+    sent = 0
+    horizon = (now() + timedelta(days=7)).isoformat()
+    q = {"premium.active": True, "premium.expiresAt": {"$ne": None, "$gte": now_iso(), "$lte": horizon}}
+    for u in col("users").find(q, {"id": 1, "premium": 1}):
+        premium = u.get("premium") or {}
+        try:
+            days = (datetime.fromisoformat(premium["expiresAt"]) - now()).total_seconds() / 86400
+        except Exception:
+            continue
+        threshold = 1 if days <= 1 else 3 if days <= 3 else 7
+        marker = f"{premium.get('expiresAt')}:{threshold}"
+        if premium.get("expiry_notice_marker") == marker:
+            continue
+        # Non inviare soglie gia' superate in blocco: solo la piu' vicina.
+        col("users").update_one({"id": u["id"]}, {"$set": {"premium.expiry_notice_marker": marker}})
+        label = "domani" if threshold == 1 else f"tra {threshold} giorni"
+        ctx["notify"]("user", "premium_expiring", "Il tuo Premium scade presto",
+                      f"Il piano {premium.get('plan_name') or 'Premium'} scade {label}. Puoi rinnovarlo manualmente dal Premium: nessun addebito automatico.",
+                      "/premium", u["id"])
+        sent += 1
+    return sent
+
+
+def cinema_addon_expiry_notifications_job():
+    sent = 0
+    horizon = (now() + timedelta(days=7)).isoformat()
+    q = {"unlimited_cinema.active": True, "unlimited_cinema.expiresAt": {"$ne": None, "$gte": now_iso(), "$lte": horizon}}
+    for u in col("users").find(q, {"id": 1, "unlimited_cinema": 1}):
+        addon = u.get("unlimited_cinema") or {}
+        try:
+            days = (datetime.fromisoformat(addon["expiresAt"]) - now()).total_seconds() / 86400
+        except Exception:
+            continue
+        threshold = 1 if days <= 1 else 3 if days <= 3 else 7
+        marker = f"{addon.get('expiresAt')}:{threshold}"
+        if addon.get("expiry_notice_marker") == marker:
+            continue
+        col("users").update_one({"id": u["id"]}, {"$set": {"unlimited_cinema.expiry_notice_marker": marker}})
+        label = "domani" if threshold == 1 else f"tra {threshold} giorni"
+        ctx["notify"]("user", "unlimited_cinema_expiring", "Unlimited Cinema scade presto",
+                      f"L'opzione download 4K UHD MKV scade {label}. Rinnovala manualmente se Unlimited è attivo: nessun addebito automatico.", "/premium", u["id"])
+        sent += 1
+    return sent
+
+
 def expire_premium_job():
+    premium_expiry_notifications_job()
+    cinema_addon_expiry_notifications_job()
+    try:
+        for u in col("users").find({"unlimited_cinema.active": True, "unlimited_cinema.expiresAt": {"$ne": None, "$lt": now_iso()}}, {"id": 1}):
+            col("users").update_one({"id": u["id"]}, {"$set": {"unlimited_cinema.active": False, "unlimited_cinema.expired_at": now_iso()}})
+            ctx["notify"]("user", "unlimited_cinema_expired", "Unlimited Cinema è scaduta", "Il download 4K UHD MKV non è più attivo; Unlimited continua con download fino a 2K.", "/premium", u["id"])
+    except Exception:
+        pass
+    # Richieste crypto scadute: mai Premium senza verifica.
+    try:
+        col("payment_transactions").update_many(
+            {"provider": "crypto", "status": "pending", "crypto_expires_at": {"$lt": now_iso()}},
+            {"$set": {"status": "expired", "updated_at": now_iso()}})
+    except Exception:
+        pass
     q = {"premium.active": True, "premium.expiresAt": {"$ne": None, "$lt": now_iso()}}
     expired = list(col("users").find(q, {"id": 1, "premium": 1}))
     for u in expired:
@@ -449,6 +581,8 @@ class PlanIn(BaseModel):
     order: int = 0
     compare_at_price_cents: Optional[int] = None
     promo_label: str = ""
+    kind: str = "plan"
+    requires_tier: Optional[str] = None
 
 
 class PremiumGrant(BaseModel):
@@ -522,24 +656,31 @@ class RefundIn(BaseModel):
 # quindi la richiesta resta "pending" finche' l'admin non la conferma
 # attivando Premium (concessione manuale esistente).
 CRYPTO_SETTINGS_KEY = "crypto_payment"
-CRYPTO_PUBLIC_FIELDS = ("enabled", "payment_url", "network", "currency", "address", "instructions")
+CRYPTO_PUBLIC_FIELDS = ("enabled", "payment_url", "network", "currency", "address", "instructions", "cluster")
 
 
 class CryptoSettingsIn(BaseModel):
     enabled: bool = False
-    payment_url: str = Field(default="", max_length=500)
+    payment_url: str = Field(default="", max_length=500)  # facoltativo
     network: str = Field(default="", max_length=60)
     currency: str = Field(default="", max_length=20)
     address: str = Field(default="", max_length=200)
     instructions: str = Field(default="", max_length=1000)
+    cluster: str = Field(default="devnet", max_length=30)
 
 
 class CryptoCheckoutIn(BaseModel):
     plan_id: str
+    idempotency_key: str = Field(default="", max_length=120)
+
+
+class CryptoManualVerifyIn(BaseModel):
+    note: str = Field(default="", max_length=500)
+    signature: str = Field(default="", max_length=200)
 
 
 def validate_crypto_settings(data: CryptoSettingsIn) -> dict:
-    """Normalizza e valida; solleva HTTPException(400) con motivo chiaro."""
+    """Link facoltativo; wallet pubblico basta per Solana USDC."""
     doc = {
         "enabled": bool(data.enabled),
         "payment_url": (data.payment_url or "").strip(),
@@ -547,6 +688,7 @@ def validate_crypto_settings(data: CryptoSettingsIn) -> dict:
         "currency": (data.currency or "").strip().upper(),
         "address": (data.address or "").strip(),
         "instructions": (data.instructions or "").strip(),
+        "cluster": solana_crypto.normalize_cluster(data.cluster, data.network),
     }
     if doc["payment_url"]:
         parsed = urlparse(doc["payment_url"])
@@ -557,28 +699,48 @@ def validate_crypto_settings(data: CryptoSettingsIn) -> dict:
         if any(ch.isspace() for ch in doc["payment_url"]):
             raise HTTPException(status_code=400, detail="Il link di pagamento crypto non deve contenere spazi")
     if doc["address"]:
-        # Un indirizzo pubblico e' una sola stringa senza spazi: una frase
-        # con spazi somiglia a una seed phrase / chiave privata, mai salvarla.
         if any(ch.isspace() for ch in doc["address"]) or not re.fullmatch(r"[A-Za-z0-9:._\-]{8,200}", doc["address"]):
             raise HTTPException(status_code=400, detail="Inserisci solo l'indirizzo pubblico di ricezione (una sola stringa, senza spazi): mai chiave privata o seed phrase")
     if doc["currency"] and not re.fullmatch(r"[A-Z0-9]{2,20}", doc["currency"]):
-        raise HTTPException(status_code=400, detail="Valuta crypto non valida (es. USDT, BTC, ETH)")
+        raise HTTPException(status_code=400, detail="Valuta crypto non valida (es. USDC, USDT, BTC, ETH)")
+    solana_usdc = solana_crypto.is_solana_usdc(doc["network"], doc["currency"])
+    if solana_usdc and doc["address"] and not solana_crypto.valid_solana_address(doc["address"]):
+        raise HTTPException(status_code=400, detail="Indirizzo Solana non valido: controlla l'indirizzo pubblico Phantom (base58, 32 byte)")
     if doc["enabled"]:
-        missing = [label for key, label in (("payment_url", "link di pagamento"), ("network", "rete"),
-                                            ("currency", "valuta"), ("address", "indirizzo pubblico"))
-                   if not doc[key]]
+        if solana_usdc:
+            missing = [label for key, label in (("network", "rete"), ("currency", "valuta"), ("address", "indirizzo pubblico Phantom")) if not doc[key]]
+        else:
+            # Compatibilita' legacy: link esterno esistente, verifica manuale.
+            missing = [label for key, label in (("payment_url", "link di pagamento oppure rete Solana + USDC + indirizzo Phantom"), ("network", "rete"), ("currency", "valuta"), ("address", "indirizzo pubblico")) if not doc[key]]
         if missing:
-            raise HTTPException(status_code=400,
-                                detail="Per attivare il pagamento crypto servono: " + ", ".join(missing))
+            raise HTTPException(status_code=400, detail="Per attivare il pagamento crypto servono: " + ", ".join(missing))
     return doc
 
 
 def crypto_public_settings(doc: Optional[dict]) -> dict:
-    """Vista pubblica: solo campi pubblici e solo se attivo e completo."""
+    """Vista pubblica senza RPC/segreti; mainnet bloccata da flag server."""
     doc = doc or {}
-    if not doc.get("enabled") or not doc.get("payment_url"):
+    if not doc.get("enabled"):
         return {"enabled": False}
-    return {k: doc.get(k, "" if k != "enabled" else True) for k in CRYPTO_PUBLIC_FIELDS}
+    cluster = solana_crypto.normalize_cluster(doc.get("cluster", ""), doc.get("network", ""))
+    solana_usdc = solana_crypto.is_solana_usdc(doc.get("network", ""), doc.get("currency", ""))
+    if solana_usdc and not solana_crypto.valid_solana_address(doc.get("address", "")):
+        return {"enabled": False}
+    if not solana_usdc and not str(doc.get("payment_url") or "").startswith("https://"):
+        return {"enabled": False}
+    out = {k: doc.get(k, "" if k != "enabled" else True) for k in CRYPTO_PUBLIC_FIELDS}
+    out.update({
+        "cluster": cluster,
+        "mode": "solana_pay" if solana_usdc else "legacy_link",
+        "mint": solana_crypto.USDC_MINTS.get(cluster, "") if solana_usdc else "",
+        "test_mode": bool(solana_usdc and cluster == "devnet"),
+        "mainnet_enabled": solana_crypto.mainnet_enabled(),
+        "real_payments_enabled": bool(solana_usdc and cluster == "mainnet-beta" and solana_crypto.mainnet_enabled()),
+        "blocked_reason": ("Incassi reali mainnet disabilitati finche' requisiti fiscali, professionali e diritti sui contenuti non sono verificati."
+                           if solana_usdc and cluster == "mainnet-beta" and not solana_crypto.mainnet_enabled() else ""),
+        "network_fee_note": "La commissione di rete Solana e' pagata dal wallet di chi invia; gli RPC pubblici gratuiti hanno limiti di frequenza.",
+    })
+    return out
 
 
 def public_plan(p: dict) -> dict:
@@ -618,6 +780,17 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     users, plans, pages, txs = db["users"], db["premium_plans"], db["premium_pages"], db["payment_transactions"]
     txs.create_index("id", unique=True)
     txs.create_index([("user_id", 1), ("created_at", -1)])
+    # Migrazioni idempotenti crypto: anti-riuso firma/reference/idempotenza.
+    for keys, kwargs in (
+        ("crypto_signature", {"unique": True, "sparse": True}),
+        ("crypto_reference", {"unique": True, "sparse": True}),
+        ([("user_id", 1), ("crypto_idempotency_key", 1)], {"unique": True, "sparse": True}),
+        ([("provider", 1), ("status", 1), ("crypto_expires_at", 1)], {}),
+    ):
+        try:
+            txs.create_index(keys, **kwargs)
+        except Exception as e:
+            logger.warning(f"crypto index {keys}: {e}")
     pages.create_index("slug", unique=True)
     settings = db["app_settings"]
     r = APIRouter()
@@ -625,7 +798,10 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     def crypto_settings_doc() -> dict:
         row = settings.find_one({"key": CRYPTO_SETTINGS_KEY}) or {}
         value = row.get("value") if isinstance(row.get("value"), dict) else {}
-        return {k: value.get(k, False if k == "enabled" else "") for k in CRYPTO_PUBLIC_FIELDS}
+        doc = {k: value.get(k, False if k == "enabled" else "") for k in CRYPTO_PUBLIC_FIELDS}
+        if not doc.get("cluster"):
+            doc["cluster"] = solana_crypto.normalize_cluster("", doc.get("network", ""))
+        return doc
 
     def get_plan(plan_id: str) -> dict:
         p = plans.find_one({"id": plan_id, "active": True})
@@ -633,18 +809,31 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
             raise HTTPException(status_code=404, detail="Piano non trovato")
         return p
 
+    def validate_purchase(user: dict, plan: dict):
+        if is_cinema_addon_plan(plan):
+            if user.get("role") in ADMIN_ROLES:
+                raise HTTPException(status_code=400, detail="Unlimited Cinema è già inclusa per admin e amministratore completo")
+            fresh = users.find_one({"id": user["id"]}) or user
+            if not has_active_unlimited(fresh):
+                raise HTTPException(status_code=403, detail="Unlimited Cinema si può acquistare solo con Unlimited attivo: attiva prima Unlimited")
+        return plan
+
     def fulfill(tx: dict):
         """Idempotent: mark paid + activate premium once."""
         res = txs.update_one({"id": tx["id"], "status": {"$ne": "paid"}}, {"$set": {"status": "paid", "paid_at": now_iso(), "updated_at": now_iso()}})
         if not res.modified_count:
             return
-        plan = plans.find_one({"id": tx["plan_id"]}) or {"id": tx["plan_id"], "name": tx.get("plan_name"), "duration_days": tx.get("duration_days")}
-        grant_premium(tx["user_id"], plan.get("duration_days"), plan, tx["provider"], tx["id"])
-        notify("user", "premium_active", "Benvenuto in Premium!", f"Il piano {plan.get('name')} è attivo. Buona visione.", "/account", tx["user_id"])
+        plan = plans.find_one({"id": tx["plan_id"]}) or {"id": tx["plan_id"], "name": tx.get("plan_name"), "duration_days": tx.get("duration_days"), "kind": tx.get("plan_kind")}
+        if is_cinema_addon_plan(plan):
+            grant_cinema_addon(tx["user_id"], plan.get("duration_days"), plan, tx["provider"], tx["id"])
+            notify("user", "unlimited_cinema_active", "Unlimited Cinema attiva", "Ora puoi scaricare il file 4K UHD MKV originale quando disponibile.", "/account", tx["user_id"])
+        else:
+            grant_premium(tx["user_id"], plan.get("duration_days"), plan, tx["provider"], tx["id"])
+            notify("user", "premium_active", "Benvenuto in Premium!", f"Il piano {plan.get('name')} è attivo. Buona visione.", "/account", tx["user_id"])
 
     def new_tx(user: dict, plan: dict, provider: str, **extra) -> dict:
         tx = {"id": str(uuid.uuid4()), "user_id": user["id"], "user_email": user.get("email"), "plan_id": plan["id"], "plan_name": plan["name"],
-              "duration_days": plan.get("duration_days"), "amount_cents": plan["price_cents"], "currency": plan.get("currency", "EUR"),
+              "duration_days": plan.get("duration_days"), "plan_kind": plan.get("kind", "plan"), "amount_cents": plan["price_cents"], "currency": plan.get("currency", "EUR"),
               "provider": provider, "status": "pending", "created_at": now_iso(), "updated_at": now_iso(), **extra}
         txs.insert_one(tx)
         return tx
@@ -664,7 +853,7 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     @r.get("/api/premium/me")
     def my_premium(user=Depends(get_current_user)):
         u = attach_status(dict(user))
-        return {"role": u["role"], "premium": u["premium"], "is_premium": u["is_premium"],
+        return {"role": u["role"], "premium": u["premium"], "unlimited_cinema": u.get("unlimited_cinema"), "is_premium": u["is_premium"],
                 "playback_quality": u.get("playback_quality"),
                 "entitlements": u.get("entitlements")}
 
@@ -675,7 +864,7 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     # ---- Stripe ----
     @r.post("/api/payments/stripe/checkout")
     def stripe_checkout(data: CheckoutIn, user=Depends(get_current_user)):
-        plan = get_plan(data.plan_id)
+        plan = validate_purchase(user, get_plan(data.plan_id))
         origin = data.origin_url.rstrip("/")
         tx = new_tx(user, plan, "stripe")
         kwargs = dict(
@@ -747,7 +936,7 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     # ---- PayPal ----
     @r.post("/api/payments/paypal/create-order")
     async def paypal_create(data: CheckoutIn, user=Depends(get_current_user)):
-        plan = get_plan(data.plan_id)
+        plan = validate_purchase(user, get_plan(data.plan_id))
         origin = data.origin_url.rstrip("/")
         tx = new_tx(user, plan, "paypal")
         body = {"intent": "CAPTURE",
@@ -782,29 +971,171 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         txs.update_one({"id": tx["id"]}, {"$set": {"status": "failed", "paypal_status": status, "updated_at": now_iso()}})
         return {"status": "failed", "paypal_status": status}
 
-    # ---- crypto: avvio pagamento sul link dell'admin ----
+    # ---- crypto: Solana Pay/Phantom + legacy link ----
+    def crypto_tx_public(tx: dict) -> dict:
+        cfg = crypto_public_settings(crypto_settings_doc())
+        return {
+            "transaction_id": tx["id"], "reference": tx.get("crypto_reference") or tx["id"][:8].upper(),
+            "payment_url": tx.get("crypto_payment_url") or cfg.get("payment_url", ""),
+            "solana_pay_url": tx.get("crypto_solana_pay_url", ""),
+            "phantom_url": tx.get("crypto_phantom_url", ""),
+            "qr_svg": tx.get("crypto_qr_svg", ""),
+            "network": tx.get("crypto_network", ""), "currency": tx.get("crypto_currency", ""),
+            "address": tx.get("crypto_address", ""), "instructions": cfg.get("instructions", ""),
+            "cluster": tx.get("crypto_cluster", ""), "mint": tx.get("crypto_mint", ""),
+            "mode": tx.get("crypto_mode", "legacy_link"), "test_mode": bool(tx.get("crypto_test_mode")),
+            "amount_cents": tx["amount_cents"], "currency_eur": tx.get("currency", "EUR"),
+            "amount_usdc": solana_crypto.format_usdc(tx["crypto_amount_micro"]) if tx.get("crypto_amount_micro") else "",
+            "amount_micro": tx.get("crypto_amount_micro"),
+            "quote": tx.get("crypto_quote") or {}, "expires_at": tx.get("crypto_expires_at"),
+            "plan_id": tx["plan_id"], "plan_name": tx.get("plan_name"), "status": tx["status"],
+            "signature": tx.get("crypto_signature", ""), "received_micro": tx.get("crypto_received_micro"),
+            "verification_reason": tx.get("crypto_verification_reason", ""),
+            "network_fee_note": cfg.get("network_fee_note", ""),
+        }
+
     @r.post("/api/payments/crypto/start")
     def crypto_start(data: CryptoCheckoutIn, user=Depends(get_current_user)):
         cfg = crypto_public_settings(crypto_settings_doc())
         if not cfg.get("enabled"):
             raise HTTPException(status_code=404, detail="Pagamento in criptovalute non attivo")
-        plan = get_plan(data.plan_id)
-        tx = new_tx(user, plan, "crypto", crypto_network=cfg["network"],
-                    crypto_currency=cfg["currency"], crypto_address=cfg["address"])
-        log_admin_action("crypto_payment_started", tx["id"], {"plan_id": plan["id"]})
-        return {"transaction_id": tx["id"], "reference": tx["id"][:8].upper(),
-                "payment_url": cfg["payment_url"], "network": cfg["network"],
-                "currency": cfg["currency"], "address": cfg["address"],
-                "instructions": cfg["instructions"],
-                "amount_cents": plan["price_cents"], "currency_eur": plan.get("currency", "EUR"),
-                "plan_id": plan["id"], "plan_name": plan["name"], "status": "pending"}
+        plan = validate_purchase(user, get_plan(data.plan_id))
+        idem = (data.idempotency_key or "").strip()
+        if idem:
+            existing = txs.find_one({"user_id": user["id"], "crypto_idempotency_key": idem})
+            if existing:
+                if existing.get("plan_id") != plan["id"]:
+                    raise HTTPException(status_code=409, detail="Chiave di idempotenza gia' usata per un altro piano")
+                return crypto_tx_public(existing)
+        recent = [t for t in txs.find({"user_id": user["id"], "provider": "crypto"})
+                  if t.get("created_at", "") >= (now() - timedelta(hours=1)).isoformat()]
+        if len(recent) >= 10:
+            raise HTTPException(status_code=429, detail="Troppe richieste crypto: riprova tra un'ora")
+        if cfg.get("mode") != "solana_pay":
+            tx = new_tx(user, plan, "crypto", crypto_mode="legacy_link", crypto_network=cfg["network"],
+                        crypto_currency=cfg["currency"], crypto_address=cfg["address"],
+                        crypto_payment_url=cfg.get("payment_url", ""),
+                        crypto_idempotency_key=idem or None)
+            log_admin_action("crypto_payment_started", tx["id"], {"plan_id": plan["id"], "mode": "legacy_link"})
+            return crypto_tx_public(tx)
+        cluster = cfg["cluster"]
+        if cluster == "mainnet-beta" and not solana_crypto.mainnet_enabled():
+            raise HTTPException(status_code=403, detail=cfg.get("blocked_reason") or "Incassi reali mainnet disabilitati")
+        try:
+            quote = solana_crypto.fetch_eur_usdc_quote()
+        except Exception as e:
+            logger.warning(f"crypto quote error: {e}")
+            raise HTTPException(status_code=503, detail="Quotazione EUR/USDC non disponibile: riprova tra poco")
+        amount_micro = solana_crypto.quote_amount_micro(plan["price_cents"], quote)
+        reference = solana_crypto.new_reference()
+        expires = now() + timedelta(seconds=solana_crypto.QUOTE_TTL_SECONDS)
+        tx = new_tx(user, plan, "crypto", crypto_mode="solana_pay", crypto_network=cfg["network"],
+                    crypto_currency="USDC", crypto_address=cfg["address"], crypto_cluster=cluster,
+                    crypto_mint=cfg["mint"], crypto_reference=reference,
+                    crypto_amount_micro=amount_micro, crypto_quote={k: quote[k] for k in ("eur_usd", "usdc_usd", "eur_usdc", "source", "fx_date")},
+                    crypto_expires_at=expires.isoformat(), crypto_test_mode=cluster == "devnet",
+                    crypto_payment_url=cfg.get("payment_url", ""), crypto_idempotency_key=idem or None,
+                    crypto_verification_attempts=0)
+        pay_url = solana_crypto.solana_pay_url(cfg["address"], amount_micro, cfg["mint"], reference, plan["name"], tx["id"])
+        txs.update_one({"id": tx["id"]}, {"$set": {
+            "crypto_solana_pay_url": pay_url,
+            "crypto_phantom_url": solana_crypto.phantom_url(pay_url),
+            "crypto_qr_svg": solana_crypto.qr_svg_data_uri(pay_url), "updated_at": now_iso()}})
+        tx = txs.find_one({"id": tx["id"]})
+        log_admin_action("crypto_payment_started", tx["id"], {"plan_id": plan["id"], "mode": "solana_pay", "cluster": cluster})
+        return crypto_tx_public(tx)
+
+    @r.get("/api/payments/crypto/{tx_id}")
+    def crypto_status(tx_id: str, user=Depends(get_current_user)):
+        tx = txs.find_one({"id": tx_id, "user_id": user["id"], "provider": "crypto"})
+        if not tx:
+            raise HTTPException(status_code=404, detail="Richiesta crypto non trovata")
+        return crypto_tx_public(tx)
+
+    @r.post("/api/payments/crypto/{tx_id}/verify")
+    def crypto_verify(tx_id: str, user=Depends(get_current_user)):
+        tx = txs.find_one({"id": tx_id, "user_id": user["id"], "provider": "crypto"})
+        if not tx:
+            raise HTTPException(status_code=404, detail="Richiesta crypto non trovata")
+        if tx["status"] in ("paid", "paid_test"):
+            return crypto_tx_public(tx)
+        if tx.get("crypto_mode") != "solana_pay":
+            raise HTTPException(status_code=400, detail="Verifica automatica disponibile solo per Solana USDC; per il link esterno serve verifica manuale admin")
+        last = tx.get("crypto_last_verify_at") or ""
+        if last and last > (now() - timedelta(seconds=5)).isoformat():
+            raise HTTPException(status_code=429, detail="Verifica gia' in corso: attendi qualche secondo")
+        txs.update_one({"id": tx_id}, {"$set": {"crypto_last_verify_at": now_iso()},
+                                        "$inc": {"crypto_verification_attempts": 1}})
+        expires_ts = None
+        if tx.get("crypto_expires_at"):
+            expires_ts = datetime.fromisoformat(tx["crypto_expires_at"]).timestamp()
+        try:
+            result = solana_crypto.find_and_inspect(
+                tx["crypto_cluster"], recipient=tx["crypto_address"], mint=tx["crypto_mint"],
+                reference=tx["crypto_reference"], required_micro=int(tx["crypto_amount_micro"]),
+                expires_at_ts=expires_ts)
+        except Exception as e:
+            logger.warning(f"solana rpc verify error: {e}")
+            raise HTTPException(status_code=503, detail="RPC Solana non raggiungibile o limite frequenza: riprova tra poco")
+        state, signature = result.get("state"), result.get("signature", "")
+        updates = {"crypto_received_micro": result.get("received_micro", 0),
+                   "crypto_verification_reason": result.get("reason", ""), "updated_at": now_iso()}
+        if signature:
+            other = txs.find_one({"crypto_signature": signature, "id": {"$ne": tx_id}})
+            if other:
+                updates.update({"status": "duplicate", "crypto_verification_reason": "transazione gia' usata per un'altra richiesta"})
+                txs.update_one({"id": tx_id}, {"$set": updates})
+                return crypto_tx_public(txs.find_one({"id": tx_id}))
+            updates["crypto_signature"] = signature
+        if state == "paid":
+            if tx.get("crypto_cluster") == "devnet" and not solana_crypto.devnet_grants_premium():
+                updates.update({"status": "paid_test", "crypto_verification_reason": "Pagamento Devnet verificato: collaudo, nessun Premium reale attivato"})
+                txs.update_one({"id": tx_id}, {"$set": updates})
+            else:
+                if tx.get("crypto_cluster") == "mainnet-beta" and not solana_crypto.mainnet_enabled():
+                    updates.update({"status": "blocked_mainnet", "crypto_verification_reason": "Incassi reali mainnet disabilitati lato server"})
+                    txs.update_one({"id": tx_id}, {"$set": updates})
+                else:
+                    txs.update_one({"id": tx_id}, {"$set": updates})
+                    fulfill(txs.find_one({"id": tx_id}))
+        elif state in ("underpaid", "invalid", "expired"):
+            updates["status"] = state
+            txs.update_one({"id": tx_id}, {"$set": updates})
+        elif expires_ts and now().timestamp() > expires_ts:
+            updates.update({"status": "expired", "crypto_verification_reason": "quotazione scaduta: crea una nuova richiesta"})
+            txs.update_one({"id": tx_id}, {"$set": updates})
+        else:
+            txs.update_one({"id": tx_id}, {"$set": updates})
+        return crypto_tx_public(txs.find_one({"id": tx_id}))
+
+    @r.post("/api/admin/payments/{tx_id}/crypto-manual-verify")
+    def crypto_manual_verify(tx_id: str, data: CryptoManualVerifyIn, admin=Depends(get_current_admin)):
+        tx = txs.find_one({"id": tx_id, "provider": "crypto"})
+        if not tx:
+            raise HTTPException(status_code=404, detail="Richiesta crypto non trovata")
+        if tx["status"] == "paid":
+            return {"ok": True, "status": "paid"}
+        if tx.get("crypto_test_mode") and not solana_crypto.devnet_grants_premium():
+            raise HTTPException(status_code=400, detail="Pagamento Devnet di collaudo: non attiva Premium reale")
+        signature = (data.signature or tx.get("crypto_signature") or "").strip()
+        if signature and txs.find_one({"crypto_signature": signature, "id": {"$ne": tx_id}}):
+            raise HTTPException(status_code=409, detail="Transazione gia' usata per un'altra richiesta")
+        txs.update_one({"id": tx_id}, {"$set": {
+            "crypto_signature": signature or None, "crypto_manual_verified_by": admin.get("email"),
+            "crypto_manual_note": data.note, "crypto_verification_reason": "verifica manuale admin sul wallet",
+            "updated_at": now_iso()}})
+        fulfill(txs.find_one({"id": tx_id}))
+        log_admin_action("crypto_manual_verify", tx_id, {"signature": signature})
+        return {"ok": True, "status": "paid"}
 
     # ---- admin: impostazioni crypto ----
-    # Rotta fuori dai prefissi noti di admin_permissions: resta riservata a
-    # superadmin e amministratore completo ("__admin__"), come richiesto.
     @r.get("/api/admin/crypto-payment")
     def admin_crypto_settings(admin=Depends(get_current_admin)):
-        return crypto_settings_doc()
+        doc = crypto_settings_doc()
+        public = crypto_public_settings({**doc, "enabled": True}) if doc.get("address") else {}
+        return {**doc, "mainnet_enabled": solana_crypto.mainnet_enabled(),
+                "mint": public.get("mint", ""), "mode": public.get("mode", ""),
+                "blocked_reason": public.get("blocked_reason", "")}
 
     @r.put("/api/admin/crypto-payment")
     def admin_crypto_settings_update(data: CryptoSettingsIn, admin=Depends(get_current_admin)):
@@ -813,8 +1144,8 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
                             {"$set": {"key": CRYPTO_SETTINGS_KEY, "value": doc, "updatedAt": now_iso()}},
                             upsert=True)
         log_admin_action("crypto_settings_update", CRYPTO_SETTINGS_KEY,
-                         {"enabled": doc["enabled"], "network": doc["network"], "currency": doc["currency"]})
-        return doc
+                         {"enabled": doc["enabled"], "network": doc["network"], "currency": doc["currency"], "cluster": doc["cluster"]})
+        return {**doc, "mainnet_enabled": solana_crypto.mainnet_enabled()}
 
     # ---- admin: plans ----
     @r.get("/api/admin/plans")
@@ -881,6 +1212,38 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         log_admin_action("premium_revoke", user_id)
         return {"ok": True}
 
+    @r.post("/api/admin/users/{user_id}/unlimited-cinema")
+    def admin_grant_cinema(user_id: str, data: PremiumGrant, admin=Depends(get_current_admin)):
+        target = users.find_one({"id": user_id})
+        if not target:
+            raise HTTPException(status_code=404, detail="Utente non trovato")
+        if target.get("role") not in ADMIN_ROLES and not has_active_unlimited(target):
+            raise HTTPException(status_code=400, detail="Unlimited Cinema richiede Unlimited attivo")
+        plan = plans.find_one({"id": data.plan_id}) if data.plan_id else None
+        if plan and not is_cinema_addon_plan(plan):
+            raise HTTPException(status_code=400, detail="Piano Unlimited Cinema non valido")
+        if data.lifetime:
+            doc = grant_cinema_addon(user_id, None, plan, "admin")
+        elif data.expires_at:
+            exp = datetime.fromisoformat(data.expires_at.replace("Z", "+00:00"))
+            if exp.tzinfo is None: exp = exp.replace(tzinfo=timezone.utc)
+            doc = grant_cinema_addon(user_id, None, plan, "admin", expires_at=exp.isoformat())
+        else:
+            days = data.duration_days or (plan or {}).get("duration_days")
+            if days is None: raise HTTPException(status_code=400, detail="Indica durata, scadenza o piano Cinema")
+            doc = grant_cinema_addon(user_id, days, plan, "admin")
+        notify("user", "unlimited_cinema_active", "Unlimited Cinema attiva", "L'amministratore ha attivato il download 4K UHD MKV.", "/account", user_id)
+        log_admin_action("unlimited_cinema_grant", user_id, {"expiresAt": doc.get("expiresAt")})
+        return {"ok": True, "unlimited_cinema": cinema_addon_status(users.find_one({"id": user_id}))}
+
+    @r.delete("/api/admin/users/{user_id}/unlimited-cinema")
+    def admin_revoke_cinema(user_id: str, admin=Depends(get_current_admin)):
+        if not users.find_one({"id": user_id}):
+            raise HTTPException(status_code=404, detail="Utente non trovato")
+        revoke_cinema_addon(user_id)
+        log_admin_action("unlimited_cinema_revoke", user_id)
+        return {"ok": True}
+
     @r.get("/api/admin/users/{user_id}/payments")
     def admin_user_payments(user_id: str, admin=Depends(get_current_admin)):
         return {"items": [tx_public(t) for t in txs.find({"user_id": user_id}).sort("created_at", -1)]}
@@ -930,6 +1293,8 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         u = users.find_one({"id": tx["user_id"]})
         if u and (u.get("premium") or {}).get("transaction_id") == tx_id:
             revoke_premium(tx["user_id"])
+        if u and (u.get("unlimited_cinema") or {}).get("transaction_id") == tx_id:
+            revoke_cinema_addon(tx["user_id"])
         notify("user", "payment_refunded", "Rimborso emesso", f"Il pagamento del piano {tx.get('plan_name')} è stato rimborsato.", "/account", tx["user_id"])
         log_admin_action("payment_refund", tx_id, {"provider": tx["provider"], "refund_id": refund_id})
         return {"ok": True, "refund_id": refund_id}

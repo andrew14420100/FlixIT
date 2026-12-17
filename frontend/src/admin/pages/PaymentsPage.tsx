@@ -52,7 +52,7 @@ export function RefundDialog({ tx, onClose, onDone }) {
   );
 }
 
-export function PaymentsTable({ items, onRefund, compact = false }) {
+export function PaymentsTable({ items, onRefund, onCryptoManualVerify, compact = false }) {
   return (
     <Box component="table" sx={tableSx} data-testid="payments-table">
       <thead><tr><th>Data</th>{!compact && <th>Utente</th>}<th>Piano</th><th>Importo</th><th>Provider</th><th>Stato</th><th>Riferimento</th><th style={{ textAlign: 'right' }}>Azioni</th></tr></thead>
@@ -66,7 +66,7 @@ export function PaymentsTable({ items, onRefund, compact = false }) {
             <td><Chip size="small" label={t.provider === 'stripe' ? 'Stripe' : t.provider === 'crypto' ? `Crypto${t.crypto_currency ? ' ' + t.crypto_currency : ''}` : 'PayPal'} sx={{ bgcolor: t.provider === 'stripe' ? 'rgba(99,91,255,0.2)' : t.provider === 'crypto' ? 'rgba(247,147,26,0.28)' : 'rgba(0,112,186,0.25)', color: '#fff', fontWeight: 600 }} /></td>
             <td><Chip size="small" label={STATUS_IT[t.status] || t.status} data-testid={`payment-status-${t.id}`} sx={{ bgcolor: 'rgba(255,255,255,0.06)', color: STATUS_COLOR[t.status] || '#fff', fontWeight: 600 }} /></td>
             <td><Typography sx={{ fontSize: 11.5, color: 'grey.500', fontFamily: 'monospace' }}>{t.provider_payment_id || t.session_id || t.order_id || t.id.slice(0, 8)}</Typography>{t.refund_id && <Typography sx={{ fontSize: 11, color: '#ff8a93' }}>Rimborso {t.refund_id}</Typography>}</td>
-            <td style={{ textAlign: 'right' }}>{t.status === 'paid' && t.provider !== 'crypto' && <Button size="small" startIcon={<ReplayIcon />} onClick={() => onRefund(t)} data-testid={`payment-refund-${t.id}`} sx={{ color: '#fbbf24', textTransform: 'none' }}>Rimborsa</Button>}</td>
+            <td style={{ textAlign: 'right' }}>{t.provider === 'crypto' && ['pending','underpaid','invalid','expired'].includes(t.status) && onCryptoManualVerify && <Button size="small" onClick={() => onCryptoManualVerify(t)} data-testid={`crypto-manual-verify-${t.id}`} sx={{ color: '#4ade80', textTransform: 'none' }}>Verifica manuale</Button>}{t.status === 'paid' && t.provider !== 'crypto' && <Button size="small" startIcon={<ReplayIcon />} onClick={() => onRefund(t)} data-testid={`payment-refund-${t.id}`} sx={{ color: '#fbbf24', textTransform: 'none' }}>Rimborsa</Button>}</td>
           </tr>
         ))}
       </tbody>
@@ -74,7 +74,7 @@ export function PaymentsTable({ items, onRefund, compact = false }) {
   );
 }
 
-const EMPTY_CRYPTO = { enabled: false, payment_url: '', network: '', currency: '', address: '', instructions: '' };
+const EMPTY_CRYPTO = { enabled: false, payment_url: '', network: 'Solana', currency: 'USDC', address: '', instructions: '', cluster: 'devnet' };
 
 /**
  * Pagamento in criptovalute gestito dall'admin (superadmin / admin completo):
@@ -110,9 +110,9 @@ export function CryptoSettingsCard({ onSnack }) {
           sx={{ bgcolor: form.enabled ? 'rgba(74,222,128,.18)' : 'rgba(255,255,255,.08)', color: form.enabled ? '#4ade80' : 'grey.400', fontWeight: 700 }} />}
       </Box>
       <Typography sx={{ color: 'grey.500', fontSize: 13.5, mt: 1, mb: 2, maxWidth: 860 }}>
-        Imposta il tuo link di pagamento crypto: sul Premium l'utente vede importo del piano, rete, valuta,
-        indirizzo pubblico e istruzioni, e paga diretto a te. La richiesta resta «In attesa» qui sotto finché
-        non verifichi il pagamento e attivi Premium all'utente. Inserisci solo dati pubblici:
+        Per Phantom/Solana Pay basta il tuo indirizzo pubblico: il link HTTPS è facoltativo e resta per compatibilità.
+        USDC Solana viene verificata automaticamente on-chain; Devnet è collaudo senza denaro reale e non attiva Premium.
+        Mainnet resta bloccata lato server finché requisiti fiscali, professionali e diritti non sono verificati. Inserisci solo dati pubblici:
         <strong style={{ color: '#ffb3b9' }}> mai chiave privata o seed phrase</strong>.
       </Typography>
       {denied ? (
@@ -126,14 +126,20 @@ export function CryptoSettingsCard({ onSnack }) {
             label="Mostra l'opzione Crypto nel checkout Premium"
             sx={{ color: '#fff', mb: 2 }} />
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 1fr' } }}>
-            <TextField label="Link di pagamento crypto (https)" placeholder="https://…" value={form.payment_url}
+            <TextField label="Link di pagamento crypto HTTPS (facoltativo)" placeholder="https://…" value={form.payment_url}
               onChange={set('payment_url')} inputProps={{ 'data-testid': 'admin-crypto-url' }} sx={fieldSx} />
-            <TextField label="Rete" placeholder="Es. Tron (TRC20)" value={form.network}
+            <TextField label="Rete" placeholder="Solana" value={form.network}
               onChange={set('network')} inputProps={{ 'data-testid': 'admin-crypto-network' }} sx={fieldSx} />
-            <TextField label="Valuta" placeholder="Es. USDT" value={form.currency}
+            <TextField label="Valuta" placeholder="USDC" value={form.currency}
               onChange={set('currency')} inputProps={{ 'data-testid': 'admin-crypto-currency' }} sx={fieldSx} />
           </Box>
-          <TextField fullWidth label="Indirizzo pubblico di ricezione" placeholder="Solo l'indirizzo pubblico, senza spazi"
+          <TextField select fullWidth label="Ambiente Solana" value={form.cluster || 'devnet'} onChange={set('cluster')}
+            inputProps={{ 'data-testid': 'admin-crypto-cluster' }} sx={{ ...fieldSx, mt: 2 }}>
+            <MenuItem value="devnet">Devnet — collaudo, nessun denaro reale</MenuItem>
+            <MenuItem value="mainnet-beta">Mainnet — bloccata finché il flag server non è attivo</MenuItem>
+          </TextField>
+          {(form.cluster === 'mainnet-beta' && !form.mainnet_enabled) && <Alert severity="warning" sx={{ mt: 2 }} data-testid="admin-crypto-mainnet-blocked">Incassi reali mainnet disabilitati lato server: puoi salvare il wallet, ma il checkout reale resta bloccato.</Alert>}
+          <TextField fullWidth label="Indirizzo pubblico Phantom / wallet"  placeholder="Solo l'indirizzo pubblico, senza spazi"
             value={form.address} onChange={set('address')} inputProps={{ 'data-testid': 'admin-crypto-address' }}
             sx={{ ...fieldSx, mt: 2 }} />
           <TextField fullWidth multiline minRows={2} label="Istruzioni per chi paga (facoltative)"

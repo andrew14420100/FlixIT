@@ -145,7 +145,10 @@ function InvitesPanel({ reloadKey, canManage, notify }) {
 
 function PremiumDialog({ user, plans, onClose, onDone }) {
   const [mode, setMode] = useState('plan');
-  const [planId, setPlanId] = useState(plans[0]?.id || '');
+  const basePlans = plans.filter((p) => p.kind !== 'addon_unlimited_cinema');
+  const cinemaPlans = plans.filter((p) => p.kind === 'addon_unlimited_cinema');
+  const [planId, setPlanId] = useState(basePlans[0]?.id || '');
+  const [cinemaPlanId, setCinemaPlanId] = useState(cinemaPlans[0]?.id || '');
   const [days, setDays] = useState(30);
   const [date, setDate] = useState('');
   const [busy, setBusy] = useState(false);
@@ -165,10 +168,19 @@ function PremiumDialog({ user, plans, onClose, onDone }) {
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Typography sx={{ color: 'grey.400', fontSize: 13.5 }}>Stato attuale: {user?.is_premium ? (user.premium?.lifetime ? 'Premium a vita' : `Premium fino al ${fmtDay(user.premium?.expiresAt)}`) : 'Free'}</Typography>
         <Box sx={{ display: 'flex', gap: 0.8, flexWrap: 'wrap' }}>{MODES.map(([m, l]) => <Chip key={m} label={l} onClick={() => setMode(m)} sx={{ bgcolor: mode === m ? '#e50914' : 'rgba(255,255,255,0.08)', color: '#fff', fontWeight: 600 }} />)}</Box>
-        {mode === 'plan' && <TextField select label="Piano" value={planId} onChange={(e) => setPlanId(e.target.value)} sx={fieldSx}>{plans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name} · {p.duration_days ? `${p.duration_days} gg` : 'a vita'}</MenuItem>)}</TextField>}
+        {mode === 'plan' && <TextField select label="Piano" value={planId} onChange={(e) => setPlanId(e.target.value)} sx={fieldSx}>{basePlans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name} · {p.duration_days ? `${p.duration_days} gg` : 'a vita'}</MenuItem>)}</TextField>}
         {mode === 'days' && <TextField type="number" label="Giorni da aggiungere" value={days} onChange={(e) => setDays(e.target.value)} sx={fieldSx} />}
         {mode === 'date' && <TextField type="date" label="Nuova data di scadenza" InputLabelProps={{ shrink: true }} value={date} onChange={(e) => setDate(e.target.value)} sx={fieldSx} />}
         {mode === 'lifetime' && <Alert severity="info" sx={{ bgcolor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}>Premium permanente, nessuna scadenza.</Alert>}
+        <Box sx={{ borderTop: '1px solid rgba(255,255,255,.12)', pt: 2 }}>
+          <Typography sx={{ color: '#fff', fontWeight: 700 }}>Unlimited Cinema</Typography>
+          <Typography sx={{ color: 'grey.400', fontSize: 13, mb: 1.5 }}>Download 4K UHD MKV: {user?.unlimited_cinema?.active ? `attiva fino al ${fmtDay(user.unlimited_cinema.expiresAt)}` : 'non attiva'}. Richiede Unlimited attivo; admin inclusa.</Typography>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <TextField select size="small" label="Durata Cinema" value={cinemaPlanId} onChange={(e) => setCinemaPlanId(e.target.value)} sx={{ ...fieldSx, minWidth: 210 }}>{cinemaPlans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}</TextField>
+            <Button disabled={busy || !cinemaPlanId} onClick={async () => { setBusy(true); try { await api(`/api/admin/users/${user.id}/unlimited-cinema`, { method: 'POST', body: JSON.stringify({ plan_id: cinemaPlanId }) }); onDone('Unlimited Cinema attivata'); } catch (e) { setError(e.message); } finally { setBusy(false); } }} sx={{ color: '#fbbf24', textTransform: 'none' }}>Attiva / estendi</Button>
+            {user?.unlimited_cinema?.active && <Button disabled={busy} onClick={async () => { await api(`/api/admin/users/${user.id}/unlimited-cinema`, { method: 'DELETE' }); onDone('Unlimited Cinema revocata'); }} sx={{ color: '#ff5a63', textTransform: 'none' }}>Revoca Cinema</Button>}
+          </Box>
+        </Box>
         {error && <Alert severity="error">{error}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>

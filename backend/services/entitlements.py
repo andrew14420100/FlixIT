@@ -251,7 +251,8 @@ def download_filename(title: str, season=None, episode=None, label: str = "",
     if season and episode:
         base += f" S{int(season):02d}E{int(episode):02d}"
     if label:
-        base += f" {label.replace(' (originale)', '')}"
+        clean = label.replace(" (originale)", "").replace("1440p", "2K")
+        base += f" {clean}"
     ext = re.sub(r"[^a-z0-9]", "", str(extension or "mp4").lower()) or "mp4"
     return f"{base}.{ext}"
 

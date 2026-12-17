@@ -11,7 +11,7 @@
  * - Pro: fino a 1080p, 2 dispositivi, senza pubblicità, download 1080p,
  *   novità dopo 24 ore.
  * - Unlimited: fino a 4K, dispositivi illimitati, senza pubblicità,
- *   download fino a 4K e novità subito, prime 24 ore solo per te.
+ *   download fino a 2K, 4K UHD MKV con Unlimited Cinema, novità subito, prime 24 ore solo per te.
  * - Free: fino a 720p, 2 pubblicità, niente download, novità dopo 24 ore.
  * - Admin/superadmin: nessuna restrizione, uguali tra loro.
  */
@@ -41,13 +41,15 @@ export function planEntitlements(user) {
       downloadMaxHeight: server.download?.max_height ?? null,
       downloadMaxLabel: server.download?.max_label || null,
       earlyAccess: Boolean(server.early_access),
+      unlimitedCinema: server.unlimited_cinema || null,
     };
   }
   // Riserva per sessioni/cache precedenti: dal tetto qualità + ruolo.
   const quality = playbackQuality(user);
   const tier = isAdminUser(user) ? user.role : quality.tier;
+  const cinema = Boolean(user?.unlimited_cinema?.active) && tier === "unlimited";
   const downloadMaxHeight = tier === "pro" ? 1080
-    : tier === "unlimited" ? 2160 : null;
+    : cinema ? 2160 : tier === "unlimited" ? 1440 : null;
   return {
     tier,
     planLabel: quality.planLabel,
@@ -55,8 +57,9 @@ export function planEntitlements(user) {
     downloadAllowed: isAdminUser(user) || downloadMaxHeight !== null,
     downloadMaxHeight,
     downloadMaxLabel: isAdminUser(user) || downloadMaxHeight === 2160
-      ? "4K UHD" : downloadMaxHeight ? `${downloadMaxHeight}p` : null,
+      ? "4K UHD MKV" : downloadMaxHeight === 1440 ? "2K" : downloadMaxHeight ? `${downloadMaxHeight}p` : null,
     earlyAccess: isAdminUser(user) || tier === "unlimited",
+    unlimitedCinema: user?.unlimited_cinema || null,
   };
 }
 
@@ -112,7 +115,7 @@ export function isSafeDownloadPath(value) {
  * il file MP4/originale arriva in streaming dal backend (niente blob in
  * memoria, adatto a file da diversi GB).
  */
-export async function requestDownload({ mediaType, tmdbId, season, episode }) {
+export async function requestDownload({ mediaType, tmdbId, season, episode, qualityHeight }) {
   const token = userToken();
   const response = await fetch(
     `${API_URL}/api/premium/download/${mediaType === "tv" ? "tv" : "movie"}/${Number(tmdbId)}`,
@@ -123,9 +126,10 @@ export async function requestDownload({ mediaType, tmdbId, season, episode }) {
         Accept: "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(
-        mediaType === "tv" ? { season: Number(season), episode: Number(episode) } : {},
-      ),
+      body: JSON.stringify({
+        ...(mediaType === "tv" ? { season: Number(season), episode: Number(episode) } : {}),
+        ...(qualityHeight ? { quality_height: Number(qualityHeight) } : {}),
+      }),
     },
   );
   const data = await response.json().catch(() => null);
@@ -152,4 +156,16 @@ export async function requestDownload({ mediaType, tmdbId, season, episode }) {
     kind: data.kind || "",
     size_bytes: data.size_bytes ?? null,
   };
+}
+
+
+export async function fetchDownloadOptions({ mediaType, tmdbId, season, episode }) {
+  const token = userToken();
+  const query = mediaType === "tv" ? `?season=${Number(season)}&episode=${Number(episode)}` : "";
+  const response = await fetch(`${API_URL}/api/premium/download/options/${mediaType === "tv" ? "tv" : "movie"}/${Number(tmdbId)}${query}`, {
+    headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !Array.isArray(data?.options)) throw new DownloadError(data?.detail?.message || "Qualità download non disponibili");
+  return data;
 }

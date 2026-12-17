@@ -8,7 +8,7 @@
  * card, confronto, riepilogo con un solo totale, come funziona, FAQ e footer.
  * I prezzi arrivano sempre da /api/public/plans: qui nessuna cifra scritta a
  * mano, solo le caratteristiche fisse di ogni livello (Base fino a 720p,
- * Pro fino a 1080p con download, Unlimited fino a 4K con download 4K e
+ * Pro fino a 1080p con download, Unlimited streaming 4K, download fino a 2K e
  * novità subito), uguali per tutte le durate. Sconto Natale solo sul
  * mensile: prezzo barrato e badge arrivano dai campi promo del piano
  * (compare_at_price_cents/promo_label), il totale addebitato è price_cents.
@@ -63,9 +63,9 @@ const PLAN_SPECS = [
   },
   {
     key: "unlimited", name: "Unlimited",
-    subtitle: "4K, download 4K, dispositivi illimitati e novità subito.",
+    subtitle: "Streaming 4K, download fino a 2K, dispositivi illimitati e novità subito.",
     quality: "Fino a 4K", devices: "Dispositivi illimitati",
-    ads: "Senza pubblicità", download: "Download fino a 4K",
+    ads: "Senza pubblicità", download: "Download fino a 2K · 4K UHD MKV con Unlimited Cinema",
     early: EARLY_LABEL_UNLIMITED, priority: "Livello 1",
   },
 ];
@@ -119,7 +119,7 @@ function durationMatches(plan, durationKey) {
 
 function attachAdminPlans(plans, durationKey) {
   const source = [...(plans || [])]
-    .filter((plan) => durationMatches(plan, durationKey))
+    .filter((plan) => plan?.kind !== "addon_unlimited_cinema" && !String(plan?.id||"").startsWith("unlimited-cinema-") && durationMatches(plan, durationKey))
     .sort((a, b) => Number(a?.order || 0) - Number(b?.order || 0));
   return PLAN_SPECS.map((spec) => ({
     ...spec,
@@ -183,20 +183,20 @@ export function planQualityLabel(quality) {
   return `Qualità ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
-/**
- * Opzione crypto visibile solo se l'admin l'ha attivata con link https:
- * senza link o disattivata non si promette nessun pagamento crypto.
- */
+/** Crypto: Solana USDC anche senza link; legacy solo con HTTPS. */
 export function cryptoOption(crypto) {
   if (!crypto?.enabled) return null;
+  const solana = crypto.mode === "solana_pay" || (/solana/i.test(crypto.network || "") && String(crypto.currency || "").toUpperCase() === "USDC");
   const url = String(crypto.payment_url || "");
-  if (!url.startsWith("https://")) return null;
+  if (!solana && !url.startsWith("https://")) return null;
+  if (solana && !crypto.address) return null;
   return {
-    paymentUrl: url,
-    network: String(crypto.network || ""),
-    currency: String(crypto.currency || ""),
-    address: String(crypto.address || ""),
-    instructions: String(crypto.instructions || ""),
+    paymentUrl: url, network: String(crypto.network || "Solana"),
+    currency: String(crypto.currency || "USDC"), address: String(crypto.address || ""),
+    instructions: String(crypto.instructions || ""), mode: solana ? "solana_pay" : "legacy_link",
+    cluster: String(crypto.cluster || "devnet"), mint: String(crypto.mint || ""),
+    testMode: Boolean(crypto.test_mode), blockedReason: String(crypto.blocked_reason || ""),
+    networkFeeNote: String(crypto.network_fee_note || ""),
   };
 }
 
@@ -211,7 +211,7 @@ const FAQS = [
   },
   {
     question: "Che differenza c'è tra Base, Pro e Unlimited?",
-    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Con lo Sconto Natale il mensile costa Base 3,99 € invece di 4,99 €, Pro 6,49 € invece di 7,99 € e Unlimited 9,99 € invece di 11,99 € (le durate da 3, 6 e 12 mesi restano invariate). Base guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto, senza download e novità dopo 24 ore. Pro sale fino a 1080p su 2 dispositivi, toglie la pubblicità, aggiunge il download fino a 1080p e novità dopo 24 ore. Unlimited arriva fino a 4K su dispositivi illimitati, senza pubblicità, con download fino a 4K e novità subito, prime 24 ore solo per te.",
+    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Con lo Sconto Natale il mensile costa Base 3,99 € invece di 4,99 €, Pro 6,49 € invece di 7,99 € e Unlimited 9,99 € invece di 11,99 € (le durate da 3, 6 e 12 mesi restano invariate). Base guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto, senza download e novità dopo 24 ore. Pro sale fino a 1080p su 2 dispositivi, toglie la pubblicità, aggiunge il download fino a 1080p e novità dopo 24 ore. Unlimited arriva fino a 4K in streaming su dispositivi illimitati, senza pubblicità, con download fino a 2K e novità subito. Il download 4K UHD MKV originale è un'opzione separata Unlimited Cinema, acquistabile solo con Unlimited attivo. Novità subito, prime 24 ore solo per te.",
   },
   {
     question: "La qualità 4K è sempre disponibile?",
@@ -488,8 +488,11 @@ export function Component() {
   const [cryptoResult, setCryptoResult] = useState(null);
   const [cryptoError, setCryptoError] = useState(null);
   const [addressCopied, setAddressCopied] = useState(false);
+  const [amountCopied, setAmountCopied] = useState(false);
+  const [cryptoChecking, setCryptoChecking] = useState(false);
   const [durationKey, setDurationKey] = useState("month");
   const [selectedKey, setSelectedKey] = useState("pro");
+  const [addonSelected, setAddonSelected] = useState(false);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const plansRef = useRef(null);
@@ -527,9 +530,14 @@ export function Component() {
     [plans],
   );
   const selectedSlot = slots.find((slot) => slot.key === selectedKey) || slots[0] || null;
-  const selectedPlan = selectedSlot?.adminPlan || null;
+  const addonPlan = (plans || []).find((plan) => (plan?.kind === "addon_unlimited_cinema" || String(plan?.id || "").startsWith("unlimited-cinema-")) && durationMatches(plan, durationKey)) || null;
+  const addonMonthly = (plans || []).find((plan) => (plan?.kind === "addon_unlimited_cinema" || String(plan?.id || "").startsWith("unlimited-cinema-")) && durationMatches(plan, "month")) || null;
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin";
+  const hasUnlimited = Boolean(user?.entitlements?.tier === "unlimited" || (/unlimited/i.test(user?.premium?.plan_name || "") && user?.premium?.active));
+  const addonActive = Boolean(user?.unlimited_cinema?.active || user?.entitlements?.unlimited_cinema?.active);
+  const selectedPlan = addonSelected ? addonPlan : selectedSlot?.adminPlan || null;
   const selectedPricing = priceBreakdown(
-    selectedPlan, duration, selectedSlot ? monthlyPlanByKey[selectedSlot.key] : null,
+    selectedPlan, duration, addonSelected ? addonMonthly : selectedSlot ? monthlyPlanByKey[selectedSlot.key] : null,
   );
   const hasAvailablePlan = slots.some((slot) => slot.adminPlan?.id);
   const selectedPromo = christmasPromo(selectedPlan, duration);
@@ -543,10 +551,10 @@ export function Component() {
   useReveal(rootRef, [plans, durationKey, artwork.posters.length]);
 
   const selectDuration = (key) => { setDurationKey(key); setError(null); };
-  const selectPlan = (key) => { setSelectedKey(key); setError(null); };
+  const selectPlan = (key) => { setSelectedKey(key); setAddonSelected(false); setError(null); };
   // Cambiando piano/durata il riferimento crypto precedente non vale più.
-  useEffect(() => { setCryptoResult(null); setCryptoError(null); setAddressCopied(false); },
-    [selectedKey, durationKey]);
+  useEffect(() => { setCryptoResult(null); setCryptoError(null); setAddressCopied(false); setAmountCopied(false); },
+    [selectedKey, durationKey, addonSelected]);
 
   const startCrypto = async () => {
     if (!crypto || !selectedPlan?.id) return;
@@ -556,7 +564,7 @@ export function Component() {
       const response = await fetch(`${API_URL}/api/payments/crypto/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${userToken()}` },
-        body: JSON.stringify({ plan_id: selectedPlan.id }),
+        body: JSON.stringify({ plan_id: selectedPlan.id, idempotency_key: `${selectedPlan.id}-${Date.now()}` }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Pagamento crypto non avviato");
@@ -569,6 +577,29 @@ export function Component() {
     try { await navigator.clipboard.writeText(crypto?.address || ""); setAddressCopied(true); }
     catch { setAddressCopied(false); }
   };
+  const copyAmount = async () => {
+    try { await navigator.clipboard.writeText(cryptoResult?.amount_usdc || ""); setAmountCopied(true); }
+    catch { setAmountCopied(false); }
+  };
+  const verifyCrypto = async () => {
+    if (!cryptoResult?.transaction_id || cryptoChecking) return;
+    setCryptoChecking(true); setCryptoError(null);
+    try {
+      const response = await fetch(`${API_URL}/api/payments/crypto/${cryptoResult.transaction_id}/verify`, {
+        method: "POST", headers: { Authorization: `Bearer ${userToken()}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Verifica non riuscita");
+      setCryptoResult(data);
+    } catch (e) { setCryptoError(e?.message || "Verifica non riuscita"); }
+    finally { setCryptoChecking(false); }
+  };
+  useEffect(() => {
+    if (!cryptoResult?.transaction_id || cryptoResult.mode !== "solana_pay" || cryptoResult.status !== "pending") return undefined;
+    const timer = setInterval(verifyCrypto, 15000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cryptoResult?.transaction_id, cryptoResult?.status]);
   const scrollToPlans = () => plansRef.current?.scrollIntoView?.({
     behavior: reducedMotion ? "auto" : "smooth", block: "start",
   });
@@ -621,7 +652,7 @@ export function Component() {
           <p className="pr-hero__text">
             Fatti un regalo: i grandi titoli di <strong>Netflix, Prime Video, HBO Max</strong> e
             delle altre piattaforme più amate, in un unico catalogo <strong>vastissimo e in
-            continua crescita</strong>, con qualità <strong>fino a 4K</strong>, download fino a 4K,
+            continua crescita</strong>, con qualità <strong>fino a 4K</strong>, download fino a 2K,
             dispositivi illimitati e, con Unlimited, <strong>novità subito, prime 24 ore solo per te</strong>{" "}
             (con Base e Pro novità dopo 24 ore). Sconto Natale sul mensile: paghi solo il periodo
             che scegli, <strong>nessun rinnovo automatico</strong>.
@@ -730,7 +761,7 @@ export function Component() {
                     slot={slot}
                     duration={duration}
                     monthlyPlan={monthlyPlanByKey[slot.key]}
-                    active={selectedKey === slot.key}
+                    active={!addonSelected && selectedKey === slot.key}
                     onSelect={selectPlan}
                   />
                 ))}
@@ -738,11 +769,18 @@ export function Component() {
             </>
           )}
 
+          {addonPlan ? <section className={`pr-addon${addonSelected ? " is-active" : ""}`} data-testid="premium-addon-cinema" aria-labelledby="pr-addon-title">
+            <div><p className="pr-checkout__eyebrow">Opzione aggiuntiva</p><h3 id="pr-addon-title">Unlimited Cinema · {duration.label}</h3>
+            <p>Download <strong>4K UHD MKV originale</strong> per qualità video e audio surround migliori, quando il file MKV è disponibile. Unlimited da solo include download 720p, 1080p e 2K.</p>
+            <p>{isAdmin ? "Già inclusa per admin e amministratore completo." : addonActive ? `Attiva${user?.unlimited_cinema?.expiresAt ? ` fino al ${new Date(user.unlimited_cinema.expiresAt).toLocaleDateString("it-IT")}` : ""}: puoi rinnovarla manualmente, il periodo si somma.` : hasUnlimited ? "Hai Unlimited attivo: puoi aggiungerla ora." : "Acquistabile solo dopo aver attivato Unlimited."} Nessun rinnovo automatico.</p></div>
+            <div className="pr-addon__buy"><strong>{euro(addonPlan.price_cents)}</strong><span>{duration.months > 1 ? `per ${duration.shortLabel}` : "per 1 mese"}</span>
+            <button type="button" className="pr-card__cta" disabled={!hasUnlimited || isAdmin} aria-pressed={addonSelected} data-testid="premium-select-addon-cinema" onClick={() => { setAddonSelected(true); setError(null); }}>{isAdmin ? "Già inclusa" : hasUnlimited ? (addonSelected ? "Opzione selezionata" : "Aggiungi Unlimited Cinema") : "Serve Unlimited attivo"}</button></div>
+          </section> : null}
           <section className="pr-checkout" aria-labelledby="pr-checkout-title" data-reveal>
             <div className="pr-checkout__info">
               <p className="pr-checkout__eyebrow">Riepilogo</p>
               <h3 id="pr-checkout-title">
-                {selectedSlot ? `${selectedSlot.name} · ${duration.label}` : "Seleziona un piano"}
+                {addonSelected ? `Unlimited Cinema · ${duration.label}` : selectedSlot ? `${selectedSlot.name} · ${duration.label}` : "Seleziona un piano"}
               </h3>
               {selectedPlan?.id ? (
                 <p className="pr-checkout__total">
@@ -805,14 +843,14 @@ export function Component() {
               {crypto && cryptoOpen ? (
                 <div className="pr-crypto" data-testid="premium-crypto-panel">
                   <p className="pr-crypto__amount">
-                    <strong>{selectedSlot?.name} · {duration.label}</strong>: {euro(selectedPricing.totalCents)}
+                    <strong>{addonSelected ? "Unlimited Cinema" : selectedSlot?.name} · {duration.label}</strong>: {euro(selectedPricing.totalCents)}
                     {crypto.currency ? <> in <strong>{crypto.currency}</strong></> : null}
                     {crypto.network ? <> su rete <strong>{crypto.network}</strong></> : null}
                   </p>
                   <p className="pr-crypto__warn">
-                    Invia solo {crypto.currency || "la valuta indicata"} sulla rete {crypto.network || "indicata"}:
-                    una rete diversa può far perdere i fondi. Il pagamento va diretto al link qui sotto;
-                    Premium si attiva dopo la verifica del pagamento.
+                    Invia solo {crypto.currency} su {crypto.network} ({crypto.cluster === "devnet" ? "Devnet, collaudo senza denaro reale" : "Mainnet"}):
+                    una rete o valuta diversa può far perdere i fondi. Premium si attiva solo dopo verifica on-chain finalizzata;
+                    screenshot e dichiarazioni non sono prove. {crypto.networkFeeNote}
                   </p>
                   {crypto.address ? (
                     <div className="pr-crypto__address">
@@ -825,32 +863,26 @@ export function Component() {
                   ) : null}
                   {crypto.instructions ? <p className="pr-crypto__instructions">{crypto.instructions}</p> : null}
                   {cryptoError ? <p className="pr-checkout__error" role="alert">{cryptoError}</p> : null}
+                  {crypto.blockedReason ? <p className="pr-checkout__error" role="alert">{crypto.blockedReason}</p> : null}
                   {cryptoResult ? (
                     <>
                       <p className="pr-crypto__reference" role="status" data-testid="premium-crypto-reference">
-                        Riferimento pagamento: <strong>{cryptoResult.reference}</strong>
-                        {" "}— indicalo nella nota del pagamento, se il servizio lo permette.
+                        Riferimento univoco: <strong>{cryptoResult.reference}</strong>
+                        {cryptoResult.amount_usdc ? <> · Importo esatto <strong>{cryptoResult.amount_usdc} USDC</strong> per {euro(cryptoResult.amount_cents)}</> : null}
+                        {cryptoResult.expires_at ? <> · Quotazione valida fino alle {new Date(cryptoResult.expires_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</> : null}
                       </p>
-                      <a
-                        className="pr-btn pr-btn--pay pr-crypto__pay"
-                        href={cryptoResult.payment_url || crypto.paymentUrl}
-                        target="_blank" rel="noopener noreferrer"
-                        data-testid="premium-crypto-pay-link"
-                      >
-                        <OpenInNewRoundedIcon aria-hidden="true" /> Vai al pagamento crypto
-                      </a>
+                      {cryptoResult.quote?.eur_usdc ? <p className="pr-crypto__instructions">Cambio EUR/USDC {cryptoResult.quote.eur_usdc} · {cryptoResult.quote.source}{cryptoResult.quote.fx_date ? ` · fixing ${cryptoResult.quote.fx_date}` : ""}. Euro e dollari non sono equiparati.</p> : null}
+                      {cryptoResult.qr_svg ? <img className="pr-crypto__qr" src={cryptoResult.qr_svg} alt="QR Solana Pay per pagare con Phantom" data-testid="premium-crypto-qr" /> : null}
+                      {cryptoResult.amount_usdc ? <button type="button" className="pr-crypto__copy" onClick={copyAmount} data-testid="premium-crypto-copy-amount"><ContentCopyRoundedIcon aria-hidden="true" /> {amountCopied ? "Importo copiato" : `Copia importo ${cryptoResult.amount_usdc} USDC`}</button> : null}
+                      {cryptoResult.phantom_url ? <a className="pr-btn pr-btn--pay pr-crypto__pay" href={cryptoResult.phantom_url} data-testid="premium-crypto-phantom">Paga con Phantom</a> : null}
+                      {cryptoResult.solana_pay_url ? <a className="pr-crypto__solana-link" href={cryptoResult.solana_pay_url} data-testid="premium-crypto-solana-pay">Apri richiesta Solana Pay</a> : null}
+                      {(cryptoResult.payment_url || crypto.paymentUrl) ? <a className="pr-crypto__solana-link" href={cryptoResult.payment_url || crypto.paymentUrl} target="_blank" rel="noopener noreferrer" data-testid="premium-crypto-pay-link">Link di pagamento alternativo</a> : null}
+                      {cryptoResult.mode === "solana_pay" ? <button type="button" className="pr-btn pr-btn--glass pr-crypto__pay" disabled={cryptoChecking || ["paid","paid_test"].includes(cryptoResult.status)} onClick={verifyCrypto} data-testid="premium-crypto-verify">{cryptoChecking ? "Verifica on-chain…" : cryptoResult.status === "paid" ? "Pagamento verificato: Premium attivo" : cryptoResult.status === "paid_test" ? "Devnet verificata: collaudo completato" : "Ho pagato: verifica ora"}</button> : null}
+                      {cryptoResult.verification_reason ? <p className="pr-crypto__instructions" role="status">{cryptoResult.verification_reason}</p> : null}
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      className="pr-btn pr-btn--pay pr-crypto__pay"
-                      disabled={!selectedPlan?.id || Boolean(busy)}
-                      onClick={startCrypto}
-                      data-testid="premium-crypto-start"
-                    >
-                      {busy === "crypto"
-                        ? <CircularProgress size={20} sx={{ color: "#111" }} />
-                        : <><CurrencyBitcoinRoundedIcon aria-hidden="true" /> Continua con Crypto</>}
+                    <button type="button" className="pr-btn pr-btn--pay pr-crypto__pay" disabled={!selectedPlan?.id || Boolean(busy) || Boolean(crypto.blockedReason)} onClick={startCrypto} data-testid="premium-crypto-start">
+                      {busy === "crypto" ? <CircularProgress size={20} sx={{ color: "#111" }} /> : <><CurrencyBitcoinRoundedIcon aria-hidden="true" /> {crypto.mode === "solana_pay" ? "Genera QR Phantom / Solana Pay" : "Continua con Crypto"}</>}
                     </button>
                   )}
                 </div>

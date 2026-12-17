@@ -12,6 +12,16 @@
 
 export const RELEASES = [
   {
+    version: "2.49.0",
+    releasedAt: "2026-12-17T14:24:59Z",
+    title: "Phantom/Solana Pay, download per qualità e Unlimited Cinema MKV",
+    changes: [
+      { text: "**Crypto Phantom**: in admin basta l'**indirizzo pubblico** Solana, link HTTPS facoltativo. Checkout con **QR Solana Pay USDC**, pulsante Phantom, copia indirizzo/importo, cambio EUR/USDC con scadenza e verifica on-chain. **Mainnet reale resta bloccata** finché non viene abilitata lato server; Devnet è solo collaudo.", kind: "major" },
+      { text: "Il pulsante **Scarica** mostra le qualità reali **720p, 1080p, 2K e 4K UHD MKV**, con blocchi e upsell chiari secondo il piano. Nome file: **film + qualità**, **serie + stagione/episodio + qualità**.", kind: "major" },
+      { text: "Nuova opzione **Unlimited Cinema** da **2,99 €/mese** (7,99/14,99/24,99 € per 3/6/12 mesi), acquistabile solo con **Unlimited attivo**, per il download **4K UHD MKV originale** quando disponibile. Unlimited include download fino a **2K**; admin inclusa.", kind: "major" },
+    ],
+  },
+  {
     version: "2.48.10",
     releasedAt: "2026-12-17T03:23:45Z",
     title: "Hero del telefono a tutto spazio, niente metà vuota",

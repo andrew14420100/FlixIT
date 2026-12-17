@@ -156,11 +156,15 @@ def test_quality_caps_per_plan():
 
 
 def test_download_and_early_access_per_plan():
-    # Download: free/Base no, Pro 1080p, Unlimited 4K, admin/superadmin sì.
+    # Download: free/Base no, Pro 1080p, Unlimited 2K, Cinema 4K MKV, admin sì.
     assert devices.download_allowed(user()) is False
     assert devices.download_allowed(user("Base · Mensile")) is False
     assert devices.download_cap(user("Pro · Mensile")) == 1080
-    assert devices.download_cap(user("Unlimited · Mensile")) == 2160
+    assert devices.download_cap(user("Unlimited · Mensile")) == 1440
+    cinema = user("Unlimited · Mensile")
+    cinema["unlimited_cinema"] = {"active": True, "expiresAt": "2027-01-13T15:00:00+00:00"}
+    assert devices.download_cap(cinema) == 2160
+    assert devices.plan_entitlements(cinema)["download"]["max_label"] == "4K UHD MKV"
     assert devices.download_allowed(user("Pro · Mensile", active=False)) is False
     # Accesso anticipato 24h: solo Unlimited e admin/superadmin.
     assert devices.early_access_allowed(user()) is False
@@ -174,7 +178,7 @@ def test_download_and_early_access_per_plan():
         assert devices.early_access_allowed(account) is True
         ent = devices.plan_entitlements(account)
         assert ent["exempt"] is True and ent["ads"] == 0 and ent["devices"] is None
-        assert ent["download"] == {"allowed": True, "max_height": None, "max_label": "4K UHD"}
+        assert ent["download"] == {"allowed": True, "max_height": None, "max_label": "4K UHD MKV"}
         assert ent["early_access"] is True
     ent = devices.plan_entitlements(user("Base · Mensile"))
     assert ent["quality"]["max_height"] == 720 and ent["devices"] == 1 and ent["ads"] == 1

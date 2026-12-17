@@ -35,7 +35,8 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
-import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED, requestDownload } from "src/utils/premiumAccess";
+import { EARLY_LABEL_AFTER, EARLY_LABEL_UNLIMITED } from "src/utils/premiumAccess";
+import DownloadButton from "src/components/DownloadButton";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { describeProblem, problemFromMediaError } from "src/utils/playbackErrors";
 import { activeSkip, shouldStartNextCountdown } from "src/utils/episodeFlow";
@@ -848,24 +849,7 @@ export default function CustomVideoPlayer({
     setControlsVisible(true);
   }, []);
 
-  const [downloadBusy, setDownloadBusy] = useState(false);
   const downloadAllowed = ["pro", "unlimited", "admin", "superadmin"].includes(qualityPlan.tier);
-  const handleDownload = useCallback(async () => {
-    if (!download || downloadBusy) return;
-    if (!downloadAllowed) { window.location.assign("/premium"); return; }
-    setDownloadBusy(true);
-    try {
-      const result = await requestDownload(download);
-      setFeedback(`Download avviato${result?.quality_label ? ` · ${result.quality_label}` : ""}`);
-    } catch (err) {
-      if (err?.upsellUrl) { window.location.assign(err.upsellUrl); return; }
-      setFeedback(err?.message || "Download non disponibile. Riprova più tardi.");
-    } finally {
-      setDownloadBusy(false);
-      window.setTimeout(() => setFeedback(""), 6000);
-    }
-  }, [download, downloadBusy, downloadAllowed]);
-
   useEffect(() => {
     const video = videoRef.current;
     const onFs = () => setIsFullscreen(
@@ -1057,7 +1041,7 @@ export default function CustomVideoPlayer({
     : `Fino a ${qualityPlan.maxLabel}`;
   // Upsell Premium nel menu qualità: solo per chi ha un tetto da sbloccare.
   const premiumUpsell = qualityPlan.tier === "pro"
-    ? { headline: "4K UHD con Unlimited", subline: `Il tuo piano Pro arriva fino a 1080p e ${EARLY_LABEL_AFTER.toLowerCase()} · Unlimited aggiunge 4K, download 4K e ${EARLY_LABEL_UNLIMITED.toLowerCase()}` }
+    ? { headline: "4K UHD con Unlimited", subline: `Il tuo piano Pro arriva fino a 1080p e ${EARLY_LABEL_AFTER.toLowerCase()} · Unlimited aggiunge streaming 4K, download fino a 2K e ${EARLY_LABEL_UNLIMITED.toLowerCase()}` }
     : qualityPlan.tier === "base"
       ? { headline: "1080p con Pro, 4K con Unlimited", subline: `Il tuo piano Base arriva fino a 720p e ${EARLY_LABEL_AFTER.toLowerCase()} · Pro toglie la pubblicità e aggiunge il download 1080p, Unlimited ${EARLY_LABEL_UNLIMITED.toLowerCase()}` }
       : qualityPlan.tier === "free"
@@ -1371,19 +1355,7 @@ export default function CustomVideoPlayer({
               </Tooltip>
             )}
 
-            {download && (
-              <Tooltip title={downloadAllowed ? "Scarica" : "Scarica con Pro e Unlimited"}>
-                <IconButton onClick={handleDownload} disabled={downloadBusy}
-                  aria-label={downloadAllowed ? "Scarica questo contenuto" : "Scarica: incluso in Pro e Unlimited"}
-                  data-testid="player-download" sx={ctrlBtnSx}>
-                  {downloadBusy
-                    ? <CircularProgress size={22} sx={{ color: "#fff" }} />
-                    : downloadAllowed
-                      ? <DownloadRoundedIcon sx={{ fontSize: 26 }} />
-                      : <LockRoundedIcon sx={{ fontSize: 24, color: "#f5b301" }} />}
-                </IconButton>
-              </Tooltip>
-            )}
+            {download && <DownloadButton {...download} variant="player" onError={(message) => setFeedback(message)} />}
             {showQualityButton && (
               <Box component="button" type="button" onClick={openMenu("quality")} sx={{
                 ...qualityBtnSx, minWidth: { xs: 42, sm: 48 }, px: { xs: .25, sm: 1 }, display: "inline-flex", alignItems: "center", gap: .25,

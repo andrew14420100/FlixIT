@@ -224,7 +224,7 @@ function NotificationsSection() {
   );
 }
 
-const STATUS_IT = { paid: "Pagato", pending: "In attesa", refunded: "Rimborsato", failed: "Fallito", expired: "Scaduto" };
+const STATUS_IT = { paid: "Pagato", pending: "In attesa", refunded: "Rimborsato", failed: "Fallito", expired: "Scaduto", paid_test: "Collaudo Devnet", underpaid: "Importo insufficiente", invalid: "Non valido", duplicate: "Duplicato" };
 
 function SubscriptionSection({ user }) {
   const navigate = useNavigate();
@@ -242,13 +242,18 @@ function SubscriptionSection({ user }) {
         </Box>
         {user.role !== "superadmin" && <button type="button" onClick={() => navigate("/premium")} data-testid="subscription-upgrade" className={active ? "acc-btn acc-btn--white" : "acc-btn"}>{active ? "Estendi / cambia piano" : "Passa a Premium"}</button>}
       </Box>
+      <Box data-testid="account-unlimited-cinema" sx={{ mt: 2, p: 2.2, borderRadius: "16px", border: "1px solid rgba(245,179,1,.4)", background: "rgba(245,179,1,.08)", display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
+        <Box sx={{ flex: 1, minWidth: 220 }}><Typography sx={{ color: "#fff", fontWeight: 800 }}>Unlimited Cinema</Typography>
+        <Typography sx={{ color: "#C9C9D3", fontSize: 13.5 }}>{user.role === "admin" || user.role === "superadmin" ? "Inclusa per admin: download 4K UHD MKV originale." : user.unlimited_cinema?.active ? `Attiva${user.unlimited_cinema.expiresAt ? ` fino al ${fmtDate(user.unlimited_cinema.expiresAt)}` : ""}: download 4K UHD MKV originale quando disponibile. Rinnovo manuale.` : "Opzione separata per il download 4K UHD MKV originale. Si attiva solo con Unlimited attivo; Unlimited include già 720p, 1080p e 2K."}</Typography></Box>
+        {user.role !== "admin" && user.role !== "superadmin" && <button type="button" onClick={() => navigate("/premium")} className="acc-btn acc-btn--white">{user.unlimited_cinema?.active ? "Rinnova Cinema" : "Scopri Cinema"}</button>}
+      </Box>
       <div className="acc-two-col" style={{ marginTop: 28 }}>
       <Box><DevicesSection /></Box>
       <Box>
       <Typography className="acc-subhead">Storico pagamenti</Typography>
       {payments.length === 0 ? <Typography sx={{ color: "#666", fontSize: 14 }} data-testid="payments-empty">Nessun pagamento registrato.</Typography> : payments.map((p) => (
         <Box key={p.id} data-testid={`payment-row-${p.id}`} sx={{ display: "flex", alignItems: "center", gap: 2, py: 1.4, borderBottom: "1px solid rgba(255,255,255,0.06)", flexWrap: "wrap" }}>
-          <Box sx={{ flex: 1, minWidth: 160 }}><Typography sx={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{p.plan_name}</Typography><Typography sx={{ fontSize: 12.5, color: "#777" }}>{fmtDate(p.created_at)} · {p.provider === "stripe" ? "Carta (Stripe)" : "PayPal"} · Rif. {p.id.slice(0, 8)}</Typography></Box>
+          <Box sx={{ flex: 1, minWidth: 160 }}><Typography sx={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{p.plan_name}</Typography><Typography sx={{ fontSize: 12.5, color: "#777" }}>{fmtDate(p.created_at)} · {p.provider === "stripe" ? "Carta (Stripe)" : p.provider === "crypto" ? "Crypto" : "PayPal"} · Rif. {p.id.slice(0, 8)}</Typography></Box>
           <Typography sx={{ fontSize: 14, color: "#fff", fontWeight: 600 }}>{(p.amount_cents / 100).toLocaleString("it-IT", { style: "currency", currency: p.currency || "EUR" })}</Typography>
           <Typography sx={{ fontSize: 12, px: 1.2, py: 0.3, borderRadius: 999, fontWeight: 600, color: p.status === "paid" ? "#fff" : "#A3A3A3", bgcolor: p.status === "paid" ? "rgba(229,9,20,0.85)" : "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}>{STATUS_IT[p.status] || p.status}</Typography>
         </Box>

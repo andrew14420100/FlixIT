@@ -34,7 +34,7 @@ export const tableSx = {
 export const fmt = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
 export const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString('it-IT') : '—');
 export const euro = (cents, cur = 'EUR') => ((cents || 0) / 100).toLocaleString('it-IT', { style: 'currency', currency: cur });
-export const STATUS_IT = { paid: 'Pagato', pending: 'In attesa', refunded: 'Rimborsato', failed: 'Fallito', expired: 'Scaduto' };
+export const STATUS_IT = { paid: 'Pagato', pending: 'In attesa', refunded: 'Rimborsato', failed: 'Fallito', expired: 'Scaduto', paid_test: 'Collaudo Devnet', underpaid: 'Insufficiente', invalid: 'Non valido', duplicate: 'Duplicato', blocked_mainnet: 'Mainnet bloccata' };
 export const STATUS_COLOR = { paid: '#4ade80', pending: '#fbbf24', refunded: '#e9e9ee', failed: '#ff5a63', expired: '#9ca3af' };
 
 export async function api(url, options = {}) {

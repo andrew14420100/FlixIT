@@ -67,6 +67,14 @@ def _now() -> datetime:
 class DownloadIn(BaseModel):
     season: Optional[int] = None
     episode: Optional[int] = None
+    quality_height: Optional[int] = None
+
+
+DOWNLOAD_HEIGHTS = (2160, 1440, 1080, 720)
+
+
+def quality_label(height: int) -> str:
+    return {2160: "4K UHD MKV", 1440: "2K", 1080: "1080p", 720: "720p"}[int(height)]
 
 
 def register_download(router, db, source_rows) -> None:
@@ -82,6 +90,102 @@ def register_download(router, db, source_rows) -> None:
         tokens.create_index("purge_at", expireAfterSeconds=0)
     except Exception:
         pass
+
+    def candidates_for(rows, cap=None, exact_height=None):
+        out, seen = [], set()
+        for row_index, row in enumerate(rows[:3]):
+            host, guid = ent.bunny_video_ref(row["hls_url"])
+            for candidate in ent.download_candidates(row["hls_url"], cap):
+                if candidate["height"] not in DOWNLOAD_HEIGHTS:
+                    continue
+                if candidate["height"] == 2160 and candidate["kind"] != "original":
+                    continue  # 4K solo MKV originale vero, mai MP4 rinominato
+                if candidate["height"] == 2160:
+                    quality = str(row.get("quality") or "").lower().strip()
+                    if quality in ("4k", "4k uhd"): quality = "2160p"
+                    match = re.fullmatch(r"([1-9]\d{2,3})p", quality)
+                    if not match or int(match.group(1)) < 2160:
+                        continue  # originale non classificato 4K: niente etichetta falsa
+                if exact_height and candidate["height"] != exact_height:
+                    continue
+                if candidate["url"] in seen:
+                    continue
+                seen.add(candidate["url"])
+                out.append({**candidate, "host": host, "guid": guid,
+                            "title": row.get("title"), "_row": row_index})
+        out.sort(key=lambda c: (-c["height"], 0 if c["kind"] == "mp4" else 1, c["_row"]))
+        return out
+
+    async def probe(candidate):
+        url, _expires = ent.maybe_sign_bunny_url(candidate["url"])
+        try:
+            async with _client().stream(
+                    "GET", url, headers={"Range": "bytes=0-3",
+                    "Referer": _site_origin() + "/", "Accept-Encoding": "identity"},
+                    timeout=10) as response:
+                total = None
+                match = re.search(r"/(\d+)$", response.headers.get("content-range") or "")
+                if match:
+                    total = int(match.group(1))
+                magic = b""
+                async for chunk in response.aiter_bytes():
+                    magic += chunk
+                    if len(magic) >= 4:
+                        break
+                is_mkv = magic[:4] == b"\x1a\x45\xdf\xa3"  # EBML/Matroska
+                return (candidate, response.status_code,
+                        str(response.headers.get("content-type") or ""), total, is_mkv)
+        except Exception:
+            return candidate, 0, "", None, False
+
+    @router.get("/api/premium/download/options/{media_type}/{tmdb_id}")
+    async def premium_download_options(media_type: str, tmdb_id: int, request: Request,
+                                       season: Optional[int] = None,
+                                       episode: Optional[int] = None):
+        if media_type not in ("movie", "tv"):
+            raise HTTPException(status_code=404, detail="Titolo non trovato")
+        if media_type == "tv" and (not season or not episode):
+            raise HTTPException(status_code=422, detail="Indica stagione ed episodio")
+        rows = [r for r in source_rows(media_type, tmdb_id, season, episode)
+                if ent.bunny_video_ref(r.get("hls_url") or "")]
+        user = ent.optional_user(db, request)
+        plans = db["premium_plans"]
+        cap = rules.download_cap(user, plans) if user else None
+        can_download = bool(user and rules.download_allowed(user, plans))
+        early = ent.early_state_for_rows(rows, user, plans, since=ent.resolve_early_since(db)) if rows else None
+        results = await asyncio.gather(*(probe(c) for c in candidates_for(rows))) if rows else []
+        found = {}
+        for candidate, status, content_type, total, is_mkv in results:
+            if status in (200, 206) and ent.is_downloadable_content_type(content_type) and (candidate["height"] != 2160 or is_mkv):
+                found.setdefault(candidate["height"], (candidate, total))
+        title = rows[0].get("title") if rows else ""
+        options = []
+        for height in DOWNLOAD_HEIGHTS:
+            available = height in found
+            required = "unlimited_cinema" if height == 2160 else "unlimited" if height > 1080 else "pro"
+            if not available:
+                allowed, reason = False, ("File 4K UHD MKV originale non disponibile: serve Keep Original Files su Bunny e originale MKV" if height == 2160 else "Qualità non disponibile per questo titolo")
+            elif not user:
+                allowed, reason = False, "Accedi e attiva Pro o Unlimited"
+            elif early and early["locked"]:
+                allowed, reason = False, "Novità subito solo con Unlimited"
+                required = "unlimited"
+            elif not can_download:
+                allowed, reason = False, "Incluso in Pro e Unlimited"
+            elif cap is not None and height > cap:
+                allowed, reason = False, ("Disponibile con Unlimited Cinema" if height == 2160 else "Disponibile con Unlimited")
+            else:
+                allowed, reason = True, ""
+            options.append({
+                "height": height, "label": quality_label(height), "available": available,
+                "allowed": allowed, "locked_reason": reason, "required_plan": required,
+                "upsell_url": "/premium" if available and not allowed else None,
+                "size_bytes": found.get(height, (None, None))[1],
+                "format": "MKV" if height == 2160 else "MP4",
+                "filename": ent.download_filename(title, season, episode, quality_label(height), "mkv" if height == 2160 else "mp4"),
+            })
+        return {"options": options, "download_allowed": can_download,
+                "max_height": cap, "early_locked": bool(early and early["locked"])}
 
     @router.post("/api/premium/download/{media_type}/{tmdb_id}")
     async def premium_download(media_type: str, tmdb_id: int, data: DownloadIn,
@@ -121,45 +225,22 @@ def register_download(router, db, source_rows) -> None:
                 "available_at": early["available_at"],
                 "required_plan": "unlimited", "upsell_url": "/premium"})
         cap = rules.download_cap(user, plans)  # None = admin esente
-        # Candidati da tutte le sorgenti Bunny del titolo (max 3), dal
-        # migliore in giù entro il tetto: solo play_*.mp4 e original.
-        candidates, seen = [], set()
-        for row_index, row in enumerate(rows[:3]):
-            host, guid = ent.bunny_video_ref(row["hls_url"])
-            for candidate in ent.download_candidates(row["hls_url"], cap):
-                if candidate["url"] in seen:
-                    continue
-                seen.add(candidate["url"])
-                candidates.append({**candidate, "host": host, "guid": guid,
-                                   "title": row.get("title"), "_row": row_index})
-        candidates.sort(key=lambda c: (-c["height"],
-                                       0 if c["kind"] == "mp4" else 1, c["_row"]))
-
-        async def probe(candidate):
-            url, _expires = ent.maybe_sign_bunny_url(candidate["url"])
-            try:
-                async with _client().stream(
-                        "GET", url,
-                        headers={"Range": "bytes=0-0",
-                                 "Referer": _site_origin() + "/",
-                                 "Accept-Encoding": "identity"},
-                        timeout=10) as response:
-                    total = None
-                    match = re.search(r"/(\d+)$",
-                                      response.headers.get("content-range") or "")
-                    if match:
-                        total = int(match.group(1))
-                    return (candidate, response.status_code,
-                            str(response.headers.get("content-type") or ""), total)
-            except Exception:
-                return candidate, 0, "", None
+        requested = data.quality_height
+        if requested is not None and requested not in DOWNLOAD_HEIGHTS:
+            raise HTTPException(status_code=422, detail="Qualità download non valida")
+        if requested and cap is not None and requested > cap:
+            raise HTTPException(status_code=403, detail={
+                "code": "download_quality_plan_required",
+                "message": f"{quality_label(requested)} è disponibile con Unlimited Cinema (richiede Unlimited attivo).",
+                "required_plan": "unlimited_cinema", "upsell_url": "/premium"})
+        candidates = candidates_for(rows, cap, requested)
 
         results = await asyncio.gather(*(probe(c) for c in candidates))
-        for candidate, status, content_type, total in results:
-            if status in (200, 206) and ent.is_downloadable_content_type(content_type):
+        for candidate, status, content_type, total, is_mkv in results:
+            if status in (200, 206) and ent.is_downloadable_content_type(content_type) and (candidate["height"] != 2160 or is_mkv):
                 filename = ent.download_filename(
-                    candidate["title"], season, episode, candidate["label"],
-                    ent.download_extension(candidate["kind"], content_type))
+                    candidate["title"], season, episode, quality_label(candidate["height"]),
+                    "mkv" if candidate["height"] == 2160 else ent.download_extension(candidate["kind"], content_type))
                 now = _now()
                 expires_at = now + timedelta(seconds=ent.download_token_ttl_seconds())
                 jti = uuid.uuid4().hex
@@ -188,7 +269,7 @@ def register_download(router, db, source_rows) -> None:
                     # Solo il percorso backend: nessun URL Bunny/HLS al browser.
                     "download_url": ent.DOWNLOAD_FILE_PATH_PREFIX + token,
                     "filename": filename,
-                    "quality_label": candidate["label"],
+                    "quality_label": quality_label(candidate["height"]),
                     "height": candidate["height"],
                     "kind": candidate["kind"],
                     "size_bytes": total,
@@ -197,13 +278,18 @@ def register_download(router, db, source_rows) -> None:
         logger.warning(
             "download Bunny non pronto tmdb=%s %s S%sE%s stati=%s",
             tmdb_id, media_type, season, episode,
-            [(c["label"], st) for c, st, _ct, _t in results])
+            [(c["label"], st) for c, st, _ct, _t, _mkv in results])
         if results and all(status == 0 or status >= 500
-                           for _c, status, _ct, _t in results):
+                           for _c, status, _ct, _t, _mkv in results):
             raise HTTPException(status_code=502, detail={
                 "code": "download_upstream_unavailable",
                 "message": "Il server dei file non risponde in questo momento. "
                            "Riprova tra qualche minuto."})
+        if requested == 2160:
+            raise HTTPException(status_code=503, detail={
+                "code": "download_mkv_not_available",
+                "message": "File 4K UHD MKV originale non disponibile per questo titolo. Non rinominiamo un MP4 in MKV: serve l'originale MKV conservato su Bunny (Keep Original Files) e, per i vecchi video, re-encode o ricarica.",
+                "admin_steps": ["Bunny Stream > libreria > attiva «Keep Original Files»", "Ri-codifica o ricarica i video con originale MKV"]})
         raise HTTPException(status_code=503, detail={
             "code": "download_not_ready",
             "message": ent.DOWNLOAD_NOT_READY_MESSAGE,
