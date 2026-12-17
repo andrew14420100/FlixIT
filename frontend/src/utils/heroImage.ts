@@ -27,20 +27,37 @@ function tmdbUrl(value: any, size: string, resizeFull: boolean): string | null {
 }
 
 /**
- * Immagini della copertina della home da scaricare in anticipo, con gli stessi indirizzi che poi usa
+ * Immagini della home da scaricare in anticipo, con gli stessi indirizzi che poi usa
  * HeroSection: copertina orizzontale con logo incorporato (titled backdrop) se esiste,
- * altrimenti backdrop/poster. Niente logo separato da anticipare.
+ * altrimenti backdrop/poster, più l'asset logo ufficiale w500. Il logo serve
+ * subito con backdrop pulito e quando il trailer copre la copertina titolata;
+ * prima tornava sempre null, quindi non veniva mai anticipato.
  * Prima tre punti diversi anticipavano l'originale (fino a 1,6 MB) anche sui telefoni, che non lo mostrano.
  */
 export function heroWarmUrls(hero: any): { image: string | null; logo: string | null } {
   if (!hero || typeof window === "undefined") return { image: null, logo: null };
   const assets = hero.assets || {};
+  const logo = hero.customTitle
+    ? null
+    : tmdbUrl(
+        assets.logo_path ||
+          assets.logo_url ||
+          assets.fallback_logo_path ||
+          hero.logo_path ||
+          hero.logoUrl ||
+          hero.logo_url ||
+          hero.detail?.logo_path ||
+          hero.detail?.logo_url ||
+          hero.detail?.netflix_logo_url,
+        "w500",
+        true
+      );
   const titled = assets.titled_backdrop_path || hero.detail?.titled_backdrop_path;
-  if (titled) return { image: tmdbUrl(titled, heroBackdropSize(), true), logo: null };
+  if (titled) return { image: tmdbUrl(titled, heroBackdropSize(), true), logo };
   if (window.innerWidth < 900) {
     const poster = tmdbUrl(hero.hero_poster_path || assets.poster_path || hero.detail?.poster_path, "w500", false);
-    if (poster) return { image: poster, logo: null };
+    if (poster) return { image: poster, logo };
   }
   const backdrop = hero.customBackdrop || assets.hero_backdrop_path || assets.backdrop_path || assets.detail_backdrop_path || hero.detail?.backdrop_path;
-  return { image: tmdbUrl(backdrop, heroBackdropSize(), true), logo: null };
+  return { image: tmdbUrl(backdrop, heroBackdropSize(), true), logo };
 }
