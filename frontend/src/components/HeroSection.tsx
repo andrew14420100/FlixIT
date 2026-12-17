@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
@@ -269,6 +270,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
         detailData?.name ||
         detailData?.title ||
         heroSettings?.customTitle ||
+        heroSettings?.title ||
         "",
       original_title:
         detailData?.original_name ||
@@ -278,6 +280,39 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     featuredMediaType,
     !skipQueries
   );
+
+  // L'artwork automatico esclude di proposito i loghi TMDB (politica card),
+  // mentre /api/public/hero li fornisce in assets.logo_path. Se la Hero di
+  // riserva non ha assets inline, media-assets è la sorgente ufficiale TMDB
+  // del logo: senza questa richiesta restava solo il nome in testo normale.
+  const knownLogo =
+    automaticAssets?.logo_path ||
+    automaticAssets?.fallback_logo_path ||
+    inlineAssets?.logo_path ||
+    inlineAssets?.logo_url ||
+    inlineAssets?.fallback_logo_path ||
+    heroSettings?.logo_path ||
+    heroSettings?.logoUrl ||
+    heroSettings?.logo_url ||
+    detailData?.logo_path ||
+    detailData?.logo_url ||
+    detailData?.netflix_logo_url ||
+    null;
+  const { data: mediaAssets } = useQuery({
+    queryKey: ["hero-media-assets-logo", typeSlug, featuredId],
+    queryFn: async ({ signal }: any) => {
+      const response = await fetch(`/api/public/media-assets/${typeSlug}/${featuredId}`, {
+        signal,
+        headers: { Accept: "application/json" },
+      });
+      return response.ok ? response.json() : null;
+    },
+    enabled: !skipQueries && !knownLogo && !heroSettings?.customTitle,
+    staleTime: 24 * 60 * 60 * 1000,
+    gcTime: 24 * 60 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
 
   const assets = useMemo(
     () => ({
@@ -289,12 +324,20 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
         inlineAssets?.logo_path ||
         inlineAssets?.logo_url ||
         inlineAssets?.fallback_logo_path ||
+        heroSettings?.logo_path ||
+        heroSettings?.logoUrl ||
+        heroSettings?.logo_url ||
+        detailData?.logo_path ||
+        detailData?.logo_url ||
+        detailData?.netflix_logo_url ||
+        mediaAssets?.logo_path ||
         null,
       fallback_logo_path:
         inlineAssets?.logo_path ||
         inlineAssets?.logo_url ||
         inlineAssets?.fallback_logo_path ||
         automaticAssets?.fallback_logo_path ||
+        mediaAssets?.logo_path ||
         null,
       backdrop_path:
         inlineAssets?.backdrop_path ||
@@ -313,7 +356,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
         automaticAssets?.detail_backdrop_path ||
         null,
     }),
-    [automaticAssets, inlineAssets]
+    [automaticAssets, inlineAssets, heroSettings, detailData, mediaAssets]
   );
 
   const resolvedTrailer = useResolvedTrailer(
@@ -340,9 +383,11 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     typeof window !== "undefined" ? window.innerHeight * 0.6 : 600
   );
 
-  // Copertina orizzontale con logo gia incorporato nella fonte (backdrop
-  // TMDB con lingua it/en, o artwork embedded): niente logo sovrapposto.
-  // Se manca, fallback onesto: backdrop pulito + titolo testuale.
+  // Copertina orizzontale con logo già incorporato nella fonte (backdrop
+  // TMDB con lingua it/en, o artwork embedded): niente logo sovrapposto
+  // finché si vede la copertina. Se manca (o parte il trailer, che la
+  // copre), si mostra l'asset logo ufficiale; il testo normale è solo
+  // l'ultimo fallback quando nessun logo reale è disponibile/caricabile.
   const titledUrl = useMemo(
     () =>
       heroArtworkUrl(
@@ -435,6 +480,7 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
     heroSettings?.customTitle ||
     detailData?.name ||
     detailData?.title ||
+    heroSettings?.title ||
     assets?.title ||
     "";
 
@@ -553,6 +599,37 @@ export default function HeroSection({ mediaType: _mediaType, initialHero = null 
   const videoShouldPlay =
     trailerGateOpen && !!trailerKey && !videoEnded && !isOffset && trailerWanted;
   const videoActive = videoShouldPlay && videoPlaying;
+
+  // Logo ufficiale come asset separato. Prima veniva raccolto in
+  // assets.logo_path ma mai renderizzato: con backdrop pulito (o trailer
+  // attivo sopra la copertina titolata) compariva solo il nome normale.
+  // Un titolo personalizzato in admin resta invece testo, come anteprima.
+  const [failedLogoUrls, setFailedLogoUrls] = useState<string[]>([]);
+  useEffect(() => { setFailedLogoUrls([]); }, [featuredId, typeSlug]);
+  const logoCandidates = useMemo(() => {
+    if (heroSettings?.customTitle) return [];
+    const raw = [
+      automaticAssets?.logo_path,
+      automaticAssets?.fallback_logo_path,
+      inlineAssets?.logo_path,
+      inlineAssets?.logo_url,
+      inlineAssets?.fallback_logo_path,
+      heroSettings?.logo_path,
+      heroSettings?.logoUrl,
+      heroSettings?.logo_url,
+      detailData?.logo_path,
+      detailData?.logo_url,
+      detailData?.netflix_logo_url,
+      mediaAssets?.logo_path,
+      assets?.logo_path,
+      assets?.fallback_logo_path,
+    ];
+    return [...new Set(raw.map((value) => heroArtworkUrl(value, "w500")).filter(Boolean))];
+  }, [automaticAssets, inlineAssets, heroSettings, detailData, mediaAssets, assets]);
+  const logoUrl = logoCandidates.find((url) => !failedLogoUrls.includes(url)) || null;
+  const handleLogoError = useCallback((url: string) => {
+    setFailedLogoUrls((failed) => (failed.includes(url) ? failed : [...failed, url]));
+  }, []);
 
   const handleVideoEnded = useCallback(() => {
     setVideoEnded(true);
@@ -703,8 +780,22 @@ const handlePlay = () => {
           <div className="dgh__body">
             {mobileTitled && !videoActive ? (
               <h1 className="dg-sr-only">{displayTitle || "In evidenza"}</h1>
+            ) : logoUrl ? (
+              <h1 className="dgh__logo-wrap">
+                <img
+                  key={logoUrl}
+                  className="dgh__logo"
+                  data-testid="mobile-hero-logo"
+                  src={logoUrl}
+                  alt={displayTitle || "In evidenza"}
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
+                  onError={() => handleLogoError(logoUrl)}
+                />
+              </h1>
             ) : (
-              <h1 className="dgh__title">{displayTitle || "In evidenza"}</h1>
+              <h1 className="dgh__title" data-testid="mobile-hero-title-fallback">{displayTitle || "In evidenza"}</h1>
             )}
             {chips.length || age ? (
               <p className="dgh__meta">
@@ -868,6 +959,19 @@ const handlePlay = () => {
             <Box className="dg-sr-only" data-testid="hero-title-titled">
               {displayTitle || "In evidenza"}
             </Box>
+          ) : logoUrl ? (
+            <Box
+              key={logoUrl}
+              component="img"
+              className="netflix-home-logo"
+              data-testid="hero-logo"
+              src={logoUrl}
+              alt={displayTitle || "In evidenza"}
+              fetchPriority="high"
+              loading="eager"
+              decoding="async"
+              onError={() => handleLogoError(logoUrl)}
+            />
           ) : (
             <Box
               className="netflix-home-title-fallback"
