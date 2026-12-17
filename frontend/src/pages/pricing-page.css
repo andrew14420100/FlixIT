@@ -672,3 +672,21 @@
   .pr-card:hover, .pr-platform:hover, .pr-how__steps li:hover { transform: none; }
   .pr-marquee { overflow-x: auto; }
 }
+
+/* Crypto Phantom/Solana Pay + clearance header/bottom nav */
+.pr-crypto__qr{width:min(260px,72vw);height:auto;align-self:center;background:#fff;border-radius:18px;padding:10px;box-sizing:border-box}
+.pr-crypto__solana-link{color:#ffd9a8;font-weight:800;text-align:center;padding:10px;word-break:break-word}
+.pr-crypto .pr-btn,.pr-crypto__copy{min-height:48px}
+@media(max-width:899px){
+  .pr-page{padding-bottom:calc(var(--dg-bottom-nav-clearance,76px) + 28px)} .pr-hero{padding-top:calc(var(--dg-header-h,64px) + 18px + env(safe-area-inset-top,0px))}
+  .pr-checkout{grid-template-columns:minmax(0,1fr);padding:22px 16px}
+  .pr-crypto{padding:16px;max-width:100%;box-sizing:border-box}
+  .pr-crypto__address code{font-size:12px}
+  .pr-checkout__actions .pr-btn{white-space:normal;line-height:1.25}
+}
+@media(min-width:900px) and (max-width:1180px){.pr-checkout{grid-template-columns:minmax(0,1fr) minmax(320px,.9fr)}}
+
+.pr-addon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin:28px 0;padding:26px;border-radius:24px;background:linear-gradient(135deg,rgba(245,179,1,.16),rgba(229,9,20,.16));border:1px solid rgba(245,179,1,.45);color:#fff}
+.pr-addon.is-active{outline:2px solid #f5b301}.pr-addon h3{font-size:clamp(24px,3vw,36px);margin:4px 0 10px}.pr-addon p{line-height:1.55;color:#f2e9d8;max-width:760px}
+.pr-addon__buy{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center}.pr-addon__buy strong{font-size:34px}.pr-addon__buy span{color:#ddd}
+@media(max-width:760px){.pr-addon{grid-template-columns:1fr;padding:20px}.pr-addon__buy{align-items:stretch}}

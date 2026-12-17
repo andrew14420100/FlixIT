@@ -16,15 +16,15 @@ test("diritti per piano: download e accesso anticipato", () => {
     downloadMaxLabel: "1080p", earlyAccess: false,
   });
   expect(planEntitlements(premium("Unlimited · Mensile"))).toMatchObject({
-    tier: "unlimited", downloadAllowed: true, downloadMaxHeight: 2160,
-    downloadMaxLabel: "4K UHD", earlyAccess: true,
+    tier: "unlimited", downloadAllowed: true, downloadMaxHeight: 1440,
+    downloadMaxLabel: "2K", earlyAccess: true,
   });
 });
 
 test("admin uguale superadmin: nessuna restrizione", () => {
   for (const role of ["admin", "superadmin"]) {
     expect(planEntitlements({ role, is_premium: false })).toMatchObject({
-      exempt: true, downloadAllowed: true, downloadMaxLabel: "4K UHD",
+      exempt: true, downloadAllowed: true, downloadMaxLabel: "4K UHD MKV",
       earlyAccess: true,
     });
   }
@@ -35,7 +35,7 @@ test("gli entitlements del server vincono sulla riserva locale", () => {
     ...premium("Base · Mensile"),
     entitlements: {
       tier: "unlimited", plan_label: "Unlimited", exempt: false,
-      download: { allowed: true, max_height: 2160, max_label: "4K UHD" },
+      download: { allowed: true, max_height: 2160, max_label: "4K UHD MKV" },
       early_access: true,
     },
   };
@@ -102,4 +102,9 @@ test("requestDownload rifiuta un URL diretto Bunny/HLS dal backend", async () =>
   }));
   await expect(requestDownload({ mediaType: "movie", tmdbId: 123 }))
     .rejects.toThrow(/Download non disponibile/);
+});
+
+test("Unlimited Cinema sblocca 4K UHD MKV solo sopra Unlimited", () => {
+  const cinema = { ...premium("Unlimited · Mensile"), unlimited_cinema: { active: true } };
+  expect(planEntitlements(cinema)).toMatchObject({ downloadMaxHeight: 2160, downloadMaxLabel: "4K UHD MKV" });
 });

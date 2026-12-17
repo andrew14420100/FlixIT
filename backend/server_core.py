@@ -2054,7 +2054,7 @@ def register_login_device(request: Request, user: dict) -> Optional[str]:
 def public_user(user: dict) -> dict:
     return _premium.attach_status({
         "id": user["id"], "email": user["email"], **profile_rules.public_profile_fields(user),
-        "role": user.get("role", "user"), "must_reset_password": bool(user.get("must_reset_password")), "premium": user.get("premium"),
+        "role": user.get("role", "user"), "must_reset_password": bool(user.get("must_reset_password")), "premium": user.get("premium"), "unlimited_cinema": user.get("unlimited_cinema"),
     })
 
 @app.post("/api/auth/register")

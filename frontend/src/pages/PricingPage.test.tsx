@@ -140,7 +140,7 @@ async function renderPricing(crypto) {
   global.fetch = jest.fn(async (url) => {
     const path = String(url);
     if (path.includes("/api/public/plans")) {
-      return { ok: true, json: async () => ({ items: SEED_PRICED, paypal_enabled: false, crypto }) };
+      return { ok: true, json: async () => ({ items: [...SEED_PRICED, plan("unlimited-cinema-annuale", "Unlimited Cinema · Annuale", 5999, 365, 40, { kind: "addon_unlimited_cinema", interval: "year" }), plan("unlimited-cinema-mensile", "Unlimited Cinema · Mensile", 299, 30, 41, { kind: "addon_unlimited_cinema" })], paypal_enabled: false, crypto }) };
     }
     if (path.includes("/api/payments/crypto/start")) {
       return { ok: true, json: async () => ({
@@ -210,11 +210,12 @@ test("regressione: selezionando Unlimited/Base/Pro e cambiando durata le 3 card 
   } finally { cleanup(); }
 });
 
-test("cryptoOption: solo se attiva con link https", () => {
+test("cryptoOption: legacy con link https, Solana USDC anche senza link", () => {
   expect(cryptoOption(null)).toBeNull();
   expect(cryptoOption({ enabled: false })).toBeNull();
   expect(cryptoOption({ ...CRYPTO, payment_url: "http://pay.example.com" })).toBeNull();
   expect(cryptoOption(CRYPTO)?.currency).toBe("USDT");
+  expect(cryptoOption({ enabled: true, payment_url: "", network: "Solana", currency: "USDC", address: "11111111111111111111111111111111", cluster: "devnet", mode: "solana_pay" })?.mode).toBe("solana_pay");
 });
 
 test("checkout crypto: importo piano/durata, rete/valuta/indirizzo e link admin", async () => {
@@ -237,11 +238,26 @@ test("checkout crypto: importo piano/durata, rete/valuta/indirizzo e link admin"
     expect(host.querySelector('[data-testid="premium-crypto-reference"]').textContent)
       .toContain("ABC12345");
     const startCall = global.fetch.mock.calls.find(([url]) => String(url).includes("/api/payments/crypto/start"));
-    expect(JSON.parse(startCall[1].body)).toEqual({ plan_id: "unlimited-mensile" });
+    expect(JSON.parse(startCall[1].body)).toMatchObject({ plan_id: "unlimited-mensile" });
+    expect(JSON.parse(startCall[1].body).idempotency_key).toContain("unlimited-mensile-");
     // Cambiando piano il riferimento precedente sparisce.
     await act(async () => { host.querySelector('[data-testid="premium-select-base"]').click(); });
     expect(host.querySelector('[data-testid="premium-crypto-reference"]')).toBeNull();
     expect(host.querySelector('[data-testid="premium-crypto-panel"]').textContent)
       .toContain("Base · Mensile");
+  } finally { cleanup(); }
+});
+
+test("Unlimited Cinema visibile ma bloccata senza Unlimited attivo", async () => {
+  const { host, cleanup } = await renderPricing({ enabled: false });
+  try {
+    const addon = host.querySelector('[data-testid="premium-addon-cinema"]');
+    expect(addon.textContent).toContain("4K UHD MKV originale");
+    expect(addon.textContent).toContain("59,99");
+    expect(addon.textContent).toContain("Annuale");
+    expect(addon.textContent).toContain("12 mesi");
+    expect(addon.textContent).not.toContain("2,99");
+    expect(host.querySelector('[data-testid="premium-select-addon-cinema"]').disabled).toBe(true);
+    expect(host.textContent).toContain("Download fino a 2K");
   } finally { cleanup(); }
 });

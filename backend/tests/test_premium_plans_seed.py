@@ -32,9 +32,9 @@ class FakePlans:
 
 def test_seed_creates_full_catalog_once():
     plans = FakePlans()
-    assert premium.seed_premium_plans(plans, "2026-12-13T00:00:00+00:00") == 12
+    assert premium.seed_premium_plans(plans, "2026-12-13T00:00:00+00:00") == 13
     assert premium.seed_premium_plans(plans, "2026-12-13T00:00:00+00:00") == 0
-    assert len(plans.docs) == 12
+    assert len(plans.docs) == 13
     by_id = {d["id"]: d for d in plans.docs}
     # price_cents è il totale del periodo, non la tariffa mensile.
     # Sconto Natale solo sul mensile: 3,99/6,49/9,99 invece di
@@ -59,13 +59,13 @@ def test_seed_creates_full_catalog_once():
     assert by_id["pro-3-mesi"]["name"] == "Pro · 3 mesi"
     assert any(f.startswith("__monthly_price_cents=") for f in by_id["pro-3-mesi"]["features"])
     # Specifiche approvate: Base 720p senza download, Pro 1080p + download
-    # 1080p, Unlimited 4K + download 4K + novità subito.
+    # 1080p, Unlimited streaming 4K + download 2K + Cinema MKV + novità subito.
     assert "Fino a 720p" in by_id["base-mensile"]["features"]
     assert "Senza download" in by_id["base-mensile"]["features"]
     assert "Fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Download fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Fino a 4K" in by_id["unlimited-mensile"]["features"]
-    assert "Download fino a 4K" in by_id["unlimited-mensile"]["features"]
+    assert "Download fino a 2K · 4K UHD MKV con Unlimited Cinema" in by_id["unlimited-mensile"]["features"]
     assert "Novità subito, prime 24 ore solo per te" in by_id["unlimited-mensile"]["features"]
     assert "Novità dopo 24 ore" in by_id["base-mensile"]["features"]
     assert "Novità dopo 24 ore" in by_id["pro-mensile"]["features"]
@@ -82,7 +82,7 @@ def test_seed_never_overwrites_or_duplicates_admin_plans():
     ]
     plans = FakePlans(existing)
     created = premium.seed_premium_plans(plans, "2026-12-13T00:00:00+00:00")
-    assert created == 8  # mancano Base 3 mesi, Pro 3/6/12, Unlimited x4
+    assert created == 9  # Base 3 mesi, Pro 3/6/12, Unlimited x4, Cinema annuale
     by_id = {d["id"]: d for d in plans.docs}
     assert by_id["abc123"]["price_cents"] == 599
     assert "base-mensile" not in by_id and "pro-mensile" not in by_id
@@ -112,7 +112,7 @@ def test_refresh_updates_only_seeded_plan_specs():
     assert "Fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Download fino a 1080p" in by_id["pro-mensile"]["features"]
     assert "Fino a 4K" in by_id["unlimited-annuale"]["features"]
-    assert "Download fino a 4K" in by_id["unlimited-annuale"]["features"]
+    assert "Download fino a 2K · 4K UHD MKV con Unlimited Cinema" in by_id["unlimited-annuale"]["features"]
     assert "Novità subito, prime 24 ore solo per te" in by_id["unlimited-annuale"]["features"]
     assert "Novità dopo 24 ore" in by_id["base-mensile"]["features"]
     assert not any("Prime Visioni" in f for d in plans.docs[:3] for f in d["features"])
@@ -196,3 +196,33 @@ def test_bunny_refresh_pending_title_only_for_pending():
     linked = {"_id": "y", "bunny_state": "linked", "title": "Film"}
     assert bunny_stream.refresh_pending_title(Col(), linked, "Altro") is linked
     assert len(updates) == 1
+
+
+def test_seed_unlimited_cinema_only_annual_5999_and_legacy_disabled():
+    legacy = [
+        {"id": f"unlimited-cinema-{k}", "kind": "addon_unlimited_cinema",
+         "name": f"Unlimited Cinema · {label}", "price_cents": price,
+         "duration_days": days, "interval": interval, "active": True}
+        for k, label, price, days, interval in (
+            ("mensile", "Mensile", 299, 30, "month"),
+            ("3-mesi", "3 mesi", 799, 90, "custom"),
+            ("6-mesi", "6 mesi", 1499, 180, "custom"),
+            ("annuale", "Annuale", 2499, 365, "year"),
+        )
+    ]
+    plans = FakePlans(legacy)
+    premium.seed_premium_plans(plans, "2026-12-17T00:00:00+00:00")
+    by_id = {d["id"]: d for d in plans.docs}
+    annual = by_id["unlimited-cinema-annuale"]
+    assert annual["kind"] == "addon_unlimited_cinema"
+    assert annual["price_cents"] == 5999
+    assert annual["duration_days"] == 365 and annual["interval"] == "year"
+    assert annual["active"] is True
+    assert all(by_id[f"unlimited-cinema-{k}"]["active"] is False
+               for k in ("mensile", "3-mesi", "6-mesi"))
+    assert premium.is_annual_cinema_addon_plan(annual)
+    assert not premium.is_annual_cinema_addon_plan(by_id["unlimited-cinema-mensile"])
+    # Idempotente: secondo seed non ricrea durate brevi né cambia prezzo.
+    premium.seed_premium_plans(plans, "2026-12-17T01:00:00+00:00")
+    by_id = {d["id"]: d for d in plans.docs}
+    assert by_id["unlimited-cinema-annuale"]["price_cents"] == 5999

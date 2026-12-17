@@ -67,7 +67,7 @@ test("admin crypto: carica, avvisa su chiave privata e salva solo campi pubblici
     const body = JSON.parse(put[1].body);
     expect(body).toMatchObject(saved);
     expect(Object.keys(body).sort()).toEqual(
-      ["address", "currency", "enabled", "instructions", "network", "payment_url"]);
+      ["address", "cluster", "currency", "enabled", "instructions", "network", "payment_url"]);
     expect(host.textContent).toContain("Attivo sul Premium");
   } finally { cleanup(); }
 });

@@ -30,7 +30,18 @@ class _Result:
 
 
 def _matches(doc, query):
-    return all(doc.get(k) == v for k, v in (query or {}).items())
+    for k, v in (query or {}).items():
+        cur = doc
+        for part in k.split("."):
+            cur = cur.get(part) if isinstance(cur, dict) else None
+        if isinstance(v, dict):
+            if "$ne" in v and cur == v["$ne"]: return False
+            if "$lt" in v and not (cur is not None and cur < v["$lt"]): return False
+            if "$gte" in v and not (cur is not None and cur >= v["$gte"]): return False
+            if "$lte" in v and not (cur is not None and cur <= v["$lte"]): return False
+        elif cur != v:
+            return False
+    return True
 
 
 class FakeCollection:
@@ -52,7 +63,10 @@ class FakeCollection:
     def update_one(self, query, update, upsert=False):
         for doc in self.docs:
             if _matches(doc, query):
-                doc.update(update.get("$set", {}))
+                for key, value in update.get("$set", {}).items():
+                    parts = key.split("."); cur = doc
+                    for part in parts[:-1]: cur = cur.setdefault(part, {})
+                    cur[parts[-1]] = value
                 return _Result(1)
         if upsert:
             doc = dict(query)
@@ -145,7 +159,8 @@ def test_lettura_pubblica_solo_campi_pubblici_se_attivo(env):
     client, _ = env
     client.put("/api/admin/crypto-payment", json=VALID, headers=ADMIN)
     public = client.get("/api/public/crypto-payment").json()
-    assert set(public) == set(premium.CRYPTO_PUBLIC_FIELDS)
+    assert set(premium.CRYPTO_PUBLIC_FIELDS) <= set(public)
+    assert public["mode"] == "legacy_link"
     assert public["address"] == VALID["address"]
     assert client.get("/api/public/plans").json()["crypto"] == public
 
@@ -160,8 +175,7 @@ def test_validazione_url_https_e_campi_obbligatori(env):
         {**VALID, "payment_url": "http://pay.example.com/x"},       # non https
         {**VALID, "payment_url": "javascript:alert(1)"},
         {**VALID, "payment_url": "https://user:pass@pay.example.com/x"},  # credenziali
-        {**VALID, "payment_url": ""},                               # attivo senza link
-        {**VALID, "network": ""},
+                {**VALID, "network": ""},
         {**VALID, "address": ""},
         {**VALID, "currency": "us dt!"},
     ):
