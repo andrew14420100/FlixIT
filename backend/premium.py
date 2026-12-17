@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 import uuid
+import re
+from urllib.parse import urlparse
 import base64
 import asyncio
 import logging
@@ -511,6 +513,74 @@ class RefundIn(BaseModel):
     amount_cents: Optional[int] = None
 
 
+# ---------- Pagamento in criptovalute (gestito dall'admin) ----------
+# Solo dati PUBBLICI: link di pagamento del proprietario, rete, valuta,
+# indirizzo pubblico di ricezione e istruzioni. Nessuna chiave privata,
+# seed o segreto: campi extra inviati dal client vengono ignorati dal
+# modello e mai salvati. I soldi vanno diretti al link dell'admin; il
+# sito non incassa e non puo' verificare da solo la transazione on-chain,
+# quindi la richiesta resta "pending" finche' l'admin non la conferma
+# attivando Premium (concessione manuale esistente).
+CRYPTO_SETTINGS_KEY = "crypto_payment"
+CRYPTO_PUBLIC_FIELDS = ("enabled", "payment_url", "network", "currency", "address", "instructions")
+
+
+class CryptoSettingsIn(BaseModel):
+    enabled: bool = False
+    payment_url: str = Field(default="", max_length=500)
+    network: str = Field(default="", max_length=60)
+    currency: str = Field(default="", max_length=20)
+    address: str = Field(default="", max_length=200)
+    instructions: str = Field(default="", max_length=1000)
+
+
+class CryptoCheckoutIn(BaseModel):
+    plan_id: str
+
+
+def validate_crypto_settings(data: CryptoSettingsIn) -> dict:
+    """Normalizza e valida; solleva HTTPException(400) con motivo chiaro."""
+    doc = {
+        "enabled": bool(data.enabled),
+        "payment_url": (data.payment_url or "").strip(),
+        "network": (data.network or "").strip(),
+        "currency": (data.currency or "").strip().upper(),
+        "address": (data.address or "").strip(),
+        "instructions": (data.instructions or "").strip(),
+    }
+    if doc["payment_url"]:
+        parsed = urlparse(doc["payment_url"])
+        if parsed.scheme != "https" or not parsed.netloc or not parsed.hostname:
+            raise HTTPException(status_code=400, detail="Il link di pagamento crypto deve essere un URL https valido")
+        if parsed.username or parsed.password:
+            raise HTTPException(status_code=400, detail="Il link di pagamento crypto non deve contenere credenziali")
+        if any(ch.isspace() for ch in doc["payment_url"]):
+            raise HTTPException(status_code=400, detail="Il link di pagamento crypto non deve contenere spazi")
+    if doc["address"]:
+        # Un indirizzo pubblico e' una sola stringa senza spazi: una frase
+        # con spazi somiglia a una seed phrase / chiave privata, mai salvarla.
+        if any(ch.isspace() for ch in doc["address"]) or not re.fullmatch(r"[A-Za-z0-9:._\-]{8,200}", doc["address"]):
+            raise HTTPException(status_code=400, detail="Inserisci solo l'indirizzo pubblico di ricezione (una sola stringa, senza spazi): mai chiave privata o seed phrase")
+    if doc["currency"] and not re.fullmatch(r"[A-Z0-9]{2,20}", doc["currency"]):
+        raise HTTPException(status_code=400, detail="Valuta crypto non valida (es. USDT, BTC, ETH)")
+    if doc["enabled"]:
+        missing = [label for key, label in (("payment_url", "link di pagamento"), ("network", "rete"),
+                                            ("currency", "valuta"), ("address", "indirizzo pubblico"))
+                   if not doc[key]]
+        if missing:
+            raise HTTPException(status_code=400,
+                                detail="Per attivare il pagamento crypto servono: " + ", ".join(missing))
+    return doc
+
+
+def crypto_public_settings(doc: Optional[dict]) -> dict:
+    """Vista pubblica: solo campi pubblici e solo se attivo e completo."""
+    doc = doc or {}
+    if not doc.get("enabled") or not doc.get("payment_url"):
+        return {"enabled": False}
+    return {k: doc.get(k, "" if k != "enabled" else True) for k in CRYPTO_PUBLIC_FIELDS}
+
+
 def public_plan(p: dict) -> dict:
     return {k: v for k, v in p.items() if k != "_id"}
 
@@ -549,7 +619,13 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     txs.create_index("id", unique=True)
     txs.create_index([("user_id", 1), ("created_at", -1)])
     pages.create_index("slug", unique=True)
+    settings = db["app_settings"]
     r = APIRouter()
+
+    def crypto_settings_doc() -> dict:
+        row = settings.find_one({"key": CRYPTO_SETTINGS_KEY}) or {}
+        value = row.get("value") if isinstance(row.get("value"), dict) else {}
+        return {k: value.get(k, False if k == "enabled" else "") for k in CRYPTO_PUBLIC_FIELDS}
 
     def get_plan(plan_id: str) -> dict:
         p = plans.find_one({"id": plan_id, "active": True})
@@ -577,7 +653,12 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     @r.get("/api/public/plans")
     def list_plans():
         return {"items": [public_plan(p) for p in plans.find({"active": True}).sort("order", 1)],
-                "paypal_enabled": bool(os.environ.get("PAYPAL_CLIENT_ID")), "stripe_enabled": True}
+                "paypal_enabled": bool(os.environ.get("PAYPAL_CLIENT_ID")), "stripe_enabled": True,
+                "crypto": crypto_public_settings(crypto_settings_doc())}
+
+    @r.get("/api/public/crypto-payment")
+    def public_crypto_payment():
+        return crypto_public_settings(crypto_settings_doc())
 
     # ---- me ----
     @r.get("/api/premium/me")
@@ -701,6 +782,40 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         txs.update_one({"id": tx["id"]}, {"$set": {"status": "failed", "paypal_status": status, "updated_at": now_iso()}})
         return {"status": "failed", "paypal_status": status}
 
+    # ---- crypto: avvio pagamento sul link dell'admin ----
+    @r.post("/api/payments/crypto/start")
+    def crypto_start(data: CryptoCheckoutIn, user=Depends(get_current_user)):
+        cfg = crypto_public_settings(crypto_settings_doc())
+        if not cfg.get("enabled"):
+            raise HTTPException(status_code=404, detail="Pagamento in criptovalute non attivo")
+        plan = get_plan(data.plan_id)
+        tx = new_tx(user, plan, "crypto", crypto_network=cfg["network"],
+                    crypto_currency=cfg["currency"], crypto_address=cfg["address"])
+        log_admin_action("crypto_payment_started", tx["id"], {"plan_id": plan["id"]})
+        return {"transaction_id": tx["id"], "reference": tx["id"][:8].upper(),
+                "payment_url": cfg["payment_url"], "network": cfg["network"],
+                "currency": cfg["currency"], "address": cfg["address"],
+                "instructions": cfg["instructions"],
+                "amount_cents": plan["price_cents"], "currency_eur": plan.get("currency", "EUR"),
+                "plan_id": plan["id"], "plan_name": plan["name"], "status": "pending"}
+
+    # ---- admin: impostazioni crypto ----
+    # Rotta fuori dai prefissi noti di admin_permissions: resta riservata a
+    # superadmin e amministratore completo ("__admin__"), come richiesto.
+    @r.get("/api/admin/crypto-payment")
+    def admin_crypto_settings(admin=Depends(get_current_admin)):
+        return crypto_settings_doc()
+
+    @r.put("/api/admin/crypto-payment")
+    def admin_crypto_settings_update(data: CryptoSettingsIn, admin=Depends(get_current_admin)):
+        doc = validate_crypto_settings(data)
+        settings.update_one({"key": CRYPTO_SETTINGS_KEY},
+                            {"$set": {"key": CRYPTO_SETTINGS_KEY, "value": doc, "updatedAt": now_iso()}},
+                            upsert=True)
+        log_admin_action("crypto_settings_update", CRYPTO_SETTINGS_KEY,
+                         {"enabled": doc["enabled"], "network": doc["network"], "currency": doc["currency"]})
+        return doc
+
     # ---- admin: plans ----
     @r.get("/api/admin/plans")
     def admin_plans(admin=Depends(get_current_admin)):
@@ -791,6 +906,8 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
             raise HTTPException(status_code=404, detail="Transazione non trovata")
         if tx["status"] != "paid":
             raise HTTPException(status_code=400, detail="Solo i pagamenti riusciti possono essere rimborsati")
+        if tx.get("provider") == "crypto":
+            raise HTTPException(status_code=400, detail="Pagamento crypto: rimborso manuale dal tuo wallet, non dal sito")
         if not tx.get("provider_payment_id"):
             raise HTTPException(status_code=400, detail="Riferimento pagamento del provider mancante")
         if tx["provider"] == "stripe":

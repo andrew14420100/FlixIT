@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 import { APP_BAR_HEIGHT } from "src/constant";
 import ArchiveFilters, { FILTER_KEYS } from "src/components/archive/ArchiveFilters";
 import ArchiveGrid from "src/components/archive/ArchiveGrid";
+import "src/components/archive/archive-page.css";
 import { useUserFeatures } from "src/store/userFeatures";
 
 const fetchJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
@@ -49,14 +50,16 @@ export function Component() {
   const onMore = useCallback(() => { if (hasNextPage && !isFetching) fetchNextPage(); }, [hasNextPage, isFetching, fetchNextPage]);
 
   return (
-    <Box data-testid="archive-page" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: `${APP_BAR_HEIGHT + 12}px`, md: `${APP_BAR_HEIGHT + 28}px` }, pb: 8, px: { xs: "18px", sm: "var(--dg-page-gutter)" }, width: "100%", maxWidth: "100%", boxSizing: "border-box", overflowX: "clip" }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography component="h1" data-testid="archive-title" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: { xs: 26, md: 32 }, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.1 }}>
+    <Box data-testid="archive-page" className="dg-archive" sx={{ minHeight: "100vh", bgcolor: "#09090c", pt: { xs: `${APP_BAR_HEIGHT + 10}px`, md: `${APP_BAR_HEIGHT + 24}px` }, pb: 8, px: { xs: "16px", sm: "var(--dg-page-gutter)" }, width: "100%", maxWidth: "100%", marginInline: "auto", boxSizing: "border-box", overflowX: "clip" }}>
+      {/* Header compatto in stile home (luce ambientale brand), non una
+          seconda hero: titolo, una riga di spiegazione, scorciatoia. */}
+      <Box component="header" className="dg-archive__head">
+        <Typography component="p" className="dg-archive__eyebrow">Tutto in un posto</Typography>
+        <Typography component="h1" data-testid="archive-title" className="dg-archive__title">
           Catalogo
         </Typography>
-        <Typography sx={{ color: "#9a9aa2", fontSize: 15, mt: 1 }}>Film e serie disponibili in Italia. Filtra per piattaforma, qualità, anno e molto altro.</Typography>
-        <Box component={Link} to="/piattaforme" sx={{ display: "inline-flex", alignItems: "center", gap: 1, mt: 1.5, height: 38, px: 2, borderRadius: "999px", color: "#fff", textDecoration: "none",
-          fontSize: 14, fontWeight: 700, border: "1px solid rgba(255,255,255,0.14)", bgcolor: "rgba(255,255,255,0.07)", "&:hover": { bgcolor: "rgba(255,255,255,0.14)" } }}>
+        <Typography className="dg-archive__sub">Film e serie disponibili in Italia. Filtra per piattaforma, qualità, anno e molto altro.</Typography>
+        <Box component={Link} to="/piattaforme" className="dg-archive__platforms">
           Novità per piattaforma <span aria-hidden="true">›</span>
         </Box>
       </Box>

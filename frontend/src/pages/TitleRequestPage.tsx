@@ -1,10 +1,12 @@
 // @ts-nocheck
 /**
- * «Richiedi un titolo» rifatta da zero, ordinata e comprensibile subito:
- * una sola azione principale in alto (cerca → scegli → invia), sotto i
- * titoli già richiesti con un chiaro «Sostieni». Niente collage, passi,
- * statistiche, filtri multipli o muri di testo: le opzioni secondarie
- * (scrittura a mano, nota, ordinamento) restano chiuse o discrete.
+ * «Richiedi un titolo» ordinata e comprensibile subito: una sola azione
+ * principale in alto (cerca → scegli → invia), sotto i titoli già
+ * richiesti con un chiaro «Sostieni». I lati della pagina (vuoti neri
+ * su desktop largo) sono riempiti da colonne di locandine reali del
+ * catalogo e dei già richiesti, con glow come in home: decorazione
+ * aria-hidden, mai sopra l'azione. Su telefono le locandine diventano
+ * una striscia in alto e il contenuto resta arioso in una colonna.
  * Per inviare e sostenere serve l'account; la lista è pubblica.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -56,6 +58,41 @@ const HeartIcon = ({ filled }) => (
   </svg>
 );
 
+/**
+ * Locandine reali per i lati della pagina: prima i già richiesti, poi il
+ * catalogo; deduplicate. Nessuna immagine inventata: se non ce ne sono,
+ * i lati restano solo glow.
+ */
+export function railPosters(catalogItems, requestedItems) {
+  const seen = new Set();
+  const out = [];
+  for (const item of [...(requestedItems || []), ...(catalogItems || [])]) {
+    const src = posterUrl(item?.poster_path, "w342");
+    if (!src || seen.has(src)) continue;
+    seen.add(src);
+    out.push(src);
+    if (out.length >= 28) break;
+  }
+  return out;
+}
+
+/** Colonna decorativa di locandine sul lato (desktop largo). */
+function PosterRail({ posters, side }) {
+  if (!posters.length) return null;
+  // Ripete le locandine per coprire tutta l'altezza senza buchi.
+  const tiles = [];
+  while (tiles.length < 14) tiles.push(...posters);
+  return (
+    <div className={`trq__rail trq__rail--${side}`} aria-hidden="true" data-testid={`title-request-rail-${side}`}>
+      <div className="trq__rail-track">
+        {tiles.slice(0, 14).map((src, i) => (
+          <img key={`${src}-${i}`} src={src} alt="" loading="lazy" decoding="async" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const COMMUNITY_LIMIT = 30;
 const DEFAULT_FILTERS = { q: "", status: "open", mediaType: "all", sort: "popular" };
 
@@ -85,6 +122,7 @@ export function Component() {
   const [communityError, setCommunityError] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [supportingId, setSupportingId] = useState(null);
+  const [catalogItems, setCatalogItems] = useState([]);
   const [supportError, setSupportError] = useState("");
   const communitySeq = useRef(0);
   const filtersRef = useRef(filters);
@@ -145,6 +183,15 @@ export function Component() {
   }, []);
 
   useEffect(() => { loadMine(); }, [loadMine]);
+  // Locandine reali del catalogo per riempire i lati (come la Premium).
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public/archive?page=1", { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => { if (!cancelled) setCatalogItems(Array.isArray(data?.items) ? data.items : []); })
+      .catch(() => { /* Solo glow ai lati: la pagina funziona uguale. */ });
+    return () => { cancelled = true; };
+  }, []);
   // Filtri/ricerca della lista pubblica: ricarica (con un attimo di attesa per la ricerca).
   useEffect(() => {
     const timer = window.setTimeout(() => loadCommunity(1), filters.q ? 350 : 0);
@@ -323,13 +370,27 @@ export function Component() {
           ? "Controlla il titolo e invia."
           : "Cerca un titolo e scegli il risultato giusto.";
 
+  const posters = railPosters(catalogItems, [...(community || []), ...(mine || [])]);
+  const leftPosters = posters.filter((_, i) => i % 2 === 0);
+  const rightPosters = posters.filter((_, i) => i % 2 === 1);
+
   return (
     <main className="trq" data-testid="title-request-page">
+      <div className="trq__ambient" aria-hidden="true" />
+      <PosterRail posters={leftPosters.length ? leftPosters : posters} side="left" />
+      <PosterRail posters={rightPosters.length ? rightPosters : posters} side="right" />
       <div className="trq__shell">
         <header className="trq__head">
           <p className="trq__kicker">Richiedi un titolo</p>
           <h1>Manca un film o una serie?</h1>
           <p className="trq__lead">Cercalo, scegli il risultato e invia la richiesta.</p>
+          {posters.length ? (
+            <div className="trq__strip" aria-hidden="true" data-testid="title-request-strip">
+              {posters.slice(0, 10).map((src, i) => (
+                <img key={`${src}-${i}`} src={src} alt="" loading="lazy" decoding="async" />
+              ))}
+            </div>
+          ) : null}
         </header>
 
         {/* Unica azione principale: cerca → scegli → invia. */}

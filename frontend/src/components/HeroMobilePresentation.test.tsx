@@ -7,10 +7,10 @@ const ambient = fs.readFileSync(path.join(__dirname, "HeroAmbient.tsx"), "utf8")
 const css = fs.readFileSync(path.join(__dirname, "hero-ambient.css"), "utf8");
 
 test("hero telefono come desktop: card inset, copertina intera in alto, meta/pulsanti in basso", () => {
-  // Card inset arrotondata (non striscia a tutta larghezza), verticale
-  // come la card desktop in modalità mobile.
-  expect(css).toMatch(/html body \.dgh \{[^}]*width: 100%;[^}]*padding: 10px 14px 22px/s);
-  expect(css).toMatch(/html body \.dgh__card,\s*html body \.dgh__card\.is-titled \{[^}]*aspect-ratio: 1 \/ 1;[^}]*border-radius: 28px/s);
+  // Card inset arrotondata grande e proporzionata (non la scatola ~1:1
+  // da 362px): quasi tutta l'altezza utile tra header e barra in basso.
+  expect(css).toMatch(/html body \.dgh \{ padding: 8px 10px 20px; \}/);
+  expect(css).toMatch(/html body \.dgh__card,\s*html body \.dgh__card\.is-titled \{[^}]*height: min\(600px, calc\(100svh - var\(--dgm-header, 60px\) - var\(--dgm-nav, 76px\) - 6px\)\);[^}]*border-radius: 30px/s);
   // Copertina 16/9 intera in alto con contain: logo incorporato mai
   // tagliato; poster verticale solo riserva intera su sfondo sfocato.
   expect(css).toMatch(/html body \.dgh__image,\s*html body \.dgh__card\.is-titled \.dgh__image \{[^}]*aspect-ratio: 16 \/ 9;[^}]*object-fit: contain/s);
@@ -21,7 +21,7 @@ test("hero telefono come desktop: card inset, copertina intera in alto, meta/pul
   // mai sopra il logo; niente badge sopra la copertina.
   expect(css).toMatch(/html body \.dgh__body,\s*html body \.dgh__card\.is-titled \.dgh__body \{[^}]*position: absolute;[^}]*align-items: flex-start/s);
   expect(css).toMatch(/html body \.dgh__actions \{[^}]*grid-template-columns: 1\.35fr 1fr/s);
-  expect(css).toMatch(/html body \.dgh__btn \{[^}]*height: 52px;[^}]*border-radius: 16px/s);
+  expect(css).toMatch(/html body \.dgh__btn \{ height: 54px; \}/);
   expect(hero).not.toContain("dgh__badge");
 });
 
@@ -59,4 +59,16 @@ test("hero desktop: sfondo LED vivo dai colori del contenuto/trailer", () => {
   expect(ambient).toContain("sampleSrc(fallbackImage)");
   // Copertina/trailer interi anche desktop: contain, logo non tagliato.
   expect(css).toMatch(/\[data-testid="hero-backdrop"\],\s*html body \[data-testid="home-page"\] \[data-testid="hero-section"\]\.netflix-home-billboard \.netflix-home-video-layer video,[^}]*object-fit: contain !important/s);
+});
+
+test("hero desktop grande: quasi full viewport, niente vincolo 16:9 sull'altezza", () => {
+  // Il vincolo che la rimpiccioliva non deve tornare in nessun blocco.
+  expect(css).not.toContain("(100svh - 120px) * 16 / 9");
+  expect(css).toMatch(/\.dg-hero-wrap \{\s*width: min\(calc\(100vw - clamp\(40px, 4\.5vw, 88px\)\), 2440px\);/s);
+  expect(css).toMatch(/hero-section"\]\.netflix-home-billboard \{[^}]*width: 100% !important;[^}]*height: clamp\(460px, calc\(100svh - 96px\), 940px\) !important;[^}]*aspect-ratio: auto !important/s);
+  // Copertina intera sopra la stessa immagine sfocata (niente bande vuote,
+  // logo incorporato mai tagliato) e trailer senza zoom scale(1.10).
+  expect(hero).toContain('className="dg-hero-fill"');
+  expect(css).toMatch(/\.dg-hero-fill \{[^}]*object-fit: cover !important;[^}]*filter: blur\(34px\)/s);
+  expect(css).toMatch(/\.netflix-home-video-layer video,[^}]*object-fit: contain !important;[^}]*transform: none !important/s);
 });
