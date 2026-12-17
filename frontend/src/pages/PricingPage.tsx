@@ -211,7 +211,7 @@ const FAQS = [
   },
   {
     question: "Che differenza c'è tra Base, Pro e Unlimited?",
-    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Con lo Sconto Natale il mensile costa Base 3,99 € invece di 4,99 €, Pro 6,49 € invece di 7,99 € e Unlimited 9,99 € invece di 11,99 € (le durate da 3, 6 e 12 mesi restano invariate). Base guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto, senza download e novità dopo 24 ore. Pro sale fino a 1080p su 2 dispositivi, toglie la pubblicità, aggiunge il download fino a 1080p e novità dopo 24 ore. Unlimited arriva fino a 4K in streaming su dispositivi illimitati, senza pubblicità, con download fino a 2K e novità subito. Il download 4K UHD MKV originale è un'opzione separata Unlimited Cinema, acquistabile solo con Unlimited attivo. Novità subito, prime 24 ore solo per te.",
+    answer: "Tutti i piani aprono il nostro catalogo vastissimo, con i grandi titoli delle piattaforme più amate. Con lo Sconto Natale il mensile costa Base 3,99 € invece di 4,99 €, Pro 6,49 € invece di 7,99 € e Unlimited 9,99 € invece di 11,99 € (le durate da 3, 6 e 12 mesi restano invariate). Base guarda fino a 720p su 1 dispositivo, con 1 pubblicità a contenuto, senza download e novità dopo 24 ore. Pro sale fino a 1080p su 2 dispositivi, toglie la pubblicità, aggiunge il download fino a 1080p e novità dopo 24 ore. Unlimited arriva fino a 4K in streaming su dispositivi illimitati, senza pubblicità, con download fino a 2K e novità subito. Il download 4K UHD MKV originale è un'opzione separata Unlimited Cinema da 59,99 € in una sola rata annuale (12 mesi, rinnovo manuale), acquistabile solo con Unlimited attivo. Novità subito, prime 24 ore solo per te.",
   },
   {
     question: "La qualità 4K è sempre disponibile?",
@@ -530,14 +530,16 @@ export function Component() {
     [plans],
   );
   const selectedSlot = slots.find((slot) => slot.key === selectedKey) || slots[0] || null;
-  const addonPlan = (plans || []).find((plan) => (plan?.kind === "addon_unlimited_cinema" || String(plan?.id || "").startsWith("unlimited-cinema-")) && durationMatches(plan, durationKey)) || null;
-  const addonMonthly = (plans || []).find((plan) => (plan?.kind === "addon_unlimited_cinema" || String(plan?.id || "").startsWith("unlimited-cinema-")) && durationMatches(plan, "month")) || null;
+  // Unlimited Cinema: una sola rata annuale, indipendente dalla durata Premium scelta.
+  const addonPlan = (plans || []).find((plan) => (plan?.kind === "addon_unlimited_cinema" || String(plan?.id || "").startsWith("unlimited-cinema-")) && durationMatches(plan, "year")) || null;
+  const addonDuration = DURATION_OPTIONS.find((item) => item.key === "year");
   const isAdmin = user?.role === "admin" || user?.role === "superadmin";
   const hasUnlimited = Boolean(user?.entitlements?.tier === "unlimited" || (/unlimited/i.test(user?.premium?.plan_name || "") && user?.premium?.active));
   const addonActive = Boolean(user?.unlimited_cinema?.active || user?.entitlements?.unlimited_cinema?.active);
   const selectedPlan = addonSelected ? addonPlan : selectedSlot?.adminPlan || null;
   const selectedPricing = priceBreakdown(
-    selectedPlan, duration, addonSelected ? addonMonthly : selectedSlot ? monthlyPlanByKey[selectedSlot.key] : null,
+    selectedPlan, addonSelected ? addonDuration : duration,
+    addonSelected ? null : selectedSlot ? monthlyPlanByKey[selectedSlot.key] : null,
   );
   const hasAvailablePlan = slots.some((slot) => slot.adminPlan?.id);
   const selectedPromo = christmasPromo(selectedPlan, duration);
@@ -770,17 +772,17 @@ export function Component() {
           )}
 
           {addonPlan ? <section className={`pr-addon${addonSelected ? " is-active" : ""}`} data-testid="premium-addon-cinema" aria-labelledby="pr-addon-title">
-            <div><p className="pr-checkout__eyebrow">Opzione aggiuntiva</p><h3 id="pr-addon-title">Unlimited Cinema · {duration.label}</h3>
+            <div><p className="pr-checkout__eyebrow">Opzione aggiuntiva</p><h3 id="pr-addon-title">Unlimited Cinema · Annuale</h3>
             <p>Download <strong>4K UHD MKV originale</strong> per qualità video e audio surround migliori, quando il file MKV è disponibile. Unlimited da solo include download 720p, 1080p e 2K.</p>
-            <p>{isAdmin ? "Già inclusa per admin e amministratore completo." : addonActive ? `Attiva${user?.unlimited_cinema?.expiresAt ? ` fino al ${new Date(user.unlimited_cinema.expiresAt).toLocaleDateString("it-IT")}` : ""}: puoi rinnovarla manualmente, il periodo si somma.` : hasUnlimited ? "Hai Unlimited attivo: puoi aggiungerla ora." : "Acquistabile solo dopo aver attivato Unlimited."} Nessun rinnovo automatico.</p></div>
-            <div className="pr-addon__buy"><strong>{euro(addonPlan.price_cents)}</strong><span>{duration.months > 1 ? `per ${duration.shortLabel}` : "per 1 mese"}</span>
+            <p>{isAdmin ? "Già inclusa per admin e amministratore completo." : addonActive ? `Attiva${user?.unlimited_cinema?.expiresAt ? ` fino al ${new Date(user.unlimited_cinema.expiresAt).toLocaleDateString("it-IT")}` : ""}: puoi rinnovarla manualmente per altri 12 mesi, il periodo si somma.` : hasUnlimited ? "Hai Unlimited attivo: puoi aggiungerla ora." : "Acquistabile solo dopo aver attivato Unlimited."} Una sola rata annuale, nessun rinnovo automatico.</p></div>
+            <div className="pr-addon__buy"><strong>{euro(addonPlan.price_cents)}</strong><span>una rata · 12 mesi</span>
             <button type="button" className="pr-card__cta" disabled={!hasUnlimited || isAdmin} aria-pressed={addonSelected} data-testid="premium-select-addon-cinema" onClick={() => { setAddonSelected(true); setError(null); }}>{isAdmin ? "Già inclusa" : hasUnlimited ? (addonSelected ? "Opzione selezionata" : "Aggiungi Unlimited Cinema") : "Serve Unlimited attivo"}</button></div>
           </section> : null}
           <section className="pr-checkout" aria-labelledby="pr-checkout-title" data-reveal>
             <div className="pr-checkout__info">
               <p className="pr-checkout__eyebrow">Riepilogo</p>
               <h3 id="pr-checkout-title">
-                {addonSelected ? `Unlimited Cinema · ${duration.label}` : selectedSlot ? `${selectedSlot.name} · ${duration.label}` : "Seleziona un piano"}
+                {addonSelected ? "Unlimited Cinema · Annuale" : selectedSlot ? `${selectedSlot.name} · ${duration.label}` : "Seleziona un piano"}
               </h3>
               {selectedPlan?.id ? (
                 <p className="pr-checkout__total">
@@ -789,10 +791,12 @@ export function Component() {
                     <> <s>{euro(selectedPromo.compareAtCents)}</s>{" "}
                       <span className="pr-checkout__promo-badge">{selectedPromo.label}</span></>
                   ) : null}
-                  {duration.months > 1
-                    ? <> per {duration.shortLabel} ({euro(selectedPricing.effectiveMonthlyCents)}/mese
-                        {selectedPricing.discounted ? <>, risparmi {euro(selectedPricing.savingsCents)}</> : null})</>
-                    : null}
+                  {addonSelected
+                    ? <> per 12 mesi, rinnovo manuale annuale</>
+                    : duration.months > 1
+                      ? <> per {duration.shortLabel} ({euro(selectedPricing.effectiveMonthlyCents)}/mese
+                          {selectedPricing.discounted ? <>, risparmi {euro(selectedPricing.savingsCents)}</> : null})</>
+                      : null}
                 </p>
               ) : (
                 <p className="pr-checkout__total">Questa combinazione non è disponibile: scegli un'altra durata o riprova più tardi.</p>
@@ -843,7 +847,7 @@ export function Component() {
               {crypto && cryptoOpen ? (
                 <div className="pr-crypto" data-testid="premium-crypto-panel">
                   <p className="pr-crypto__amount">
-                    <strong>{addonSelected ? "Unlimited Cinema" : selectedSlot?.name} · {duration.label}</strong>: {euro(selectedPricing.totalCents)}
+                    <strong>{addonSelected ? "Unlimited Cinema · Annuale" : `${selectedSlot?.name} · ${duration.label}`}</strong>: {euro(selectedPricing.totalCents)}
                     {crypto.currency ? <> in <strong>{crypto.currency}</strong></> : null}
                     {crypto.network ? <> su rete <strong>{crypto.network}</strong></> : null}
                   </p>

@@ -140,7 +140,7 @@ async function renderPricing(crypto) {
   global.fetch = jest.fn(async (url) => {
     const path = String(url);
     if (path.includes("/api/public/plans")) {
-      return { ok: true, json: async () => ({ items: [...SEED_PRICED, plan("unlimited-cinema-mensile", "Unlimited Cinema · Mensile", 299, 30, 40, { kind: "addon_unlimited_cinema" })], paypal_enabled: false, crypto }) };
+      return { ok: true, json: async () => ({ items: [...SEED_PRICED, plan("unlimited-cinema-annuale", "Unlimited Cinema · Annuale", 5999, 365, 40, { kind: "addon_unlimited_cinema", interval: "year" }), plan("unlimited-cinema-mensile", "Unlimited Cinema · Mensile", 299, 30, 41, { kind: "addon_unlimited_cinema" })], paypal_enabled: false, crypto }) };
     }
     if (path.includes("/api/payments/crypto/start")) {
       return { ok: true, json: async () => ({
@@ -253,7 +253,10 @@ test("Unlimited Cinema visibile ma bloccata senza Unlimited attivo", async () =>
   try {
     const addon = host.querySelector('[data-testid="premium-addon-cinema"]');
     expect(addon.textContent).toContain("4K UHD MKV originale");
-    expect(addon.textContent).toContain("2,99");
+    expect(addon.textContent).toContain("59,99");
+    expect(addon.textContent).toContain("Annuale");
+    expect(addon.textContent).toContain("12 mesi");
+    expect(addon.textContent).not.toContain("2,99");
     expect(host.querySelector('[data-testid="premium-select-addon-cinema"]').disabled).toBe(true);
     expect(host.textContent).toContain("Download fino a 2K");
   } finally { cleanup(); }

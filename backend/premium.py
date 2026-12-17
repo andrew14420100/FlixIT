@@ -113,28 +113,37 @@ PLAN_DURATIONS = [
 ]
 MONTHLY_META_PREFIX = "__monthly_price_cents="
 ADDON_CINEMA_ID_PREFIX = "unlimited-cinema-"
-ADDON_CINEMA_PRICES = (299, 799, 1499, 2499)  # 1/3/6/12 mesi, scelta Muse
+ADDON_CINEMA_PRICE_CENTS = 5999  # una sola rata annuale: 59,99 € / 12 mesi
+ADDON_CINEMA_DURATION_DAYS = 365
 
 
 def is_cinema_addon_plan(plan: dict) -> bool:
     return bool(plan) and (plan.get("kind") == "addon_unlimited_cinema" or str(plan.get("id") or "").startswith(ADDON_CINEMA_ID_PREFIX))
 
 
+def is_annual_cinema_addon_plan(plan: dict) -> bool:
+    """Unlimited Cinema esiste solo annuale: 12 mesi, una rata, rinnovo manuale."""
+    if not is_cinema_addon_plan(plan):
+        return False
+    return (int(plan.get("duration_days") or 0) == ADDON_CINEMA_DURATION_DAYS
+            or str(plan.get("interval") or "").lower() == "year"
+            or str(plan.get("id") or "") == f"{ADDON_CINEMA_ID_PREFIX}annuale"
+            or "annuale" in str(plan.get("name") or "").lower())
+
+
 def addon_plan_docs(ts: str) -> list:
-    docs = []
-    for index, (duration_key, duration_label, days, interval, months) in enumerate(PLAN_DURATIONS):
-        total = ADDON_CINEMA_PRICES[index]
-        docs.append({
-            "id": f"{ADDON_CINEMA_ID_PREFIX}{duration_key}", "kind": "addon_unlimited_cinema",
-            "requires_tier": "unlimited", "name": f"Unlimited Cinema · {duration_label}",
-            "description": "Opzione aggiuntiva per Unlimited attivo: download 4K UHD MKV originale, qualità e audio surround migliori quando il file MKV è disponibile.",
-            "price_cents": total, "currency": "EUR", "interval": interval, "duration_days": days,
-            "badge": "Add-on", "features": ["Richiede Unlimited attivo", "Download 4K UHD MKV originale",
-            "720p, 1080p e 2K restano inclusi in Unlimited", "Rinnovo manuale, nessun addebito automatico",
-            f"{MONTHLY_META_PREFIX}{round(total / months)}"], "active": True,
-            "compare_at_price_cents": None, "promo_label": "", "order": 40 + index,
-            "createdAt": ts, "updatedAt": ts})
-    return docs
+    return [{
+        "id": f"{ADDON_CINEMA_ID_PREFIX}annuale", "kind": "addon_unlimited_cinema",
+        "requires_tier": "unlimited", "name": "Unlimited Cinema · Annuale",
+        "description": "Opzione aggiuntiva annuale per Unlimited attivo: download 4K UHD MKV originale, qualità e audio surround migliori quando il file MKV è disponibile.",
+        "price_cents": ADDON_CINEMA_PRICE_CENTS, "currency": "EUR", "interval": "year",
+        "duration_days": ADDON_CINEMA_DURATION_DAYS,
+        "badge": "Add-on annuale", "features": ["Richiede Unlimited attivo", "Download 4K UHD MKV originale",
+        "720p, 1080p e 2K restano inclusi in Unlimited",
+        "Una sola rata annuale, rinnovo manuale, nessun addebito automatico",
+        f"{MONTHLY_META_PREFIX}{round(ADDON_CINEMA_PRICE_CENTS / 12)}"], "active": True,
+        "compare_at_price_cents": None, "promo_label": "", "order": 40,
+        "createdAt": ts, "updatedAt": ts}]
 
 
 def _plan_tier(name: str):
@@ -343,10 +352,26 @@ def seed_premium_plans(plans, ts: str) -> int:
             created += 1
     if created:
         logger.info(f"premium plans seeded: {created} piani del catalogo creati")
+    # Migrazione Unlimited Cinema: niente più durate 1/3/6 mesi. I vecchi
+    # documenti seedati vengono disattivati (non cancellati, per storico) e
+    # l'annuale seedato viene allineato a 59,99 € / 365 giorni.
+    for legacy_key in ("mensile", "3-mesi", "6-mesi"):
+        plans.update_one({"id": f"{ADDON_CINEMA_ID_PREFIX}{legacy_key}"},
+                         {"$set": {"active": False, "updatedAt": ts}})
     for doc in addon_plan_docs(ts):
-        result = plans.update_one({"id": doc["id"]}, {"$setOnInsert": doc}, upsert=True)
-        if getattr(result, "upserted_id", None) is not None:
-            created += 1
+        existing_addon = plans.find_one({"id": doc["id"]}) if hasattr(plans, "find_one") else None
+        if existing_addon:
+            aligned = {k: doc[k] for k in (
+                "kind", "requires_tier", "name", "description", "price_cents",
+                "currency", "interval", "duration_days", "badge", "features",
+                "compare_at_price_cents", "promo_label", "order")}
+            aligned["updatedAt"] = ts
+            if any(existing_addon.get(k) != v for k, v in aligned.items() if k != "updatedAt"):
+                plans.update_one({"id": doc["id"]}, {"$set": aligned})
+        else:
+            result = plans.update_one({"id": doc["id"]}, {"$setOnInsert": doc}, upsert=True)
+            if getattr(result, "upserted_id", None) is not None:
+                created += 1
     refresh_seeded_plan_features(plans, ts)
     apply_christmas_monthly_promo(plans, ts)
     return created
@@ -810,6 +835,8 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         return p
 
     def validate_purchase(user: dict, plan: dict):
+        if is_cinema_addon_plan(plan) and not is_annual_cinema_addon_plan(plan):
+            raise HTTPException(status_code=400, detail="Unlimited Cinema è disponibile solo in una rata annuale da 59,99 € per 12 mesi")
         if is_cinema_addon_plan(plan):
             if user.get("role") in ADMIN_ROLES:
                 raise HTTPException(status_code=400, detail="Unlimited Cinema è già inclusa per admin e amministratore completo")
@@ -841,7 +868,8 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     # ---- public: plans ----
     @r.get("/api/public/plans")
     def list_plans():
-        return {"items": [public_plan(p) for p in plans.find({"active": True}).sort("order", 1)],
+        return {"items": [public_plan(p) for p in plans.find({"active": True}).sort("order", 1)
+                          if not is_cinema_addon_plan(p) or is_annual_cinema_addon_plan(p)],
                 "paypal_enabled": bool(os.environ.get("PAYPAL_CLIENT_ID")), "stripe_enabled": True,
                 "crypto": crypto_public_settings(crypto_settings_doc())}
 
@@ -1155,6 +1183,9 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     @r.post("/api/admin/plans")
     def admin_create_plan(data: PlanIn, admin=Depends(get_current_admin)):
         doc = {"id": str(uuid.uuid4())[:8], **data.model_dump(), "createdAt": now_iso(), "updatedAt": now_iso()}
+        if is_cinema_addon_plan(doc):
+            doc.update({"name": "Unlimited Cinema · Annuale", "interval": "year",
+                        "duration_days": ADDON_CINEMA_DURATION_DAYS, "requires_tier": "unlimited"})
         if doc["interval"] == "lifetime":
             doc["duration_days"] = None
         plans.insert_one(doc)
@@ -1164,6 +1195,9 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
     @r.put("/api/admin/plans/{plan_id}")
     def admin_update_plan(plan_id: str, data: PlanIn, admin=Depends(get_current_admin)):
         upd = {**data.model_dump(), "updatedAt": now_iso()}
+        if is_cinema_addon_plan(upd):
+            upd.update({"name": "Unlimited Cinema · Annuale", "interval": "year",
+                        "duration_days": ADDON_CINEMA_DURATION_DAYS, "requires_tier": "unlimited"})
         if upd["interval"] == "lifetime":
             upd["duration_days"] = None
         if not plans.update_one({"id": plan_id}, {"$set": upd}).matched_count:
@@ -1220,8 +1254,8 @@ def register(app, db, get_current_user, get_current_admin, log_admin_action, fet
         if target.get("role") not in ADMIN_ROLES and not has_active_unlimited(target):
             raise HTTPException(status_code=400, detail="Unlimited Cinema richiede Unlimited attivo")
         plan = plans.find_one({"id": data.plan_id}) if data.plan_id else None
-        if plan and not is_cinema_addon_plan(plan):
-            raise HTTPException(status_code=400, detail="Piano Unlimited Cinema non valido")
+        if plan and not is_annual_cinema_addon_plan(plan):
+            raise HTTPException(status_code=400, detail="Piano Unlimited Cinema non valido: solo annuale 12 mesi")
         if data.lifetime:
             doc = grant_cinema_addon(user_id, None, plan, "admin")
         elif data.expires_at:

@@ -146,7 +146,7 @@ function InvitesPanel({ reloadKey, canManage, notify }) {
 function PremiumDialog({ user, plans, onClose, onDone }) {
   const [mode, setMode] = useState('plan');
   const basePlans = plans.filter((p) => p.kind !== 'addon_unlimited_cinema');
-  const cinemaPlans = plans.filter((p) => p.kind === 'addon_unlimited_cinema');
+  const cinemaPlans = plans.filter((p) => p.kind === 'addon_unlimited_cinema' && (Number(p.duration_days) === 365 || p.interval === 'year'));
   const [planId, setPlanId] = useState(basePlans[0]?.id || '');
   const [cinemaPlanId, setCinemaPlanId] = useState(cinemaPlans[0]?.id || '');
   const [days, setDays] = useState(30);
@@ -174,9 +174,9 @@ function PremiumDialog({ user, plans, onClose, onDone }) {
         {mode === 'lifetime' && <Alert severity="info" sx={{ bgcolor: 'rgba(255,255,255,0.1)', color: '#ffffff' }}>Premium permanente, nessuna scadenza.</Alert>}
         <Box sx={{ borderTop: '1px solid rgba(255,255,255,.12)', pt: 2 }}>
           <Typography sx={{ color: '#fff', fontWeight: 700 }}>Unlimited Cinema</Typography>
-          <Typography sx={{ color: 'grey.400', fontSize: 13, mb: 1.5 }}>Download 4K UHD MKV: {user?.unlimited_cinema?.active ? `attiva fino al ${fmtDay(user.unlimited_cinema.expiresAt)}` : 'non attiva'}. Richiede Unlimited attivo; admin inclusa.</Typography>
+          <Typography sx={{ color: 'grey.400', fontSize: 13, mb: 1.5 }}>Download 4K UHD MKV: {user?.unlimited_cinema?.active ? `attiva fino al ${fmtDay(user.unlimited_cinema.expiresAt)}` : 'non attiva'}. Solo rata annuale 59,99 € / 12 mesi, rinnovo manuale. Richiede Unlimited attivo; admin inclusa.</Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <TextField select size="small" label="Durata Cinema" value={cinemaPlanId} onChange={(e) => setCinemaPlanId(e.target.value)} sx={{ ...fieldSx, minWidth: 210 }}>{cinemaPlans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}</TextField>
+            <TextField select size="small" label="Unlimited Cinema annuale" value={cinemaPlanId} onChange={(e) => setCinemaPlanId(e.target.value)} sx={{ ...fieldSx, minWidth: 210 }}>{cinemaPlans.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}</TextField>
             <Button disabled={busy || !cinemaPlanId} onClick={async () => { setBusy(true); try { await api(`/api/admin/users/${user.id}/unlimited-cinema`, { method: 'POST', body: JSON.stringify({ plan_id: cinemaPlanId }) }); onDone('Unlimited Cinema attivata'); } catch (e) { setError(e.message); } finally { setBusy(false); } }} sx={{ color: '#fbbf24', textTransform: 'none' }}>Attiva / estendi</Button>
             {user?.unlimited_cinema?.active && <Button disabled={busy} onClick={async () => { await api(`/api/admin/users/${user.id}/unlimited-cinema`, { method: 'DELETE' }); onDone('Unlimited Cinema revocata'); }} sx={{ color: '#ff5a63', textTransform: 'none' }}>Revoca Cinema</Button>}
           </Box>

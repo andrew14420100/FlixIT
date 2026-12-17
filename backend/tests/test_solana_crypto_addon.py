@@ -60,7 +60,8 @@ def env(monkeypatch):
     ])
     db["premium_plans"].docs.extend([
       {"id": "unlimited-mensile", "name": "Unlimited · Mensile", "price_cents": 999, "currency": "EUR", "duration_days": 30, "active": True, "order": 30},
-      {"id": "unlimited-cinema-mensile", "kind": "addon_unlimited_cinema", "name": "Unlimited Cinema · Mensile", "price_cents": 299, "currency": "EUR", "duration_days": 30, "active": True, "order": 40},
+      {"id": "unlimited-cinema-annuale", "kind": "addon_unlimited_cinema", "name": "Unlimited Cinema · Annuale", "price_cents": 5999, "currency": "EUR", "duration_days": 365, "interval": "year", "active": True, "order": 40},
+      {"id": "unlimited-cinema-annuale", "kind": "addon_unlimited_cinema", "name": "Unlimited Cinema · Mensile", "price_cents": 299, "currency": "EUR", "duration_days": 30, "active": True, "order": 41},
     ])
     app = FastAPI()
     def current_user(request: Request):
@@ -94,16 +95,21 @@ def test_addon_requires_unlimited_and_devnet_paid_test_no_grant(env, monkeypatch
     client, db = env
     client.put("/api/admin/crypto-payment", json=SOLANA, headers=ADMIN)
     monkeypatch.setattr(sc, "fetch_eur_usdc_quote", lambda: {"eur_usd": "1.08", "usdc_usd": "1", "eur_usdc": "1.08", "source": "test", "fx_date": "2026-12-17"})
-    denied = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-mensile"}, headers=FREE)
+    denied = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-annuale"}, headers=FREE)
     assert denied.status_code == 403 and "Unlimited attivo" in denied.json()["detail"]
-    start = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-mensile", "idempotency_key": "k1"}, headers=UNL)
+    legacy = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-mensile"}, headers=UNL)
+    assert legacy.status_code in (400, 404)  # seed disattiva il legacy; custom non annuale viene rifiutato
+    public_ids = [p["id"] for p in client.get("/api/public/plans").json()["items"]]
+    assert "unlimited-cinema-annuale" in public_ids
+    assert "unlimited-cinema-mensile" not in public_ids
+    start = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-annuale", "idempotency_key": "k1"}, headers=UNL)
     assert start.status_code == 200, start.text
     data = start.json()
-    assert data["amount_usdc"] == "3.2292" and data["qr_svg"].startswith("data:image/svg+xml")
+    assert data["amount_usdc"] == "64.7892" and data["qr_svg"].startswith("data:image/svg+xml")
     assert data["phantom_url"].startswith("https://phantom.com/ul/browse/")
-    again = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-mensile", "idempotency_key": "k1"}, headers=UNL)
+    again = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-annuale", "idempotency_key": "k1"}, headers=UNL)
     assert again.json()["transaction_id"] == data["transaction_id"]
-    monkeypatch.setattr(sc, "find_and_inspect", lambda *a, **k: {"state": "paid", "signature": "sig-devnet", "received_micro": 3229200, "reason": "ok"})
+    monkeypatch.setattr(sc, "find_and_inspect", lambda *a, **k: {"state": "paid", "signature": "sig-devnet", "received_micro": 64789200, "reason": "ok"})
     verified = client.post(f"/api/payments/crypto/{data['transaction_id']}/verify", headers=UNL)
     assert verified.json()["status"] == "paid_test"
     user = next(u for u in db["users"].docs if u["id"] == "unl")
@@ -112,7 +118,7 @@ def test_addon_requires_unlimited_and_devnet_paid_test_no_grant(env, monkeypatch
 def test_manual_admin_grants_addon_only(env):
     client, db = env
     client.put("/api/admin/crypto-payment", json={**SOLANA, "network": "Tron", "currency": "USDT", "address": "TXYZabc1234567890publicAddress", "payment_url": "https://pay.example.com/x"}, headers=ADMIN)
-    start = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-mensile"}, headers=UNL).json()
+    start = client.post("/api/payments/crypto/start", json={"plan_id": "unlimited-cinema-annuale"}, headers=UNL).json()
     res = client.post(f"/api/admin/payments/{start['transaction_id']}/crypto-manual-verify", json={"note": "visto su wallet", "signature": "sig1"}, headers=ADMIN)
     assert res.status_code == 200, res.text
     user = next(u for u in db["users"].docs if u["id"] == "unl")
