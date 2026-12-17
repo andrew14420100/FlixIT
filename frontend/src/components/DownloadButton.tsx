@@ -8,7 +8,7 @@ import { useAuthModal } from "src/store/authModal";
 import { EARLY_LABEL_UNLIMITED, fetchDownloadOptions, isEarlyAccessActive, planEntitlements, requestDownload } from "src/utils/premiumAccess";
 import "./download-button.css";
 
-const FALLBACK = [2160,1440,1080,720].map((height)=>({height,label:height===2160?"4K UHD MKV":height===1440?"2K":`${height}p`,available:true,allowed:false,locked_reason:height===2160?"Disponibile con Unlimited Cinema":"Incluso in Pro e Unlimited",required_plan:height===2160?"unlimited_cinema":"pro"}));
+const FALLBACK = [2160,1440,1080,720].map((height)=>({height,label:height===2160?"4K UHD MKV":height===1440?"2K":`${height}p`,available:true,allowed:false,locked_reason:height===2160?"Disponibile con Unlimited Cinema":height===1440?"Disponibile con Unlimited":"Incluso in Pro e Unlimited",required_plan:height===2160?"unlimited_cinema":height===1440?"unlimited":"pro"}));
 const sizeLabel=(bytes)=>bytes?`${(bytes/1024**3).toFixed(bytes>=1024**3?1:2)} GB`:"";
 
 export default function DownloadButton({mediaType,tmdbId,season,episode,title="",earlyUntil=null,variant="hero",onError=null}){
