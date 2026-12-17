@@ -39,7 +39,7 @@ AD_COUNTS = {"base": 1, "pro": 0, "unlimited": 0, "free": 2}
 QUALITY_CAPS = {"base": 720, "pro": 1080, "unlimited": 2160, "free": 720}
 # Altezza massima scaricabile per piano; None = download non incluso.
 # Admin/co-admin esenti (nessun tetto, vedi download_cap).
-DOWNLOAD_CAPS = {"base": None, "pro": 1080, "unlimited": 2160, "free": None}
+DOWNLOAD_CAPS = {"base": None, "pro": 1080, "unlimited": 1440, "free": None}
 QUALITY_LABELS = {720: "720p", 1080: "1080p", 2160: "4K"}
 PLAN_LABELS = {"base": "Base", "pro": "Pro", "unlimited": "Unlimited", "free": "gratuito"}
 STALE_AFTER_DAYS = 30
@@ -89,13 +89,20 @@ def quality_cap(user: Optional[dict], plans=None) -> Optional[int]:
     return QUALITY_CAPS[plan_tier(user, plans)]
 
 
+def cinema_addon_active(user: Optional[dict], plans=None) -> bool:
+    return bool(user) and (is_exempt(user) or (plan_tier(user, plans) == "unlimited" and _premium.cinema_addon_status(user)["active"]))
+
+
 def download_cap(user: Optional[dict], plans=None) -> Optional[int]:
     """Altezza massima scaricabile; None = niente download (o admin esente).
 
-    Distinguere i due casi con is_exempt()/download_allowed().
+    Unlimited scarica fino a 2K; 4K UHD MKV solo con add-on Unlimited
+    Cinema attivo. Admin/co-admin esenti.
     """
     if is_exempt(user):
         return None
+    if cinema_addon_active(user, plans):
+        return 2160
     return DOWNLOAD_CAPS[plan_tier(user, plans)]
 
 
@@ -113,7 +120,7 @@ def plan_entitlements(user: Optional[dict], plans=None) -> dict:
     exempt = is_exempt(user)
     tier = plan_tier(user, plans)
     quality = playback_quality(user, plans)
-    dl_cap = None if exempt else DOWNLOAD_CAPS[tier]
+    dl_cap = None if exempt else download_cap(user, plans)
     return {
         "tier": tier,
         "plan_label": PLAN_LABELS[tier],
@@ -124,10 +131,12 @@ def plan_entitlements(user: Optional[dict], plans=None) -> dict:
         "download": {
             "allowed": exempt or dl_cap is not None,
             "max_height": dl_cap,
-            "max_label": "4K UHD" if exempt or dl_cap == 2160 else (
+            "max_label": "4K UHD MKV" if exempt or dl_cap == 2160 else "2K" if dl_cap == 1440 else (
                 f"{dl_cap}p" if dl_cap else None),
         },
         "early_access": exempt or tier == "unlimited",
+        "unlimited_cinema": {**_premium.cinema_addon_status(user or {}),
+                             "included": exempt, "eligible": tier == "unlimited"},
     }
 
 
@@ -136,7 +145,7 @@ def playback_quality(user: Optional[dict], plans=None) -> dict:
     exempt = is_exempt(user)
     tier = plan_tier(user, plans)
     cap = None if exempt else QUALITY_CAPS[tier]
-    dl_cap = None if exempt else DOWNLOAD_CAPS[tier]
+    dl_cap = None if exempt else download_cap(user, plans)
     return {
         "tier": tier,
         "plan_label": PLAN_LABELS[tier],

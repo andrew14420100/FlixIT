@@ -64,9 +64,8 @@ const CryptoPage: React.FC = () => {
         <Typography sx={{ color: '#fff', fontSize: 22, fontWeight: 800 }}>Criptovalute</Typography>
       </Box>
       <Typography sx={{ color: 'grey.500', fontSize: 13.5, mb: 3, maxWidth: 860 }}>
-        Il tuo link di pagamento crypto e le richieste degli utenti: i soldi arrivano diretti a te,
-        qui non si salvano chiave privata o seed. Quando verifichi un pagamento sul tuo wallet,
-        attiva Premium all'utente dalla sezione Utenti.
+        Wallet Phantom personale con Solana Pay USDC: link HTTPS facoltativo, verifica automatica on-chain,
+        Devnet di collaudo e mainnet bloccata finché il flag server non viene attivato. Mai chiave privata o seed.
       </Typography>
 
       <CryptoSettingsCard onSnack={setSnack} />
@@ -96,7 +95,11 @@ const CryptoPage: React.FC = () => {
             Nessuna richiesta crypto{status || q ? ' con questi filtri' : ' per ora'}: quando un utente sceglie Crypto nel Premium, la sua richiesta compare qui «In attesa».
           </Typography>
         ) : (
-          <Box sx={{ overflowX: 'auto' }}><PaymentsTable items={items} onRefund={() => {}} /></Box>
+          <Box sx={{ overflowX: 'auto' }}><PaymentsTable items={items} onRefund={() => {}} onCryptoManualVerify={async (t) => {
+              try { await api(`/api/admin/payments/${t.id}/crypto-manual-verify`, { method: 'POST', body: JSON.stringify({ note: 'Verifica manuale admin sul wallet', signature: t.crypto_signature || '' }) });
+                setSnack({ severity: 'success', message: 'Premium attivato dopo verifica manuale' }); setQ((v) => v + '');
+              } catch (e) { setSnack({ severity: 'error', message: e.message }); }
+            }} /></Box>
         )}
       </Box>
 

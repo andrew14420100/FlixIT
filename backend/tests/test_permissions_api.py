@@ -14,6 +14,11 @@ def test_mappa_dei_permessi():
     assert required_permission("/api/admin/ads/1", "DELETE") == "ads_delete"
     assert required_permission("/api/admin/crypto-payment", "GET") == "payments_view"
     assert required_permission("/api/admin/crypto-payment", "PUT") == "__admin__"
+    # La verifica manuale attiva Premium: solo superadmin/admin completo,
+    # non basta payments_view o refunds_manage dei ruoli limitati.
+    assert required_permission(
+        "/api/admin/payments/abc/crypto-manual-verify", "POST"
+    ) == "__admin__"
     assert required_permission("/api/admin/roles", "GET") == "__admin__"
     # Una rotta che nessuno ha previsto è per admin/superadmin, non aperta a tutti.
     assert required_permission("/api/admin/qualcosa-di-nuovo", "GET") == "__admin__"
@@ -32,8 +37,12 @@ def test_ogni_rotta_admin_ha_un_permesso_deciso(core):
         "/api/admin/health",  # stato interno di memoria e cache: admin/superadmin
     )
     # Eccezioni decise per singolo metodo: la lettura crypto usa payments_view,
-    # mentre la modifica della destinazione dei fondi è solo admin completo.
-    expected_admin_full_methods = {("PUT", "/api/admin/crypto-payment")}
+    # mentre modifica della destinazione dei fondi e verifica manuale che
+    # attiva Premium sono solo admin completo.
+    expected_admin_full_methods = {
+        ("PUT", "/api/admin/crypto-payment"),
+        ("POST", "/api/admin/payments/{tx_id}/crypto-manual-verify"),
+    }
     unexpected = []
     for route in server.app.routes:
         path = getattr(route, "path", "")

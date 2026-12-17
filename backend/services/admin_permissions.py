@@ -153,6 +153,8 @@ def required_permission(path: str, method: str) -> Optional[str]:
         if rest == "" and method == "DELETE":
             return "users_delete"
         return "__admin__"  # cambio di ruolo/email (PATCH), 2FA altrui e il resto
+    if path.startswith("/api/admin/payments/") and path.endswith("/crypto-manual-verify"):
+        return "__admin__"
     if path.startswith("/api/admin/ads"):
         if reading:
             return "ads_view"

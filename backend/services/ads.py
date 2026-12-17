@@ -4,7 +4,7 @@ Policy:
 - free / unauthenticated viewers: 2 ads per content (pre-roll + mid-roll)
 - Base: 1 ad per content (pre-roll), chosen at random
 - Pro / Unlimited: no ads (Pro fino a 1080p + download 1080p;
-  Unlimited fino a 4K + download 4K + accesso anticipato 24 ore)
+  Unlimited streaming 4K + download fino a 2K + accesso anticipato 24 ore)
 - admin / co-admin: no ads, ever
 
 When no campaign is configured, house ads promoting Premium are served so the
@@ -55,7 +55,7 @@ HOUSE_ADS = [
      "text": "Con Pro guardi fino a 1080p su 2 dispositivi, senza interruzioni e con download 1080p.",
      "click_url": "/premium", "duration_seconds": 10},
     {"id": "house-unlimited", "kind": "house", "name": "Unlimited: 4K e novità subito",
-     "text": "Qualità e download fino a 4K, dispositivi illimitati, zero pubblicità e novità subito, prime 24 ore solo per te.",
+     "text": "Streaming fino a 4K e download fino a 2K, dispositivi illimitati, zero pubblicità e novità subito, prime 24 ore solo per te.",
      "click_url": "/premium", "duration_seconds": 10},
     {"id": "house-premium", "kind": "house", "name": "Il cinema è più bello senza pause",
      "text": "Scopri i piani Premium: da 3,99 € al mese con lo Sconto Natale, disdici quando vuoi.",

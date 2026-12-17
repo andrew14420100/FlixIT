@@ -20,6 +20,7 @@ GUID = "3e471c70-8db0-40d1-92eb-8e46f505ce95"
 HLS = f"https://vz-demo.b-cdn.net/{GUID}/playlist.m3u8"
 JWT_TEST_VALUE = "segreto-di-test-download-0123456789abcdef"
 FILE_BYTES = b"0123456789" * 100
+MKV_BYTES = b"\x1a\x45\xdf\xa3" + b"mkv-original" * 80
 
 
 class FakeCollection:
@@ -87,6 +88,8 @@ def env(monkeypatch):
         "base": make_user("base", "Base · Mensile"),
         "free": make_user("free"),
         "admin": make_user("admin", role="admin"),
+        "cinema": {**make_user("cinema", "Unlimited · Mensile"),
+                   "unlimited_cinema": {"active": True, "expiresAt": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()}},
     }
     db["users"].docs.extend(users.values())
     state = {
@@ -101,6 +104,7 @@ def env(monkeypatch):
     def handler(request):
         state["requests"].append(str(request.url))
         name = request.url.path.rsplit("/", 1)[-1]
+        payload = MKV_BYTES if name == "original" and state.get("original_is_mkv", True) else FILE_BYTES
         if name not in state["available"]:
             return httpx.Response(404, content=b"not found")
         range_header = request.headers.get("range") or ""
@@ -108,13 +112,13 @@ def env(monkeypatch):
             start_s, _, end_s = range_header[6:].partition("-")
             start = int(start_s) if start_s else 0
             end = int(end_s) if end_s else len(FILE_BYTES) - 1
-            end = min(end, len(FILE_BYTES) - 1)
+            end = min(end, len(payload) - 1)
             return httpx.Response(
-                206, content=FILE_BYTES[start:end + 1],
+                206, content=payload[start:end + 1],
                 headers={"content-type": state["content_type"],
-                         "content-range": f"bytes {start}-{end}/{len(FILE_BYTES)}",
+                         "content-range": f"bytes {start}-{end}/{len(payload)}",
                          "accept-ranges": "bytes"})
-        return httpx.Response(200, content=FILE_BYTES,
+        return httpx.Response(200, content=payload,
                               headers={"content-type": state["content_type"],
                                        "accept-ranges": "bytes"})
 
@@ -125,7 +129,7 @@ def env(monkeypatch):
 
     def source_rows(media_type, tmdb_id, season=None, episode=None):
         return [{"media_type": media_type, "tmdb_id": tmdb_id, "season": season,
-                 "episode": episode, "title": "Film di prova", "hls_url": HLS,
+                 "episode": episode, "title": "Film di prova", "quality": state.get("quality", "2160p"), "hls_url": HLS,
                  "created_at": state["created_at"]}]
 
     app = FastAPI()
@@ -186,15 +190,21 @@ def test_pro_downloads_1080p_file_via_one_time_backend_token(env):
         f"bytes 900-{len(FILE_BYTES) - 1}/{len(FILE_BYTES)}"
 
 
-def test_unlimited_and_admin_get_4k_original_fallback(env):
-    env["available"] = {"original", "play_1080p.mp4"}
-    for user_id in ("unlimited", "admin"):
-        response = post_download(env, user_id)
-        assert response.status_code == 200
+def test_unlimited_2k_cinema_and_admin_4k_mkv_original(env):
+    env["available"] = {"original", "play_1440p.mp4", "play_1080p.mp4"}
+    unlimited = post_download(env, "unlimited").json()
+    assert unlimited["height"] == 1440 and unlimited["filename"] == "Film di prova 2K.mp4"
+    blocked = post_download(env, "unlimited", body={"quality_height": 2160})
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"]["required_plan"] == "unlimited_cinema"
+    for user_id in ("cinema", "admin"):
+        response = post_download(env, user_id, body={"quality_height": 2160})
+        assert response.status_code == 200, response.text
         data = response.json()
         assert data["kind"] == "original" and data["height"] == 2160
+        assert data["filename"] == "Film di prova 4K UHD MKV.mkv"
         download = env["client"].get(data["download_url"])
-        assert download.status_code == 200 and download.content == FILE_BYTES
+        assert download.status_code == 200 and download.content == MKV_BYTES
 
 
 def test_base_free_and_anonymous_cannot_download(env):
@@ -261,3 +271,32 @@ def test_head_does_not_consume_token_and_episode_filename(env):
     assert head.headers["content-disposition"].startswith("attachment;")
     download = env["client"].get(data["download_url"])
     assert download.status_code == 200 and download.content == FILE_BYTES
+
+
+def test_download_options_all_qualities_locked_and_mkv_truth(env):
+    response = env["client"].get("/api/premium/download/options/movie/123", headers=auth("unlimited"))
+    assert response.status_code == 200, response.text
+    options = {o["height"]: o for o in response.json()["options"]}
+    assert [options[h]["label"] for h in (720, 1080, 1440, 2160)] == ["720p", "1080p", "2K", "4K UHD MKV"]
+    assert all(options[h]["available"] and options[h]["allowed"] for h in (720, 1080, 1440))
+    assert options[2160]["available"] is True and options[2160]["allowed"] is False
+    assert options[2160]["required_plan"] == "unlimited_cinema"
+    assert options[2160]["filename"] == "Film di prova 4K UHD MKV.mkv"
+    env["original_is_mkv"] = False
+    options = {o["height"]: o for o in env["client"].get("/api/premium/download/options/movie/123", headers=auth("cinema")).json()["options"]}
+    assert options[2160]["available"] is False
+    assert "Keep Original Files" in options[2160]["locked_reason"]
+    missing = post_download(env, "cinema", body={"quality_height": 2160})
+    assert missing.status_code == 503
+    assert missing.json()["detail"]["code"] == "download_mkv_not_available"
+
+
+def test_selected_quality_and_series_filename(env):
+    data = post_download(env, "cinema", "tv", {"season": 2, "episode": 1, "quality_height": 720}).json()
+    assert data["height"] == 720 and data["filename"] == "Film di prova S02E01 720p.mp4"
+
+
+def test_original_mkv_below_4k_is_not_labelled_4k(env):
+    env["quality"] = "1440p"
+    options = {o["height"]: o for o in env["client"].get("/api/premium/download/options/movie/123", headers=auth("cinema")).json()["options"]}
+    assert options[2160]["available"] is False

@@ -39,7 +39,11 @@ const PLAN_TYPES = {
     defaults: { quality: '1080p', devices: '2', ads: 'none', priority: '2' },
   },
   unlimited: {
-    key: 'unlimited', label: 'Unlimited', description: 'Fino a 4K, download 4K, dispositivi illimitati e novità subito, prime 24 ore solo per te.', badge: '', order: 30,
+    key: 'unlimited', label: 'Unlimited', description: 'Streaming fino a 4K, download fino a 2K, dispositivi illimitati e novità subito, prime 24 ore solo per te.', badge: '', order: 30,
+    defaults: { quality: '4k', devices: 'unlimited', ads: 'none', priority: '1' },
+  },
+  cinema: {
+    key: 'cinema', label: 'Unlimited Cinema', description: 'Opzione aggiuntiva annuale per Unlimited attivo: download 4K UHD MKV originale. Una sola rata da 59,99 € per 12 mesi, rinnovo manuale.', badge: 'Add-on', order: 40,
     defaults: { quality: '4k', devices: 'unlimited', ads: 'none', priority: '1' },
   },
 };
@@ -77,6 +81,7 @@ const visibleFeatures = (features = []) => (features || []).filter((f) => !Strin
 
 function inferPlanType(plan) {
   const name = normalize(plan?.name);
+  if (plan?.kind === 'addon_unlimited_cinema' || name.includes('unlimited cinema')) return 'cinema';
   if (name.includes('unlimited') || name.includes('illimitato')) return 'unlimited';
   if (name.includes('pro') || name.includes('standard')) return 'pro';
   return 'base';
@@ -102,7 +107,7 @@ function monthlyMeta(plan) {
 }
 
 function isConfiguratorPlan(plan) {
-  return /^(Base|Pro|Unlimited)\s*·\s*/i.test(String(plan?.name || '').trim());
+  return /^(Base|Pro|Unlimited|Unlimited Cinema)\s*·\s*/i.test(String(plan?.name || '').trim());
 }
 
 function monthlyPriceForPlan(plan) {
@@ -133,15 +138,16 @@ function inferFeatureSelections(plan, planType) {
 }
 
 function featureStrings(form) {
-  const download = form.planType === 'pro' ? 'Download fino a 1080p'
-    : form.planType === 'unlimited' ? 'Download fino a 4K' : 'Senza download';
+  const download = form.planType === 'cinema' ? 'Download 4K UHD MKV originale'
+    : form.planType === 'pro' ? 'Download fino a 1080p'
+    : form.planType === 'unlimited' ? 'Download fino a 2K · 4K UHD MKV con Unlimited Cinema' : 'Senza download';
   return [
     'Tutto il catalogo Film e Serie TV',
     optionLabel(QUALITY_OPTIONS, form.quality),
     optionLabel(DEVICE_OPTIONS, form.devices),
     optionLabel(ADS_OPTIONS, form.ads),
     download,
-    form.planType === 'unlimited' ? 'Novità subito, prime 24 ore solo per te' : 'Novità dopo 24 ore',
+    form.planType === 'cinema' ? 'Richiede Unlimited attivo' : form.planType === 'unlimited' ? 'Novità subito, prime 24 ore solo per te' : 'Novità dopo 24 ore',
     `Priorità ${optionLabel(PRIORITY_OPTIONS, form.priority).toLowerCase()}`,
   ].filter(Boolean);
 }
@@ -165,24 +171,27 @@ function payloadFromForm(form) {
   const type = PLAN_TYPES[form.planType] || PLAN_TYPES.base;
   const duration = DURATIONS[form.durationKey] || DURATIONS.month;
   const monthlyCents = Math.max(0, Math.round(Number(form.monthly_price_cents) || 0));
-  const totalCents = totalPriceFromMonthly(monthlyCents, form.durationKey);
+  // Unlimited Cinema: il campo prezzo è la rata annuale unica (default 59,99 €).
+  const totalCents = form.planType === 'cinema' ? monthlyCents : totalPriceFromMonthly(monthlyCents, form.durationKey);
   // Sconto Natale: la promo resta solo sul mensile e finché il prezzo
   // barrato supera quello addebitato; cambiando prezzo/durata si azzera.
   const compareAt = Number(form.compare_at_price_cents || 0);
   const promo = duration.months === 1 && compareAt > totalCents;
   return {
-    name: `${type.label} · ${duration.label}`,
+    name: form.planType === 'cinema' ? 'Unlimited Cinema · Annuale' : `${type.label} · ${duration.label}`,
     description: type.description,
     price_cents: totalCents,
     currency: 'EUR',
-    interval: duration.interval,
-    duration_days: duration.days,
+    interval: form.planType === 'cinema' ? 'year' : duration.interval,
+    duration_days: form.planType === 'cinema' ? 365 : duration.days,
     badge: type.badge,
-    features: [...featureStrings(form), `${MONTHLY_META_PREFIX}${monthlyCents}`],
+    features: [...featureStrings(form), `${MONTHLY_META_PREFIX}${form.planType === 'cinema' ? Math.round(totalCents / 12) : monthlyCents}`],
     active: Boolean(form.active),
     order: type.order,
     compare_at_price_cents: promo ? compareAt : null,
     promo_label: promo ? (form.promo_label || 'Sconto Natale') : '',
+    kind: form.planType === 'cinema' ? 'addon_unlimited_cinema' : 'plan',
+    requires_tier: form.planType === 'cinema' ? 'unlimited' : null,
   };
 }
 
@@ -199,7 +208,7 @@ function existingPlanPayload(plan, overrides = {}) {
     active: Boolean(plan.active),
     order: Number(plan.order) || 0,
     compare_at_price_cents: plan.compare_at_price_cents ?? null,
-    promo_label: plan.promo_label || '',
+    promo_label: plan.promo_label || '', kind: plan.kind || 'plan', requires_tier: plan.requires_tier || null,
     ...overrides,
   };
 }
@@ -220,7 +229,7 @@ const PlansPage: React.FC = () => {
       // one-off checkout total while preserving the monthly rate as metadata.
       const legacy = loaded.filter((plan) => {
         const duration = durationForPlan(plan);
-        return isConfiguratorPlan(plan) && duration.months > 1 && monthlyMeta(plan) === null;
+        return isConfiguratorPlan(plan) && inferPlanType(plan) !== 'cinema' && duration.months > 1 && monthlyMeta(plan) === null;
       });
 
       if (legacy.length) {
@@ -253,9 +262,12 @@ const PlansPage: React.FC = () => {
   const openNew = () => setForm(buildForm('pro', 'month', 999, true));
   const openEdit = (plan) => {
     const planType = inferPlanType(plan);
-    setForm(buildForm(planType, inferDuration(plan), monthlyPriceForPlan(plan), plan.active, plan.id, plan));
+    const price = planType === 'cinema' ? Number(plan.price_cents || 5999) : monthlyPriceForPlan(plan);
+    setForm(buildForm(planType, planType === 'cinema' ? 'year' : inferDuration(plan), price, plan.active, plan.id, plan));
   };
-  const changePlanType = (nextType) => setForm({ ...form, planType: nextType, ...(PLAN_TYPES[nextType]?.defaults || PLAN_TYPES.base.defaults) });
+  const changePlanType = (nextType) => setForm({ ...form, planType: nextType,
+    ...(nextType === 'cinema' ? { durationKey: 'year', monthly_price_cents: 5999 } : {}),
+    ...(PLAN_TYPES[nextType]?.defaults || PLAN_TYPES.base.defaults) });
 
   const save = async () => {
     if (!form) return;
@@ -315,9 +327,9 @@ const PlansPage: React.FC = () => {
       </Box>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)' } }}>
-        {items.map((p) => {
+        {items.filter((p) => inferPlanType(p) !== 'cinema' || inferDuration(p) === 'year').map((p) => {
           const pDuration = durationForPlan(p);
-          const monthlyCents = monthlyPriceForPlan(p);
+          const monthlyCents = inferPlanType(p) === 'cinema' ? Number(p.price_cents || 0) : monthlyPriceForPlan(p);
           const totalCents = Number(p.price_cents) || 0;
           return (
             <Box key={p.id} sx={{ ...cardSx, p: 2.5, opacity: p.active ? 1 : 0.55 }} data-testid={`plan-row-${p.id}`}>
@@ -330,7 +342,7 @@ const PlansPage: React.FC = () => {
                 </Box>
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography data-testid={`plan-row-price-${p.id}`} sx={{ color: '#fff', fontWeight: 800, fontSize: 22 }}>{euro(monthlyCents, p.currency)}</Typography>
-                  <Typography sx={{ color: 'rgba(255,255,255,.42)', fontSize: 11.5 }}>/ mese</Typography>
+                  <Typography sx={{ color: 'rgba(255,255,255,.42)', fontSize: 11.5 }}>{inferPlanType(p) === 'cinema' ? '/ anno · rata unica' : '/ mese'}</Typography>
                   {pDuration.months === 1 && Number(p.compare_at_price_cents || 0) > totalCents && (
                     <Typography sx={{ color: '#f5c451', fontSize: 11.5, fontWeight: 700 }}>
                       <s style={{ color: 'rgba(255,255,255,.42)' }}>{euro(p.compare_at_price_cents, p.currency)}</s>{' '}
@@ -379,20 +391,22 @@ const PlansPage: React.FC = () => {
               <TextField select label="Piano" value={form.planType} onChange={(e) => changePlanType(e.target.value)} inputProps={{ 'data-testid': 'plan-type-select' }} sx={fieldSx} fullWidth>
                 {Object.values(PLAN_TYPES).map((item: any) => <MenuItem key={item.key} value={item.key}>{item.label}</MenuItem>)}
               </TextField>
-              <TextField select label="Durata" value={form.durationKey} onChange={(e) => setForm({ ...form, durationKey: e.target.value })} inputProps={{ 'data-testid': 'plan-duration-select' }} sx={fieldSx} fullWidth>
-                {Object.values(DURATIONS).map((item: any) => <MenuItem key={item.key} value={item.key}>{item.label}</MenuItem>)}
+              <TextField select label="Durata" value={form.planType === 'cinema' ? 'year' : form.durationKey} disabled={form.planType === 'cinema'} onChange={(e) => setForm({ ...form, durationKey: e.target.value })} inputProps={{ 'data-testid': 'plan-duration-select' }} sx={fieldSx} fullWidth>
+                {(form.planType === 'cinema' ? [DURATIONS.year] : Object.values(DURATIONS)).map((item: any) => <MenuItem key={item.key} value={item.key}>{item.label}</MenuItem>)}
               </TextField>
             </Box>
 
             <Box sx={{ mt: 2 }}>
               <TextField
-                label="Prezzo al mese (€)"
+                label={form.planType === 'cinema' ? 'Rata annuale unica (€)' : 'Prezzo al mese (€)'}
                 type="number"
                 value={(Number(form.monthly_price_cents) || 0) / 100}
                 onChange={(e) => setForm({ ...form, monthly_price_cents: Math.max(0, Math.round(Number(e.target.value || 0) * 100)) })}
-                helperText={duration.months > 1
-                  ? `${euro(Number(form.monthly_price_cents) || 0, 'EUR')}/mese × ${duration.months} = ${euro(totalPriceFromMonthly(form.monthly_price_cents, form.durationKey), 'EUR')} totale`
-                  : `${euro(Number(form.monthly_price_cents) || 0, 'EUR')} al mese`}
+                helperText={form.planType === 'cinema'
+                  ? `${euro(Number(form.monthly_price_cents) || 0, 'EUR')} una sola volta per 12 mesi · rinnovo manuale annuale`
+                  : duration.months > 1
+                    ? `${euro(Number(form.monthly_price_cents) || 0, 'EUR')}/mese × ${duration.months} = ${euro(totalPriceFromMonthly(form.monthly_price_cents, form.durationKey), 'EUR')} totale`
+                    : `${euro(Number(form.monthly_price_cents) || 0, 'EUR')} al mese`}
                 inputProps={{ 'data-testid': 'plan-price-input', min: 0.5, step: '0.01' }}
                 sx={fieldSx}
                 fullWidth
@@ -401,8 +415,10 @@ const PlansPage: React.FC = () => {
 
             <Box sx={{ mt: 2, p: 1.6, borderRadius: '12px', bgcolor: 'rgba(229,9,20,.07)', border: '1px solid rgba(229,9,20,.16)' }}>
               <Typography sx={{ color: 'rgba(255,255,255,.62)', fontSize: 12.5 }}>
-                Il cliente vedrà <strong style={{ color: '#fff' }}>{euro(Number(form.monthly_price_cents) || 0)}/mese</strong>
-                {duration.months > 1 ? <> e pagherà una sola volta <strong style={{ color: '#fff' }}>{euro(totalPriceFromMonthly(form.monthly_price_cents, form.durationKey))}</strong> per {duration.label.toLowerCase()}.</> : '.'}
+                {form.planType === 'cinema'
+                  ? <>Il cliente pagherà <strong style={{ color: '#fff' }}>{euro(Number(form.monthly_price_cents) || 0)}</strong> in una sola rata annuale per 12 mesi, con rinnovo manuale.</>
+                  : <>Il cliente vedrà <strong style={{ color: '#fff' }}>{euro(Number(form.monthly_price_cents) || 0)}/mese</strong>
+                    {duration.months > 1 ? <> e pagherà una sola volta <strong style={{ color: '#fff' }}>{euro(totalPriceFromMonthly(form.monthly_price_cents, form.durationKey))}</strong> per {duration.label.toLowerCase()}.</> : '.'}</>}
               </Typography>
             </Box>
 
