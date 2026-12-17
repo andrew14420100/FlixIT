@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.49.1",
+    releasedAt: "2026-12-17T16:05:03Z",
+    title: "Download 2K reale per Unlimited",
+    changes: [
+      { text: "Il download **2K** ora funziona davvero per **Unlimited e admin**: il server prepara un **MP4** dalla rendition 1440p senza ricodifica e senza esporre link Bunny o HLS. Restano **720p/1080p** per Pro e **4K UHD MKV** con Unlimited Cinema.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.49.0",
     releasedAt: "2026-12-17T14:24:59Z",
     title: "Phantom/Solana Pay, download per qualità e Unlimited Cinema MKV",
