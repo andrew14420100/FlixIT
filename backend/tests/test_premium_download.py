@@ -5,6 +5,7 @@ comparire nelle risposte al browser, il file arriva con
 Content-Disposition: attachment e le riprese Range funzionano.
 """
 import os
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -14,13 +15,14 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
-from services import premium_download
+from services import hls_remux, premium_download
 
 GUID = "3e471c70-8db0-40d1-92eb-8e46f505ce95"
 HLS = f"https://vz-demo.b-cdn.net/{GUID}/playlist.m3u8"
 JWT_TEST_VALUE = "segreto-di-test-download-0123456789abcdef"
 FILE_BYTES = b"0123456789" * 100
 MKV_BYTES = b"\x1a\x45\xdf\xa3" + b"mkv-original" * 80
+REMUX_BYTES = b"\x00\x00\x00\x18ftypiso6" + b"2k-remux" * 80
 
 
 class FakeCollection:
@@ -98,12 +100,34 @@ def env(monkeypatch):
                       "play_720p.mp4", "original"},
         "content_type": "video/mp4",
         "created_at": datetime.now(timezone.utc) - timedelta(days=10),
-        "requests": [],
+        "requests": [], "manifest_1440": True, "manifest_evil": False,
     }
 
     def handler(request):
         state["requests"].append(str(request.url))
-        name = request.url.path.rsplit("/", 1)[-1]
+        path = request.url.path
+        name = path.rsplit("/", 1)[-1]
+        if path.endswith("/playlist.m3u8"):
+            if not state["manifest_1440"]:
+                return httpx.Response(404, content=b"not found")
+            variant = "https://evil.example/steal.m3u8" if state["manifest_evil"] else "1440p/video.m3u8"
+            master = f"""#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Italiano",LANGUAGE="it",DEFAULT=YES,URI="audio/audio.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=4000000,RESOLUTION=1920x1080,AUDIO="audio"
+1080p/video.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=2560x1066,AUDIO="audio"
+{variant}
+#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=3840x2160,AUDIO="audio"
+2160p/video.m3u8
+"""
+            return httpx.Response(200, content=master.encode(),
+                                  headers={"content-type": "application/vnd.apple.mpegurl"})
+        if path.endswith(("/1440p/video.m3u8", "/audio/audio.m3u8")):
+            segment = "seg0.ts" if "/1440p/" in path else "aseg0.ts"
+            media = f"#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\n{segment}\n#EXT-X-ENDLIST\n"
+            return httpx.Response(200, content=media.encode(),
+                                  headers={"content-type": "application/vnd.apple.mpegurl"})
         payload = MKV_BYTES if name == "original" and state.get("original_is_mkv", True) else FILE_BYTES
         if name not in state["available"]:
             return httpx.Response(404, content=b"not found")
@@ -126,6 +150,15 @@ def env(monkeypatch):
         premium_download, "_http",
         httpx.AsyncClient(transport=httpx.MockTransport(handler),
                           follow_redirects=True))
+    import tempfile
+    fake_ffmpeg = Path(tempfile.mkdtemp()) / "ffmpeg"
+    fake_ffmpeg.write_text(
+        "#!/bin/sh\n"
+        "printf '\\000\\000\\000\\030ftypiso6'\n"
+        "printf '2k-remux%.0s' $(seq 1 80)\n")
+    fake_ffmpeg.chmod(0o755)
+    state["fake_ffmpeg"] = fake_ffmpeg
+    monkeypatch.setattr(hls_remux, "ffmpeg_exe", lambda: str(fake_ffmpeg))
 
     def source_rows(media_type, tmdb_id, season=None, episode=None):
         return [{"media_type": media_type, "tmdb_id": tmdb_id, "season": season,
@@ -194,6 +227,9 @@ def test_unlimited_2k_cinema_and_admin_4k_mkv_original(env):
     env["available"] = {"original", "play_1440p.mp4", "play_1080p.mp4"}
     unlimited = post_download(env, "unlimited").json()
     assert unlimited["height"] == 1440 and unlimited["filename"] == "Film di prova 2K.mp4"
+    assert unlimited["kind"] == "hls_remux" and unlimited["size_bytes"] is None
+    assert "b-cdn.net" not in str(unlimited) and "m3u8" not in str(unlimited)
+    assert not any(u.endswith("/play_1440p.mp4") for u in env["requests"])
     blocked = post_download(env, "unlimited", body={"quality_height": 2160})
     assert blocked.status_code == 403
     assert blocked.json()["detail"]["required_plan"] == "unlimited_cinema"
@@ -229,6 +265,7 @@ def test_early_access_blocks_pro_but_not_unlimited(env):
 
 def test_missing_mp4_fallback_gives_bunny_steps_never_hls(env):
     env["available"] = set()  # MP4 Fallback/Keep Original spenti su Bunny
+    env["manifest_1440"] = False
     response = post_download(env, "unlimited")
     assert response.status_code == 503
     detail = response.json()["detail"]
@@ -300,3 +337,101 @@ def test_original_mkv_below_4k_is_not_labelled_4k(env):
     env["quality"] = "1440p"
     options = {o["height"]: o for o in env["client"].get("/api/premium/download/options/movie/123", headers=auth("cinema")).json()["options"]}
     assert options[2160]["available"] is False
+
+
+def test_2k_remux_stream_headers_range_and_one_time(env):
+    data = post_download(env, "unlimited", body={"quality_height": 1440}).json()
+    assert data["filename"] == "Film di prova 2K.mp4"
+    head = env["client"].head(data["download_url"])
+    assert head.status_code == 200
+    assert head.headers["accept-ranges"] == "none"
+    assert "content-length" not in head.headers
+    ranged = env["client"].get(data["download_url"], headers={"Range": "bytes=100-"})
+    assert ranged.status_code == 416
+    assert ranged.headers["accept-ranges"] == "none"
+    download = env["client"].get(data["download_url"])
+    assert download.status_code == 200
+    assert download.content == REMUX_BYTES
+    assert download.headers["content-type"].startswith("video/mp4")
+    assert "Film di prova 2K.mp4" in download.headers["content-disposition"]
+    assert "content-range" not in download.headers
+    assert env["client"].get(data["download_url"]).status_code == 410
+    assert env["client"].get(
+        data["download_url"], headers={"Range": "bytes=100-"}).status_code == 410
+
+
+def test_2k_only_unlimited_admin_and_series_filename(env):
+    blocked = post_download(env, "pro", body={"quality_height": 1440})
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"]["required_plan"] == "unlimited"
+    guest = {o["height"]: o for o in env["client"].get(
+        "/api/premium/download/options/movie/123").json()["options"]}
+    assert guest[1440]["available"] is True and guest[1440]["allowed"] is False
+    assert guest[1440]["locked_reason"] == "Accedi e attiva Unlimited"
+    pro = {o["height"]: o for o in env["client"].get(
+        "/api/premium/download/options/movie/123", headers=auth("pro")).json()["options"]}
+    assert pro[1440]["available"] is True and pro[1440]["allowed"] is False
+    assert pro[1440]["locked_reason"] == "Disponibile con Unlimited"
+    series = post_download(
+        env, "admin", "tv", {"season": 2, "episode": 1, "quality_height": 1440}).json()
+    assert series["filename"] == "Film di prova S02E01 2K.mp4"
+
+
+def test_2k_manifest_absent_or_ssrf_is_unavailable(env):
+    env["manifest_1440"] = False
+    options = {o["height"]: o for o in env["client"].get(
+        "/api/premium/download/options/movie/123", headers=auth("unlimited")).json()["options"]}
+    assert options[1440]["available"] is False
+    missing = post_download(env, "unlimited", body={"quality_height": 1440})
+    assert missing.status_code == 503
+    assert missing.json()["detail"]["code"] == "download_2k_not_available"
+    env["manifest_1440"] = True
+    env["manifest_evil"] = True
+    evil = post_download(env, "unlimited", body={"quality_height": 1440})
+    assert evil.status_code == 503
+    assert evil.json()["detail"]["code"] == "download_2k_not_available"
+
+
+def test_hls_remux_sanitizer_and_command_are_locked_down(tmp_path):
+    master = """#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",DEFAULT=YES,URI="audio.m3u8"
+#EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=2560x1440,AUDIO="a"
+1440p/video.m3u8
+"""
+    variant = hls_remux.select_1440_variant(master, HLS, "vz-demo.b-cdn.net", GUID)
+    assert variant["url"].endswith(f"/{GUID}/1440p/video.m3u8")
+    assert variant["audio_url"].endswith(f"/{GUID}/audio.m3u8")
+    media = """#EXTM3U
+#EXT-X-TARGETDURATION:6
+#EXT-X-KEY:METHOD=AES-128,URI="key.bin",IV=0x1234
+#EXTINF:6,
+seg0.ts
+#EXT-X-ENDLIST
+"""
+    clean = hls_remux.sanitize_media_playlist(
+        media, variant["url"], "vz-demo.b-cdn.net", GUID)
+    assert f"https://vz-demo.b-cdn.net/{GUID}/1440p/seg0.ts" in clean
+    assert f"https://vz-demo.b-cdn.net/{GUID}/1440p/key.bin" in clean
+    with pytest.raises(hls_remux.RemuxUnavailable):
+        hls_remux.sanitize_media_playlist(
+            media.replace("seg0.ts", "https://evil.example/seg0.ts"),
+            variant["url"], "vz-demo.b-cdn.net", GUID)
+    command = hls_remux.ffmpeg_command(
+        "/usr/bin/ffmpeg", tmp_path / "video.m3u8", tmp_path / "audio.m3u8",
+        "https://doveguardarlo.eu/")
+    assert command[command.index("-c") + 1] == "copy"
+    assert "+frag_keyframe+empty_moov+default_base_moof" in command
+    assert "file,https,tls,tcp,crypto" in command
+    assert any("max_redirects=0" in part for part in command)
+    assert command[-1] == "pipe:1"
+
+
+def test_2k_first_chunk_timeout_unclaims_token(env, monkeypatch):
+    env["fake_ffmpeg"].write_text("#!/bin/sh\nsleep 2\n")
+    env["fake_ffmpeg"].chmod(0o755)
+    monkeypatch.setattr(hls_remux, "remux_first_chunk_timeout_seconds", lambda: 0.1)
+    data = post_download(env, "unlimited", body={"quality_height": 1440}).json()
+    response = env["client"].get(data["download_url"])
+    assert response.status_code == 502
+    assert response.json()["detail"]["code"] == "download_2k_failed"
+    assert env["db"]["premium_download_tokens"].docs[0]["used_at"] is None
