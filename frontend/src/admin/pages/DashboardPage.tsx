@@ -8,8 +8,8 @@ import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import ViewCarouselRoundedIcon from '@mui/icons-material/ViewCarouselRounded';
-import ViewAgendaRoundedIcon from '@mui/icons-material/ViewAgendaRounded';
-import MenuOpenRoundedIcon from '@mui/icons-material/MenuOpenRounded';
+import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
+import CurrencyBitcoinRoundedIcon from '@mui/icons-material/CurrencyBitcoinRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import { adminSessionBase } from 'src/utils/adminSession';
 import { adminAPI } from '../services/api';
@@ -94,8 +94,8 @@ export default function DashboardPage() {
           <h2>Azioni rapide</h2>
           <div className="dg-dash-actions">
             <button type="button" onClick={() => go('hero')}><ViewCarouselRoundedIcon /> Cambia la hero</button>
-            <button type="button" onClick={() => go('sections')}><ViewAgendaRoundedIcon /> Ordina le sezioni della home</button>
-            <button type="button" onClick={() => go('menu')}><MenuOpenRoundedIcon /> Modifica il menu</button>
+            <button type="button" onClick={() => go('richieste-titoli')}><PlaylistAddRoundedIcon /> Richieste titoli degli utenti</button>
+            <button type="button" onClick={() => go('crypto')}><CurrencyBitcoinRoundedIcon /> Pagamenti in criptovalute</button>
             <button type="button" onClick={() => window.open('/', '_blank', 'noopener')}><OpenInNewRoundedIcon /> Apri il sito</button>
           </div>
         </div>

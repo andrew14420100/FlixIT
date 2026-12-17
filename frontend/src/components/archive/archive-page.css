@@ -7,7 +7,7 @@
   position: relative;
   isolation: isolate;
 }
-/* Alone ambientale dietro l'header, come la Hero home (rosso/viola). */
+/* Alone ambientale dietro l'header, come la Hero home (rosso/bianco). */
 .dg-archive::before {
   content: "";
   position: absolute;
@@ -17,8 +17,8 @@
   pointer-events: none;
   background:
     radial-gradient(72% 90% at 84% 0%, rgba(229, 9, 20, .34), transparent 60%),
-    radial-gradient(64% 90% at 6% 0%, rgba(109, 40, 217, .3), transparent 62%),
-    linear-gradient(180deg, rgba(23, 18, 30, .9), rgba(9, 9, 12, 0));
+    radial-gradient(64% 90% at 6% 0%, rgba(229, 9, 20, .18), transparent 62%),
+    linear-gradient(180deg, rgba(18, 10, 11, .9), rgba(10, 10, 10, 0));
 }
 
 .dg-archive__head {
@@ -30,8 +30,8 @@
   margin-bottom: 22px;
   background:
     radial-gradient(80% 130% at 88% 0%, rgba(229, 9, 20, .42), transparent 58%),
-    radial-gradient(70% 130% at 4% 110%, rgba(109, 40, 217, .38), transparent 60%),
-    linear-gradient(135deg, #2a1620, #1b1826 52%, #12121a);
+    radial-gradient(70% 130% at 4% 110%, rgba(255, 255, 255, .14), transparent 60%),
+    linear-gradient(135deg, #2b0d10, #171717 52%, #0d0d0d);
   box-shadow: 0 28px 64px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 .dg-archive__eyebrow {

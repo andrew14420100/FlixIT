@@ -125,14 +125,16 @@ const router = createBrowserRouter([
       {
         lazy: adminPage("AdminShell"),
         children: [
-          // Sezioni tolte nel pannello v2 (non servono più): riportano alla panoramica.
+          // Sezioni tolte (non gestiscono nulla: contents/settings/artwork/trailers/
+          // ads/coming-soon e, da v2.48.8, sections/menu/premium-pages):
+          // riportano alla panoramica. Pagamenti/Criptovalute sono rotte vere.
           { index: true, lazy: adminPage("DashboardPage") },
           { path: "dashboard", element: <Navigate to=".." replace relative="path" /> },
           { path: "contents", element: <Navigate to=".." replace relative="path" /> },
           { path: "studio", lazy: adminPage("StudioPage") },
           { path: "hero", lazy: adminReadOnlyPage("HeroPage", "home_edit") },
-          { path: "sections", lazy: adminReadOnlyPage("SectionsPage", "home_edit") },
-          { path: "menu", lazy: adminPage("MenuPage") },
+          { path: "sections", element: <Navigate to=".." replace relative="path" /> },
+          { path: "menu", element: <Navigate to=".." replace relative="path" /> },
           { path: "settings", element: <Navigate to=".." replace relative="path" /> },
           { path: "artwork", element: <Navigate to=".." replace relative="path" /> },
           { path: "trailers", element: <Navigate to=".." replace relative="path" /> },
@@ -146,9 +148,10 @@ const router = createBrowserRouter([
           { path: "richieste-titoli", lazy: adminPage("TitleRequestsPage") },
           { path: "plans", lazy: adminPage("PlansPage") },
           { path: "ads", element: <Navigate to=".." replace relative="path" /> },
-          { path: "premium-pages", lazy: adminPage("PremiumPagesPage") },
+          { path: "premium-pages", element: <Navigate to=".." replace relative="path" /> },
           { path: "coming-soon", element: <Navigate to=".." replace relative="path" /> },
-          { path: "payments", element: <Navigate to=".." replace relative="path" /> },
+          { path: "payments", lazy: adminPage("PaymentsPage") },
+          { path: "crypto", lazy: adminPage("CryptoPage") },
         ],
       },
     ],

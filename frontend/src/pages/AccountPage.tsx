@@ -21,7 +21,7 @@ import SecurityPanel from "src/components/security/SecurityPanel";
 import { useContinueWatching } from "src/hooks/useContinueWatching";
 import { useAuthModal } from "src/store/authModal";
 import { useCurrentUser, userToken, premiumLabel, fmtDate } from "src/hooks/useCurrentUser";
-import { avatarColor, avatarSrc } from "src/config/avatars";
+import { avatarSrc } from "src/config/avatars";
 import ProfileAvatarPicker from "src/components/profile/ProfileAvatarPicker";
 import { needsProfileSetup, saveProfile } from "src/utils/profile";
 import "./account-page.css";
@@ -67,7 +67,7 @@ function Notice({ kind, text }) {
 function PosterGrid({ items, empty, onOpen, progress }) {
   if (!items.length) return <Typography data-testid="account-empty" sx={{ color: "#666", fontSize: 14 }}>{empty}</Typography>;
   return (
-    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", md: "repeat(4, 1fr)", lg: "repeat(5, 1fr)" } }}>
+    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", md: "repeat(5, 1fr)", lg: "repeat(6, 1fr)" } }}>
       {items.map((it) => (
         <Box key={`${it.media_type}-${it.media_id}`} onClick={() => onOpen(it)} data-testid={`account-item-${it.media_id}`}
           sx={{ position: "relative", aspectRatio: progress ? "16/9" : "2/3", borderRadius: "10px", overflow: "hidden", bgcolor: "#09090c", cursor: "pointer", transition: "transform 200ms ease, box-shadow 200ms ease", "&:hover": { transform: "scale(1.04)", boxShadow: "0 16px 40px rgba(0,0,0,0.6)" } }}>
@@ -100,21 +100,25 @@ function ProfileSection({ user, onSaved }) {
     }
   };
   return (
-    <section className="acc-card" data-testid="account-section-profile" style={{ "--acc-color": avatarColor(avatar) }}>
+    <section className="acc-card" data-testid="account-section-profile">
       <SectionTitle sub="Nome e icona del tuo profilo: compaiono nel menu in alto a destra e qui in Account.">Il mio profilo</SectionTitle>
       <Notice kind={msg?.[0]} text={msg?.[1]} />
-      <div className="acc-profile__top">
-        <img className="acc-profile__preview" src={avatarSrc(avatar)} alt="" data-testid="profile-preview-avatar" />
-        <div className="acc-profile__name">
-          <label className="acc-label" htmlFor="acc-profile-name">Nome profilo</label>
-          <input id="acc-profile-name" className="acc-input" type="text" value={name} maxLength={40}
-            autoComplete="nickname" placeholder="Come vuoi farti chiamare?" data-testid="profile-name-input"
-            onChange={(e) => setName(e.target.value)} />
-          <small>È il nome che vedono gli altri nel menu del tuo account. L'email resta {user.email}.</small>
+      <div className="acc-two-col acc-two-col--profile">
+        <div className="acc-profile__identity">
+          <img className="acc-profile__preview" src={avatarSrc(avatar)} alt="" data-testid="profile-preview-avatar" />
+          <div className="acc-profile__name">
+            <label className="acc-label" htmlFor="acc-profile-name">Nome profilo</label>
+            <input id="acc-profile-name" className="acc-input" type="text" value={name} maxLength={40}
+              autoComplete="nickname" placeholder="Come vuoi farti chiamare?" data-testid="profile-name-input"
+              onChange={(e) => setName(e.target.value)} />
+            <small>È il nome che vedono gli altri nel menu del tuo account. L'email resta {user.email}.</small>
+          </div>
+        </div>
+        <div>
+          <span className="acc-label">La tua icona</span>
+          <ProfileAvatarPicker value={avatar} onChange={setAvatar} />
         </div>
       </div>
-      <span className="acc-label">La tua icona</span>
-      <ProfileAvatarPicker value={avatar} onChange={setAvatar} />
       <div className="acc-profile__actions">
         <button type="button" className="acc-btn" onClick={save} disabled={saving || !dirty || !name.trim()} data-testid="avatar-save">
           {saving ? "Salvataggio…" : "Salva profilo"}
@@ -198,6 +202,7 @@ function NotificationsSection() {
   return (
     <Box className="acc-card" data-testid="account-section-notifications">
       <SectionTitle sub="Scegli cosa vuoi ricevere nella campanella.">Notifiche e preferenze</SectionTitle>
+      <div className="acc-two-col">
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         {OPTS.map(([k, l, h]) => (
           <Box key={k} component="button" type="button" onClick={() => toggle(k)} data-testid={`notif-pref-${k}`} aria-pressed={prefs[k]} sx={{ ...rowSx, border: "1px solid rgba(255,255,255,0.06)", bgcolor: "rgba(255,255,255,0.02)" }}>
@@ -208,10 +213,13 @@ function NotificationsSection() {
           </Box>
         ))}
       </Box>
-      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mt: 4, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Ultime notifiche</Typography>
+      <Box>
+      <Typography className="acc-subhead">Ultime notifiche</Typography>
       {items.length === 0 ? <Typography sx={{ color: "#666", fontSize: 14 }}>Nessuna notifica.</Typography> : items.slice(0, 8).map((n) => (
         <Box key={n.id} sx={{ py: 1.2, borderBottom: "1px solid rgba(255,255,255,0.06)" }}><Typography sx={{ fontSize: 14, fontWeight: 600, color: n.read ? "#A3A3A3" : "#fff" }}>{n.title}</Typography><Typography sx={{ fontSize: 12.5, color: "#777" }}>{n.body}</Typography></Box>
       ))}
+      </Box>
+      </div>
     </Box>
   );
 }
@@ -232,17 +240,21 @@ function SubscriptionSection({ user }) {
           <Typography data-testid="subscription-status" sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 16, color: "#fff" }}>{premiumLabel(user)}</Typography>
           <Typography sx={{ color: "#A3A3A3", fontSize: 13, mt: 0.3 }}>{active ? (user.premium?.plan_name ? `Piano ${user.premium.plan_name}` : "Accesso completo alle sezioni Premium") : "Fino a 4K e download con Unlimited: novità subito, prime 24 ore solo per te."}</Typography>
         </Box>
-        {user.role !== "superadmin" && <Box component="button" type="button" onClick={() => navigate("/premium")} data-testid="subscription-upgrade" sx={btnSx}>{active ? "Estendi / cambia piano" : "Passa a Premium"}</Box>}
+        {user.role !== "superadmin" && <button type="button" onClick={() => navigate("/premium")} data-testid="subscription-upgrade" className={active ? "acc-btn acc-btn--white" : "acc-btn"}>{active ? "Estendi / cambia piano" : "Passa a Premium"}</button>}
       </Box>
-      <DevicesSection />
-      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mt: 4, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Storico pagamenti</Typography>
+      <div className="acc-two-col" style={{ marginTop: 28 }}>
+      <Box><DevicesSection /></Box>
+      <Box>
+      <Typography className="acc-subhead">Storico pagamenti</Typography>
       {payments.length === 0 ? <Typography sx={{ color: "#666", fontSize: 14 }} data-testid="payments-empty">Nessun pagamento registrato.</Typography> : payments.map((p) => (
         <Box key={p.id} data-testid={`payment-row-${p.id}`} sx={{ display: "flex", alignItems: "center", gap: 2, py: 1.4, borderBottom: "1px solid rgba(255,255,255,0.06)", flexWrap: "wrap" }}>
           <Box sx={{ flex: 1, minWidth: 160 }}><Typography sx={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{p.plan_name}</Typography><Typography sx={{ fontSize: 12.5, color: "#777" }}>{fmtDate(p.created_at)} · {p.provider === "stripe" ? "Carta (Stripe)" : "PayPal"} · Rif. {p.id.slice(0, 8)}</Typography></Box>
           <Typography sx={{ fontSize: 14, color: "#fff", fontWeight: 600 }}>{(p.amount_cents / 100).toLocaleString("it-IT", { style: "currency", currency: p.currency || "EUR" })}</Typography>
-          <Typography sx={{ fontSize: 12, px: 1.2, py: 0.3, borderRadius: 999, fontWeight: 600, color: p.status === "paid" ? "#4ade80" : p.status === "refunded" ? "#fbbf24" : "#A3A3A3", bgcolor: "rgba(255,255,255,0.06)" }}>{STATUS_IT[p.status] || p.status}</Typography>
+          <Typography sx={{ fontSize: 12, px: 1.2, py: 0.3, borderRadius: 999, fontWeight: 600, color: p.status === "paid" ? "#fff" : "#A3A3A3", bgcolor: p.status === "paid" ? "rgba(229,9,20,0.85)" : "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}>{STATUS_IT[p.status] || p.status}</Typography>
         </Box>
       ))}
+      </Box>
+      </div>
     </Box>
   );
 }
@@ -256,8 +268,8 @@ function DevicesSection() {
   useEffect(() => { load(); }, []);
   if (!info) return null;
   if (info.exempt) return (
-    <Box data-testid="account-devices-exempt" sx={{ mt: 4 }}>
-      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Dispositivi collegati</Typography>
+    <Box data-testid="account-devices-exempt">
+      <Typography className="acc-subhead">Dispositivi collegati</Typography>
       <Typography sx={{ color: "#A3A3A3", fontSize: 14 }}>Account amministratore: nessun limite di dispositivi e nessuna pubblicità.</Typography>
     </Box>
   );
@@ -268,8 +280,8 @@ function DevicesSection() {
   };
   const limitText = info.limit == null ? "Dispositivi illimitati" : `${info.devices.length} di ${info.limit} ${info.limit === 1 ? "dispositivo" : "dispositivi"} (piano ${info.plan_label})`;
   return (
-    <Box data-testid="account-devices" sx={{ mt: 4 }}>
-      <Typography sx={{ color: "#A3A3A3", fontSize: 12.5, mb: 1, textTransform: "uppercase", letterSpacing: "0.08em" }}>Dispositivi collegati</Typography>
+    <Box data-testid="account-devices">
+      <Typography className="acc-subhead">Dispositivi collegati</Typography>
       <Notice kind={msg?.[0]} text={msg?.[1]} />
       <Typography sx={{ color: "#A3A3A3", fontSize: 13, mb: 1.5 }}>{limitText}. Se cambi telefono, disconnetti qui il vecchio dispositivo.</Typography>
       {info.devices.length === 0 ? <Typography sx={{ color: "#666", fontSize: 14 }}>Nessun dispositivo registrato: si registra al prossimo accesso.</Typography> : info.devices.map((d) => (
@@ -311,7 +323,7 @@ export function Component() {
   if (user === undefined) return <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><CircularProgress sx={{ color: "#E50914" }} /></Box>;
   if (!user) return (
     <Box data-testid="account-login-prompt" sx={{ minHeight: "100vh", display: "grid", placeItems: "center", px: 2, bgcolor: "#09090c" }}>
-      <Box className="acc-card" sx={{ maxWidth: 440, textAlign: "left" }}>
+      <Box className="acc-card" sx={{ width: "100%", maxWidth: 480, textAlign: "left", borderTop: "4px solid #E50914" }}>
         <Typography sx={{ fontFamily: "var(--flixit-font)", fontWeight: 700, fontSize: 24, color: "#fff" }}>Accedi al tuo account</Typography>
         <Typography sx={{ color: "#A3A3A3", fontSize: 14, mt: 1, mb: 3 }}>Per gestire profilo, lista e abbonamento devi essere loggato.</Typography>
         <Box component="button" type="button" onClick={() => openAuthModal("login")} data-testid="account-login-button" sx={btnSx}>Accedi</Box>
@@ -330,7 +342,7 @@ export function Component() {
     : user.is_premium ? ["Premium", "acc-badge--premium"] : ["Gratuito", ""];
 
   return (
-    <main data-testid="account-page" className="acc" style={{ "--acc-color": avatarColor(user.profileImage) }}>
+    <main data-testid="account-page" className="acc">
       <div className="acc__glow" aria-hidden="true" />
 
       <header className="acc-hero" data-testid="account-header">
@@ -343,6 +355,15 @@ export function Component() {
             <span className={`acc-badge ${planBadge[1]}`} data-testid="account-premium-badge">{planBadge[0]}</span>
             <span className="acc-badge" data-testid="account-plan-label">{premiumLabel(user)}</span>
           </div>
+          {user.is_premium || user.is_admin ? (
+            <button type="button" className="acc-btn acc-btn--white acc-hero__cta" data-testid="account-hero-subscription" onClick={() => setSection("subscription")}>
+              Gestisci abbonamento
+            </button>
+          ) : (
+            <button type="button" className="acc-btn acc-hero__cta" data-testid="account-hero-premium" onClick={() => navigate("/premium")}>
+              Passa a Premium
+            </button>
+          )}
         </div>
         <div className="acc-hero__stats">
           <button type="button" className="acc-stat" data-testid="account-stat-list" onClick={() => setSection("list")}>
@@ -353,7 +374,7 @@ export function Component() {
             <span className="acc-stat__value">{(watchItems || []).length}</span>
             <span className="acc-stat__label">Da continuare</span>
           </button>
-          <button type="button" className="acc-stat" data-testid="account-stat-plan" onClick={() => setSection("subscription")}>
+          <button type="button" className="acc-stat acc-stat--plan" data-testid="account-stat-plan" onClick={() => setSection("subscription")}>
             <span className="acc-stat__value">{user.is_premium || user.is_admin ? "Premium" : "Free"}</span>
             <span className="acc-stat__label">Il tuo piano</span>
           </button>
@@ -372,10 +393,10 @@ export function Component() {
         </div>
       ) : null}
 
-      <div className="acc-layout">
+      <div>
         <nav className="acc-nav" data-testid="account-sidebar" aria-label="Sezioni account">
           {NAV.map(({ id, label, hint, Icon }) => (
-            <button key={id} type="button" onClick={() => setSection(id)} data-testid={`account-nav-${id}`}
+            <button key={id} type="button" onClick={() => setSection(id)} data-testid={`account-nav-${id}`} title={hint}
               aria-current={section === id ? "page" : undefined}
               className={"acc-nav__item" + (section === id ? " is-active" : "")}>
               <span className="acc-nav__icon"><Icon sx={{ fontSize: 20 }} /></span>
@@ -409,7 +430,7 @@ export function Component() {
           {section === "profile" && <ProfileSection user={user} onSaved={refresh} />}
           {section === "list" && <Box className="acc-card" data-testid="account-section-list"><SectionTitle sub={`${list.length} titoli salvati`}>La mia lista</SectionTitle><PosterGrid items={list} empty="Non hai ancora salvato nessun titolo." onOpen={openItem} /></Box>}
           {section === "watching" && <Box className="acc-card" data-testid="account-section-watching"><SectionTitle sub="Riprendi la visione da dove l'avevi lasciata.">Continua a guardare</SectionTitle><PosterGrid progress items={(watchItems || []).map((w) => ({ ...w, media_id: w.tmdb_id }))} empty="Nessuna visione in corso." onOpen={resume} /></Box>}
-          {section === "settings" && <Box sx={{ display: "grid", gap: 2.5 }}><SettingsSection user={user} onSaved={refresh} /><VideoQualitySection /></Box>}
+          {section === "settings" && <div className="acc-two-col"><SettingsSection user={user} onSaved={refresh} /><VideoQualitySection /></div>}
           {section === "security" && <Box className="acc-card" data-testid="account-section-security"><SectionTitle sub="Proteggi l'accesso al tuo account.">Sicurezza</SectionTitle><SecurityPanel /></Box>}
           {section === "notifications" && <NotificationsSection />}
           {section === "subscription" && <SubscriptionSection user={user} />}

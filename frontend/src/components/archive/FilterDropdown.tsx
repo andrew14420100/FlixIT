@@ -37,7 +37,7 @@ export default function FilterDropdown({ id, label, options = [], value, onChang
       </Box>
 
       <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }} transformOrigin={{ vertical: "top", horizontal: "left" }}
-        slotProps={{ paper: { sx: { mt: 1.5, bgcolor: "rgba(20,20,24,0.88)", backgroundImage: "none", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "24px",
+        slotProps={{ paper: { sx: { mt: 1.5, bgcolor: "rgba(18,18,18,0.88)", backgroundImage: "none", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "24px",
           backdropFilter: "blur(30px) saturate(180%)", WebkitBackdropFilter: "blur(30px) saturate(180%)",
           boxShadow: "inset 0 1px 0 rgba(255,255,255,0.2), 0 40px 90px rgba(0,0,0,0.7)", p: 1, maxHeight: 440 }, "data-testid": `archive-filter-${id}-menu` } }}>
         <Box sx={{ display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.min(ROWS_PER_COLUMN, options.length)}, auto)`, gridTemplateColumns: `repeat(${columns}, minmax(150px, auto))`, columnGap: 1 }}>

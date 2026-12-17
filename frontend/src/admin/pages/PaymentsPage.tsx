@@ -169,14 +169,13 @@ const PaymentsPage: React.FC = () => {
   return (
     <Box data-testid="admin-payments-page">
       <Typography sx={{ color: '#fff', fontSize: 22, fontWeight: 800, mb: 0.5 }}>Pagamenti</Typography>
-      <Typography sx={{ color: 'grey.500', fontSize: 13.5, mb: 3 }}>Transazioni Stripe, PayPal e Crypto: nessun dato di carta o chiave privata viene salvato.</Typography>
+      <Typography sx={{ color: 'grey.500', fontSize: 13.5, mb: 3 }}>Transazioni Stripe, PayPal e Crypto: nessun dato di carta o chiave privata viene salvato. Link e impostazioni crypto sono nella sezione <strong style={{ color: '#f7931a' }}>Criptovalute</strong>.</Typography>
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 3 }}>
         <Stat label="Incasso" value={euro(data?.stats?.revenue_cents)} color="#4ade80" testId="payments-stat-revenue" />
         <Stat label="Pagati" value={data?.stats?.paid ?? '—'} testId="payments-stat-paid" />
         <Stat label="Rimborsati" value={data?.stats?.refunded ?? '—'} color="#ff8a93" testId="payments-stat-refunded" />
         <Stat label="In attesa" value={data?.stats?.pending ?? '—'} color="#fbbf24" testId="payments-stat-pending" />
       </Box>
-      <CryptoSettingsCard onSnack={setSnack} />
       <Box sx={{ ...cardSx, p: 2.5 }}>
         <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
           <TextField size="small" placeholder="Cerca per email o ID" value={q} onChange={(e) => setQ(e.target.value)} inputProps={{ 'data-testid': 'payments-search-input' }} sx={{ ...fieldSx, minWidth: 280 }} />
