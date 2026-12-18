@@ -12,6 +12,14 @@
 
 export const RELEASES = [
   {
+    version: "2.49.5",
+    releasedAt: "2026-12-18T23:05:00Z",
+    title: "Hover come prima, senza riquadro grigio",
+    changes: [
+      { text: "L'anteprima hover torna come prima: si ingrandisce dal poster, ma dietro resta lo sfondo della pagina senza riquadro grigio scuro.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.49.4",
     releasedAt: "2026-12-18T22:39:00Z",
     title: "Anteprime hover centrate e card senza oscuramento",
