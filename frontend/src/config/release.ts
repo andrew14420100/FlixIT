@@ -44,7 +44,7 @@ export const RELEASES = [
     releasedAt: "2026-12-17T16:05:03Z",
     title: "Download 2K reale per Unlimited",
     changes: [
-      { text: "Disponibile download 2K per gli utenti Unlimited.", kind: "improve" },
+      { text: "Download 2K migliorati per gli utenti Unlimited.", kind: "improve" },
     ],
   },
   {
@@ -52,7 +52,7 @@ export const RELEASES = [
     releasedAt: "2026-12-17T15:00:00Z",
     title: "Miglioramenti e correzioni",
     changes: [
-      { text: "Miglioramenti generali all'esperienza.", kind: "improve" },
+      { text: "Miglioramenti generali e correzioni.", kind: "improve" },
     ],
   },
   {
@@ -98,7 +98,7 @@ export function readReleaseVersions() {
 export function markReleasesRead(versions) {
   try {
     const read = readReleaseVersions();
-    (versions || []).forEach((version) => read.add(String(version)));
+    (versions || []).forEach((version) => read.add(String(version));
     localStorage.setItem(READ_KEY, JSON.stringify(Array.from(read)));
   } catch {}
   try {
