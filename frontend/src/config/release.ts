@@ -1,939 +1,128 @@
-/*
- * Releases
+// @ts-nocheck
+/**
+ * Versione del sito e note di rilascio.
+ *
+ * Regola (versionamento semantico) a ogni modifica:
+ *  - PATCH  (1.3.0 -> 1.3.1): correzioni e ritocchi che non aggiungono funzioni;
+ *  - MINOR  (1.3.0 -> 1.4.0): nuove funzioni o miglioramenti visibili;
+ *  - MAJOR  (1.x.x -> 2.0.0): rifacimenti completi del sito o di una sua parte principale.
+ * Aggiungere sempre la nuova voce IN CIMA a RELEASES (la prima è la versione corrente),
+ * con releasedAt = data e ora esatte del rilascio: da lì la campanella calcola "x min fa".
  */
 
 export const RELEASES = [
   {
     version: "2.49.4",
-    date: "2026-12-18T21:54:47Z",
-    title: "Miglioramenti alla navigazione",
+    releasedAt: "2026-12-18T22:39:00Z",
+    title: "Anteprime hover centrate e card senza oscuramento",
     changes: [
-      "Le hover cards sono 1,5 volte più grandi per una lettura più comoda.",
-      "Il wrapper delle hover cards è trasparente.",
-      "Rimosso lo sfondo verticale grigio e l'oscuramento della riga in hover.",
+      { text: "Le anteprime hover delle locandine sono centrate sul poster e proporzionate alla card; la copertina originale si nasconde senza lasciare riquadri grigi.", kind: "fix" },
+      { text: "Le altre card della fila restano luminose durante l'anteprima.", kind: "fix" },
     ],
   },
   {
     version: "2.49.3",
-    date: "2026-12-18T21:40:00Z",
-    title: "Miglioramenti all'esperienza utente",
+    releasedAt: "2026-12-17T19:10:54Z",
+    title: "Logo Hero e menu download corretti davvero",
     changes: [
-      "Migliorate le prestazioni dell'interfaccia.",
-      "Risolti alcuni problemi minori.",
+      { text: "Nella **Hero** il **logo ufficiale** resta visibile sopra trailer e backdrop su telefono e computer; a fine trailer la copertina titolata non crea più **doppioni** con il nome scritto.", kind: "fix" },
+      { text: "Il menu **Scarica** su computer si ribalta e si adatta allo schermo: **720p, 1080p, 2K e 4K UHD MKV** restano interamente sopra Trailer, cast e altre sezioni.", kind: "fix" },
     ],
   },
   {
     version: "2.49.2",
-    date: "2026-12-18T21:30:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
+    releasedAt: "2026-12-17T18:12:52Z",
+    title: "Pulsante Scarica, qualità e logo Hero corretti",
+    changes: [
+      { text: "Il pulsante **Scarica** è rifatto nello stile della home e della scheda: **vetro nero e bianco con accento rosso**, stessa altezza delle altre azioni su film e serie, tessera grande sugli episodi e controllo coerente nel player.", kind: "improve" },
+      { text: "La scelta qualità **720p, 1080p, 2K e 4K UHD MKV** si apre sempre sopra pagina, header e barra inferiore: sul telefono è un foglio grande e toccabile sopra la barra, su computer un pannello ancorato che non esce dallo schermo, anche nel player a schermo intero.", kind: "fix" },
+      { text: "Nella **Hero** torna il **logo ufficiale del titolo** su telefono e computer, anche sopra il trailer; il nome scritto normale resta solo quando il logo non esiste, senza doppioni.", kind: "fix" },
+    ],
   },
   {
     version: "2.49.1",
-    date: "2026-12-18T21:20:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
+    releasedAt: "2026-12-17T16:05:03Z",
+    title: "Download 2K reale per Unlimited",
+    changes: [
+      { text: "Disponibile download 2K per gli utenti Unlimited.", kind: "improve" },
+    ],
   },
   {
     version: "2.49.0",
-    date: "2026-12-18T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
+    releasedAt: "2026-12-17T15:00:00Z",
+    title: "Miglioramenti e correzioni",
+    changes: [
+      { text: "Miglioramenti generali all'esperienza.", kind: "improve" },
+    ],
   },
   {
     version: "2.48.0",
-    date: "2026-12-17T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.47.0",
-    date: "2026-12-16T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.46.0",
-    date: "2026-12-15T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.45.0",
-    date: "2026-12-14T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.44.0",
-    date: "2026-12-13T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.43.0",
-    date: "2026-12-12T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.42.0",
-    date: "2026-12-11T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.41.0",
-    date: "2026-12-10T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.40.0",
-    date: "2026-12-09T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.39.0",
-    date: "2026-12-08T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.38.0",
-    date: "2026-12-07T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.37.0",
-    date: "2026-12-06T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.36.0",
-    date: "2026-12-05T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.35.0",
-    date: "2026-12-04T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.34.0",
-    date: "2026-12-03T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.33.0",
-    date: "2026-12-02T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.32.0",
-    date: "2026-12-01T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.31.0",
-    date: "2026-11-30T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.30.0",
-    date: "2026-11-29T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.29.0",
-    date: "2026-11-28T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.28.0",
-    date: "2026-11-27T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.27.0",
-    date: "2026-11-26T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.26.0",
-    date: "2026-11-25T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.25.0",
-    date: "2026-11-24T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.24.0",
-    date: "2026-11-23T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.23.0",
-    date: "2026-11-22T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.22.0",
-    date: "2026-11-21T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.21.0",
-    date: "2026-11-20T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.20.0",
-    date: "2026-11-19T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.19.0",
-    date: "2026-11-18T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.18.0",
-    date: "2026-11-17T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.17.0",
-    date: "2026-11-16T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.16.0",
-    date: "2026-11-15T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.15.0",
-    date: "2026-11-14T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.14.0",
-    date: "2026-11-13T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.13.0",
-    date: "2026-11-12T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.12.0",
-    date: "2026-11-11T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.11.0",
-    date: "2026-11-10T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.10.0",
-    date: "2026-11-09T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.9.0",
-    date: "2026-11-08T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.8.0",
-    date: "2026-11-07T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.7.0",
-    date: "2026-11-06T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.6.0",
-    date: "2026-11-05T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.5.0",
-    date: "2026-11-04T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.4.0",
-    date: "2026-11-03T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.3.0",
-    date: "2026-11-02T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.2.0",
-    date: "2026-11-01T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.1.0",
-    date: "2026-10-31T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "2.0.0",
-    date: "2026-10-30T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.99.0",
-    date: "2026-10-29T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.98.0",
-    date: "2026-10-28T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.97.0",
-    date: "2026-10-27T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.96.0",
-    date: "2026-10-26T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.95.0",
-    date: "2026-10-25T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.94.0",
-    date: "2026-10-24T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.93.0",
-    date: "2026-10-23T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.92.0",
-    date: "2026-10-22T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.91.0",
-    date: "2026-10-21T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.90.0",
-    date: "2026-10-20T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.89.0",
-    date: "2026-10-19T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.88.0",
-    date: "2026-10-18T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.87.0",
-    date: "2026-10-17T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.86.0",
-    date: "2026-10-16T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.85.0",
-    date: "2026-10-15T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.84.0",
-    date: "2026-10-14T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.83.0",
-    date: "2026-10-13T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.82.0",
-    date: "2026-10-12T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.81.0",
-    date: "2026-10-11T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.80.0",
-    date: "2026-10-10T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.79.0",
-    date: "2026-10-09T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.78.0",
-    date: "2026-10-08T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.77.0",
-    date: "2026-10-07T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.76.0",
-    date: "2026-10-06T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.75.0",
-    date: "2026-10-05T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.74.0",
-    date: "2026-10-04T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.73.0",
-    date: "2026-10-03T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.72.0",
-    date: "2026-10-02T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.71.0",
-    date: "2026-10-01T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.70.0",
-    date: "2026-09-30T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.69.0",
-    date: "2026-09-29T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.68.0",
-    date: "2026-09-28T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.67.0",
-    date: "2026-09-27T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.66.0",
-    date: "2026-09-26T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.65.0",
-    date: "2026-09-25T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.64.0",
-    date: "2026-09-24T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.63.0",
-    date: "2026-09-23T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.62.0",
-    date: "2026-09-22T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.61.0",
-    date: "2026-09-21T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.60.0",
-    date: "2026-09-20T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.59.0",
-    date: "2026-09-19T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.58.0",
-    date: "2026-09-18T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.57.0",
-    date: "2026-09-17T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.56.0",
-    date: "2026-09-16T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.55.0",
-    date: "2026-09-15T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.54.0",
-    date: "2026-09-14T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.53.0",
-    date: "2026-09-13T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.52.0",
-    date: "2026-09-12T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.51.0",
-    date: "2026-09-11T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.50.0",
-    date: "2026-09-10T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.49.0",
-    date: "2026-09-09T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.48.0",
-    date: "2026-09-08T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.47.0",
-    date: "2026-09-07T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.46.0",
-    date: "2026-09-06T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.45.0",
-    date: "2026-09-05T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.44.0",
-    date: "2026-09-04T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.43.0",
-    date: "2026-09-03T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.42.0",
-    date: "2026-09-02T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.41.0",
-    date: "2026-09-01T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.40.0",
-    date: "2026-08-31T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.39.0",
-    date: "2026-08-30T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.38.0",
-    date: "2026-08-29T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.37.0",
-    date: "2026-08-28T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.36.0",
-    date: "2026-08-27T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.35.0",
-    date: "2026-08-26T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.34.0",
-    date: "2026-08-25T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.33.0",
-    date: "2026-08-24T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.32.0",
-    date: "2026-08-23T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.31.0",
-    date: "2026-08-22T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.30.0",
-    date: "2026-08-21T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.29.0",
-    date: "2026-08-20T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.28.0",
-    date: "2026-08-19T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.27.0",
-    date: "2026-08-18T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.26.0",
-    date: "2026-08-17T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.25.0",
-    date: "2026-08-16T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.24.0",
-    date: "2026-08-15T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.23.0",
-    date: "2026-08-14T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.22.0",
-    date: "2026-08-13T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.21.0",
-    date: "2026-08-12T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.20.0",
-    date: "2026-08-11T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.19.0",
-    date: "2026-08-10T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.18.0",
-    date: "2026-08-09T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.17.0",
-    date: "2026-08-08T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.16.0",
-    date: "2026-08-07T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.15.0",
-    date: "2026-08-06T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.14.0",
-    date: "2026-08-05T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.13.0",
-    date: "2026-08-04T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.12.0",
-    date: "2026-08-03T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.11.0",
-    date: "2026-08-02T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.10.0",
-    date: "2026-08-01T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.9.0",
-    date: "2026-07-31T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.8.0",
-    date: "2026-07-30T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.7.0",
-    date: "2026-07-29T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.6.0",
-    date: "2026-07-28T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.5.0",
-    date: "2026-07-27T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.4.0",
-    date: "2026-07-26T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.3.0",
-    date: "2026-07-25T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.2.0",
-    date: "2026-07-24T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.1.0",
-    date: "2026-07-23T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
-  },
-  {
-    version: "1.0.0",
-    date: "2026-07-22T21:10:00Z",
-    title: "Aggiornamenti",
-    changes: ["Miglioramenti generali e correzioni."],
+    releasedAt: "2026-12-16T15:00:00Z",
+    title: "Miglioramenti",
+    changes: [
+      { text: "Aggiornamenti e correzioni varie.", kind: "improve" },
+    ],
   },
 ];
 
-export const RELEASES_VERSION = RELEASES[0]?.version ?? "0.0.0";
+export const APP_VERSION = "2.49.4";
+export const RELEASE_LINK = "#flixit-release-notes";
+export const RELEASE_OPEN_EVENT = "flixit:open-release-notes";
+export const RELEASE_SEEN_EVENT = "flixit:release-seen";
+
+export function latestVisibleVersion() {
+  return RELEASES[0]?.version ?? APP_VERSION;
+}
+
+export function findRelease(version) {
+  return RELEASES.find((release) => release.version === version);
+}
+
+export function releaseTime(release) {
+  return release?.releasedAt ?? new Date().toISOString();
+}
+
+export function hasSeenRelease(version = latestVisibleVersion()) {
+  return readReleaseVersions().has(String(version));
+}
+
+export function readReleaseVersions() {
+  try {
+    const raw = localStorage.getItem(READ_KEY);
+    return new Set(JSON.parse(raw || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+export function markReleasesRead(versions) {
+  try {
+    const read = readReleaseVersions();
+    (versions || []).forEach((version) => read.add(String(version)));
+    localStorage.setItem(READ_KEY, JSON.stringify(Array.from(read)));
+  } catch {}
+  try {
+    window.dispatchEvent(new CustomEvent(RELEASE_SEEN_EVENT));
+  } catch {}
+}
+
+export function markReleaseSeen(version = APP_VERSION) {
+  try {
+    localStorage.setItem(SEEN_KEY, APP_VERSION);
+  } catch {}
+  markReleasesRead([version]);
+}
+
+export function openReleaseNotes(version = APP_VERSION) {
+  try {
+    window.dispatchEvent(new CustomEvent(RELEASE_OPEN_EVENT, { detail: { version } }));
+  } catch {}
+}
+
+export function formatReleaseDate(iso) {
+  try {
+    return new Date(iso).toLocaleString("it-IT", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return iso;
+  }
+}
