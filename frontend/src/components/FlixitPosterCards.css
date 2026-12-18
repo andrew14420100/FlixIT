@@ -27,14 +27,9 @@ html body .netflix-standard-card-root.is-portrait.is-portrait.is-portrait .netfl
   border-radius: 6px !important;
 }
 
-/* Hover fluido: solo opacity e transform (gestiti dalla GPU, nessun ridisegno).
-   La riga riceve data-row-hover via JS, cosi non serve :has() ad ogni movimento. */
+/* Nessun oscuramento delle altre card durante l'anteprima hover. */
 html body .netflix-standard-card-root.is-portrait {
-  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important;
   contain: layout paint style;
-}
-html body [data-row-hover="true"] .netflix-standard-card-root.is-portrait:not([data-hover-active="true"]) {
-  opacity: 0.35 !important;
 }
 
 /* Dissolvenza del poster sotto la scheda ingrandita: zoom indietro con dissolvenza
@@ -60,6 +55,8 @@ html body [data-row-hover="true"] .netflix-standard-card-root.is-portrait .netfl
   will-change: opacity, transform;
 }
 html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap {
+  visibility: hidden !important;
+  background: transparent !important;
   opacity: 0 !important;
   transform: translateZ(0) scale(0.86) !important;
 }
@@ -81,7 +78,7 @@ html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] {
 /* Caricamento poster: anteprima sfocata leggerissima (TMDB w92) che lascia il
    posto al poster nitido con una dissolvenza, al posto del riquadro grigio. */
 html body .netflix-standard-card-root.is-portrait .netflix-standard-card-image-wrap {
-  background-color: #1c1c1c;
+  background-color: transparent;
 }
 html body .netflix-standard-card-root.is-portrait .netflix-standard-card-blur {
   position: absolute;

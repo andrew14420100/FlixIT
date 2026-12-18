@@ -12,6 +12,15 @@
 
 export const RELEASES = [
   {
+    version: "2.49.4",
+    releasedAt: "2026-12-18T22:39:00Z",
+    title: "Anteprime hover centrate e card senza oscuramento",
+    changes: [
+      { text: "Le anteprime hover delle locandine sono centrate sul poster e proporzionate alla card; la copertina originale si nasconde senza lasciare riquadri grigi.", kind: "fix" },
+      { text: "Le altre card della fila restano luminose durante l'anteprima.", kind: "fix" },
+    ],
+  },
+  {
     version: "2.49.3",
     releasedAt: "2026-12-17T19:10:54Z",
     title: "Logo Hero e menu download corretti davvero",
