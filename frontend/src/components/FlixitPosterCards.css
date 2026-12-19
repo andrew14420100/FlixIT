@@ -233,3 +233,10 @@ html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .net
   background-color: transparent !important;
   box-shadow: none !important;
 }
+
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-frame { border-color: transparent !important; }
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-image-wrap,
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .dg-card-caption,
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .netflix-standard-card-title-overlay,
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .mpm,
+html body .netflix-standard-card-root.is-portrait[data-hover-active="true"] .dg-uhd { visibility: hidden !important; }

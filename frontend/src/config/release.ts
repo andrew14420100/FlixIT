@@ -11,6 +11,7 @@
  */
 
 export const RELEASES = [
+  { version: "2.49.6", releasedAt: "2026-12-18T23:36:00Z", title: "Nessun bordo grigio dietro hover", changes: [{ text: "Dietro la scheda hover ingrandita resta solo lo sfondo della pagina: via anche bordi e didascalia della locandina originale.", kind: "fix" }] },
   {
     version: "2.49.5",
     releasedAt: "2026-12-18T23:05:00Z",
